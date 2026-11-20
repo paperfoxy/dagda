@@ -25,7 +25,7 @@ def process_user_input(user_text: str):
     }
 
     try:
-        resp = requests.post(settings.LLAMA_CPP_URL, json=payload, timeout=15)
+        resp = requests.post(settings.LLAMA_CPP_URL, json=payload)
         data = resp.json()
 
         tool_calls = data["choices"][0]["message"].get("tool_calls", [])
