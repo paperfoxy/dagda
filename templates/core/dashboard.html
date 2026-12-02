@@ -1,100 +1,68 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Task Agent</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body { background-color: #f4f6f9; }
-        .card { border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        .form-control:focus { border-color: #0d6efd; box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, .25); }
-        .task-item { border-bottom: 1px solid #eee; padding: 10px 0; }
-        .task-item:last-child { border-bottom: none; }
-        .status-badge { font-size: 0.8rem; }
-    </style>
-</head>
-<body>
-    <div class="container py-5">
-        <div class="row mb-4 text-center">
-            <div class="col">
-                <h1 class="display-6 fw-bold text-primary">Local AI Agent</h1>
-                <p class="text-muted">Natural language interface for your tasks.</p>
-                <a href="{% url 'meal_dashboard' %}" class="btn btn-outline-primary btn-sm">View Meal Dashboard</a>
-            </div>
+{% block title %}Agent Dashboard - Dagda{% endblock %}
+
+{% block content %}
+    <div class="row mb-4 text-center">
+        <div class="col">
+            <h1 class="display-6 fw-bold text-primary">Local AI Agent</h1>
+            <p class="text-muted">Natural language interface for your tasks.</p>
         </div>
+    </div>
 
-        <div class="row justify-content-center mb-5">
-            <div class="col-md-8">
-                <div class="card p-4 border-0">
-                    <form method="post" action="{% url 'agent_input' %}">
-                        {% csrf_token %}
-                        <label for="input" class="form-label fw-bold">Task Input</label>
-                        <textarea name="input" id="input" class="form-control mb-3" rows="4"
-                                  placeholder="e.g., 'Log a workout: Leg Day with Squats 5x5 at 100kg'"
-                                  required></textarea>
-                        <button type="submit" class="btn btn-primary w-100 py-2">Queue Request</button>
-                        <div class="form-text text-muted mt-2">
-                            Tasks are processed in the background.
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        {% if messages %}
-        <div class="row justify-content-center">
-            <div class="col-md-8">
-                {% for message in messages %}
-                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    <div class="row justify-content-center mb-5">
+        <div class="col-md-8">
+            <div class="card p-4 border-0">
+                <form method="post" action="{% url 'agent_input' %}">
+                    {% csrf_token %}
+                    <label for="input" class="form-label fw-bold">Task Input</label>
+                    <textarea name="input" id="input" class="form-control mb-3" rows="4"
+                              placeholder="e.g., 'Log a workout: Leg Day with Squats 5x5 at 100kg'"
+                              required></textarea>
+                    <button type="submit" class="btn btn-primary w-100 py-2">Queue Request</button>
+                    <div class="form-text text-muted mt-2">
+                        Tasks are processed in the background.
                     </div>
-                {% endfor %}
-            </div>
-        </div>
-        {% endif %}
-
-        <div class="row justify-content-center mt-5">
-            <div class="col-md-8">
-                <div class="card">
-                    <div class="card-header bg-white">
-                        <h5 class="mb-0">Recent Tasks</h5>
-                    </div>
-                    <div class="card-body">
-                        {% if recent_tasks %}
-                            {% for task in recent_tasks %}
-                                <div class="task-item d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <strong>#{{ task.id }}</strong> {{ task.user_input|truncatechars:40 }}
-                                        <br>
-                                        <small class="text-muted">{{ task.created_at|date:"M d, H:i" }}</small>
-                                    </div>
-                                    <div class="text-end">
-                                        {% if task.status == 'PENDING' %}
-                                            <span class="badge bg-warning text-dark status-badge">Pending</span>
-                                        {% elif task.status == 'PROCESSING' %}
-                                            <span class="badge bg-info text-dark status-badge">Processing (Step {{ task.step }})</span>
-                                        {% elif task.status == 'SUCCESS' %}
-                                            <span class="badge bg-success status-badge">Success</span>
-                                        {% else %}
-                                            <span class="badge bg-danger status-badge">Error</span>
-                                        {% endif %}
-                                        <br>
-                                        <a href="{% url 'task_detail' task.id %}" class="small">Details</a>
-                                    </div>
-                                </div>
-                            {% endfor %}
-                        {% else %}
-                            <p class="text-muted text-center">No tasks yet.</p>
-                        {% endif %}
-                    </div>
-                </div>
+                </form>
             </div>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+    <div class="row justify-content-center mt-5">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Recent Tasks</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_tasks %}
+                        {% for task in recent_tasks %}
+                            <div class="task-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>#{{ task.id }}</strong> {{ task.user_input|truncatechars:40 }}
+                                    <br>
+                                    <small class="text-muted">{{ task.created_at|date:"M d, H:i" }}</small>
+                                </div>
+                                <div class="text-end">
+                                    {% if task.status == 'PENDING' %}
+                                        <span class="badge bg-warning text-dark status-badge">Pending</span>
+                                    {% elif task.status == 'PROCESSING' %}
+                                        <span class="badge bg-info text-dark status-badge">Processing (Step {{ task.step }})</span>
+                                    {% elif task.status == 'SUCCESS' %}
+                                        <span class="badge bg-success status-badge">Success</span>
+                                    {% else %}
+                                        <span class="badge bg-danger status-badge">Error</span>
+                                    {% endif %}
+                                    <br>
+                                    <a href="{% url 'task_detail' task.id %}" class="small">Details</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">No tasks yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
