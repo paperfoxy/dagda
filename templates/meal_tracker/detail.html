@@ -1,0 +1,57 @@
+{% extends "core/base.html" %}
+
+{% block title %}Meal Detail - Dagda{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <a href="{% url 'meal_dashboard' %}" class="btn btn-link">&larr; Back to Dashboard</a>
+    <h2>Meal on {{ meal.date }}</h2>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Total Macros</h5>
+            <div class="row">
+                <div class="col-md-3"><strong>Calories:</strong> {{ totals.calories|floatformat:0 }}</div>
+                <div class="col-md-3"><strong>Protein:</strong> {{ totals.protein|floatformat:1 }}g</div>
+                <div class="col-md-3"><strong>Fat:</strong> {{ totals.fat|floatformat:1 }}g</div>
+                <div class="col-md-3"><strong>Carbs:</strong> {{ totals.carbs|floatformat:1 }}g</div>
+            </div>
+        </div>
+    </div>
+
+    <h4>Items</h4>
+    {% for item in meal.items.all %}
+    <div class="card mb-2">
+        <div class="card-body">
+            <h5 class="card-title">{{ item.food.name }} <small class="text-muted">({{ item.quantity_grams|floatformat:0 }}g)</small></h5>
+            <p>
+                <strong>Calories:</strong> {{ item.get_total_calories|floatformat:0 }} |
+                <strong>Protein:</strong> {{ item.get_total_protein|floatformat:1 }}g |
+                <strong>Fat:</strong> {{ item.get_total_fat|floatformat:1 }}g |
+                <strong>Carbs:</strong> {{ item.get_total_carbs|floatformat:1 }}g
+            </p>
+            
+            {% if not item.is_estimated %}
+            <div class="bg-light p-2 rounded">
+                <strong>Breakdown:</strong>
+                <ul class="mb-0">
+                    {% for comp in item.food.components.all %}
+                    <li>
+                        {{ comp.ingredient.name }} ({{ comp.amount_grams|floatformat:0 }}g) - 
+                        {{ comp.get_component_macros.calories|floatformat:0 }} cal
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% else %}
+            <div class="bg-warning-subtle p-2 rounded">
+                <small><em>Estimated/Label Data</em></small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <p>No items in this meal.</p>
+    {% endfor %}
+</div>
+{% endblock %}

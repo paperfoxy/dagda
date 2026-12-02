@@ -1,0 +1,24 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Answer Question - Dagda{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <a href="{% url 'meal_dashboard' %}" class="btn btn-link">&larr; Back to Dashboard</a>
+    <h2>Clarification Needed</h2>
+    <div class="card mb-4">
+        <div class="card-body">
+            <p class="lead">{{ session.question }}</p>
+        </div>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="answer">Your Answer</label>
+            <textarea class="form-control" id="answer" name="answer" rows="3" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Submit Answer</button>
+    </form>
+</div>
+{% endblock %}
