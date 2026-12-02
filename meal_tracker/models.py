@@ -29,7 +29,7 @@ class Food(models.Model):
     def total_calories(self):
         if self.estimated_calories:
             return self.estimated_calories
-        return sum(c.get_component_calories() for c in self.ingredients.all())
+        return sum(c.calories for c in self.components.all())
 
     def __str__(self):
         return self.name

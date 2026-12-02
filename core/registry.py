@@ -12,10 +12,9 @@ class TaskRegistry:
         for app_config in apps.get_app_configs():
             try:
                 module_path = f"{app_config.name}.tasks"
-                importlib.import_module(module_path)
-
-                for obj_name in dir(apps.get_app_config(app_config.name).module):
-                    obj = getattr(apps.get_app_config(app_config.name).module, obj_name)
+                tasks_module = importlib.import_module(module_path)
+                for obj_name in dir(tasks_module):
+                    obj = getattr(tasks_module, obj_name)
                     if (isinstance(obj, type) and
                             issubclass(obj, TaskModule) and
                             obj.__name__ != 'TaskModule'):
