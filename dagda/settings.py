@@ -31,10 +31,10 @@ ALLOWED_HOSTS = ['coeus.lan']
 # Application definition
 
 INSTALLED_APPS = [
-    'core',
-    'meal_tracker',
-    'exercise_tracker',
-    'calendar',
+    'core.apps.CoreConfig',
+    'meal_tracker.apps.MealTrackerConfig',
+    'exercise_tracker.apps.ExerciseTrackerConfig',
+    'dagda.apps.DagdaConfig',
     
     'django.contrib.admin',
     'django.contrib.auth',
