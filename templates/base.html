@@ -1,0 +1,27 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dagda{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/dagda.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'dashboard' %}">Dagda</a>
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'logout' %}" class="logout">
+        {% csrf_token %}
+        <span class="muted">{{ user.get_username }}</span>
+        <button type="submit" class="link">Log out</button>
+      </form>
+    {% endif %}
+  </header>
+  <main class="container">
+    {% for message in messages %}
+      <p class="message {{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
