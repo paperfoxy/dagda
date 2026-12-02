@@ -48,7 +48,11 @@
             <a class="navbar-brand fw-bold text-primary" href="/">Dagda</a>
             <div class="nav-links">
                 <a href="/" class="btn btn-sm {% if request.path == '/' %}btn-primary{% else %}btn-outline-primary{% endif %}">Agent</a>
-                <a href="{% url 'meal_dashboard' %}" class="btn btn-sm {% if request.path.startswith('/meals') %}btn-primary{% else %}btn-outline-primary{% endif %}">Meals</a>
+                {% if request.path == '/meals/' or request.path == '/meals' %}
+                    <a href="{% url 'meal_dashboard' %}" class="btn btn-sm btn-primary">Meals</a>
+                {% else %}
+                    <a href="{% url 'meal_dashboard' %}" class="btn btn-sm btn-outline-primary">Meals</a>
+                {% endif %}
             </div>
         </div>
     </nav>
