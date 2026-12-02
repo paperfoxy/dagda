@@ -1,0 +1,24 @@
+{% extends "core/dashboard.html" %}
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header">
+        Task #{{ task.id }} - {{ task.get_status_display }}
+    </div>
+    <div class="card-body">
+        <p><strong>Input:</strong> {{ task.user_input }}</p>
+        <p><strong>Result:</strong> {{ task.result_message|default:"N/A" }}</p>
+        <p><strong>Steps Taken:</strong> {{ task.step }} / {{ task.max_steps }}</p>
+        <hr>
+        <h5>Conversation History</h5>
+        <div class="bg-light p-2 rounded" style="max-height: 400px; overflow-y: auto;">
+            {% for msg in task.conversation_history %}
+                <div class="mb-2">
+                    <strong>{{ msg.role|capfirst }}:</strong> 
+                    {{ msg.content|truncatechars:200 }}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+<a href="{% url 'dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+{% endblock %}

@@ -1,11 +1,16 @@
-# core/views.py
 from django.shortcuts import render, redirect
 from django.contrib import messages
-from core.llm_client import process_user_input
+from core.models import Task
+from core.queue import submit_task, start_worker
+
+# Start the background worker when the app loads
+start_worker()
 
 
 def dashboard(request):
-    return render(request, "core/dashboard.html")
+    # Get recent tasks for the dashboard
+    recent_tasks = Task.objects.all()[:10]
+    return render(request, "core/dashboard.html", {"recent_tasks": recent_tasks})
 
 
 def agent_input(request):
@@ -15,17 +20,17 @@ def agent_input(request):
             messages.warning(request, "Please enter a command.")
             return redirect("dashboard")
 
-        # Pass max_steps parameter to prevent infinite loops
-        result = process_user_input(user_text, max_steps=5)
-
-        if result.get("error"):
-            messages.error(request, result["error"])
-        elif result.get("status") == "success":
-            messages.success(request, result.get("message", "Task completed"))
-        elif result.get("status") == "max_steps_reached":
-            messages.warning(request, f"Too many steps! {result['message']}")
-        else:
-            messages.info(request, result.get("message", "No action taken."))
+        # Submit to background queue
+        task = submit_task(user_text, max_steps=5)
+        messages.success(request, f"Task #{task.id} queued for processing.")
 
     return redirect("dashboard")
 
+
+def task_detail(request, task_id):
+    task = Task.objects.filter(id=task_id).first()
+    if not task:
+        messages.error(request, "Task not found.")
+        return redirect("dashboard")
+
+    return render(request, "core/task_detail.html", {"task": task})
