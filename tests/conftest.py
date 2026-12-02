@@ -1,0 +1,28 @@
+import pytest
+from django.utils import timezone
+
+from journal import queue
+
+
+@pytest.fixture
+def user(django_user_model):
+    return django_user_model.objects.create_user(username="ben", password="a-long-test-password")
+
+
+@pytest.fixture
+def logged_in(client, user):
+    client.force_login(user)
+    return client
+
+
+@pytest.fixture
+def now():
+    return timezone.now()
+
+
+@pytest.fixture
+def enqueue(db):
+    def _enqueue(text="bench 3x8 at 60"):
+        return queue.enqueue_entry(text)
+
+    return _enqueue

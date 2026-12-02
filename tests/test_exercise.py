@@ -1,0 +1,184 @@
+from datetime import date, datetime
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.urls import reverse
+from django.utils import timezone
+
+from agent.contract import ToolContext
+from trackers.exercise import services
+from trackers.exercise.models import ExerciseType, Set, Workout
+from trackers.exercise.strong import import_strong, parse_duration
+from trackers.exercise.tracker import ExerciseTracker, LogWorkoutArgs
+
+pytestmark = pytest.mark.django_db
+
+STRONG_HEADER = (
+    "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,"
+    "Notes,Workout Notes,RPE\n"
+)
+STRONG_CSV = (
+    STRONG_HEADER
+    + """2026-11-30 07:30:00,Push,1h 5m,Bench Press (Barbell),W,40,10,0,0,,Felt good,
+2026-11-30 07:30:00,Push,1h 5m,Bench Press (Barbell),1,60,8,0,0,,Felt good,8
+2026-11-30 07:30:00,Push,1h 5m,Bench Press (Barbell),2,60,8,0,0,,Felt good,8.5
+2026-11-30 07:30:00,Push,1h 5m,Bench Press (Barbell),Rest Timer,0,0,0,90,,Felt good,
+2026-11-30 07:30:00,Push,1h 5m,Overhead Press (Barbell),1,40,6,0,0,,Felt good,
+2026-12-01 18:00:00,Run,27m,Running,1,0,0,5,1620,,,
+"""
+)
+
+
+def _now():
+    return timezone.make_aware(datetime(2026, 12, 2, 9, 0))
+
+
+def test_parse_duration():
+    assert parse_duration("1h 5m") == 3900
+    assert parse_duration("27m") == 1620
+    assert parse_duration("45s") == 45
+    assert parse_duration("3600") == 3600
+    assert parse_duration("") is None
+
+
+def test_strong_import_and_reimport_is_idempotent():
+    report = import_strong(STRONG_CSV)
+    assert (report.workouts_new, report.sets_new, report.rows_skipped) == (2, 5, 1)
+    push = Workout.objects.get(name="Push")
+    assert push.duration_seconds == 3900
+    assert push.notes == "Felt good"
+    bench_sets = Set.objects.filter(workout_exercise__exercise__name="Bench Press (Barbell)")
+    assert [s.kind for s in bench_sets] == ["warmup", "normal", "normal"]
+    assert bench_sets[2].rpe == 8.5
+    run = Set.objects.get(workout_exercise__exercise__name="Running")
+    assert (run.distance_m, run.duration_s, run.reps, run.weight_kg) == (5000, 1620, None, None)
+
+    again = import_strong(STRONG_CSV)
+    assert (again.workouts_new, again.sets_new, again.sets_unchanged) == (0, 0, 5)
+    assert Set.objects.count() == 5
+
+
+def test_strong_reimport_adds_new_rows_and_updates_edits():
+    import_strong(STRONG_CSV)
+    newer = (
+        STRONG_CSV.replace("Bench Press (Barbell),2,60,8", "Bench Press (Barbell),2,62.5,8")
+        + "2026-12-02 07:00:00,Pull,50m,Deadlift (Barbell),1,120,5,0,0,,,\n"
+    )
+    report = import_strong(newer)
+    assert (report.workouts_new, report.sets_new, report.sets_changed) == (1, 1, 1)
+    assert Set.objects.filter(weight_kg=62.5).count() == 1
+
+
+def test_strong_dry_run_changes_nothing():
+    report = import_strong(STRONG_CSV, dry_run=True)
+    assert report.sets_new == 5
+    assert Workout.objects.count() == 0
+
+
+def test_strong_pounds_and_semicolons():
+    csv_text = (
+        "Date;Workout Name;Exercise Name;Set Order;Weight;Reps;Weight Unit\n"
+        "2026-11-30 07:30:00;Push;Bench Press (Barbell);1;135;5;lbs\n"
+    )
+    import_strong(csv_text)
+    assert Set.objects.get().weight_kg == pytest.approx(61.23, abs=0.01)
+
+
+def test_strong_rejects_other_files():
+    with pytest.raises(ValueError, match="Missing columns"):
+        import_strong("a,b\n1,2\n")
+
+
+def test_import_command(tmp_path, capsys):
+    path = tmp_path / "strong.csv"
+    path.write_text(STRONG_CSV)
+    call_command("import_strong", str(path), "--dry-run")
+    assert "Dry run" in capsys.readouterr().out
+    call_command("import_strong", str(path))
+    assert Workout.objects.count() == 2
+
+
+def test_log_workout_tool_handles_runs_and_names():
+    ExerciseType.objects.create(name="Bench Press (Barbell)")
+    ctx = ToolContext(now=_now())
+    args = LogWorkoutArgs.model_validate(
+        {
+            "date": "yesterday",
+            "start_time": "18:00",
+            "name": "Run",
+            "duration_minutes": 27,
+            "exercises": [
+                {"name": "  running ", "sets": [{"distance_km": 5, "duration_minutes": 27}]},
+                {"name": "bench press (barbell)", "sets": [{"reps": 8, "weight_kg": 60}]},
+            ],
+        }
+    )
+    tool = next(t for t in ExerciseTracker().tools() if t.name == "log_workout")
+    result = tool.handler(ctx, args)
+    assert result.ok
+    workout = Workout.objects.get()
+    assert timezone.localtime(workout.started_at).date() == date(2026, 12, 1)
+    assert timezone.localtime(workout.started_at).hour == 18
+    assert workout.duration_seconds == 1620
+    assert ExerciseType.objects.count() == 2  # bench matched case-insensitively
+    run = Set.objects.get(distance_m__isnull=False)
+    assert (run.distance_m, run.duration_s) == (5000, 1620)
+
+
+def test_log_workout_rejects_empty_sets():
+    with pytest.raises(ValueError, match="no reps"):
+        services.log_workout(day=date(2026, 12, 1), exercises=[("Bench", [services.SetData()])])
+
+
+def test_args_reject_extra_fields_and_bad_times():
+    with pytest.raises(ValueError):
+        LogWorkoutArgs.model_validate(
+            {"exercises": [{"name": "x", "sets": [{"reps": 1}]}], "colour": "red"}
+        )
+    with pytest.raises(ValueError):
+        LogWorkoutArgs.model_validate(
+            {"start_time": "7pm", "exercises": [{"name": "x", "sets": [{"reps": 1}]}]}
+        )
+
+
+def test_context_lists_known_exercises_and_last_workout():
+    import_strong(STRONG_CSV)
+    text = ExerciseTracker().context(ToolContext(now=_now()))
+    assert "Bench Press (Barbell)" in text
+    assert "Last workout: Run" in text
+
+
+def test_strong_import_page_preview_then_confirm(logged_in):
+    url = reverse("exercise:strong_import")
+    upload = SimpleUploadedFile("strong.csv", STRONG_CSV.encode(), content_type="text/csv")
+    response = logged_in.post(url, {"csv_file": upload, "weight_unit": "kg", "distance_unit": "km"})
+    assert response.status_code == 200
+    assert b"5 new sets" in response.content
+    assert Workout.objects.count() == 0
+    response = logged_in.post(url, {"action": "confirm"})
+    assert response.status_code == 302
+    assert Workout.objects.count() == 2
+
+
+def test_strong_import_page_shows_bad_file_error(logged_in):
+    upload = SimpleUploadedFile("x.csv", b"a,b\n1,2\n", content_type="text/csv")
+    response = logged_in.post(
+        reverse("exercise:strong_import"),
+        {"csv_file": upload, "weight_unit": "kg", "distance_unit": "km"},
+    )
+    assert b"Missing columns" in response.content
+
+
+def test_workout_pages(logged_in):
+    import_strong(STRONG_CSV)
+    response = logged_in.get(reverse("exercise:workout_list"))
+    assert b"Push" in response.content
+    workout = Workout.objects.get(name="Push")
+    response = logged_in.get(workout.get_absolute_url())
+    assert b"Overhead Press (Barbell)" in response.content
+    assert b"warm-up" in response.content
+
+
+def test_exercise_pages_need_login(client):
+    assert client.get(reverse("exercise:workout_list")).status_code == 302

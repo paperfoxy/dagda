@@ -1,0 +1,71 @@
+"""The contract every tracker implements.
+
+A tracker is a Django app that registers one `Tracker` instance with the
+registry in its `AppConfig.ready()`. Tool arguments are Pydantic models, so the
+JSON schema sent to the LLM and the validation of what comes back are the same
+code.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from typing import TYPE_CHECKING, Any, Literal
+
+from pydantic import BaseModel
+
+if TYPE_CHECKING:
+    from journal.models import Entry, Job
+
+ToolKind = Literal["write", "read"]
+
+
+@dataclass
+class ToolContext:
+    """What a tool handler knows about the request it is serving."""
+
+    now: datetime  # timezone-aware, in the user's time zone
+    entry: Entry | None = None
+    job: Job | None = None
+
+    @property
+    def today(self) -> date:
+        return self.now.date()
+
+
+@dataclass
+class ToolResult:
+    ok: bool
+    message: str  # short, for the model and the history page
+    data: dict[str, Any] = field(default_factory=dict)
+
+    def for_model(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {"ok": self.ok, "message": self.message}
+        if self.data:
+            payload["data"] = self.data
+        return payload
+
+
+@dataclass
+class Tool:
+    name: str  # e.g. "log_workout"; the registry exposes it as "exercise__log_workout"
+    description: str
+    args: type[BaseModel]
+    handler: Callable[[ToolContext, Any], ToolResult]
+    kind: ToolKind = "write"
+
+
+class Tracker(ABC):
+    slug: str = ""  # "exercise"
+    name: str = ""  # "Exercise"
+    description: str = ""  # one line the analyse step uses to route
+    guidance: str = ""  # extra rules, sent only to this tracker's tasks
+
+    @abstractmethod
+    def tools(self) -> list[Tool]: ...
+
+    def context(self, ctx: ToolContext) -> str:
+        """Short, current facts for the model (known names, today's totals...)."""
+        return ""

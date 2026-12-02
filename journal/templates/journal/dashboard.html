@@ -1,11 +1,29 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="card">
-  <h1>Dashboard</h1>
-  <p>Dagda is set up. The log box, entries and trackers arrive in the next phases.</p>
-  <form class="logbox" aria-disabled="true">
-    <input type="text" placeholder="e.g. had porridge and a coffee, ran 5k" disabled>
-    <button type="button" disabled>Log</button>
+  <h1>What happened?</h1>
+  <form method="post" class="logbox">
+    {% csrf_token %}
+    {{ form.text }}
+    <button type="submit">Log</button>
   </form>
+  {% if form.text.errors %}<p class="message error">{{ form.text.errors|join:" " }}</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Recent entries</h2>
+  {% if entries %}
+    <ul class="entries">
+      {% for entry in entries %}
+        <li>
+          <a href="{{ entry.get_absolute_url }}">{{ entry.text|truncatechars:90 }}</a>
+          <span class="status status-{{ entry.status }}">{{ entry.status|cut:"_" }}</span>
+          <span class="muted small">{{ entry.created_at|date:"D j M, H:i" }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">Nothing logged yet.</p>
+  {% endif %}
 </section>
 {% endblock %}

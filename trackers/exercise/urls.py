@@ -1,0 +1,11 @@
+from django.urls import path
+
+from trackers.exercise import views
+
+app_name = "exercise"
+
+urlpatterns = [
+    path("", views.workout_list, name="workout_list"),
+    path("workouts/<int:pk>/", views.workout_detail, name="workout_detail"),
+    path("import/strong/", views.strong_import, name="strong_import"),
+]
