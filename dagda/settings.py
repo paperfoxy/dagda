@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-jby^z#toz(p!$z=gr7+p8^d(qq1-yvb)8#+7ousf+)=&k-5zx^
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['coeus.lan']
 
 
 # Application definition

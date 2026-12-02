@@ -15,13 +15,17 @@ def agent_input(request):
             messages.warning(request, "Please enter a command.")
             return redirect("dashboard")
 
-        result = process_user_input(user_text)
+        # Pass max_steps parameter to prevent infinite loops
+        result = process_user_input(user_text, max_steps=5)
 
         if result.get("error"):
             messages.error(request, result["error"])
         elif result.get("status") == "success":
             messages.success(request, result.get("message", "Task completed"))
+        elif result.get("status") == "max_steps_reached":
+            messages.warning(request, f"Too many steps! {result['message']}")
         else:
             messages.info(request, result.get("message", "No action taken."))
 
     return redirect("dashboard")
+
