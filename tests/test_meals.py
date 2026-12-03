@@ -509,3 +509,16 @@ def test_day_page_shows_each_snack(logged_in):
     _log_at(_at(23), items=[{"food": "Egg"}])
     page = logged_in.get(reverse("meals:day", args=[DAY.isoformat()])).content.decode()
     assert page.count("<h2>Snack") == 2
+
+
+def test_early_dinner_keeps_the_entry_time():
+    _oats()
+    dinner = _log_at(_at(15, 45), meal="dinner", items=[{"food": "Oats", "grams": 40}])
+    assert dinner.meal_type == "dinner" and dinner.time.strftime("%H:%M") == "15:45"
+    late = _log_at(_at(12, 30), meal="breakfast", items=[{"food": "Oats", "grams": 40}])
+    assert late.meal_type == "breakfast" and late.time.strftime("%H:%M") == "12:30"
+
+
+def test_guidance_asks_for_meal_from_food_and_time():
+    guidance = MealsTracker().guidance_for("change")
+    assert "early dinner" in guidance and "from the food and the time" in guidance

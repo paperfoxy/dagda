@@ -136,11 +136,12 @@ MEAL_WINDOWS = {
     Meal.Type.LUNCH: (time(11), time(15)),
     Meal.Type.DINNER: (time(17), time(22)),
 }
-# Looser windows for deciding whether the entry's time fits a stated meal.
+# Looser windows for deciding whether the entry's time fits a chosen meal, so
+# an early dinner or a late breakfast still gets the entry's time.
 _FITS = {
-    Meal.Type.BREAKFAST: (time(4), time(12)),
-    Meal.Type.LUNCH: (time(11), time(16)),
-    Meal.Type.DINNER: (time(16), time.max),
+    Meal.Type.BREAKFAST: (time(4), time(14)),
+    Meal.Type.LUNCH: (time(10), time(17)),
+    Meal.Type.DINNER: (time(15), time.max),
 }
 # Where a meal with no time sits on the day page.
 _USUAL_TIME = {

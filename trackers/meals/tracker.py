@@ -84,7 +84,8 @@ class LogMealArgs(BaseModel):
 
     date: str = Field(default="today", description=DATE_WORDS)
     meal: MealType | None = Field(
-        default=None, description="Leave out unless the person says which meal it was"
+        default=None,
+        description="Which meal, judged from what was eaten and when. Leave out only if unsure",
     )
     time: str | None = Field(
         default=None,
@@ -312,9 +313,12 @@ serving_grams if a typical portion is clear. Use basis "serving" for countable t
 ("1 egg", "1 slice of toast") with serving_label.
 - Give each item grams or servings, not both. If no amount is given, use one typical \
 serving.
-- Leave out meal and time unless the person says them. The food is then taken as \
-eaten when they typed the entry, and the meal is worked out from that time \
-(breakfast, lunch, dinner or a snack).
+- Leave out time unless the person says when they ate; the food is then taken as \
+eaten when they typed the entry.
+- Set meal from what the person says, else judge it from the food and the time \
+together: a cooked main at 16:30 is an early dinner, porridge at 11:30 is a late \
+breakfast, a biscuit or a drink on its own is a snack. Leave meal out only if you \
+cannot tell; it is then worked out from the time alone.
 - Breakfast, lunch and dinner each happen once a day, so more food for one joins it \
 automatically. Each snack is kept on its own.
 - When the person gives exact nutrition (from a label or an app), call save_food with \
