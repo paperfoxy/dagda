@@ -146,9 +146,9 @@ def test_unknown_food_without_values_is_refused():
     assert not Meal.objects.exists()
 
 
-def test_every_item_problem_is_reported_at_once():
+def test_first_item_problem_stops_the_meal():
     _oats()
-    with pytest.raises(ValueError) as exc:
+    with pytest.raises(ValueError, match="^Tea is not a known food"):
         services.log_meal(
             day=DAY,
             meal_type="breakfast",
@@ -158,10 +158,6 @@ def test_every_item_problem_is_reported_at_once():
                 ItemData("Protein powder", grams=30),
             ],
         )
-    message = str(exc.value)
-    assert "Nothing was saved" in message
-    assert "Tea: Tea is not a known food" in message
-    assert "Protein powder: Protein powder is not a known food" in message
     assert not Meal.objects.exists() and Food.objects.count() == 1
 
 
@@ -260,8 +256,8 @@ def test_log_meal_tool_accepts_nutrition_on_the_item():
 
 
 def test_complex_breakfast_end_to_end(enqueue):
-    """Several new foods in one meal: a first try with mistakes gets every problem
-    back at once, so the second try succeeds."""
+    """Several new foods in one meal: each round fixes one problem, and there are
+    enough rounds to get through them all."""
     entry = enqueue("had banana porridge and a cup of tea with a scoop of protein powder and milk")
 
     def food(name, basis, kcal, **amount):
@@ -284,9 +280,12 @@ def test_complex_breakfast_end_to_end(enqueue):
         food("Protein powder", "serving", 120, servings=1),
         food("Semi-skimmed milk", "100g", 50, grams=200),
     ]
-    first = [dict(item) for item in good]
-    for item in first[2:]:
-        item.pop("new_food")
+    tries = []
+    for fixed in range(2, 6):  # foods from this index on still lack nutrition
+        items = [dict(item) for item in good]
+        for item in items[fixed:]:
+            item.pop("new_food")
+        tries.append(AssistantMessage(tool_calls=[call("log_meal", meal="breakfast", items=items)]))
     client = ScriptedLLM(
         [
             plan(
@@ -296,16 +295,16 @@ def test_complex_breakfast_end_to_end(enqueue):
                     tracker="meals",
                 )
             ),
-            AssistantMessage(tool_calls=[call("log_meal", meal="breakfast", items=first)]),
-            AssistantMessage(tool_calls=[call("log_meal", meal="breakfast", items=good)]),
+            *tries,
             "Logged breakfast.",
         ]
     )
     drain(client)
     assert entry.status == "done"
-    first_error = entry.jobs.get(kind="task").tool_calls.order_by("id").first().message
-    for name in ("Tea", "Protein powder", "Semi-skimmed milk"):
-        assert f"{name}: " in first_error
+    errors = list(
+        entry.jobs.get(kind="task").tool_calls.filter(ok=False).values_list("message", flat=True)
+    )
+    assert [e.split(" is not")[0] for e in errors] == ["Tea", "Protein powder", "Semi-skimmed milk"]
     assert Meal.objects.get().items.count() == 5
 
 

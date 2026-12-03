@@ -169,10 +169,10 @@ def test_failed_tool_writes_nothing(enqueue):
 
 
 def test_task_gives_up_after_max_rounds(enqueue):
-    replies = [AssistantMessage(tool_calls=[call("exercise__missing")])] * 6
+    replies = [AssistantMessage(tool_calls=[call("exercise__missing")])] * 10
     job, _ = _run_single_task(enqueue, replies)
     assert job.status == Job.Status.FAILED
-    assert "No result after 6 rounds" in job.error
+    assert "No result after 10 rounds" in job.error
     assert "Last error: Unknown tool" in job.error
 
 

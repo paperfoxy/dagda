@@ -22,7 +22,7 @@ from journal.models import Job, ToolCallLog
 
 logger = logging.getLogger(__name__)
 
-MAX_TASK_ROUNDS = 6
+MAX_TASK_ROUNDS = 10
 MAX_TASKS = 8
 
 

@@ -118,24 +118,13 @@ def _pick_amount(food: Food, grams, servings) -> tuple[float | None, float | Non
 
 
 def _resolve_items(items: list[ItemData]) -> list[tuple[Food, float | None, float | None]]:
-    """Resolve every item, collecting all problems so the model can fix them in
-    one go rather than one per round."""
-    resolved, problems = [], []
+    """Resolve every item. The first problem stops it, so the model fixes one
+    thing per round rather than juggling several at once."""
+    resolved = []
     for item in items:
-        try:
-            food = _resolve_food(item)
-            grams, servings = _pick_amount(food, item.grams, item.servings)
-        except ValueError as exc:
-            problems.append(f"{item.food}: {exc}")
-            continue
+        food = _resolve_food(item)
+        grams, servings = _pick_amount(food, item.grams, item.servings)
         resolved.append((food, grams, servings))
-    if problems:
-        if len(problems) == 1:
-            raise ValueError(problems[0])
-        raise ValueError(
-            "Nothing was saved. Fix these and call again with all the items: "
-            + " | ".join(problems)
-        )
     return resolved
 
 
