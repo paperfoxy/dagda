@@ -203,7 +203,10 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
+    description = (
+        "Workouts: strength sets (reps, weight), runs, rides and other cardio. "
+        "Logs new workouts and corrects or deletes past ones."
+    )
     guidance = """Exercise rules:
 - Reuse a known exercise name when it is the same exercise ("bench" is "Bench Press (Barbell)" \
 if that is known). Otherwise use a clear name.
