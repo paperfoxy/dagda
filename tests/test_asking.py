@@ -27,7 +27,8 @@ def test_meals_asks_about_vague_portions_of_dense_food():
     guidance = MealsTracker().guidance_for("change")
     assert "pasta" in guidance and '"a bowl"' in guidance
     assert "call ask_user for the portion" in guidance
-    assert "only for things that come in one standard size" in guidance
+    assert "log servings 1 of a medium one without asking" in guidance
+    assert "do not ask its size" in guidance
     assert "do not estimate its nutrition" in guidance and "ready meal" in guidance
     assert "rather than asking" not in guidance
 
