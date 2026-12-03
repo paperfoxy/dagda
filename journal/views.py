@@ -8,7 +8,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from agent.registry import registry
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
-from journal.models import Entry, Profile
+from journal.models import Clarification, Entry, Profile
 
 
 @require_http_methods(["GET", "POST"])
@@ -19,13 +19,49 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         messages.success(request, "Saved. Dagda is working on it.")
         return redirect(entry)
     entries = Entry.objects.prefetch_related("jobs")[:20]
-    return render(request, "journal/dashboard.html", {"form": form, "entries": entries})
+    return render(
+        request,
+        "journal/dashboard.html",
+        {"form": form, "entries": entries, "questions": queue.open_questions()},
+    )
+
+
+def _back(request: HttpRequest, clarification: Clarification):
+    target = request.POST.get("next") or ""
+    if target.startswith("/") and not target.startswith("//"):
+        return redirect(target)
+    return redirect(clarification.job.entry)
+
+
+@require_http_methods(["POST"])
+def answer_question(request: HttpRequest, pk: int) -> HttpResponse:
+    clarification = get_object_or_404(Clarification, pk=pk)
+    text = request.POST.get("answer") or request.POST.get("text") or ""
+    try:
+        queue.answer(clarification, text)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "Thanks. Dagda is carrying on.")
+    return _back(request, clarification)
+
+
+@require_http_methods(["POST"])
+def dismiss_question(request: HttpRequest, pk: int) -> HttpResponse:
+    clarification = get_object_or_404(Clarification, pk=pk)
+    try:
+        queue.dismiss(clarification)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "Question dismissed.")
+    return _back(request, clarification)
 
 
 @require_GET
 def entry_detail(request: HttpRequest, pk: int) -> HttpResponse:
     entry = get_object_or_404(Entry, pk=pk)
-    jobs = entry.jobs.prefetch_related("tool_calls", "depends_on")
+    jobs = entry.jobs.prefetch_related("tool_calls", "depends_on", "clarifications")
     return render(
         request,
         "journal/entry_detail.html",

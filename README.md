@@ -5,9 +5,9 @@ ran 5k"), and a local LLM (llama.cpp) turns it into updates across your trackers
 exercise, steps, calendar, inventory, meal plans and chores. Everything runs on your own
 network.
 
-> **Status:** Phase 2 of a ten-phase rebuild. The log box, the job queue and worker, the
-> LLM loop, the exercise tracker (with Strong CSV import) and the meals tracker work. The
-> other trackers come in later phases.
+> **Status:** Phase 3 of an eleven-phase rebuild. The log box, the job queue and worker, the
+> LLM loop, the exercise tracker (with Strong CSV import), the meals tracker and clarifying
+> questions work. The other trackers come in later phases.
 
 ## How it works
 
@@ -18,7 +18,13 @@ network.
    waits until that one is done and sees its result.
 4. Tool errors go back to the model so it can correct itself. If llama.cpp can't be reached,
    the job is retried later (30 s, 2 min, 10 min) and carries on where it stopped.
-5. The entry page shows each task, its result and the tool calls it made. Records created
+5. If a task needs a detail only you know, it calls `ask_user`. That task pauses (status
+   *needs input*), the question appears under "Questions for you" on the dashboard and on
+   the entry page, and the nav shows a badge. Your answer goes back into the same
+   conversation and the task carries on. Dismissing a question finishes the task with
+   whatever it had already recorded. Other tasks from the entry carry on meanwhile; ones
+   that depend on the paused task wait. A task can ask at most 2 questions.
+6. The entry page shows each task, its result and the tool calls it made. Records created
    from an entry link back to it.
 
 ## Requirements
@@ -166,6 +172,7 @@ How the current versions were reached:
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
 | | #18 | Clearer nutrition rules; fibre can be unknown | 0.3.0 |
+| | #19 | Fix: estimate everyday foods rather than asking | 0.3.1 |
 
 ## Layout
 
@@ -184,14 +191,15 @@ tests/      pytest suite
 0. Foundations: configuration, login, tests, CI
 1. Core pipeline: entries, a job queue and worker, the LLM client, the tracker contract,
    exercise with Strong CSV import
-2. Meals rebuild (this phase)
-3. Clarifying questions that pause and resume a job
+2. Meals rebuild
+3. Clarifying questions that pause and resume a job (this phase)
 4. Interface: one dashboard, entry history with undo
 5. Steps and calendar (CalDAV sync)
 6. Inventory and shopping list
 7. Meal planning
 8. Analysis and goals
 9. Chores, the "what needs doing" board and ntfy alerts
+10. Budgeting alongside inventory
 
 ## Adding a tracker
 

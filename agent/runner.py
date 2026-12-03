@@ -18,16 +18,45 @@ from agent.llm import LLMClient, LLMError, LLMUnavailable, RecordingClient
 from agent.registry import registry
 from agent.schema import compact_schema
 from journal import queue
-from journal.models import Job, ToolCallLog
+from journal.models import Clarification, Job, ToolCallLog
 
 logger = logging.getLogger(__name__)
 
 MAX_TASK_ROUNDS = 10
 MAX_TASKS = 8
+MAX_QUESTIONS = 2  # ask_user calls per task, so a confused model can't keep asking
+ASK_USER = "ask_user"
 
 
 class JobFailed(Exception):
     """A job cannot succeed as it stands; fail it without retrying."""
+
+
+class NeedsInput(Exception):
+    """The task asked the person a question; pause it until they answer."""
+
+
+class AskUserArgs(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    question: str = Field(min_length=1, description="One short question for the person")
+    choices: list[str] = Field(
+        default_factory=list,
+        max_length=6,
+        description="A few likely answers to offer as buttons, if there are some",
+    )
+
+
+def ask_user_spec() -> dict:
+    return {
+        "type": "function",
+        "function": {
+            "name": ASK_USER,
+            "description": "Ask the person one question when the task needs a detail only "
+            "they know. The task pauses until they answer.",
+            "parameters": compact_schema(AskUserArgs),
+        },
+    }
 
 
 # --- analyse ------------------------------------------------------------------
@@ -192,19 +221,62 @@ def _run_tool(job: Job, ctx: ToolContext, name: str, raw_args: str) -> ToolResul
     return result
 
 
+def _ask_user(job: Job, tool_call, already_asked) -> tuple[ToolResult, Clarification | None]:
+    """Turn an ask_user call into a question in the inbox. Returns the tool result
+    to send back now (only on a problem) and the new question, if one was made."""
+    started = time.monotonic()
+    arguments: dict = {}
+    question = None
+    try:
+        arguments = json.loads(tool_call.arguments or "{}")
+        args = AskUserArgs.model_validate(arguments)
+    except (json.JSONDecodeError, ValidationError) as exc:
+        result = ToolResult(False, f"Invalid arguments for ask_user: {exc}")
+    else:
+        if already_asked is not None:
+            result = ToolResult(False, "Ask one question at a time.")
+        elif job.clarifications.count() >= MAX_QUESTIONS:
+            result = ToolResult(
+                False,
+                f"You have already asked {MAX_QUESTIONS} questions. Use your best estimate "
+                "or say what is missing.",
+            )
+        else:
+            choices = [c.strip() for c in args.choices if c.strip()]
+            question = Clarification.objects.create(
+                job=job,
+                question=args.question.strip(),
+                choices=choices,
+                tool_call_id=tool_call.id,
+            )
+            result = ToolResult(True, f"Asked: {question.question}")
+    ToolCallLog.objects.create(
+        job=job,
+        tool=ASK_USER,
+        arguments=arguments if isinstance(arguments, dict) else {"raw": tool_call.arguments},
+        ok=result.ok,
+        message=result.message,
+        duration_ms=int((time.monotonic() - started) * 1000),
+    )
+    return result, question
+
+
 def run_task(job: Job, client: LLMClient, now=None) -> str:
     now = now or timezone.now()
     tracker = registry.get(job.tracker)
     if tracker is None:
         raise JobFailed(f"Tracker {job.tracker!r} is not enabled.")
     ctx = ToolContext(now=timezone.localtime(now), entry=job.entry, job=job)
-    tools = registry.tool_specs(job.tracker, job.mode)
+    tools = [*registry.tool_specs(job.tracker, job.mode), ask_user_spec()]
     if job.messages:
         # A retry after the LLM went away: carry on from the saved conversation so
         # tools that already ran are not run twice.
         messages = list(job.messages)
         successes = list(
-            job.tool_calls.filter(ok=True).order_by("id").values_list("message", flat=True)
+            job.tool_calls.filter(ok=True)
+            .exclude(tool=ASK_USER)
+            .order_by("id")
+            .values_list("message", flat=True)
         )
         rounds_done = sum(1 for m in messages if m.get("role") == "assistant")
         return _task_loop(job, client, ctx, tools, messages, successes, rounds_done)
@@ -243,11 +315,18 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
             if not summary:
                 raise JobFailed("The model finished without doing anything.")
             return summary
+        asked = None
         for tool_call in reply.tool_calls:
-            result = _run_tool(job, ctx, tool_call.name, tool_call.arguments)
-            if result.ok:
-                successes.append(result.message)
+            if tool_call.name == ASK_USER:
+                result, question = _ask_user(job, tool_call, asked)
+                if question is not None:
+                    asked = question
+                    continue  # its result is the person's answer, added when they reply
             else:
+                result = _run_tool(job, ctx, tool_call.name, tool_call.arguments)
+                if result.ok:
+                    successes.append(result.message)
+            if not result.ok:
                 last_error = result.message
             messages.append(
                 {
@@ -258,6 +337,8 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
             )
         job.messages = messages
         job.save(update_fields=["messages", "updated_at"])
+        if asked is not None:
+            raise NeedsInput(asked.question)
 
     if successes:
         return "; ".join(successes)
@@ -280,6 +361,9 @@ def run_job(job: Job, client: LLMClient) -> None:
             result = run_task(job, client)
     except JobFailed as exc:
         queue.fail(job, str(exc))
+        return
+    except NeedsInput:
+        queue.wait_for_answer(job)
         return
     except LLMUnavailable:
         raise

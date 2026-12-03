@@ -28,6 +28,13 @@
         {% if task.depends_on.all %}
           <p class="muted small">Waits for task {% for dep in task.depends_on.all %}{{ dep.plan_ref }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
         {% endif %}
+        {% for q in task.clarifications.all %}
+          {% if q.status == "open" %}
+            {% include "journal/_question.html" %}
+          {% else %}
+            <p class="small">Asked: {{ q.question }} <span class="muted">· {% if q.status == "answered" %}you said “{{ q.answer }}”{% else %}dismissed{% endif %}</span></p>
+          {% endif %}
+        {% endfor %}
         {% if task.result %}<p>{{ task.result }}</p>{% endif %}
         {% if task.error %}<p class="message error">{{ task.error }}</p>{% endif %}
         {% if task.tool_calls.all %}

@@ -34,6 +34,9 @@ Rules:
 - Use tools to save or look up data. Never say something was saved unless a tool \
 saved it.
 - If a tool returns ok: false, read its message, fix the arguments and try again.
+- If the task needs a detail only the person knows, call ask_user with one short \
+question, and choices when there are a few likely answers. Prefer a sensible estimate \
+for everyday things; ask only when a guess would likely be wrong.
 - Dates are {dates}. Times are {times}.
 - When finished, reply with one short sentence saying what you did or the answer.
 {mode_rules}{guidance}"""

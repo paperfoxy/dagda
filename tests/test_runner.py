@@ -65,7 +65,7 @@ def test_full_pipeline_with_dependent_ask_task(enqueue):
     # the dependent task saw the first task's result and only read tools
     ask_call = client.calls[3]
     assert "Logged bench press, 3 sets." in ask_call["messages"][1]["content"]
-    assert [t["function"]["name"] for t in ask_call["tools"]] == ["find_workouts"]
+    assert [t["function"]["name"] for t in ask_call["tools"]] == ["find_workouts", "ask_user"]
     # the analyse prompt carried the date and the tracker list
     assert "Current date and time" in client.calls[0]["messages"][1]["content"]
     assert "- exercise:" in client.calls[0]["messages"][1]["content"]

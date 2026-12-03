@@ -290,7 +290,7 @@ def _remove_item(ctx: ToolContext, args: RemoveItemArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.3.0"
+    version = "0.3.1"
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
@@ -303,7 +303,8 @@ A leading ~ means part of it is an estimate."""
     change_guidance = """- Use a known food's exact name when it is the same food. Otherwise give \
 a clear, plain name ("semi-skimmed milk", not "milk 2.272L").
 - For a food that is not known yet, fill new_food with its nutrition. Your best \
-estimate is fine; it is marked as an estimate for the person to check.
+estimate is fine; it is marked as an estimate for the person to check. Estimate \
+everyday foods and portions rather than asking.
 - Use basis "100g" for food usually weighed (rice, chicken, milk in ml), with \
 serving_grams if a typical portion is clear. Use basis "serving" for countable things \
 ("1 egg", "1 slice of toast") with serving_label.

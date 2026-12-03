@@ -13,7 +13,7 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
-from journal.models import Entry, Job
+from journal.models import Clarification, Entry, Job
 
 LEASE = timedelta(minutes=5)
 BACKOFF = [timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=10)]
@@ -72,6 +72,69 @@ def fail(job: Job, error: str, now=None) -> None:
         job.finished_at = now
         job.save()
         _skip_dependents(job, now)
+
+
+def wait_for_answer(job: Job, now=None) -> None:
+    """Pause a task until the person answers its question. Dependents stay blocked."""
+    now = now or timezone.now()
+    job.status = Job.Status.NEEDS_INPUT
+    job.locked_until = None
+    job.save()
+
+
+def answer(clarification: Clarification, text: str, now=None) -> None:
+    """Record the person's answer and put the task back in the queue, where it
+    carries on from the saved conversation."""
+    import json
+
+    now = now or timezone.now()
+    text = text.strip()
+    if not text:
+        raise ValueError("The answer is empty.")
+    with transaction.atomic():
+        clarification = Clarification.objects.select_for_update().get(pk=clarification.pk)
+        if clarification.status != Clarification.Status.OPEN:
+            raise ValueError("This question was already answered or dismissed.")
+        job = clarification.job
+        clarification.status = Clarification.Status.ANSWERED
+        clarification.answer = text
+        clarification.answered_at = now
+        clarification.save()
+        job.messages = [
+            *job.messages,
+            {
+                "role": "tool",
+                "tool_call_id": clarification.tool_call_id,
+                "content": json.dumps({"ok": True, "message": f"The person answered: {text}"}),
+            },
+        ]
+        job.status = Job.Status.QUEUED
+        job.attempts = 0  # attempts count LLM outages, not questions
+        job.available_at = None
+        job.save()
+
+
+def dismiss(clarification: Clarification, now=None) -> None:
+    """Close a question without an answer: the task finishes with whatever it
+    had already recorded, and anything waiting for it carries on."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        clarification = Clarification.objects.select_for_update().get(pk=clarification.pk)
+        if clarification.status != Clarification.Status.OPEN:
+            raise ValueError("This question was already answered or dismissed.")
+        clarification.status = Clarification.Status.DISMISSED
+        clarification.answered_at = now
+        clarification.save()
+        job = clarification.job
+        done = list(job.tool_calls.filter(ok=True).exclude(tool="ask_user"))
+        result = "; ".join(c.message for c in done) or "Nothing recorded."
+        complete(job, f"Question dismissed. {result}", now)
+
+
+def open_questions():
+    return Clarification.objects.filter(status=Clarification.Status.OPEN).select_related(
+        "job__entry"
+    )
 
 
 def retry_later(job: Job, error: str, now=None) -> None:
