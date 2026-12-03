@@ -18,9 +18,9 @@ class SetArgs(BaseModel):
 
     reps: int | None = Field(default=None, ge=0, le=1000)
     weight_kg: float | None = Field(default=None, ge=0, le=1000, description="Weight lifted, kg")
-    distance_km: float | None = Field(default=None, ge=0, le=500)
+    distance_km: float | None = Field(default=None, ge=0, le=500, description="Only if given")
     duration_minutes: float | None = Field(
-        default=None, ge=0, le=1440, description="Time for this set (cardio, planks)"
+        default=None, ge=0, le=1440, description="Time for this set (cardio, planks), if given"
     )
     rpe: float | None = Field(default=None, ge=1, le=10, description="Effort 1-10, only if given")
     warmup: bool = Field(default=False, description="True for a warm-up set")
@@ -223,7 +223,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    version = "0.6.0"
+    version = "0.6.1"
     description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
     analyse_hint = "one task per workout session, with all its exercises, not one per exercise."
     guidance = """Exercise rules:
@@ -234,7 +234,13 @@ class ExerciseTracker(Tracker):
 - Weights are in kg. Convert pounds (1 lb = 0.4536 kg).
 - Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
 - "3x8 at 60" means three sets of 8 reps at 60 kg: three items in sets.
-- For a run, ride or walk use one set with distance_km and duration_minutes.
+- For a run, ride or walk use one set with the distance_km and duration_minutes the \
+person gave. If they gave neither ("went on a walk"), call ask_user first, e.g. \
+"How long or how far was the walk?" with choices like "About 20 minutes", "About 45 \
+minutes", "About 5 km". One of the two is enough; never invent the other.
+- For a strength exercise with no sets or reps, or no weight for a weighted lift, call \
+ask_user first. Never copy numbers from an earlier workout unless the person says \
+"same as last time".
 - To correct or delete a workout, call find_workouts first (with date when the person \
 names a day), then use delete_workout, update_workout, replace_sets or remove_exercise \
 with its id. Never call log_workout to correct or delete something.

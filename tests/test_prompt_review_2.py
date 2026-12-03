@@ -87,7 +87,7 @@ def test_nutrition_fields_say_what_they_are_per():
 def test_guidance_covers_amounts_recipes_and_snacks():
     meals = MealsTracker().guidance_for("change")
     assert "never for the amount eaten" in meals
-    assert "estimate of a typical portion in grams" in meals
+    assert "call ask_user first" in meals
     assert "A saved recipe is logged like any food" in meals
     assert "within 30 minutes" in meals
     exercise = ExerciseTracker().guidance_for("change")

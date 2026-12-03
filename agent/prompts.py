@@ -19,7 +19,8 @@ recorded (e.g. "delete leg day on 26 Nov", "the bench was 70 not 60").
 - Task type "ask" answers a question about the recorded data.
 - Follow each tracker's note on how to split its tasks.
 - Write each instruction as one short sentence that makes sense on its own and keeps \
-every detail the task needs: amounts, times and dates.
+every detail the task needs: amounts, times and dates. Never add details the person \
+did not give: "went on a walk" stays "Record a walk", not "Record a 5 km walk".
 - If a task needs another task's result first (such as a question about something \
 recorded in the same message), put that task's id in depends_on. Only use earlier ids.
 - Number tasks from 1.
@@ -34,9 +35,10 @@ Rules:
 - Use tools to save or look up data. Never say something was saved unless a tool \
 saved it.
 - If a tool returns ok: false, read its message, fix the arguments and try again.
-- If the task needs a detail only the person knows, call ask_user with one short \
-question, and choices when there are a few likely answers. Prefer a sensible estimate \
-for everyday things; ask only when a guess would likely be wrong.
+- Never invent numbers the person did not give (amounts, distances, times, weights) \
+unless your tracker's rules below say a default is fine. When a missing number \
+matters, call ask_user with one short question, and 2 to 4 choices when there are \
+likely answers. Ask before saving anything for that item.
 - Dates are {dates}. Times are {times}.
 - When finished, reply with one short sentence saying what you did or the answer.
 {mode_rules}{guidance}"""
