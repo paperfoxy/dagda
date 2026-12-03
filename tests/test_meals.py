@@ -258,7 +258,10 @@ def test_log_meal_tool_accepts_nutrition_on_the_item():
 def test_complex_breakfast_end_to_end(enqueue):
     """Several new foods in one meal: each round fixes one problem, and there are
     enough rounds to get through them all."""
-    entry = enqueue("had banana porridge and a cup of tea with a scoop of protein powder and milk")
+    entry = enqueue(
+        "had banana porridge with 50g oats and a cup of tea with a scoop of protein powder"
+        " and 200ml milk"
+    )
 
     def food(name, basis, kcal, **amount):
         return {
@@ -446,7 +449,7 @@ def _at(hour, minute=0, day=DAY):
 def _log_at(entered, **arguments):
     from journal.models import Entry
 
-    entry = Entry.objects.create(text="test")
+    entry = Entry.objects.create(text="had 100 g of it")
     Entry.objects.filter(pk=entry.pk).update(created_at=entered)
     entry.refresh_from_db()
     tool = next(t for t in MealsTracker().tools() if t.name == "log_meal")
@@ -542,3 +545,16 @@ def test_raw_weight_keeps_raw_nutrition_and_stores_cooked_weight():
     services.set_item_amount(meal, "penne", cooked_grams=240)
     item.refresh_from_db()
     assert item.grams == 100 and item.cooked_grams == 240
+
+
+def test_dish_logged_as_ingredients_is_found_by_its_name():
+    _oats()
+    meal, _ = services.log_meal(
+        day=DAY,
+        meal_type="dinner",
+        items=[ItemData("oats", grams=50)],
+        notes="Rice bowl",
+    )
+    found = services.find_meals(DAY, days=1, food="rice bowl")
+    assert [m.pk for m in found] == [meal.pk]
+    assert "(Rice bowl)" in services.describe_meal(meal)

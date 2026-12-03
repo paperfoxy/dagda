@@ -85,6 +85,7 @@ def test_dismiss_finishes_with_what_was_recorded(enqueue):
             ]
         ),
         with_followup=True,
+        text="250g pasta for dinner",
     )
     job = entry.jobs.get(kind="task", plan_ref=1)
     assert job.status == Job.Status.NEEDS_INPUT and Meal.objects.exists()

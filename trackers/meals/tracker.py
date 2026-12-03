@@ -99,7 +99,11 @@ class LogMealArgs(BaseModel):
         description=f"{TIME_WORDS}. Leave out unless the person says when they ate",
     )
     items: list[ItemArgs] = Field(min_length=1)
-    notes: str = Field(default="", description="Anything else the person said about it")
+    notes: str = Field(
+        default="",
+        description="The dish name when a dish is logged as its ingredients, and anything "
+        "else the person said about it",
+    )
 
 
 class SaveFoodArgs(BaseModel):
@@ -195,7 +199,25 @@ def _food_line(food: Food) -> str:
     return f"{food.name}: {food.values.label().lstrip('~')} {food.basis_label()}{serving}{flag}"
 
 
+def _person_gave_amounts(ctx: ToolContext) -> bool:
+    """Whether the person gave any number: in the entry, or in an answer to a
+    question. Without one, a weight in grams can only be a guess."""
+    if ctx.entry is None:
+        return True  # not from a typed entry (tests, imports): nothing to check
+    if re.search(r"\d", ctx.entry.text):
+        return True
+    return ctx.job is not None and ctx.job.clarifications.filter(status="answered").exists()
+
+
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
+    guessed = [item.food for item in args.items if item.grams is not None]
+    if guessed and not _person_gave_amounts(ctx):
+        return ToolResult(
+            False,
+            f"The person gave no amount for {guessed[0]}, so its weight would be a guess. "
+            "Call ask_user for the portion (and what was in it, for a dish), or use "
+            "servings 1 for a whole item like a banana.",
+        )
     # "today" means the day the entry was typed, even if the job runs after midnight.
     entered = ctx.entered_at
     day = resolve_date(args.date, entered.date())
@@ -302,7 +324,7 @@ def _remove_item(ctx: ToolContext, args: RemoveItemArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.5.0"
+    version = "0.6.0"
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
@@ -314,13 +336,21 @@ class MealsTracker(Tracker):
 A leading ~ means part of it is an estimate."""
     change_guidance = """- Use a known food's exact name when it is the same food. Otherwise give \
 a clear, plain name ("semi-skimmed milk", not "milk 2.272L").
-- For a plain food that is not known yet (banana, pasta, chicken breast), fill new_food \
-with its nutrition. Your best estimate is fine; it is marked as an estimate for the \
+- For a single plain food that is not known yet (banana, pasta, chicken breast), fill \
+new_food with its nutrition. Your best estimate is fine; it is marked as an estimate for the \
 person to check.
 - For pre-made or packaged food that is not known yet (a ready meal, a takeaway, a \
 restaurant dish, a branded product), do not estimate its nutrition: call ask_user for \
 the values from the label or app, e.g. "What does the label say per pack: kcal, \
 protein, carbs, fat?". Save them with save_food and from_person true.
+- A mixed dish that is not a known food or saved recipe ("rice bowl", "stir fry", \
+"salad", "sandwich", "curry", "wrap") is not one food: never save it as a new food \
+with guessed nutrition. Call ask_user for what was in it and roughly how much, e.g. \
+"What was in the rice bowl, and roughly how much of each?". For choices, call \
+find_meals with the dish name and days 90 and offer up to 3 earlier versions, written \
+like "200 g rice, 150 g chicken, 80 g broccoli". If there are none, give no choices. \
+Then log each ingredient as its own item, following the rules here, and put the \
+dish name in notes (e.g. "Rice bowl").
 - Use basis "100g" for food usually weighed (rice, chicken, milk in ml), with \
 serving_grams if a typical portion is clear. Use basis "serving" for countable things \
 ("1 egg", "1 slice of toast") with serving_label.
@@ -329,10 +359,8 @@ amount eaten; the amount goes in grams or servings.
 - Give each item grams or servings, not both.
 - When no amount is given for a whole item that comes in a usual size ("a banana", \
 "an apple", "an egg", "a slice of toast", "a biscuit", "a cup of tea", "a can of \
-cola"), log one medium one without asking: do not ask its size. Use servings 1, or, \
-if that food is known per 100 g with no serving weight, the grams of a medium one (a \
-banana is about 120 g). Save a new one with basis "serving" and serving_label like \
-"1 medium banana".
+cola"), log one medium one without asking: do not ask its size. Use servings 1, and \
+save a new one with basis "serving" and serving_label like "1 medium banana".
 - For anything else with no amount, or a vague amount ("a bowl", "a plate", "some"), \
 call ask_user for the portion first, e.g. "How much pasta was in the bowl?". For its \
 choices, call find_meals with that food and days 90 and offer up to 3 amounts the \

@@ -27,6 +27,8 @@ network.
    rather than guessing portions, workout numbers and the nutrition of pre-made food,
    Its answer buttons are your own earlier answers for the same thing (up to 3 past runs
    or portions, say), plus "Use your best estimate" and a box for any answer.
+   Meals won't log a weight in grams unless the entry or an answer has a number in it,
+   so a portion can't be guessed silently.
 6. The entry page shows each task, its result and the tool calls it made. Records created
    from an entry link back to it.
 
@@ -181,6 +183,7 @@ How the current versions were reached:
 | | #20 | Fix: ask for portions and pre-made food nutrition | 0.3.2 |
 | | #21 | No size question for a banana; raw weights logged as cooked food | 0.4.0 |
 | | #22 | Raw weights use saved raw nutrition when cooking keeps it, else cooked; question choices from earlier meals | 0.5.0 |
+| | #23 | Ask what was in a mixed dish; refuse a weight the person never gave | 0.6.0 |
 
 ## Layout
 
