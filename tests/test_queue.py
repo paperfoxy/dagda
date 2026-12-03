@@ -13,7 +13,7 @@ def _task(entry, status=Job.Status.QUEUED, deps=()):
         entry=entry,
         kind=Job.Kind.TASK,
         tracker="exercise",
-        mode="log",
+        mode="change",
         instruction="x",
         status=status,
     )
@@ -112,7 +112,7 @@ def test_entry_status_follows_the_pipeline(enqueue, now):
         parent=analyse,
         kind=Job.Kind.TASK,
         tracker="exercise",
-        mode="log",
+        mode="change",
         instruction="log bench",
         status=Job.Status.QUEUED,
     )

@@ -9,6 +9,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
 from agent.contract import Tool, Tracker
+from agent.schema import compact_schema
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 SEPARATOR = "__"
@@ -63,28 +64,35 @@ class Registry:
         tracker = self.get(slug)
         if tracker is None:
             return []
-        kinds = {"write", "read"} if mode == "log" else {"read"}
+        # "log" is the old name for "change", kept for jobs saved before the rename.
+        kinds = {"write", "read"} if mode in ("change", "log") else {"read"}
         return [tool for tool in tracker.tools() if tool.kind in kinds]
 
     def tool_specs(self, slug: str, mode: str) -> list[dict[str, Any]]:
-        """OpenAI-style tool definitions, names prefixed with the tracker slug."""
+        """OpenAI-style tool definitions. A task only ever gets one tracker's tools,
+        so they keep their plain names, the same ones the prompts use."""
         return [
             {
                 "type": "function",
                 "function": {
-                    "name": f"{slug}{SEPARATOR}{tool.name}",
+                    "name": tool.name,
                     "description": tool.description,
-                    "parameters": tool.args.model_json_schema(),
+                    "parameters": compact_schema(tool.args),
                 },
             }
             for tool in self.tools_for(slug, mode)
         ]
 
     def resolve(self, slug: str, mode: str, full_name: str) -> Tool | None:
-        """Find a tool by its exposed name, only among the tools this task was given."""
-        prefix, _, name = full_name.partition(SEPARATOR)
-        if prefix != slug:
-            return None
+        """Find a tool by name, only among the tools this task was given. Also
+        accepts the older "slug__name" form found in saved conversations."""
+        prefix, sep, rest = full_name.partition(SEPARATOR)
+        if sep:
+            if prefix != slug:
+                return None
+            name = rest
+        else:
+            name = full_name
         for tool in self.tools_for(slug, mode):
             if tool.name == name:
                 return tool

@@ -77,7 +77,7 @@ class Job(models.Model):
         TASK = "task", "Task"
 
     class Mode(models.TextChoices):
-        LOG = "log", "Log"
+        CHANGE = "change", "Change"
         ASK = "ask", "Ask"
 
     class Status(models.TextChoices):

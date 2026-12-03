@@ -61,7 +61,14 @@ class Tracker(ABC):
     slug: str = ""  # "exercise"
     name: str = ""  # "Exercise"
     description: str = ""  # one line the analyse step uses to route
-    guidance: str = ""  # extra rules, sent only to this tracker's tasks
+    guidance: str = ""  # rules sent to every task of this tracker
+    change_guidance: str = ""  # extra rules only for "change" tasks (they have write tools)
+    ask_guidance: str = ""  # extra rules only for "ask" tasks (read tools only)
+    analyse_hint: str = ""  # how the analyse step should split work for this tracker
+
+    def guidance_for(self, mode: str) -> str:
+        extra = self.ask_guidance if mode == "ask" else self.change_guidance
+        return "\n".join(part.strip() for part in (self.guidance, extra) if part.strip())
 
     @abstractmethod
     def tools(self) -> list[Tool]: ...

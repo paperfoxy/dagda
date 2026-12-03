@@ -206,11 +206,40 @@ def known_exercises(limit: int = 40) -> list[str]:
     )
 
 
-def describe_workout(workout: Workout) -> str:
+def set_label(s: Set) -> str:
+    """One set for the model, e.g. "8 reps @ 60 kg" or "5 km in 27:00"."""
     parts = []
-    for we in workout.exercises.select_related("exercise").prefetch_related("sets"):
-        sets = list(we.sets.all())
-        parts.append(f"{we.exercise.name}: " + ", ".join(str(s) for s in sets))
+    if s.reps is not None:
+        parts.append(f"{s.reps} reps")
+    if s.weight_kg is not None:
+        parts.append(f"@ {s.weight_kg:g} kg" if parts else f"{s.weight_kg:g} kg")
+    if s.distance_m is not None:
+        parts.append(f"{s.distance_m / 1000:g} km")
+    if s.duration_s is not None:
+        minutes, seconds = divmod(s.duration_s, 60)
+        parts.append(f"in {minutes}:{seconds:02d}" if parts else f"{minutes}:{seconds:02d}")
+    label = " ".join(parts) or "empty set"
+    if s.kind == Set.Kind.WARMUP:
+        label += " (warm-up)"
+    return label
+
+
+def group_sets(sets) -> str:
+    """Runs of identical sets collapse: "3 × 8 reps @ 60 kg, 1 × 6 reps @ 65 kg"."""
+    groups: list[list] = []
+    for label in (set_label(s) for s in sets):
+        if groups and groups[-1][0] == label:
+            groups[-1][1] += 1
+        else:
+            groups.append([label, 1])
+    return ", ".join(f"{count} × {label}" for label, count in groups)
+
+
+def describe_workout(workout: Workout) -> str:
+    parts = [
+        f"{we.exercise.name}: {group_sets(we.sets.all())}"
+        for we in workout.exercises.select_related("exercise").prefetch_related("sets")
+    ]
     title = workout.name or "Workout"
     return f"{title} on {timezone.localtime(workout.started_at):%a %d %b}: " + "; ".join(parts)
 

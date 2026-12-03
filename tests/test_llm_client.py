@@ -41,7 +41,7 @@ def test_chat_parses_tool_calls(monkeypatch):
                         {
                             "id": "a1",
                             "type": "function",
-                            "function": {"name": "exercise__log_workout", "arguments": '{"x": 1}'},
+                            "function": {"name": "log_workout", "arguments": '{"x": 1}'},
                         }
                     ],
                 }
@@ -55,7 +55,7 @@ def test_chat_parses_tool_calls(monkeypatch):
     assert sent["json"]["model"] == "qwen"
     assert sent["json"]["chat_template_kwargs"] == {"enable_thinking": False}
     assert sent["json"]["tool_choice"] == "auto"
-    assert reply.tool_calls[0].name == "exercise__log_workout"
+    assert reply.tool_calls[0].name == "log_workout"
     assert reply.as_message()["tool_calls"][0]["function"]["arguments"] == '{"x": 1}'
 
 

@@ -16,6 +16,7 @@ from agent import prompts
 from agent.contract import ToolContext, ToolResult
 from agent.llm import LLMClient, LLMError, LLMUnavailable, RecordingClient
 from agent.registry import registry
+from agent.schema import compact_schema
 from journal import queue
 from journal.models import Job, ToolCallLog
 
@@ -33,11 +34,13 @@ class JobFailed(Exception):
 
 
 class PlannedTask(BaseModel):
-    id: int = Field(ge=1)
-    tracker: str
-    mode: Literal["log", "ask"]
-    instruction: str = Field(min_length=1)
-    depends_on: list[int] = Field(default_factory=list)
+    id: int = Field(ge=1, description="1, 2, 3...")
+    tracker: str = Field(description="One tracker name from the list")
+    mode: Literal["change", "ask"] = Field(description="change or ask")
+    instruction: str = Field(min_length=1, description="One sentence with every detail needed")
+    depends_on: list[int] = Field(
+        default_factory=list, description="Ids of earlier tasks whose results this one needs"
+    )
 
 
 class Plan(BaseModel):
@@ -62,14 +65,27 @@ def _validate_plan(plan: Plan, slugs: set[str]) -> None:
         seen.add(task.id)
 
 
+def _tracker_line(tracker) -> str:
+    line = f"- {tracker.slug}: {tracker.description}"
+    if tracker.analyse_hint:
+        line += f" Splitting: {tracker.analyse_hint}"
+    tools = ", ".join(tool.name for tool in tracker.tools())
+    return f"{line} Tools: {tools}."
+
+
+def plan_schema(slugs) -> dict:
+    """The Plan schema with tracker limited to the enabled trackers, so the
+    model cannot invent one."""
+    schema = compact_schema(Plan)
+    schema["$defs"]["PlannedTask"]["properties"]["tracker"]["enum"] = sorted(slugs)
+    return schema
+
+
 def run_analyse(job: Job, client: LLMClient, now=None) -> str:
     now = now or timezone.now()
     trackers = registry.enabled()
     slugs = {t.slug for t in trackers}
-    trackers_text = "\n".join(
-        f"- {t.slug}: {t.description} Can: {', '.join(tool.name for tool in t.tools())}."
-        for t in trackers
-    )
+    trackers_text = "\n".join(_tracker_line(t) for t in trackers)
     messages = [
         {"role": "system", "content": prompts.ANALYSE_SYSTEM},
         {
@@ -79,7 +95,7 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
             ),
         },
     ]
-    schema = Plan.model_json_schema()
+    schema = plan_schema(slugs)
     thinking = settings.LLM_THINKING_ANALYSE
 
     plan: Plan | None = None
@@ -126,10 +142,13 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
 
 
 def _earlier_results(job: Job) -> str:
-    lines = [
-        f"- Task {dep.plan_ref} ({dep.tracker}): {dep.result}"
-        for dep in job.depends_on.order_by("id")
-    ]
+    """What earlier tasks did: their tools' own reports, which are exact, then the
+    model's summary (which can be as short as "Logged.")."""
+    lines = []
+    for dep in job.depends_on.order_by("id"):
+        lines.append(f"- Task {dep.plan_ref} ({dep.tracker}): {dep.result}")
+        for message in dep.tool_calls.filter(ok=True).values_list("message", flat=True):
+            lines.append(f"  - tool: {message}")
     return "\n".join(lines)
 
 
@@ -180,7 +199,6 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
         raise JobFailed(f"Tracker {job.tracker!r} is not enabled.")
     ctx = ToolContext(now=timezone.localtime(now), entry=job.entry, job=job)
     tools = registry.tool_specs(job.tracker, job.mode)
-    guidance = f"\n{tracker.guidance.strip()}" if tracker.guidance else ""
     if job.messages:
         # A retry after the LLM went away: carry on from the saved conversation so
         # tools that already ran are not run twice.
@@ -193,7 +211,9 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
     messages = [
         {
             "role": "system",
-            "content": prompts.TASK_SYSTEM.format(name=tracker.name, guidance=guidance),
+            "content": prompts.task_system(
+                name=tracker.name, mode=job.mode, guidance=tracker.guidance_for(job.mode)
+            ),
         },
         {
             "role": "user",

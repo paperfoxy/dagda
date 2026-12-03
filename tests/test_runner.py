@@ -15,7 +15,7 @@ def plan(*tasks):
     return json.dumps({"tasks": list(tasks)})
 
 
-def task(id, instruction, tracker="exercise", mode="log", depends_on=()):
+def task(id, instruction, tracker="exercise", mode="change", depends_on=()):
     return {
         "id": id,
         "tracker": tracker,
@@ -48,9 +48,9 @@ def test_full_pipeline_with_dependent_ask_task(enqueue):
                 task(1, "Log bench press 3x8 at 60 kg today"),
                 task(2, "How many workouts this week?", mode="ask", depends_on=[1]),
             ),
-            AssistantMessage(tool_calls=[call("exercise__log_workout", **BENCH)]),
+            AssistantMessage(tool_calls=[call("log_workout", **BENCH)]),
             "Logged bench press, 3 sets.",
-            AssistantMessage(tool_calls=[call("exercise__recent_workouts", days=7)]),
+            AssistantMessage(tool_calls=[call("find_workouts", days=7)]),
             "One workout this week.",
         ]
     )
@@ -65,7 +65,7 @@ def test_full_pipeline_with_dependent_ask_task(enqueue):
     # the dependent task saw the first task's result and only read tools
     ask_call = client.calls[3]
     assert "Logged bench press, 3 sets." in ask_call["messages"][1]["content"]
-    assert [t["function"]["name"] for t in ask_call["tools"]] == ["exercise__recent_workouts"]
+    assert [t["function"]["name"] for t in ask_call["tools"]] == ["find_workouts"]
     # the analyse prompt carried the date and the tracker list
     assert "Current date and time" in client.calls[0]["messages"][1]["content"]
     assert "- exercise:" in client.calls[0]["messages"][1]["content"]
@@ -125,9 +125,9 @@ def test_tool_errors_go_back_to_the_model(enqueue):
     job, client = _run_single_task(
         enqueue,
         [
-            AssistantMessage(tool_calls=[call("exercise__log_workout", exercises=[])]),
+            AssistantMessage(tool_calls=[call("log_workout", exercises=[])]),
             AssistantMessage(tool_calls=[call("exercise__missing")]),
-            AssistantMessage(tool_calls=[call("exercise__log_workout", **BENCH)]),
+            AssistantMessage(tool_calls=[call("log_workout", **BENCH)]),
             "Done.",
         ],
     )
@@ -146,8 +146,8 @@ def test_bad_json_arguments_are_reported(enqueue):
     job, _ = _run_single_task(
         enqueue,
         [
-            AssistantMessage(tool_calls=[ToolCall("c1", "exercise__log_workout", "{oops")]),
-            AssistantMessage(tool_calls=[call("exercise__log_workout", **BENCH)]),
+            AssistantMessage(tool_calls=[ToolCall("c1", "log_workout", "{oops")]),
+            AssistantMessage(tool_calls=[call("log_workout", **BENCH)]),
             "Done.",
         ],
     )
@@ -160,7 +160,7 @@ def test_failed_tool_writes_nothing(enqueue):
     job, _ = _run_single_task(
         enqueue,
         [
-            AssistantMessage(tool_calls=[call("exercise__log_workout", **bad)]),
+            AssistantMessage(tool_calls=[call("log_workout", **bad)]),
             "I could not log it.",
         ],
     )
@@ -179,7 +179,7 @@ def test_final_reply_without_text_uses_tool_results(enqueue):
     job, _ = _run_single_task(
         enqueue,
         [
-            AssistantMessage(tool_calls=[call("exercise__log_workout", **BENCH)]),
+            AssistantMessage(tool_calls=[call("log_workout", **BENCH)]),
             "",
         ],
     )
@@ -192,7 +192,7 @@ def test_llm_unavailable_retries_and_resumes_without_repeating_tools(enqueue, no
     client = ScriptedLLM(
         [
             plan(task(1, "Log bench")),
-            AssistantMessage(tool_calls=[call("exercise__log_workout", **BENCH)]),
+            AssistantMessage(tool_calls=[call("log_workout", **BENCH)]),
             LLMUnavailable("brigit is off"),
         ]
     )
