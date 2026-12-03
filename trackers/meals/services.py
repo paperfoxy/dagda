@@ -128,32 +128,106 @@ def _resolve_items(items: list[ItemData]) -> list[tuple[Food, float | None, floa
     return resolved
 
 
-def find_open_meal(day: date, meal_type: str, user=None) -> Meal | None:
+# When each main meal is usually eaten: [start, end) in hours. Outside these a
+# meal is a snack. A stated meal whose time falls outside its window keeps no
+# default time (e.g. "pizza for dinner" typed at 09:00).
+MEAL_WINDOWS = {
+    Meal.Type.BREAKFAST: (time(4), time(11)),
+    Meal.Type.LUNCH: (time(11), time(15)),
+    Meal.Type.DINNER: (time(17), time(22)),
+}
+# Looser windows for deciding whether the entry's time fits a chosen meal, so
+# an early dinner or a late breakfast still gets the entry's time.
+_FITS = {
+    Meal.Type.BREAKFAST: (time(4), time(14)),
+    Meal.Type.LUNCH: (time(10), time(17)),
+    Meal.Type.DINNER: (time(15), time.max),
+}
+# Where a meal with no time sits on the day page.
+_USUAL_TIME = {
+    Meal.Type.BREAKFAST: time(8),
+    Meal.Type.LUNCH: time(12, 30),
+    Meal.Type.DINNER: time(19),
+    Meal.Type.SNACK: time(23, 59),
+}
+# Snacks this close together are one snack.
+SNACK_GAP = timedelta(minutes=30)
+# Food whose meal was worked out from the time, eaten this long after (or
+# before) that day's logged breakfast, lunch or dinner, is a snack instead.
+MEAL_SPAN = timedelta(minutes=90)
+
+
+def infer_meal_type(at: time | None) -> str:
+    """Breakfast, lunch or dinner by the time of day, otherwise a snack."""
+    if at is not None:
+        for meal_type, (start, end) in MEAL_WINDOWS.items():
+            if start <= at < end:
+                return meal_type
+    return Meal.Type.SNACK
+
+
+def time_fits(meal_type: str, at: time) -> bool:
+    """Whether a meal of this type could have been eaten at this time."""
+    if meal_type == Meal.Type.SNACK:
+        return True
+    start, end = _FITS[meal_type]
+    return start <= at <= end
+
+
+def meal_sort_time(meal: Meal) -> time:
+    return meal.time or _USUAL_TIME[meal.meal_type]
+
+
+def _minutes(at: time) -> int:
+    return at.hour * 60 + at.minute
+
+
+def find_open_meal(
+    day: date, meal_type: str, user=None, *, at: time | None = None, source_entry=None
+) -> Meal | None:
+    """The meal new food joins. Breakfast, lunch and dinner happen once a day.
+    Snacks can happen many times, so food joins a snack only when it is from the
+    same entry or eaten within SNACK_GAP of it."""
     meals = Meal.objects.filter(date=day, meal_type=meal_type)
     if user is not None:
         meals = meals.filter(user=user)
-    return meals.order_by("id").first()
+    if meal_type != Meal.Type.SNACK:
+        return meals.order_by("id").first()
+    gap = SNACK_GAP.total_seconds() / 60
+    for snack in meals.order_by("id"):
+        if source_entry is not None and snack.source_entry_id == source_entry.pk:
+            return snack
+        if at and snack.time and abs(_minutes(at) - _minutes(snack.time)) <= gap:
+            return snack
+    return None
 
 
 @transaction.atomic
 def log_meal(
     *,
     day: date,
-    meal_type: str,
+    meal_type: str | None,
     items: list[ItemData],
     at: time | None = None,
     notes: str = "",
     source_entry=None,
     user=None,
 ) -> tuple[Meal, bool]:
-    """Add items to that day's meal of this type (breakfast, lunch...), creating it
-    if needed. Returns (meal, created)."""
+    """Add items to the meal they belong to (see find_open_meal), creating it if
+    needed. With no meal type, it is worked out from the time. Returns
+    (meal, created)."""
+    if not meal_type:
+        meal_type = infer_meal_type(at)
+        main = find_open_meal(day, meal_type, user) if meal_type != Meal.Type.SNACK else None
+        span = MEAL_SPAN.total_seconds() / 60
+        if main and main.time and at and abs(_minutes(at) - _minutes(main.time)) > span:
+            meal_type = Meal.Type.SNACK
     if meal_type not in Meal.Type.values:
         raise ValueError("meal must be breakfast, lunch, dinner or snack.")
     if not items:
         raise ValueError("A meal needs at least one item.")
     resolved = _resolve_items(items)
-    meal = find_open_meal(day, meal_type, user)
+    meal = find_open_meal(day, meal_type, user, at=at, source_entry=source_entry)
     created = meal is None
     if created:
         meal = Meal.objects.create(
@@ -263,8 +337,7 @@ def day_totals(day: date) -> MealTotals:
     total = Nutrition()
     for meal in meals:
         total = total + meal.nutrition()
-    order = list(Meal.Type.values)
-    meals.sort(key=lambda m: (order.index(m.meal_type), m.time or time.min, m.id))
+    meals.sort(key=lambda m: (meal_sort_time(m), m.id))
     return MealTotals(meals=meals, total=total)
 
 

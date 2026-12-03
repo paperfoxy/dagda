@@ -434,3 +434,91 @@ def test_food_pages_correct_estimates(logged_in):
 
 def test_meal_pages_need_login(client):
     assert "/login/" in client.get(reverse("meals:today")).url
+
+
+# --- meal times, types and snacks ---------------------------------------------
+
+
+def _at(hour, minute=0, day=DAY):
+    return timezone.make_aware(datetime(day.year, day.month, day.day, hour, minute))
+
+
+def _log_at(entered, **arguments):
+    from journal.models import Entry
+
+    entry = Entry.objects.create(text="test")
+    Entry.objects.filter(pk=entry.pk).update(created_at=entered)
+    entry.refresh_from_db()
+    tool = next(t for t in MealsTracker().tools() if t.name == "log_meal")
+    # The job runs an hour after the entry was typed; the entry's time counts.
+    ctx = ToolContext(now=entered + timezone.timedelta(hours=1), entry=entry)
+    result = tool.handler(ctx, tool.args.model_validate(arguments))
+    assert result.ok, result.message
+    return Meal.objects.get(pk=result.data["meal_id"])
+
+
+def test_meal_type_is_worked_out_from_the_time():
+    from datetime import time
+
+    assert services.infer_meal_type(time(7, 30)) == "breakfast"
+    assert services.infer_meal_type(time(11)) == "lunch"
+    assert services.infer_meal_type(time(15, 30)) == "snack"
+    assert services.infer_meal_type(time(19)) == "dinner"
+    assert services.infer_meal_type(time(23)) == "snack"
+    assert services.infer_meal_type(None) == "snack"
+
+
+def test_food_is_eaten_when_the_entry_was_typed():
+    _oats()
+    meal = _log_at(_at(8, 15), items=[{"food": "Oats", "grams": 40}])
+    assert (meal.meal_type, meal.time.strftime("%H:%M"), meal.date) == ("breakfast", "08:15", DAY)
+    lunch = _log_at(_at(12, 40), items=[{"food": "Oats", "grams": 40}])
+    assert (lunch.meal_type, lunch.time.strftime("%H:%M")) == ("lunch", "12:40")
+
+
+def test_stated_meal_or_time_wins():
+    _oats()
+    dinner = _log_at(_at(9), meal="dinner", items=[{"food": "Oats", "grams": 40}])
+    assert dinner.meal_type == "dinner" and dinner.time is None
+    late = _log_at(_at(9), meal="breakfast", time="07:10", items=[{"food": "Oats", "grams": 40}])
+    assert late.time.strftime("%H:%M") == "07:10"
+    yesterday = _log_at(_at(9), date="yesterday", items=[{"food": "Oats", "grams": 40}])
+    assert yesterday.time is None and yesterday.meal_type == "snack"
+
+
+def test_snacks_are_kept_apart_and_shown_in_time_order():
+    _oats()
+    _egg()
+    breakfast = _log_at(_at(8), items=[{"food": "Oats", "grams": 40}])
+    morning = _log_at(_at(10), items=[{"food": "Egg"}])
+    afternoon = _log_at(_at(15, 30), items=[{"food": "Egg"}])
+    same = _log_at(_at(15, 50), items=[{"food": "Oats", "grams": 20}])
+    lunch = _log_at(_at(12, 30), items=[{"food": "Oats", "grams": 60}])
+    more_breakfast = _log_at(_at(9), items=[{"food": "Egg"}])
+    evening = _log_at(_at(23), items=[{"food": "Egg"}])
+    assert morning.meal_type == afternoon.meal_type == "snack" and morning != afternoon
+    assert same == afternoon and afternoon.items.count() == 2
+    assert more_breakfast == breakfast
+    order = [m.pk for m in services.day_totals(DAY).meals]
+    assert order == [breakfast.pk, morning.pk, lunch.pk, afternoon.pk, evening.pk]
+
+
+def test_day_page_shows_each_snack(logged_in):
+    _egg()
+    _log_at(_at(15, 30), items=[{"food": "Egg"}])
+    _log_at(_at(23), items=[{"food": "Egg"}])
+    page = logged_in.get(reverse("meals:day", args=[DAY.isoformat()])).content.decode()
+    assert page.count("<h2>Snack") == 2
+
+
+def test_early_dinner_keeps_the_entry_time():
+    _oats()
+    dinner = _log_at(_at(15, 45), meal="dinner", items=[{"food": "Oats", "grams": 40}])
+    assert dinner.meal_type == "dinner" and dinner.time.strftime("%H:%M") == "15:45"
+    late = _log_at(_at(12, 30), meal="breakfast", items=[{"food": "Oats", "grams": 40}])
+    assert late.meal_type == "breakfast" and late.time.strftime("%H:%M") == "12:30"
+
+
+def test_guidance_asks_for_meal_from_food_and_time():
+    guidance = MealsTracker().guidance_for("change")
+    assert "early dinner" in guidance and "from the food and the time" in guidance

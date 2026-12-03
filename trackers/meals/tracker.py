@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import re
-from datetime import time
+from datetime import datetime, time
 from typing import Literal
 
+from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from agent.contract import Tool, ToolContext, ToolResult, Tracker
@@ -82,8 +83,14 @@ class LogMealArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     date: str = Field(default="today", description=DATE_WORDS)
-    meal: MealType
-    time: str | None = Field(default=None, description=f"{TIME_WORDS}, if known")
+    meal: MealType | None = Field(
+        default=None,
+        description="Which meal, judged from what was eaten and when. Leave out only if unsure",
+    )
+    time: str | None = Field(
+        default=None,
+        description=f"{TIME_WORDS}. Leave out unless the person says when they ate",
+    )
     items: list[ItemArgs] = Field(min_length=1)
     notes: str = Field(default="", description="Anything else the person said about it")
 
@@ -176,12 +183,30 @@ def _food_line(food: Food) -> str:
     return f"{food.name}: {food.values.label().lstrip('~')} {food.basis_label()}{serving}{flag}"
 
 
+def _entered_at(ctx: ToolContext) -> datetime:
+    """When the person typed the entry; the job may run later."""
+    if ctx.entry is not None and ctx.entry.created_at:
+        return timezone.localtime(ctx.entry.created_at)
+    return ctx.now
+
+
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
+    # "today" means the day the entry was typed, even if the job runs after midnight.
+    entered = _entered_at(ctx)
+    day = resolve_date(args.date, entered.date())
+    at = _parse_time(args.time)
+    if at is None:
+        # Unless told otherwise, the food was eaten when the entry was typed,
+        # as long as that fits the day and the meal named.
+        if day == entered.date() and (
+            args.meal is None or services.time_fits(args.meal, entered.time())
+        ):
+            at = entered.time().replace(second=0, microsecond=0)
     meal, created = services.log_meal(
-        day=resolve_date(args.date, ctx.today),
+        day=day,
         meal_type=args.meal,
         items=[item.to_item() for item in args.items],
-        at=_parse_time(args.time),
+        at=at,
         notes=args.notes,
         source_entry=ctx.entry,
         user=ctx.entry.user if ctx.entry else None,
@@ -288,9 +313,14 @@ serving_grams if a typical portion is clear. Use basis "serving" for countable t
 ("1 egg", "1 slice of toast") with serving_label.
 - Give each item grams or servings, not both. If no amount is given, use one typical \
 serving.
-- If the person does not say which meal, choose by the time: breakfast before 11:00, \
-lunch 11:00-15:00, dinner 17:00-22:00, otherwise snack. Drinks on their own are snacks.
-- Foods for one meal on one day go into the same meal automatically.
+- Leave out time unless the person says when they ate; the food is then taken as \
+eaten when they typed the entry.
+- Set meal from what the person says, else judge it from the food and the time \
+together: a cooked main at 16:30 is an early dinner, porridge at 11:30 is a late \
+breakfast, a biscuit or a drink on its own is a snack. Leave meal out only if you \
+cannot tell; it is then worked out from the time alone.
+- Breakfast, lunch and dinner each happen once a day, so more food for one joins it \
+automatically. Each snack is kept on its own.
 - When the person gives exact nutrition (from a label or an app), call save_food with \
 from_person true. To save a homemade dish for reuse, call save_recipe.
 - To correct or delete a meal, call find_meals first (with date when the person names a \
