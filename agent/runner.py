@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 MAX_TASK_ROUNDS = 10
 MAX_TASKS = 8
-MAX_QUESTIONS = 2  # ask_user calls per task, so a confused model can't keep asking
+MAX_QUESTIONS = 3  # ask_user calls per task, so a confused model can't keep asking
 ASK_USER = "ask_user"
 
 

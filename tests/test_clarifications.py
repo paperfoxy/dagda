@@ -108,11 +108,13 @@ def test_question_limits(enqueue):
     queue.answer(Clarification.objects.get(), "yes")
     drain(ScriptedLLM([_ask("Another?")]))
     queue.answer(Clarification.objects.get(status="open"), "no")
-    drain(ScriptedLLM([_ask("A third?"), "I could not work out the portion."]))
+    drain(ScriptedLLM([_ask("A third?")]))
+    queue.answer(Clarification.objects.get(status="open"), "maybe")
+    drain(ScriptedLLM([_ask("A fourth?"), "I could not work out the portion."]))
     job.refresh_from_db()
-    assert Clarification.objects.count() == 2
+    assert Clarification.objects.count() == 3
     assert job.status == Job.Status.DONE
-    assert "already asked 2 questions" in job.tool_calls.filter(ok=False).last().message
+    assert "already asked 3 questions" in job.tool_calls.filter(ok=False).last().message
 
 
 def test_inbox_answer_and_dismiss_pages(enqueue, logged_in):
