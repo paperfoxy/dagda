@@ -59,3 +59,19 @@ a.card.session:hover { border-color: var(--accent); }
 .session-table th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
 .session-table td, .session-table th { padding: 4px 0; border: 0; }
 .session-table td:last-child, .session-table th:last-child { text-align: right; color: var(--muted); }
+.actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+button.danger { background: var(--error); }
+select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+.edit-workout .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0 12px; }
+.edit-workout .grid .wide { grid-column: 1 / -1; }
+.exercise-block { border: 1px solid var(--border); border-radius: 8px; margin: 16px 0 0; padding: 8px 12px 4px; min-width: 0; }
+.exercise-block legend { font-weight: 600; padding: 0 4px; }
+label.inline { display: flex; gap: 6px; align-items: center; margin: 4px 0 8px; }
+label.inline input { width: auto; }
+.sets-table { display: block; overflow-x: auto; }
+.sets-table th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.sets-table td, .sets-table th { padding: 4px 4px; border: 0; }
+.sets-table input:not([type=checkbox]) { width: 4.5rem; padding: 6px; }
+.sets-table input[type=checkbox] { width: auto; }
+.sets-table select { width: 6.5rem; padding: 6px 4px; }
+.sets-table input:not([type=checkbox]) { width: 4rem; }

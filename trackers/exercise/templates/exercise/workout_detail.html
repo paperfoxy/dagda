@@ -2,7 +2,7 @@
 {% block title %}{{ workout }} · Dagda{% endblock %}
 {% block content %}
 <section class="card">
-  <p class="small"><a href="{% url 'exercise:workout_list' %}">All workouts</a></p>
+  <p class="small actions"><a href="{% url 'exercise:workout_list' %}">All workouts</a><span><a href="{% url 'exercise:workout_edit' workout.pk %}">Edit</a> · <a href="{% url 'exercise:workout_delete' workout.pk %}">Delete</a></span></p>
   <h1>{{ workout.name|default:"Workout" }}</h1>
   <p class="muted small">{{ workout.started_at|date:"l j F Y, H:i" }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}{% if workout.kcal %} · ~{{ workout.kcal|floatformat:0 }} kcal{% endif %} · {{ workout.get_source_display }}{% if workout.source_entry %} · <a href="{{ workout.source_entry.get_absolute_url }}">from this entry</a>{% endif %}</p>
   {% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}

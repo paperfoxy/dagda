@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ workout }} · Dagda{% endblock %}
+{% block content %}
+<form method="post" class="card edit-workout">
+  {% csrf_token %}
+  <p class="small"><a href="{{ workout.get_absolute_url }}">Back to the workout</a></p>
+  <h1>Edit workout</h1>
+  {% if workout.source == "strong" %}
+    <p class="muted small">This came from Strong. If you change a set here and later import a Strong export that has the same set, the import puts Strong's version back.</p>
+  {% endif %}
+  {{ form.non_field_errors }}
+  <div class="grid">
+    {% for field in form %}
+      <div class="{% if field.name == 'notes' %}wide{% endif %}">
+        {{ field.label_tag }}{{ field }}
+        {% for error in field.errors %}<p class="message error">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+
+  {% for we, formset in blocks %}
+    <fieldset class="exercise-block">
+      <legend>{{ we.exercise.name }}</legend>
+      <label class="inline small"><input type="checkbox" name="remove_exercise" value="{{ we.pk }}"> Remove this exercise</label>
+      {{ formset.management_form }}
+      {{ formset.non_form_errors }}
+      <table class="sets-table">
+        <thead><tr><th>#</th><th>Type</th>{% if we.lifted %}<th>Reps</th><th>kg</th>{% endif %}{% if we.timed %}<th>km</th><th>min</th>{% endif %}<th>Del</th></tr></thead>
+        <tbody>
+          {% for f in formset %}
+            <tr>
+              <td class="muted">{% if f.instance.pk %}{{ forloop.counter }}{% else %}+{% endif %}{{ f.id }}</td>
+              <td>{{ f.kind }}</td>
+              {% if we.lifted %}<td>{{ f.reps }}</td><td>{{ f.weight_kg }}</td>{% else %}<td hidden>{{ f.reps }}{{ f.weight_kg }}</td>{% endif %}
+              {% if we.timed %}<td>{{ f.distance_km }}</td><td>{{ f.duration_minutes }}</td>{% else %}<td hidden>{{ f.distance_km }}{{ f.duration_minutes }}</td>{% endif %}
+              <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+            </tr>
+            {% if f.errors %}<tr><td colspan="7"><p class="message error">{% for e in f.non_field_errors %}{{ e }} {% endfor %}{% for field in f %}{% for e in field.errors %}{{ field.label }}: {{ e }} {% endfor %}{% endfor %}</p></td></tr>{% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="muted small">Fill in the + row to add a set.</p>
+    </fieldset>
+  {% endfor %}
+  <button type="submit">Save</button>
+</form>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ workout }} · Dagda{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Delete this workout?</h1>
+  <p>{{ workout.name|default:"Workout" }} on {{ workout.started_at|date:"l j F Y, H:i" }}, with all its exercises and sets. This can't be undone.</p>
+  {% if workout.source == "strong" %}
+    <p class="muted small">This came from Strong, so importing a Strong export that includes it will bring it back.</p>
+  {% endif %}
+  <form method="post" class="actions">
+    {% csrf_token %}
+    <a href="{{ workout.get_absolute_url }}">Cancel</a>
+    <button type="submit" class="danger">Delete workout</button>
+  </form>
+</section>
+{% endblock %}
