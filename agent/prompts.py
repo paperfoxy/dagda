@@ -26,6 +26,9 @@ recorded in the same message), put that task's id in depends_on. Only use earlie
 - Number tasks from 1.
 - Return an empty task list only if nothing in the message fits any tracker."""
 
+# The answer that lets a task estimate; always offered on a question.
+ESTIMATE = "Use your best estimate"
+
 TASK_SYSTEM = """You are the {name} tracker in Dagda, a personal life log.
 
 You get one task taken from a message the person wrote. Do only that task, using \

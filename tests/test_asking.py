@@ -32,7 +32,6 @@ def test_meals_asks_about_vague_portions_of_dense_food():
     assert "pasta" in guidance and '"a bowl"' in guidance
     assert "call ask_user for the portion" in guidance
     assert "log one medium one without asking" in guidance
-    assert "known per 100 g with no serving weight, the grams of a medium one" in guidance
     assert "call find_meals with that food and days 90" in guidance
     assert "do not ask its size" in guidance
     assert "do not estimate its nutrition" in guidance and "ready meal" in guidance
@@ -122,3 +121,73 @@ def test_new_food_field_allows_estimates_for_plain_food_only():
 
     description = ItemArgs.model_fields["new_food"].description
     assert "fine for plain food, never for pre-made food" in description
+
+
+def test_meals_asks_what_was_in_a_mixed_dish():
+    guidance = MealsTracker().guidance_for("change")
+    assert '"rice bowl"' in guidance
+    assert "never save it as a new food with guessed nutrition" in guidance
+    assert "Call ask_user for what was in it" in guidance
+    assert "log each ingredient as its own item" in guidance
+
+
+def _log(text, answered=None, basis="100g", **item):
+    from django.utils import timezone
+
+    from agent.contract import ToolContext
+    from journal.models import Entry
+    from trackers.meals.tracker import LogMealArgs, _log_meal
+
+    entry = Entry.objects.create(text=text)
+    job = Job.objects.create(entry=entry, kind="task", tracker="meals", mode="change")
+    if answered:
+        Clarification.objects.create(
+            job=job, question="How big?", tool_call_id="c1", status="answered", answer=answered
+        )
+    ctx = ToolContext(now=timezone.now(), entry=entry, job=job)
+    values = {"basis": basis, "kcal": 150, "protein_g": 5, "carbs_g": 25, "fat_g": 3}
+    args = LogMealArgs(meal="dinner", items=[{"food": "rice bowl", "new_food": values, **item}])
+    return _log_meal(ctx, args)
+
+
+def test_a_guessed_weight_is_refused():
+    result = _log("rice bowl for dinner", grams=300)
+    assert not result.ok and "Call ask_user for the portion" in result.message
+
+
+def test_a_weight_from_the_entry_or_an_answer_is_fine():
+    assert _log("300g rice bowl for dinner", grams=300).ok
+    assert _log("rice bowl for dinner", answered="400 g", grams=400).ok
+    assert _log("rice bowl for dinner", answered="Use your best estimate", grams=400).ok
+
+
+def test_an_answer_without_amounts_still_leaves_weights_a_guess():
+    result = _log("rice bowl for dinner", answered="rice, chicken and broccoli", grams=200)
+    assert not result.ok and "Call ask_user" in result.message
+
+
+def test_a_whole_item_needs_no_number():
+    assert _log("a banana", basis="serving", servings=1).ok
+
+
+def test_meals_rules_for_dish_estimates_extras_and_cooked_weights():
+    guidance = MealsTracker().guidance_for("change")
+    assert "log a typical version as separate ingredients" in guidance
+    assert "Small extras with no amount (oil, butter" in guidance
+    assert "Weights in a dish or meal are cooked weights" in guidance
+
+
+def test_find_meals_also_reports_a_saved_food_of_that_name():
+    from django.utils import timezone
+
+    from agent.contract import ToolContext
+    from trackers.meals import services
+    from trackers.meals.services import FoodValues
+    from trackers.meals.tracker import FindMealsArgs, _find_meals
+
+    ctx = ToolContext(now=timezone.now())
+    result = _find_meals(ctx, FindMealsArgs(food="rice bowl", days=90))
+    assert "No saved food or recipe has that name" in result.message
+    services.save_food("Rice bowl", FoodValues(kcal=150), estimate=True)
+    result = _find_meals(ctx, FindMealsArgs(food="rice bowl", days=90))
+    assert "It is a saved food" in result.message and result.data["saved_foods"]

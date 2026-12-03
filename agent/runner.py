@@ -26,7 +26,7 @@ MAX_TASK_ROUNDS = 10
 MAX_TASKS = 8
 MAX_QUESTIONS = 3  # ask_user calls per task, so a confused model can't keep asking
 ASK_USER = "ask_user"
-ESTIMATE = "Use your best estimate"
+ESTIMATE = prompts.ESTIMATE
 MAX_CHOICES = 3  # earlier answers offered as buttons, before the estimate choice
 
 
@@ -44,7 +44,7 @@ class AskUserArgs(BaseModel):
     question: str = Field(min_length=1, description="One short question for the person")
     choices: list[str] = Field(
         default_factory=list,
-        max_length=6,
+        max_length=MAX_CHOICES + 1,
         description="Up to 3 answers the person gave before for the same thing, from their "
         'records. Leave empty if there are none; "Use your best estimate" and a box for '
         "any answer are always shown",

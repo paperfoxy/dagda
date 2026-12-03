@@ -349,7 +349,8 @@ def day_totals(day: date) -> MealTotals:
 
 def describe_meal(meal: Meal) -> str:
     items = "; ".join(f"{item} ({item.nutrition().label()})" for item in meal.items.all())
-    return f"[id {meal.pk}] {meal}: {items}. Total {meal.nutrition().label()}"
+    notes = f" ({meal.notes})" if meal.notes else ""
+    return f"[id {meal.pk}] {meal}{notes}: {items}. Total {meal.nutrition().label()}"
 
 
 def find_meals(
@@ -359,7 +360,12 @@ def find_meals(
     meals = meals_between(start, end)
     if food:
         key = normalise_name(food)
-        meals = [m for m in meals if any(key in i.food.key for i in m.items.all())]
+        # A dish logged as its ingredients is found by the name in its notes.
+        meals = [
+            m
+            for m in meals
+            if key in normalise_name(m.notes) or any(key in i.food.key for i in m.items.all())
+        ]
     return meals
 
 
