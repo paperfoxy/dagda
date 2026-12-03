@@ -7,6 +7,8 @@ from trackers.exercise.services import merge_workouts
 @admin.register(ExerciseType)
 class ExerciseTypeAdmin(admin.ModelAdmin):
     search_fields = ("name",)
+    list_display = ("name", "met")
+    list_editable = ("met",)
 
 
 class WorkoutExerciseInline(admin.TabularInline):

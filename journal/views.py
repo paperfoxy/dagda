@@ -6,8 +6,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
 from journal import queue
-from journal.forms import EntryForm
-from journal.models import Entry
+from journal.forms import EntryForm, ProfileForm
+from journal.models import Entry, Profile
 
 
 @require_http_methods(["GET", "POST"])
@@ -35,6 +35,18 @@ def entry_detail(request: HttpRequest, pk: int) -> HttpResponse:
             "processing": entry.status == "processing",
         },
     )
+
+
+@require_http_methods(["GET", "POST"])
+def profile_settings(request: HttpRequest) -> HttpResponse:
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    form = ProfileForm(request.POST or None, initial={"body_weight_kg": profile.body_weight_kg})
+    if request.method == "POST" and form.is_valid():
+        profile.body_weight_kg = form.cleaned_data["body_weight_kg"]
+        profile.save()
+        messages.success(request, "Settings saved.")
+        return redirect("settings")
+    return render(request, "journal/settings.html", {"form": form})
 
 
 @login_not_required

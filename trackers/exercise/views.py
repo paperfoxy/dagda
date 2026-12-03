@@ -4,6 +4,8 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
+from journal.models import body_weight_kg
+from trackers.exercise.calories import annotate_workout
 from trackers.exercise.models import Workout
 from trackers.exercise.strong import import_strong
 
@@ -23,7 +25,10 @@ class StrongImportForm(forms.Form):
 def workout_list(request):
     workouts = Workout.objects.prefetch_related("exercises__exercise", "exercises__sets")
     page = Paginator(workouts, 25).get_page(request.GET.get("page"))
-    return render(request, "exercise/workout_list.html", {"page": page})
+    weight = body_weight_kg(request.user)
+    for workout in page.object_list:
+        annotate_workout(workout, weight)
+    return render(request, "exercise/workout_list.html", {"page": page, "weight": weight})
 
 
 @require_GET
@@ -31,7 +36,9 @@ def workout_detail(request, pk):
     workout = get_object_or_404(
         Workout.objects.prefetch_related("exercises__exercise", "exercises__sets"), pk=pk
     )
-    return render(request, "exercise/workout_detail.html", {"workout": workout})
+    weight = body_weight_kg(request.user)
+    annotate_workout(workout, weight)
+    return render(request, "exercise/workout_detail.html", {"workout": workout, "weight": weight})
 
 
 @require_http_methods(["GET", "POST"])

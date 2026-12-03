@@ -19,6 +19,11 @@ class ExerciseType(models.Model):
 
     name = models.CharField(max_length=120)
     key = models.CharField(max_length=120, unique=True, editable=False)
+    met = models.FloatField(
+        null=True,
+        blank=True,
+        help_text="Effort in METs for calorie estimates. Leave blank to guess from the name.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
