@@ -100,13 +100,32 @@ def _resolve_food(item: ItemData) -> Food:
     return food
 
 
-def _check_amount(food: Food, grams, servings) -> None:
-    if (grams is None) == (servings is None):
-        raise ValueError(f"Give grams or servings for {food.name}, not both or neither.")
+def _pick_amount(food: Food, grams, servings) -> tuple[float | None, float | None]:
+    """Settle an item's amount, forgiving the easy mistakes: no amount means one
+    serving, and both amounts keep the one that suits how the food is measured."""
+    if grams is not None and servings is not None:
+        if food.basis == Food.Basis.PER_SERVING and not food.serving_grams:
+            grams = None
+        else:
+            servings = None
+    if grams is None and servings is None:
+        servings = 1.0
     amount = grams if grams is not None else servings
     if amount <= 0:
         raise ValueError(f"The amount of {food.name} must be more than 0.")
     food.nutrition_for(grams=grams, servings=servings)  # raises if it cannot be measured
+    return grams, servings
+
+
+def _resolve_items(items: list[ItemData]) -> list[tuple[Food, float | None, float | None]]:
+    """Resolve every item. The first problem stops it, so the model fixes one
+    thing per round rather than juggling several at once."""
+    resolved = []
+    for item in items:
+        food = _resolve_food(item)
+        grams, servings = _pick_amount(food, item.grams, item.servings)
+        resolved.append((food, grams, servings))
+    return resolved
 
 
 def find_open_meal(day: date, meal_type: str, user=None) -> Meal | None:
@@ -133,11 +152,7 @@ def log_meal(
         raise ValueError("meal must be breakfast, lunch, dinner or snack.")
     if not items:
         raise ValueError("A meal needs at least one item.")
-    resolved = []
-    for item in items:
-        food = _resolve_food(item)
-        _check_amount(food, item.grams, item.servings)
-        resolved.append((food, item))
+    resolved = _resolve_items(items)
     meal = find_open_meal(day, meal_type, user)
     created = meal is None
     if created:
@@ -160,8 +175,8 @@ def log_meal(
         if changed:
             meal.save(update_fields=changed)
     MealItem.objects.bulk_create(
-        MealItem(meal=meal, food=food, grams=item.grams, servings=item.servings)
-        for food, item in resolved
+        MealItem(meal=meal, food=food, grams=grams, servings=servings)
+        for food, grams, servings in resolved
     )
     return meal, created
 
@@ -188,14 +203,10 @@ def save_recipe(
     recipe.cooked_grams = cooked_grams
     recipe.save()
     recipe.ingredients.all().delete()
-    for item in ingredients:
-        food = _resolve_food(item)
+    for food, grams, servings in _resolve_items(ingredients):
         if food.pk == recipe.pk:
             raise ValueError("A recipe cannot contain itself.")
-        _check_amount(food, item.grams, item.servings)
-        RecipeItem.objects.create(
-            recipe=recipe, food=food, grams=item.grams, servings=item.servings
-        )
+        RecipeItem.objects.create(recipe=recipe, food=food, grams=grams, servings=servings)
     recompute_recipe(recipe)
     return recipe, created
 
@@ -285,7 +296,9 @@ def remove_item(meal: Meal, food_name: str) -> bool:
 
 def set_item_amount(meal: Meal, food_name: str, *, grams=None, servings=None) -> MealItem:
     item = _item(meal, food_name)
-    _check_amount(item.food, grams, servings)
+    if grams is None and servings is None:
+        raise ValueError(f"Give the new amount of {item.food.name} in grams or servings.")
+    grams, servings = _pick_amount(item.food, grams, servings)
     item.grams, item.servings = grams, servings
     item.save(update_fields=["grams", "servings"])
     return item

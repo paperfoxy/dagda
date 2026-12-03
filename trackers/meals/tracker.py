@@ -4,7 +4,7 @@ import re
 from datetime import time
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from agent.contract import Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
@@ -56,6 +56,18 @@ class ItemArgs(BaseModel):
         default=None,
         description="Only for a food that is not known yet: its nutrition (an estimate is fine)",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _gather_flat_nutrition(cls, data):
+        # A common slip: nutrition fields put on the item itself instead of in
+        # new_food. Move them rather than spend a round on the error.
+        if isinstance(data, dict) and data.get("new_food") is None:
+            flat = {k: data[k] for k in NutritionArgs.model_fields if k in data}
+            if "kcal" in flat:
+                data = {k: v for k, v in data.items() if k not in flat}
+                data["new_food"] = flat
+        return data
 
     def to_item(self) -> services.ItemData:
         return services.ItemData(

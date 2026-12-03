@@ -146,6 +146,45 @@ def test_unknown_food_without_values_is_refused():
     assert not Meal.objects.exists()
 
 
+def test_first_item_problem_stops_the_meal():
+    _oats()
+    with pytest.raises(ValueError, match="^Tea is not a known food"):
+        services.log_meal(
+            day=DAY,
+            meal_type="breakfast",
+            items=[
+                ItemData("Oats", grams=50),
+                ItemData("Tea"),
+                ItemData("Protein powder", grams=30),
+            ],
+        )
+    assert not Meal.objects.exists() and Food.objects.count() == 1
+
+
+def test_amount_slips_are_forgiven():
+    _oats()
+    _egg()
+    meal, _ = services.log_meal(
+        day=DAY,
+        meal_type="breakfast",
+        items=[ItemData("Egg"), ItemData("Oats", grams=50, servings=1)],
+    )
+    egg = meal.items.get(food__name="Egg")
+    oats = meal.items.get(food__name="Oats")
+    assert (egg.grams, egg.servings) == (None, 1)
+    assert (oats.grams, oats.servings) == (50, None)
+    scoop = FoodValues(
+        basis="serving", kcal=120, protein_g=24, carbs_g=3, fat_g=1.5, serving_label="1 scoop"
+    )
+    meal, _ = services.log_meal(
+        day=DAY,
+        meal_type="snack",
+        items=[ItemData("Protein powder", grams=30, servings=1, values=scoop)],
+    )
+    item = meal.items.get()
+    assert (item.grams, item.servings) == (None, 1)
+
+
 def test_change_and_remove_items():
     _oats()
     _egg()
@@ -193,6 +232,80 @@ def test_log_meal_tool_with_new_food():
     )
     assert result.ok and "Logged [id" in result.message and "Blueberries" in result.message
     assert Meal.objects.get().date == DAY
+
+
+def test_log_meal_tool_accepts_nutrition_on_the_item():
+    result = _run(
+        "log_meal",
+        meal="breakfast",
+        items=[
+            {
+                "food": "Tea",
+                "servings": 1,
+                "basis": "serving",
+                "kcal": 2,
+                "protein_g": 0,
+                "carbs_g": 0.3,
+                "fat_g": 0,
+                "serving_label": "1 cup",
+            }
+        ],
+    )
+    assert result.ok
+    assert Food.objects.get(name="Tea").serving_label == "1 cup"
+
+
+def test_complex_breakfast_end_to_end(enqueue):
+    """Several new foods in one meal: each round fixes one problem, and there are
+    enough rounds to get through them all."""
+    entry = enqueue("had banana porridge and a cup of tea with a scoop of protein powder and milk")
+
+    def food(name, basis, kcal, **amount):
+        return {
+            "food": name,
+            **amount,
+            "new_food": {
+                "basis": basis,
+                "kcal": kcal,
+                "protein_g": 1,
+                "carbs_g": 1,
+                "fat_g": 1,
+            },
+        }
+
+    good = [
+        food("Porridge oats", "100g", 380, grams=40),
+        food("Banana", "serving", 105, servings=1),
+        food("Tea", "serving", 2, servings=1),
+        food("Protein powder", "serving", 120, servings=1),
+        food("Semi-skimmed milk", "100g", 50, grams=200),
+    ]
+    tries = []
+    for fixed in range(2, 6):  # foods from this index on still lack nutrition
+        items = [dict(item) for item in good]
+        for item in items[fixed:]:
+            item.pop("new_food")
+        tries.append(AssistantMessage(tool_calls=[call("log_meal", meal="breakfast", items=items)]))
+    client = ScriptedLLM(
+        [
+            plan(
+                task(
+                    1,
+                    "Record breakfast: banana porridge, tea, protein powder, milk",
+                    tracker="meals",
+                )
+            ),
+            *tries,
+            "Logged breakfast.",
+        ]
+    )
+    drain(client)
+    assert entry.status == "done"
+    errors = list(
+        entry.jobs.get(kind="task").tool_calls.filter(ok=False).values_list("message", flat=True)
+    )
+    assert [e.split(" is not")[0] for e in errors] == ["Tea", "Protein powder", "Semi-skimmed milk"]
+    assert Meal.objects.get().items.count() == 5
 
 
 def test_save_food_from_person_clears_estimate_and_find_tools():
