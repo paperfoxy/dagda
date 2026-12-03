@@ -74,3 +74,9 @@ def test_walk_asks_then_logs_the_answer(enqueue):
     job.refresh_from_db()
     assert job.status == Job.Status.DONE
     assert Set.objects.get().duration_s == 45 * 60
+
+
+def test_meals_logs_raw_weights_as_the_cooked_food():
+    guidance = MealsTracker().guidance_for("change")
+    assert "log the cooked food at its cooked weight, not the raw food" in guidance
+    assert "100 g dry pasta is 250 g cooked pasta" in guidance

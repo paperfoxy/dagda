@@ -290,7 +290,7 @@ def _remove_item(ctx: ToolContext, args: RemoveItemArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.3.3"
+    version = "0.4.0"
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
@@ -323,6 +323,12 @@ anything else, or a vague amount ("a bowl", "a plate", "some"), call ask_user fo
 portion first, e.g. "How much pasta was in the bowl?" with choices like "Small, about \
 150 g", "Medium, about 250 g", "Large, about 350 g", "Use your best estimate". Ask \
 about all the unclear portions of a meal in one question.
+- When the person gives a raw or dry weight ("100 g uncooked pasta", "chicken breast \
+170 g uncooked"), log the cooked food at its cooked weight, not the raw food: use a \
+name like "cooked pasta" and convert the weight with a typical factor (pasta and \
+lentils x2.5, rice x3, oats as porridge x4, chicken, beef, pork and fish x0.75). \
+100 g dry pasta is 250 g cooked pasta; 170 g raw chicken breast is 128 g cooked \
+chicken breast. The nutrition stays the cooked food's per 100 g.
 - A saved recipe is logged like any food, by its name: servings for a portion of it, \
 or grams if you know the weight.
 - Leave out time unless the person says when they ate; the food is then taken as \
