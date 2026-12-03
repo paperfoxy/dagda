@@ -75,3 +75,6 @@ label.inline input { width: auto; }
 .sets-table input[type=checkbox] { width: auto; }
 .sets-table select { width: 6.5rem; padding: 6px 4px; }
 .sets-table input:not([type=checkbox]) { width: 4rem; }
+.status-queued { color: var(--muted); }
+.status-analysing, .status-processing { color: var(--accent); border-color: var(--accent); }
+.status-needs_input { color: #b54708; border-color: #b54708; }

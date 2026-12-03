@@ -17,7 +17,7 @@
       {% for entry in entries %}
         <li>
           <a href="{{ entry.get_absolute_url }}">{{ entry.text|truncatechars:90 }}</a>
-          <span class="status status-{{ entry.status }}">{{ entry.status|cut:"_" }}</span>
+          {% with st=entry.status %}<span class="status status-{{ st }}">{{ entry.status_label }}</span>{% endwith %}
           <span class="muted small">{{ entry.created_at|date:"D j M, H:i" }}</span>
         </li>
       {% endfor %}

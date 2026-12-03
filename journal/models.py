@@ -29,20 +29,44 @@ class Entry(models.Model):
     def get_absolute_url(self) -> str:
         return reverse("entry_detail", args=[self.pk])
 
+    ACTIVE_STATUSES = ("queued", "analysing", "processing")
+    STATUS_LABELS = {"needs_input": "needs input"}
+
     @property
     def status(self) -> str:
-        """Overall state, worked out from the entry's jobs."""
-        statuses = set(self.jobs.values_list("status", flat=True))
-        if not statuses:
+        """Overall state, worked out from the entry's jobs.
+
+        queued: waiting for the worker to split it up. analysing: being split up.
+        processing: its tasks are waiting or running. Then done, partial, failed or
+        needs_input.
+        """
+        jobs = list(self.jobs.all())  # uses the prefetch cache when there is one
+        if not jobs:
             return "done"
+        analyse = [j for j in jobs if j.kind == Job.Kind.ANALYSE]
+        tasks = [j for j in jobs if j.kind == Job.Kind.TASK]
+        if any(j.status == Job.Status.RUNNING for j in analyse):
+            return "analysing"
+        if any(j.status == Job.Status.QUEUED for j in analyse):
+            return "queued"
         active = {Job.Status.QUEUED, Job.Status.RUNNING, Job.Status.BLOCKED}
-        if statuses & active:
+        if any(j.status in active for j in tasks):
             return "processing"
+        statuses = {j.status for j in jobs}
         if Job.Status.NEEDS_INPUT in statuses:
             return "needs_input"
         if statuses & {Job.Status.FAILED, Job.Status.SKIPPED}:
             return "failed" if statuses <= {Job.Status.FAILED, Job.Status.SKIPPED} else "partial"
         return "done"
+
+    @property
+    def status_label(self) -> str:
+        status = self.status
+        return self.STATUS_LABELS.get(status, status)
+
+    @property
+    def is_active(self) -> bool:
+        return self.status in self.ACTIVE_STATUSES
 
 
 class Job(models.Model):
