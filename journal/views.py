@@ -32,7 +32,7 @@ def entry_detail(request: HttpRequest, pk: int) -> HttpResponse:
             "entry": entry,
             "analyse_jobs": [j for j in jobs if j.kind == "analyse"],
             "tasks": [j for j in jobs if j.kind == "task"],
-            "processing": entry.status == "processing",
+            "processing": entry.is_active,
         },
     )
 

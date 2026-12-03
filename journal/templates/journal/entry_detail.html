@@ -3,7 +3,7 @@
 {% block title %}Entry · Dagda{% endblock %}
 {% block content %}
 <section class="card">
-  <p class="muted small">{{ entry.created_at|date:"l j F Y, H:i" }} · <span class="status status-{{ entry.status }}">{{ entry.status|cut:"_" }}</span></p>
+  <p class="muted small">{{ entry.created_at|date:"l j F Y, H:i" }} · {% with st=entry.status %}<span class="status status-{{ st }}">{{ entry.status_label }}</span>{% endwith %}</p>
   <h1>{{ entry.text }}</h1>
   {% for job in analyse_jobs %}
     {% if job.status == "done" %}

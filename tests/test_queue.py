@@ -26,7 +26,7 @@ def test_enqueue_creates_entry_and_analyse_job(enqueue):
     job = entry.jobs.get()
     assert job.kind == Job.Kind.ANALYSE
     assert job.status == Job.Status.QUEUED
-    assert entry.status == "processing"
+    assert entry.status == "queued"
 
 
 def test_claim_takes_oldest_once(enqueue, now):
@@ -100,3 +100,33 @@ def test_fail_skips_dependents_recursively(enqueue, now):
         job.refresh_from_db()
     assert b.status == c.status == Job.Status.SKIPPED
     assert other.status == Job.Status.QUEUED
+
+
+def test_entry_status_follows_the_pipeline(enqueue, now):
+    entry = enqueue("bench 3x8 at 60")
+    assert entry.status == "queued" and entry.is_active
+    analyse = queue.claim_next("w1", now)
+    assert entry.status == "analysing"
+    task = Job.objects.create(
+        entry=entry,
+        parent=analyse,
+        kind=Job.Kind.TASK,
+        tracker="exercise",
+        mode="log",
+        instruction="log bench",
+        status=Job.Status.QUEUED,
+    )
+    queue.complete(analyse, "1 task", now)
+    assert entry.status == "processing"
+    queue.claim_next("w1", now)
+    assert entry.status == "processing"
+    task.refresh_from_db()
+    queue.complete(task, "Logged", now)
+    assert entry.status == "done" and not entry.is_active
+
+
+def test_retrying_analyse_shows_queued(enqueue, now):
+    entry = enqueue("ran 5k")
+    job = queue.claim_next("w1", now)
+    queue.retry_later(job, "brigit down", now)
+    assert entry.status == "queued"
