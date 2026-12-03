@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agent.contract import Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
+from agent.prompts import DATE_WORDS, TIME_WORDS
 from trackers.exercise import services
 from trackers.exercise.models import Set, Workout
 
@@ -16,11 +17,13 @@ class SetArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reps: int | None = Field(default=None, ge=0, le=1000)
-    weight_kg: float | None = Field(default=None, ge=0, le=1000)
+    weight_kg: float | None = Field(default=None, ge=0, le=1000, description="Weight lifted, kg")
     distance_km: float | None = Field(default=None, ge=0, le=500)
-    duration_minutes: float | None = Field(default=None, ge=0, le=1440)
-    rpe: float | None = Field(default=None, ge=1, le=10)
-    warmup: bool = False
+    duration_minutes: float | None = Field(
+        default=None, ge=0, le=1440, description="Time for this set (cardio, planks)"
+    )
+    rpe: float | None = Field(default=None, ge=1, le=10, description="Effort 1-10, only if given")
+    warmup: bool = Field(default=False, description="True for a warm-up set")
 
 
 class ExerciseArgs(BaseModel):
@@ -33,15 +36,17 @@ class ExerciseArgs(BaseModel):
 class LogWorkoutArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    date: str = Field(default="today", description="today, yesterday, a weekday or YYYY-MM-DD")
-    start_time: str | None = Field(default=None, description="HH:MM, 24-hour, if known")
+    date: str = Field(default="today", description=DATE_WORDS)
+    start_time: str | None = Field(default=None, description=f"{TIME_WORDS}, if known")
     name: str = Field(default="", description="Short workout title, e.g. 'Push day' or 'Run'")
-    duration_minutes: float | None = Field(default=None, ge=0, le=1440)
+    duration_minutes: float | None = Field(
+        default=None, ge=0, le=1440, description="Length of the whole workout, if known"
+    )
     exercises: list[ExerciseArgs] = Field(min_length=1)
-    notes: str = ""
+    notes: str = Field(default="", description="Anything else the person said about it")
     new_session: bool = Field(
         default=False,
-        description="Only true if the person says this is a separate workout from earlier today",
+        description="True only if the person says this is a separate workout from earlier that day",
     )
 
     @field_validator("start_time")
@@ -52,29 +57,33 @@ class LogWorkoutArgs(BaseModel):
         return value
 
 
-class RecentWorkoutsArgs(BaseModel):
+class FindWorkoutsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    days: int = Field(default=14, ge=1, le=90)
+    date: str | None = Field(default=None, description=f"Only this day: {DATE_WORDS}")
+    days: int = Field(
+        default=14, ge=1, le=90, description="Look back this many days (ignored with date)"
+    )
     exercise: str | None = Field(default=None, description="Only workouts with this exercise")
-    date: str | None = Field(default=None, description="Only workouts on this day (overrides days)")
 
 
 class WorkoutIdArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    workout_id: int = Field(description="The id from recent_workouts")
+    workout_id: int = Field(description="The id from find_workouts")
 
 
 class UpdateWorkoutArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    workout_id: int = Field(description="The id from recent_workouts")
-    name: str | None = None
-    date: str | None = Field(default=None, description="New day: YYYY-MM-DD, a weekday, ...")
-    start_time: str | None = Field(default=None, description="New start, HH:MM 24-hour")
-    duration_minutes: float | None = Field(default=None, ge=0, le=1440)
-    notes: str | None = None
+    workout_id: int = Field(description="The id from find_workouts")
+    name: str | None = Field(default=None, description="New title")
+    date: str | None = Field(default=None, description=f"New day: {DATE_WORDS}")
+    start_time: str | None = Field(default=None, description=f"New start time: {TIME_WORDS}")
+    duration_minutes: float | None = Field(
+        default=None, ge=0, le=1440, description="New length of the whole workout"
+    )
+    notes: str | None = Field(default=None, description="New notes, replacing the old ones")
 
     @field_validator("start_time")
     @classmethod
@@ -85,15 +94,15 @@ class UpdateWorkoutArgs(BaseModel):
 class ReplaceSetsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    workout_id: int = Field(description="The id from recent_workouts")
-    exercise: ExerciseArgs = Field(description="The exercise with its full, corrected sets")
+    workout_id: int = Field(description="The id from find_workouts")
+    exercise: ExerciseArgs = Field(description="The exercise with all its corrected sets")
 
 
 class RemoveExerciseArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    workout_id: int = Field(description="The id from recent_workouts")
-    exercise: str = Field(min_length=1)
+    workout_id: int = Field(description="The id from find_workouts")
+    exercise: str = Field(min_length=1, description="Exercise name as find_workouts shows it")
 
 
 def _parse_time(value: str | None) -> time | None:
@@ -122,7 +131,7 @@ def _set_data(ex: ExerciseArgs) -> list[services.SetData]:
 def _get_workout(workout_id: int) -> Workout:
     workout = Workout.objects.filter(pk=workout_id).first()
     if workout is None:
-        raise ValueError(f"No workout has id {workout_id}. Use recent_workouts to find it.")
+        raise ValueError(f"No workout has id {workout_id}. Use find_workouts to get the id.")
     return workout
 
 
@@ -152,7 +161,7 @@ def _log_workout(ctx: ToolContext, args: LogWorkoutArgs) -> ToolResult:
     )
 
 
-def _recent_workouts(ctx: ToolContext, args: RecentWorkoutsArgs) -> ToolResult:
+def _find_workouts(ctx: ToolContext, args: FindWorkoutsArgs) -> ToolResult:
     on = resolve_date(args.date, ctx.today) if args.date else None
     workouts = services.recent_workouts(ctx.today, args.days, args.exercise, on=on)
     if not workouts:
@@ -203,28 +212,28 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    description = (
-        "Workouts: strength sets (reps, weight), runs, rides and other cardio. "
-        "Logs new workouts and corrects or deletes past ones. "
-        "Make one task per workout session, with all its exercises, not one per exercise."
-    )
+    description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
+    analyse_hint = "one task per workout session, with all its exercises, not one per exercise."
     guidance = """Exercise rules:
-- Reuse a known exercise name when it is the same exercise ("bench" is "Bench Press (Barbell)" \
-if that is known). Otherwise use a clear name.
+- Workouts are found by id: find_workouts shows each one as [id N].
+- Sets are shown as "3 × 8 reps @ 60 kg" (three sets of 8 reps at 60 kg)."""
+    change_guidance = """- Reuse a known exercise name when it is the same exercise ("bench" is \
+"Bench Press (Barbell)" if that is known). Otherwise use a clear name.
 - Weights are in kg. Convert pounds (1 lb = 0.4536 kg).
+- Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
 - "3x8 at 60" means three sets of 8 reps at 60 kg: three items in sets.
 - For a run, ride or walk use one set with distance_km and duration_minutes.
-- To delete or correct a workout, first call recent_workouts (with date when the person \
-names a day) to get its id, then use delete_workout, update_workout, replace_sets or \
-remove_exercise. Never call log_workout to change or delete something.
-- Exercises logged within a few hours on the same day join one session automatically; \
-only set new_session when the person says it was a separate workout."""
+- To correct or delete a workout, call find_workouts first (with date when the person \
+names a day), then use delete_workout, update_workout, replace_sets or remove_exercise \
+with its id. Never call log_workout to correct or delete something.
+- Exercises recorded within a few hours on the same day join one session \
+automatically. Set new_session only when the person says it was a separate workout."""
 
     def tools(self) -> list[Tool]:
         return [
             Tool(
                 name="log_workout",
-                description="Record a workout with its exercises and sets.",
+                description="Record a new workout with its exercises and sets.",
                 args=LogWorkoutArgs,
                 handler=_log_workout,
             ),
@@ -253,10 +262,13 @@ only set new_session when the person says it was a separate workout."""
                 handler=_remove_exercise,
             ),
             Tool(
-                name="recent_workouts",
-                description="List recent workouts, optionally for one exercise.",
-                args=RecentWorkoutsArgs,
-                handler=_recent_workouts,
+                name="find_workouts",
+                description=(
+                    "Find workouts on a day, in the last few days or with one exercise. "
+                    "Shows each workout's id, date, exercises and sets."
+                ),
+                args=FindWorkoutsArgs,
+                handler=_find_workouts,
                 kind="read",
             ),
         ]

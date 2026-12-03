@@ -5,7 +5,6 @@ from django.utils import timezone
 
 from agent.contract import ToolContext
 from agent.llm import AssistantMessage, ScriptedLLM, call
-from agent.prompts import TASK_SYSTEM
 from tests.test_runner import drain, plan, task
 from trackers.exercise import services
 from trackers.exercise.models import Set, Workout
@@ -41,11 +40,11 @@ def _run(tool_name, /, **arguments):
     return tool.handler(ToolContext(now=_now()), tool.args.model_validate(arguments))
 
 
-def test_recent_workouts_by_date_shows_ids():
+def test_find_workouts_by_date_shows_ids():
     workout = _leg_day()
-    result = _run("recent_workouts", date="2026-11-26")
+    result = _run("find_workouts", date="2026-11-26")
     assert f"[id {workout.pk}]" in result.data["workouts"][0]
-    assert "No workouts on" in _run("recent_workouts", date="2026-11-25").message
+    assert "No workouts on" in _run("find_workouts", date="2026-11-25").message
 
 
 def test_delete_workout_tool():
@@ -92,8 +91,8 @@ def test_delete_by_message_end_to_end(enqueue):
     client = ScriptedLLM(
         [
             plan(task(1, "Delete the Leg Day workout on 26 November 2026")),
-            AssistantMessage(tool_calls=[call("exercise__recent_workouts", date="2026-11-26")]),
-            AssistantMessage(tool_calls=[call("exercise__delete_workout", workout_id=workout.pk)]),
+            AssistantMessage(tool_calls=[call("find_workouts", date="2026-11-26")]),
+            AssistantMessage(tool_calls=[call("delete_workout", workout_id=workout.pk)]),
             "Deleted Leg Day on 26 Nov.",
         ]
     )
@@ -101,12 +100,14 @@ def test_delete_by_message_end_to_end(enqueue):
     assert entry.status == "done"
     assert not Workout.objects.exists()
     tools = [t["function"]["name"] for t in client.calls[1]["tools"]]
-    assert "exercise__delete_workout" in tools
+    assert "delete_workout" in tools
 
 
 def test_prompts_forbid_logging_as_a_stand_in():
-    assert "never log a new record to stand for a change or a deletion" in TASK_SYSTEM
-    assert "Never call log_workout to change or delete" in ExerciseTracker.guidance
+    from agent.prompts import CHANGE_RULES
+
+    assert "never record something new to stand for a correction or deletion" in CHANGE_RULES
+    assert "Never call log_workout to correct or delete" in ExerciseTracker.change_guidance
 
 
 def test_analyse_prompt_offers_edit_and_delete(enqueue):
@@ -116,7 +117,7 @@ def test_analyse_prompt_offers_edit_and_delete(enqueue):
     system = client.calls[0]["messages"][0]["content"]
     user = client.calls[0]["messages"][1]["content"]
     assert "delete" in system and "correct" in system
-    assert "delete_workout" in user and "corrects or deletes" in user
+    assert "delete_workout" in user and "Tools: log_workout" in user
 
 
 def test_analyse_prompt_keeps_a_session_as_one_task(enqueue):
@@ -124,3 +125,64 @@ def test_analyse_prompt_keeps_a_session_as_one_task(enqueue):
     client = ScriptedLLM([plan()])
     drain(client)
     assert "one task per workout session" in client.calls[0]["messages"][1]["content"]
+
+
+def test_analyse_schema_limits_trackers_to_enabled_ones(enqueue):
+    enqueue("ran 5k")
+    client = ScriptedLLM([plan()])
+    drain(client)
+    schema = client.calls[0]["schema"]
+    task_props = schema["$defs"]["PlannedTask"]["properties"]
+    assert task_props["tracker"]["enum"] == ["exercise"]
+    assert task_props["mode"]["enum"] == ["change", "ask"]
+
+
+def test_ask_tasks_get_ask_rules_only(enqueue):
+    _leg_day()
+    entry = enqueue("how many workouts this week?")
+    client = ScriptedLLM(
+        [
+            plan(task(1, "How many workouts this week?", mode="ask")),
+            "One.",
+        ]
+    )
+    drain(client)
+    system = client.calls[1]["messages"][0]["content"]
+    assert "You can only look data up" in system
+    assert "new_session" not in system and "log_workout" not in system
+    assert "3 × 15 reps @ 100 kg" in client.calls[1]["messages"][1]["content"]
+    assert entry.status == "done"
+
+
+def test_later_tasks_see_earlier_tool_results(enqueue):
+    from tests.test_runner import BENCH
+
+    enqueue("bench 3x8 at 60, how many workouts this week?")
+    client = ScriptedLLM(
+        [
+            plan(
+                task(1, "Record bench 3x8 at 60 kg today"),
+                task(2, "How many workouts this week?", mode="ask", depends_on=[1]),
+            ),
+            AssistantMessage(tool_calls=[call("log_workout", **BENCH)]),
+            "Logged.",
+            "One.",
+        ]
+    )
+    drain(client)
+    user = client.calls[3]["messages"][1]["content"]
+    assert "- Task 1 (exercise): Logged." in user
+    assert "tool: Logged Push on" in user and "3 × 8 reps @ 60 kg" in user
+
+
+def test_group_sets_labels():
+    sets = [
+        Set(reps=10, weight_kg=40, kind=Set.Kind.WARMUP),
+        Set(reps=8, weight_kg=60),
+        Set(reps=8, weight_kg=60),
+        Set(reps=6, weight_kg=65),
+        Set(distance_m=5000, duration_s=1620),
+    ]
+    assert services.group_sets(sets) == (
+        "1 × 10 reps @ 40 kg (warm-up), 2 × 8 reps @ 60 kg, 1 × 6 reps @ 65 kg, 1 × 5 km in 27:00"
+    )

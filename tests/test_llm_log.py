@@ -17,7 +17,7 @@ def test_every_llm_call_is_logged(enqueue):
     client = ScriptedLLM(
         [
             plan(task(1, "Log bench 3x8 at 60")),
-            AssistantMessage(tool_calls=[call("exercise__log_workout", **BENCH)]),
+            AssistantMessage(tool_calls=[call("log_workout", **BENCH)]),
             "Logged bench.",
         ]
     )
@@ -26,7 +26,7 @@ def test_every_llm_call_is_logged(enqueue):
     assert [log.kind for log in logs] == ["structured", "chat", "chat"]
     assert "bench 3x8 at 60" in logs[0].request["messages"][1]["content"]
     assert logs[0].request["schema"]
-    assert logs[1].tool_calls[0]["function"]["name"] == "exercise__log_workout"
+    assert logs[1].tool_calls[0]["function"]["name"] == "log_workout"
     assert logs[1].request["tools"]
     assert logs[2].content == "Logged bench."
 
