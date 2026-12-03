@@ -223,7 +223,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    version = "0.6.1"
+    version = "0.7.0"
     description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
     analyse_hint = "one task per workout session, with all its exercises, not one per exercise."
     guidance = """Exercise rules:
@@ -235,13 +235,15 @@ class ExerciseTracker(Tracker):
 - Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
 - "3x8 at 60" means three sets of 8 reps at 60 kg: three items in sets.
 - For a run, ride or walk use one set with the distance_km and duration_minutes the \
-person gave. If either is missing, call ask_user first, e.g. "How long and how far \
-was the walk?" with choices like "About 20 minutes", "About 45 minutes", "Use your \
-best estimate". If they answer only one, log only that one; never invent the other.
+person gave. If either is missing, call ask_user first, e.g. "How far and how long \
+was the walk?". If they answer only one, log only that one; never invent the other.
 - For a strength exercise, ask for any missing sets, reps or weight (for a weighted \
 lift) before logging it. Ask about all the missing numbers of a workout in one \
-question. Never copy numbers from an earlier workout unless the person says "same as \
-last time".
+question.
+- For a question's choices, call find_workouts with that exercise and days 90 and \
+offer up to 3 of the person's earlier results for it, written like "5 km in 27:00" or \
+"3 × 8 reps @ 60 kg". If there are none, give no choices. Never log numbers from an \
+earlier workout unless the person picks them or says "same as last time".
 - To correct or delete a workout, call find_workouts first (with date when the person \
 names a day), then use delete_workout, update_workout, replace_sets or remove_exercise \
 with its id. Never call log_workout to correct or delete something.

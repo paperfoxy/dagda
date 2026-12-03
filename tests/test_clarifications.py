@@ -46,7 +46,7 @@ def test_ask_user_pauses_only_that_task(enqueue):
     assert entry.status == "needs_input"
     question = Clarification.objects.get()
     assert question.question == "How big was the bowl of pasta?"
-    assert question.choices == ["150 g", "250 g", "350 g"]
+    assert question.choices == ["150 g", "250 g", "350 g", "Use your best estimate"]
     assert not Meal.objects.exists()
 
 

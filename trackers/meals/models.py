@@ -190,6 +190,12 @@ class MealItem(models.Model):
     food = models.ForeignKey(Food, related_name="meal_items", on_delete=models.PROTECT)
     grams = models.FloatField(null=True, blank=True)
     servings = models.FloatField(null=True, blank=True)
+    cooked_grams = models.FloatField(
+        null=True,
+        blank=True,
+        help_text="Weight once cooked, when the amount above is raw or dry. "
+        "The nutrition still comes from the raw amount.",
+    )
 
     class Meta:
         ordering = ["id"]
@@ -201,6 +207,9 @@ class MealItem(models.Model):
         return self.food.nutrition_for(grams=self.grams, servings=self.servings)
 
     def amount_label(self) -> str:
+        if self.cooked_grams:
+            raw = f"{self.grams:g} g" if self.grams is not None else f"{self.servings:g} ×"
+            return f"{self.cooked_grams:g} g cooked ({raw} raw)"
         if self.grams is not None:
             return f"{self.grams:g} g"
         label = self.food.serving_label or "serving"
