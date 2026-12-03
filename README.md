@@ -25,7 +25,8 @@ network.
    whatever it had already recorded. Other tasks from the entry carry on meanwhile; ones
    that depend on the paused task wait. A task can ask at most 3 questions. Dagda asks
    rather than guessing portions, workout numbers and the nutrition of pre-made food,
-   and every question offers "Use your best estimate".
+   Its answer buttons are your own earlier answers for the same thing (up to 3 past runs
+   or portions, say), plus "Use your best estimate" and a box for any answer.
 6. The entry page shows each task, its result and the tool calls it made. Records created
    from an entry link back to it.
 
@@ -171,6 +172,7 @@ How the current versions were reached:
 | | #11 | Fix: clearer prompts and tools | 0.5.3 |
 | | #18 | No time given: the workout just finished | 0.6.0 |
 | | #20 | Fix: ask for missing workout numbers | 0.6.1 |
+| | #22 | Question choices from earlier workouts | 0.7.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -178,6 +180,7 @@ How the current versions were reached:
 | | #19 | Fix: estimate everyday foods rather than asking | 0.3.1 |
 | | #20 | Fix: ask for portions and pre-made food nutrition | 0.3.2 |
 | | #21 | No size question for a banana; raw weights logged as cooked food | 0.4.0 |
+| | #22 | Raw weights use saved raw nutrition when cooking keeps it, else cooked; question choices from earlier meals | 0.5.0 |
 
 ## Layout
 

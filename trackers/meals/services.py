@@ -39,6 +39,7 @@ class ItemData:
     grams: float | None = None
     servings: float | None = None
     values: FoodValues | None = None  # only used if the food is new
+    cooked_grams: float | None = None  # weight once cooked, when the amount is raw or dry
     estimate: bool = True
 
 
@@ -250,8 +251,10 @@ def log_meal(
         if changed:
             meal.save(update_fields=changed)
     MealItem.objects.bulk_create(
-        MealItem(meal=meal, food=food, grams=grams, servings=servings)
-        for food, grams, servings in resolved
+        MealItem(
+            meal=meal, food=food, grams=grams, servings=servings, cooked_grams=item.cooked_grams
+        )
+        for (food, grams, servings), item in zip(resolved, items, strict=True)
     )
     return meal, created
 
@@ -370,13 +373,17 @@ def remove_item(meal: Meal, food_name: str) -> bool:
     return False
 
 
-def set_item_amount(meal: Meal, food_name: str, *, grams=None, servings=None) -> MealItem:
+def set_item_amount(
+    meal: Meal, food_name: str, *, grams=None, servings=None, cooked_grams=None
+) -> MealItem:
     item = _item(meal, food_name)
-    if grams is None and servings is None:
+    if grams is None and servings is None and cooked_grams is None:
         raise ValueError(f"Give the new amount of {item.food.name} in grams or servings.")
-    grams, servings = _pick_amount(item.food, grams, servings)
-    item.grams, item.servings = grams, servings
-    item.save(update_fields=["grams", "servings"])
+    if grams is not None or servings is not None:
+        item.grams, item.servings = _pick_amount(item.food, grams, servings)
+    if cooked_grams is not None:
+        item.cooked_grams = cooked_grams
+    item.save(update_fields=["grams", "servings", "cooked_grams"])
     return item
 
 

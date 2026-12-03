@@ -20,7 +20,7 @@ class MealForm(forms.ModelForm):
 class MealItemForm(forms.ModelForm):
     class Meta:
         model = MealItem
-        fields = ["grams", "servings"]
+        fields = ["grams", "servings", "cooked_grams"]
 
     def clean(self):
         data = super().clean()

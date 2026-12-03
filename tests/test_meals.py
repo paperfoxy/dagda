@@ -522,3 +522,23 @@ def test_early_dinner_keeps_the_entry_time():
 def test_guidance_asks_for_meal_from_food_and_time():
     guidance = MealsTracker().guidance_for("change")
     assert "early dinner" in guidance and "from the food and the time" in guidance
+
+
+def test_raw_weight_keeps_raw_nutrition_and_stores_cooked_weight():
+    services.save_food(
+        "Penne",
+        FoodValues(kcal=350, protein_g=12, carbs_g=70, fat_g=1.5),
+        estimate=False,
+    )
+    meal, _ = services.log_meal(
+        day=DAY,
+        meal_type="dinner",
+        items=[ItemData("penne", grams=100, cooked_grams=250)],
+    )
+    item = meal.items.get()
+    assert item.cooked_grams == 250
+    assert item.nutrition().kcal == pytest.approx(350)  # from the 100 g dry, not 250 g
+    assert str(item) == "250 g cooked (100 g raw) Penne"
+    services.set_item_amount(meal, "penne", cooked_grams=240)
+    item.refresh_from_db()
+    assert item.grams == 100 and item.cooked_grams == 240

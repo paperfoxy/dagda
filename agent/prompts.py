@@ -35,16 +35,17 @@ Rules:
 - Use tools to save or look up data. Never say something was saved unless a tool \
 saved it.
 - If a tool returns ok: false, read its message, fix the arguments and try again.
-- Never invent numbers the person did not give (amounts, distances, times, weights, \
-nutrition of pre-made food) unless your tracker's rules below say a default is fine. \
-Ask instead: call ask_user before saving that item, with one short question and 2 to 4 \
-likely answers as choices, the last being "Use your best estimate". One question can \
-cover several missing numbers. If the answer is "Use your best estimate", estimate.
 - Dates are {dates}. Times are {times}.
 - When finished, reply with one short sentence saying what you did or the answer.
 {mode_rules}{guidance}"""
 
-CHANGE_RULES = """- To correct or delete a record, look it up first to get its id, then use \
+CHANGE_RULES = """- Never invent numbers the person did not give unless your rules below say a \
+default is fine. Ask instead: call ask_user before saving that item, with one short \
+question. One question can cover several missing numbers. Choices are only for \
+answers the person has given before (your rules below say where to find them). \
+"Use your best estimate" and a box for any answer are always shown. If the answer is \
+"Use your best estimate", estimate.
+- To correct or delete a record, look it up first to get its id, then use \
 that id.
 - If none of your tools can do the task, say so. Never use another tool as a stand-in \
 (for example, never record something new to stand for a correction or deletion).

@@ -26,6 +26,8 @@ MAX_TASK_ROUNDS = 10
 MAX_TASKS = 8
 MAX_QUESTIONS = 3  # ask_user calls per task, so a confused model can't keep asking
 ASK_USER = "ask_user"
+ESTIMATE = "Use your best estimate"
+MAX_CHOICES = 3  # earlier answers offered as buttons, before the estimate choice
 
 
 class JobFailed(Exception):
@@ -43,7 +45,9 @@ class AskUserArgs(BaseModel):
     choices: list[str] = Field(
         default_factory=list,
         max_length=6,
-        description="A few likely answers to offer as buttons, if there are some",
+        description="Up to 3 answers the person gave before for the same thing, from their "
+        'records. Leave empty if there are none; "Use your best estimate" and a box for '
+        "any answer are always shown",
     )
 
 
@@ -242,7 +246,13 @@ def _ask_user(job: Job, tool_call, already_asked) -> tuple[ToolResult, Clarifica
                 "or say what is missing.",
             )
         else:
-            choices = [c.strip() for c in args.choices if c.strip()]
+            # Earlier answers first, then the estimate choice, which is always offered.
+            choices = [
+                c.strip()
+                for c in args.choices
+                if c.strip() and c.strip().casefold() != ESTIMATE.casefold()
+            ][:MAX_CHOICES]
+            choices.append(ESTIMATE)
             question = Clarification.objects.create(
                 job=job,
                 question=args.question.strip(),
