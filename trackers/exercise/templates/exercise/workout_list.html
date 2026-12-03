@@ -4,6 +4,9 @@
 <section class="card">
   <h1>History</h1>
   <p class="small"><a href="{% url 'exercise:strong_import' %}">Import from Strong</a></p>
+  {% if not weight and page.object_list %}
+    <p class="muted small">Add your body weight in <a href="{% url 'settings' %}">Settings</a> to see estimated calories.</p>
+  {% endif %}
   {% if not page.object_list %}
     <p class="muted">No workouts yet. Log one from the dashboard or import from Strong.</p>
   {% endif %}
@@ -16,7 +19,7 @@
     <a class="card session" href="{{ workout.get_absolute_url }}">
       <div class="session-head">
         <strong>{{ workout.name|default:"Workout" }}</strong>
-        <span class="muted small">{{ workout.started_at|date:"D j M, H:i" }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}{% if workout.source == "strong" %} · Strong{% endif %}</span>
+        <span class="muted small">{{ workout.started_at|date:"D j M, H:i" }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}{% if workout.kcal %} · ~{{ workout.kcal|floatformat:0 }} kcal{% endif %}{% if workout.source == "strong" %} · Strong{% endif %}</span>
       </div>
       <table class="session-table">
         <thead><tr><th>Exercise</th><th>Best set</th></tr></thead>

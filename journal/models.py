@@ -123,3 +123,29 @@ class ToolCallLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.tool} ({'ok' if self.ok else 'error'})"
+
+
+class Profile(models.Model):
+    """Personal numbers other trackers need, e.g. body weight for calorie estimates."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, related_name="profile", on_delete=models.CASCADE
+    )
+    body_weight_kg = models.FloatField(
+        null=True, blank=True, help_text="Used to estimate calories burned."
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"Profile of {self.user}"
+
+
+def body_weight_kg(user=None) -> float | None:
+    """The user's body weight, or any recorded one (Dagda is single-user)."""
+    profiles = Profile.objects.filter(body_weight_kg__isnull=False)
+    if user is not None and getattr(user, "pk", None):
+        own = profiles.filter(user=user).first()
+        if own:
+            return own.body_weight_kg
+    first = profiles.order_by("-updated_at").first()
+    return first.body_weight_kg if first else None

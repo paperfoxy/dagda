@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Settings · Dagda{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Settings</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.body_weight_kg.label_tag }}
+    {{ form.body_weight_kg }}
+    {% for error in form.body_weight_kg.errors %}<p class="message error">{{ error }}</p>{% endfor %}
+    <p class="muted small">Used to estimate calories burned. Leave blank to hide the estimates.</p>
+    <button type="submit">Save</button>
+  </form>
+</section>
+{% endblock %}

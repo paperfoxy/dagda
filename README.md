@@ -105,6 +105,14 @@ Import as often as you like: sets already in Dagda are skipped, sets you edited 
 are updated, and only new ones are added. Use `--weight-unit lb` or `--distance-unit mi`
 if your export uses those units and has no unit columns.
 
+## Calorie estimates
+
+Add your body weight under **Settings** and the exercise pages show estimated calories per
+set, per exercise and per workout. They use METs from the Compendium of Physical Activities
+(kcal = MET × kg × hours). Runs, walks and rides use their pace. Strength sets count about
+4 seconds per rep, and the workout total adds rest between sets. To override the guess for an
+exercise, set its MET value in the admin.
+
 ## Development
 
 ```bash

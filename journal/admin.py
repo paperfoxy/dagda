@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from journal.models import Entry, Job, ToolCallLog
+from journal.models import Entry, Job, Profile, ToolCallLog
 
 
 class JobInline(admin.TabularInline):
@@ -33,3 +33,8 @@ class JobAdmin(admin.ModelAdmin):
     list_filter = ("status", "kind", "tracker")
     raw_id_fields = ("entry", "parent")
     inlines = [ToolCallInline]
+
+
+@admin.register(Profile)
+class ProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "body_weight_kg", "updated_at")
