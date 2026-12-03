@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Foods · Dagda{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="small"><a href="{% url 'meals:today' %}">Back to meals</a></p>
+  <h1>Foods</h1>
+  <p class="muted small">~ marks values brigit estimated. Open a food to check and correct it; every meal that used it updates.</p>
+  {% if foods %}
+  <table class="session-table">
+    <thead><tr><th>Food</th><th>kcal</th><th>P / C / F (g)</th></tr></thead>
+    <tbody>
+      {% for food in foods %}
+        <tr>
+          <td><a href="{% url 'meals:food_edit' food.pk %}">{{ food.name }}</a>{% if food.is_estimate %} <span class="muted">~</span>{% endif %}{% if food.is_recipe %} <span class="muted small">recipe</span>{% endif %} <span class="muted small">{{ food.basis_label }}</span></td>
+          <td>{{ food.kcal|floatformat:0 }}</td>
+          <td>{{ food.protein_g|floatformat:0 }} / {{ food.carbs_g|floatformat:0 }} / {{ food.fat_g|floatformat:0 }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted">No foods yet. They're added as you log meals.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Meals · Dagda{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="small actions">
+    <a href="{% url 'meals:day' previous.isoformat %}">← {{ previous|date:"D j M" }}</a>
+    <a href="{% url 'meals:food_list' %}">Foods</a>
+    {% if next %}<a href="{% url 'meals:day' next.isoformat %}">{{ next|date:"D j M" }} →</a>{% else %}<span></span>{% endif %}
+  </p>
+  <h1>{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}</h1>
+  {% if meals %}
+    <div class="totals">
+      <div><strong>{% if total.estimated %}~{% endif %}{{ total.kcal|floatformat:0 }}</strong><span class="muted small">kcal</span></div>
+      <div><strong>{{ total.protein_g|floatformat:0 }} g</strong><span class="muted small">protein</span></div>
+      <div><strong>{{ total.carbs_g|floatformat:0 }} g</strong><span class="muted small">carbs</span></div>
+      <div><strong>{{ total.fat_g|floatformat:0 }} g</strong><span class="muted small">fat</span></div>
+    </div>
+    {% if total.estimated %}<p class="muted small">~ Some foods use estimated values. Check them under <a href="{% url 'meals:food_list' %}">Foods</a>.</p>{% endif %}
+  {% else %}
+    <p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Type what you ate on the dashboard.</p>
+  {% endif %}
+</section>
+
+{% for meal in meals %}
+  {% with n=meal.nutrition %}
+  <section class="card">
+    <div class="session-head">
+      <h2>{{ meal.get_meal_type_display }}{% if meal.time %} <span class="muted small">{{ meal.time|time:"H:i" }}</span>{% endif %}</h2>
+      <span class="small"><a href="{% url 'meals:meal_edit' meal.pk %}">Edit</a> · <a href="{% url 'meals:meal_delete' meal.pk %}">Delete</a></span>
+    </div>
+    <table class="session-table">
+      <tbody>
+        {% for item in meal.items.all %}
+          {% with v=item.nutrition %}
+          <tr>
+            <td>{{ item.food.name }}{% if item.food.is_estimate %} <span class="muted" title="Estimated values">~</span>{% endif %} <span class="muted small">{{ item.amount_label }}</span></td>
+            <td>{{ v.kcal|floatformat:0 }} kcal</td>
+          </tr>
+          {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">{{ n.label }}{% if meal.source_entry %} · <a href="{{ meal.source_entry.get_absolute_url }}">from this entry</a>{% endif %}</p>
+    {% if meal.notes %}<p class="small">{{ meal.notes }}</p>{% endif %}
+  </section>
+  {% endwith %}
+{% endfor %}
+{% endblock %}
