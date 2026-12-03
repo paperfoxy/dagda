@@ -144,9 +144,26 @@ merged in that phase, including the one that sets it. Every pull request bumps i
 `dagda/__init__.py` and `pyproject.toml` (a test checks they match).
 
 Each tracker also has its own version (`version` on its `Tracker` class), shown beside
-the system version on that tracker's pages and listed on the Settings page. It starts
-at 0.1.0. A pull request that changes a tracker bumps it: the minor version for a new
-feature or a change in behaviour, the patch for a fix.
+the system version on that tracker's pages and listed on the Settings page. A new
+tracker starts at 0.1.0. A pull request that changes a tracker bumps it: the minor
+version for a new feature or a change in behaviour (resetting the patch), the patch for
+a fix.
+
+How the current versions were reached:
+
+| Tracker | PR | Change | Version |
+|---|---|---|---|
+| Exercise | #2 | Added | 0.1.0 |
+| | #3 | Sessions like Strong | 0.2.0 |
+| | #4 | Calorie estimates | 0.3.0 |
+| | #5 | Edit and delete workouts | 0.4.0 |
+| | #7 | Delete and correct by message | 0.5.0 |
+| | #8 | Fix: deletes reached the tracker | 0.5.1 |
+| | #10 | Fix: one task per session | 0.5.2 |
+| | #11 | Fix: clearer prompts and tools | 0.5.3 |
+| Meals | #12 | Added | 0.1.0 |
+| | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
+| | #14 | Meal times, meal types, separate snacks | 0.2.0 |
 
 ## Layout
 
