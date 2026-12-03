@@ -1,12 +1,14 @@
 from django import forms
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
 from journal.models import body_weight_kg
-from trackers.exercise.calories import annotate_workout
-from trackers.exercise.models import Workout
+from trackers.exercise.calories import annotate_workout, is_cardio
+from trackers.exercise.forms import SetFormSet, WorkoutForm
+from trackers.exercise.models import Set, Workout, WorkoutExercise
 from trackers.exercise.strong import import_strong
 
 SESSION_KEY = "strong_import"
@@ -39,6 +41,60 @@ def workout_detail(request, pk):
     weight = body_weight_kg(request.user)
     annotate_workout(workout, weight)
     return render(request, "exercise/workout_detail.html", {"workout": workout, "weight": weight})
+
+
+@require_http_methods(["GET", "POST"])
+def workout_edit(request, pk):
+    workout = get_object_or_404(
+        Workout.objects.prefetch_related("exercises__exercise", "exercises__sets"), pk=pk
+    )
+    data = request.POST if request.method == "POST" else None
+    form = WorkoutForm(data, instance=workout)
+    blocks = [
+        (we, SetFormSet(data, workout_exercise=we, prefix=f"we{we.pk}"))
+        for we in workout.exercises.all()
+    ]
+    for we, _ in blocks:
+        # Show the km and min columns only where they are used, to fit a phone.
+        we.timed = is_cardio(we.exercise) or any(
+            s.distance_m is not None or s.duration_s is not None for s in we.sets.all()
+        )
+        we.lifted = not is_cardio(we.exercise) or any(
+            s.reps is not None or s.weight_kg is not None for s in we.sets.all()
+        )
+    if request.method == "POST":
+        remove = {int(v) for v in request.POST.getlist("remove_exercise") if v.isdigit()}
+        kept = [(we, fs) for we, fs in blocks if we.pk not in remove]
+        if form.is_valid() and all(fs.is_valid() for _, fs in kept):
+            with transaction.atomic():
+                form.save()
+                for we, fs in blocks:
+                    if we.pk in remove:
+                        we.delete()
+                        continue
+                    fs.save()
+                    if not Set.objects.filter(workout_exercise=we).exists():
+                        we.delete()
+                # Query directly: the prefetch cache still holds what was there before.
+                if not WorkoutExercise.objects.filter(workout=workout).exists():
+                    workout.delete()
+                    messages.success(request, "Removed every exercise, so the workout was deleted.")
+                    return redirect("exercise:workout_list")
+            messages.success(request, "Workout saved.")
+            return redirect(workout)
+    return render(
+        request, "exercise/workout_edit.html", {"workout": workout, "form": form, "blocks": blocks}
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def workout_delete(request, pk):
+    workout = get_object_or_404(Workout, pk=pk)
+    if request.method == "POST":
+        workout.delete()
+        messages.success(request, f"Deleted {workout}.")
+        return redirect("exercise:workout_list")
+    return render(request, "exercise/workout_delete.html", {"workout": workout})
 
 
 @require_http_methods(["GET", "POST"])
