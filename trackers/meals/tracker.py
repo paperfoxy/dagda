@@ -290,7 +290,7 @@ def _remove_item(ctx: ToolContext, args: RemoveItemArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.3.2"
+    version = "0.4.0"
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
@@ -315,12 +315,20 @@ serving_grams if a typical portion is clear. Use basis "serving" for countable t
 - Nutrition in new_food is for 100 g or one serving (as basis says), never for the \
 amount eaten; the amount goes in grams or servings.
 - Give each item grams or servings, not both.
-- When no amount is given, use servings 1 only for things that come in one standard \
-size ("an egg", "a banana", "a slice of toast", "a cup of tea", "a can of cola"). For \
+- When no amount is given for a whole item that comes in a usual size ("a banana", \
+"an apple", "an egg", "a slice of toast", "a biscuit", "a cup of tea", "a can of \
+cola"), log servings 1 of a medium one without asking: do not ask its size. Save a new \
+one with basis "serving" and serving_label like "1 medium banana". For \
 anything else, or a vague amount ("a bowl", "a plate", "some"), call ask_user for the \
 portion first, e.g. "How much pasta was in the bowl?" with choices like "Small, about \
 150 g", "Medium, about 250 g", "Large, about 350 g", "Use your best estimate". Ask \
 about all the unclear portions of a meal in one question.
+- When the person gives a raw or dry weight ("100 g uncooked pasta", "chicken breast \
+170 g uncooked"), log the cooked food at its cooked weight, not the raw food: use a \
+name like "cooked pasta" and convert the weight with a typical factor (pasta and \
+lentils x2.5, rice x3, oats as porridge x4, chicken, beef, pork and fish x0.75). \
+100 g dry pasta is 250 g cooked pasta; 170 g raw chicken breast is 128 g cooked \
+chicken breast. The nutrition stays the cooked food's per 100 g.
 - A saved recipe is logged like any food, by its name: servings for a portion of it, \
 or grams if you know the weight.
 - Leave out time unless the person says when they ate; the food is then taken as \

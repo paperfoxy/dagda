@@ -27,7 +27,8 @@ def test_meals_asks_about_vague_portions_of_dense_food():
     guidance = MealsTracker().guidance_for("change")
     assert "pasta" in guidance and '"a bowl"' in guidance
     assert "call ask_user for the portion" in guidance
-    assert "only for things that come in one standard size" in guidance
+    assert "log servings 1 of a medium one without asking" in guidance
+    assert "do not ask its size" in guidance
     assert "do not estimate its nutrition" in guidance and "ready meal" in guidance
     assert "rather than asking" not in guidance
 
@@ -73,3 +74,9 @@ def test_walk_asks_then_logs_the_answer(enqueue):
     job.refresh_from_db()
     assert job.status == Job.Status.DONE
     assert Set.objects.get().duration_s == 45 * 60
+
+
+def test_meals_logs_raw_weights_as_the_cooked_food():
+    guidance = MealsTracker().guidance_for("change")
+    assert "log the cooked food at its cooked weight, not the raw food" in guidance
+    assert "100 g dry pasta is 250 g cooked pasta" in guidance

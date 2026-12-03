@@ -177,6 +177,7 @@ How the current versions were reached:
 | | #18 | Clearer nutrition rules; fibre can be unknown | 0.3.0 |
 | | #19 | Fix: estimate everyday foods rather than asking | 0.3.1 |
 | | #20 | Fix: ask for portions and pre-made food nutrition | 0.3.2 |
+| | #21 | No size question for a banana; raw weights logged as cooked food | 0.4.0 |
 
 ## Layout
 
