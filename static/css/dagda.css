@@ -37,3 +37,18 @@ button.link { margin: 0; padding: 0; background: none; color: var(--accent); }
 .logbox button { margin-top: 0; }
 .message { padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); }
 .message.error { color: var(--error); border-color: var(--error); }
+.nav { display: flex; gap: 16px; align-items: baseline; }
+.nav a:not(.brand) { color: var(--muted); text-decoration: none; }
+.card + .card { margin-top: 16px; }
+h2 { font-size: 1.1rem; margin: 0 0 8px; }
+textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
+.small { font-size: 0.875rem; }
+a { color: var(--accent); }
+.entries, .tasks { padding-left: 1.2rem; margin: 0; }
+.entries li, .tasks li { margin: 6px 0; }
+.status { display: inline-block; font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.status-done { color: #18794e; border-color: #18794e; }
+.status-failed, .status-skipped { color: var(--error); border-color: var(--error); }
+.status-partial { color: #b54708; border-color: #b54708; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }

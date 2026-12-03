@@ -1,0 +1,125 @@
+from __future__ import annotations
+
+from django.conf import settings
+from django.db import models
+from django.urls import reverse
+
+
+class Entry(models.Model):
+    """Something you typed. Kept forever; tracker records point back to it."""
+
+    class Source(models.TextChoices):
+        WEB = "web", "Web"
+        API = "api", "API"
+
+    text = models.TextField()
+    source = models.CharField(max_length=16, choices=Source.choices, default=Source.WEB)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name_plural = "entries"
+
+    def __str__(self) -> str:
+        return self.text[:60]
+
+    def get_absolute_url(self) -> str:
+        return reverse("entry_detail", args=[self.pk])
+
+    @property
+    def status(self) -> str:
+        """Overall state, worked out from the entry's jobs."""
+        statuses = set(self.jobs.values_list("status", flat=True))
+        if not statuses:
+            return "done"
+        active = {Job.Status.QUEUED, Job.Status.RUNNING, Job.Status.BLOCKED}
+        if statuses & active:
+            return "processing"
+        if Job.Status.NEEDS_INPUT in statuses:
+            return "needs_input"
+        if statuses & {Job.Status.FAILED, Job.Status.SKIPPED}:
+            return "failed" if statuses <= {Job.Status.FAILED, Job.Status.SKIPPED} else "partial"
+        return "done"
+
+
+class Job(models.Model):
+    """One unit of LLM work: analysing an entry, or one task split out of it."""
+
+    class Kind(models.TextChoices):
+        ANALYSE = "analyse", "Analyse"
+        TASK = "task", "Task"
+
+    class Mode(models.TextChoices):
+        LOG = "log", "Log"
+        ASK = "ask", "Ask"
+
+    class Status(models.TextChoices):
+        BLOCKED = "blocked", "Blocked"
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        NEEDS_INPUT = "needs_input", "Needs input"
+        DONE = "done", "Done"
+        FAILED = "failed", "Failed"
+        SKIPPED = "skipped", "Skipped"
+
+    entry = models.ForeignKey(Entry, related_name="jobs", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, related_name="children", on_delete=models.CASCADE
+    )
+    tracker = models.CharField(max_length=32, blank=True)
+    mode = models.CharField(max_length=8, choices=Mode.choices, blank=True)
+    instruction = models.TextField(blank=True)
+    plan_ref = models.PositiveIntegerField(null=True, blank=True)  # the task's id in the plan
+    depends_on = models.ManyToManyField(
+        "self", symmetrical=False, related_name="dependents", blank=True
+    )
+
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.QUEUED, db_index=True
+    )
+    attempts = models.PositiveSmallIntegerField(default=0)
+    max_attempts = models.PositiveSmallIntegerField(default=3)
+    available_at = models.DateTimeField(null=True, blank=True)  # not before (backoff)
+    locked_until = models.DateTimeField(null=True, blank=True)
+    worker = models.CharField(max_length=64, blank=True)
+
+    messages = models.JSONField(default=list, blank=True)
+    result = models.TextField(blank=True)
+    error = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+        indexes = [models.Index(fields=["status", "available_at"])]
+
+    def __str__(self) -> str:
+        label = self.instruction or self.entry.text
+        return f"{self.kind} #{self.pk} [{self.status}] {label[:40]}"
+
+    @property
+    def is_finished(self) -> bool:
+        return self.status in {self.Status.DONE, self.Status.FAILED, self.Status.SKIPPED}
+
+
+class ToolCallLog(models.Model):
+    job = models.ForeignKey(Job, related_name="tool_calls", on_delete=models.CASCADE)
+    tool = models.CharField(max_length=80)
+    arguments = models.JSONField(default=dict, blank=True)
+    ok = models.BooleanField()
+    message = models.TextField(blank=True)
+    duration_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return f"{self.tool} ({'ok' if self.ok else 'error'})"

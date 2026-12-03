@@ -26,7 +26,7 @@ def test_login_then_dashboard(client, django_user_model):
 
     response = client.get(reverse("dashboard"))
     assert response.status_code == 200
-    assert b"Dashboard" in response.content
+    assert b"What happened?" in response.content
 
 
 def test_wrong_password_is_rejected(client, django_user_model):

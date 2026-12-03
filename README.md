@@ -5,9 +5,21 @@ ran 5k"), and a local LLM (llama.cpp) turns it into updates across your trackers
 exercise, steps, calendar, inventory, meal plans and chores. Everything runs on your own
 network.
 
-> **Status:** Phase 0 (foundations) of a ten-phase rebuild. The project skeleton, login,
-> configuration, tests and CI are in place. The log box, entries, the LLM worker and the
-> trackers come in the next phases.
+> **Status:** Phase 1 (core pipeline) of a ten-phase rebuild. The log box, the job queue
+> and worker, the LLM loop and the exercise tracker (with Strong CSV import) work. Meals and
+> the other trackers come in later phases.
+
+## How it works
+
+1. You type into the log box. Dagda saves an **Entry** and queues an **analyse** job.
+2. The worker (`manage.py run_worker`) asks the LLM to split the entry into small **tasks**,
+   one tracker each, marked *log* or *ask*, with any dependencies between them.
+3. Each task runs as its own job with only its tracker's tools. A task that depends on another
+   waits until that one is done and sees its result.
+4. Tool errors go back to the model so it can correct itself. If llama.cpp can't be reached,
+   the job is retried later (30 s, 2 min, 10 min) and carries on where it stopped.
+5. The entry page shows each task, its result and the tool calls it made. Records created
+   from an entry link back to it.
 
 ## Requirements
 
@@ -22,6 +34,7 @@ cp .env.example .env             # then set DAGDA_SECRET_KEY (see below)
 uv run python manage.py migrate
 uv run python manage.py createsuperuser
 uv run python manage.py runserver 0.0.0.0:8000
+uv run python manage.py run_worker   # in a second terminal
 ```
 
 Generate a secret key with:
@@ -48,13 +61,15 @@ git-ignored `.env` file next to `manage.py`.
 | `DAGDA_STATIC_ROOT` | `./staticfiles` | Where `collectstatic` writes. |
 | `DAGDA_TIME_ZONE` | `Europe/London` | Used for "today" everywhere. |
 | `DAGDA_LOG_LEVEL` | `INFO` | |
-| `LLM_BASE_URL` | `http://brigit.lan:8080/v1` | OpenAI-style llama.cpp endpoint (used from Phase 1). |
+| `LLM_BASE_URL` | `http://brigit.lan:8080/v1` | OpenAI-style llama.cpp endpoint. |
 | `LLM_MODEL` | empty | Model name the server expects. |
 | `LLM_TIMEOUT_S` | `120` | Per request. |
-| `DAGDA_TRACKERS` | `meals,exercise` | Which trackers are switched on. |
+| `LLM_THINKING_ANALYSE` | `false` | Let Qwen-style models think before splitting an entry (slower). |
+| `LLM_THINKING_TASKS` | `false` | The same for each task. |
+| `DAGDA_TRACKERS` | `exercise` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
-worker (Phase 1) can share the database.
+worker can share the database.
 
 ## Running in production
 
@@ -65,11 +80,30 @@ uv sync --no-dev
 uv run python manage.py migrate
 uv run python manage.py collectstatic --noinput
 uv run gunicorn dagda.wsgi --bind 0.0.0.0:8000 --workers 2
+uv run python manage.py run_worker   # a second long-running service
 ```
+
+Run the worker as its own service (e.g. a second systemd unit). It stops cleanly on
+SIGTERM, and jobs left running by a crashed worker go back to the queue after 5 minutes.
+`run_worker --once` processes whatever is queued and exits, which is handy for testing.
 
 Static files are served by WhiteNoise, so no separate web server is needed on the LAN.
 `GET /healthz` returns `{"status": "ok"}` for monitoring. Back up the database with
 `sqlite3 <db> ".backup <file>"` rather than copying the file while Dagda is running.
+
+## Importing from Strong
+
+In Strong, export your data as CSV, then either upload it at **Exercise → Import from
+Strong** (it shows a preview first) or run:
+
+```bash
+uv run python manage.py import_strong strong.csv --dry-run
+uv run python manage.py import_strong strong.csv
+```
+
+Import as often as you like: sets already in Dagda are skipped, sets you edited in Strong
+are updated, and only new ones are added. Use `--weight-unit lb` or `--distance-unit mi`
+if your export uses those units and has no unit columns.
 
 ## Development
 
@@ -86,7 +120,9 @@ every push to `main` and every pull request.
 
 ```
 dagda/      project settings (read from the environment), URLs, WSGI
-journal/    entries, jobs and the dashboard (grows in Phase 1)
+agent/      tracker contract and registry, LLM client, prompts, analyse step and task loop
+journal/    entries, jobs, the queue, the worker, the dashboard and entry pages
+trackers/   one Django app per tracker (exercise so far)
 templates/  base layout and login page
 static/     CSS
 tests/      pytest suite
@@ -94,9 +130,9 @@ tests/      pytest suite
 
 ## Roadmap
 
-0. Foundations: configuration, login, tests, CI (this phase)
+0. Foundations: configuration, login, tests, CI
 1. Core pipeline: entries, a job queue and worker, the LLM client, the tracker contract,
-   exercise with Strong CSV import
+   exercise with Strong CSV import (this phase)
 2. Meals rebuild
 3. Clarifying questions that pause and resume a job
 4. Interface: one dashboard, entry history with undo
@@ -105,3 +141,11 @@ tests/      pytest suite
 7. Meal planning
 8. Analysis and goals
 9. Chores, the "what needs doing" board and ntfy alerts
+
+## Adding a tracker
+
+Create a Django app under `trackers/`, define a `Tracker` subclass (see
+`agent/contract.py` and `trackers/exercise/tracker.py`) whose tools take Pydantic argument
+models, register it in the app's `AppConfig.ready()`, add the app to `INSTALLED_APPS`, and
+switch it on in `DAGDA_TRACKERS`. The registry refuses duplicate or badly named tools at
+start-up.

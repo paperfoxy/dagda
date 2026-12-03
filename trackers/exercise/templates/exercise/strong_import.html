@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Import from Strong · Dagda{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Import from Strong</h1>
+  <p class="small muted">In Strong: Settings, Export Strong data. Upload the CSV here as often as you like; only sets Dagda doesn't have yet are added.</p>
+  {% if report %}
+    <p><strong>Ready to import:</strong> {{ report.summary }}.</p>
+    {% if report.problems %}
+      <details><summary class="small">{{ report.problems|length }} problem{{ report.problems|length|pluralize }}</summary>
+        <ul class="small">{% for p in report.problems|slice:":20" %}<li>{{ p }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="confirm">
+      <button type="submit">Import</button>
+    </form>
+  {% else %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Preview</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

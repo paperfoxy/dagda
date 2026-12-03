@@ -36,7 +36,9 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles",
+    "agent",
     "journal",
+    "trackers.exercise",
 ]
 
 MIDDLEWARE = [
@@ -127,9 +129,13 @@ LOGGING = {
 }
 
 # --- Dagda ------------------------------------------------------------------
-# Read now so configuration errors show up early; used from Phase 1 onwards.
 
 LLM_BASE_URL = env_str("LLM_BASE_URL", "http://brigit.lan:8080/v1")
 LLM_MODEL = env_str("LLM_MODEL", "")
 LLM_TIMEOUT_S = env_int("LLM_TIMEOUT_S", 120)
-DAGDA_TRACKERS = env_list("DAGDA_TRACKERS", default=["meals", "exercise"])
+DAGDA_TRACKERS = env_list("DAGDA_TRACKERS", default=["exercise"])
+# Qwen3-style "thinking" before answering. Slower on CPU; worth it mainly for splitting.
+LLM_THINKING_ANALYSE = env_bool("LLM_THINKING_ANALYSE", default=False)
+LLM_THINKING_TASKS = env_bool("LLM_THINKING_TASKS", default=False)
+# Dotted path to a factory returning an LLM client; empty means llama.cpp. Used by tests.
+DAGDA_LLM_CLIENT = env_str("DAGDA_LLM_CLIENT", "")

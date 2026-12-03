@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ workout }} · Dagda{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="small"><a href="{% url 'exercise:workout_list' %}">All workouts</a></p>
+  <h1>{{ workout.name|default:"Workout" }}</h1>
+  <p class="muted small">{{ workout.started_at|date:"l j F Y, H:i" }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %} · {{ workout.get_source_display }}{% if workout.source_entry %} · <a href="{{ workout.source_entry.get_absolute_url }}">from this entry</a>{% endif %}</p>
+  {% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
+  {% for we in workout.exercises.all %}
+    <h2>{{ we.exercise.name }}</h2>
+    <ol class="small">
+      {% for set in we.sets.all %}
+        <li>{{ set }}{% if set.kind != "normal" %} <span class="muted">({{ set.get_kind_display|lower }})</span>{% endif %}{% if set.rpe %} <span class="muted">RPE {{ set.rpe|floatformat:"-1" }}</span>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  {% endfor %}
+</section>
+{% endblock %}

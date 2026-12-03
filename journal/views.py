@@ -1,13 +1,40 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.db import connection
 from django.http import HttpRequest, HttpResponse, JsonResponse
-from django.shortcuts import render
-from django.views.decorators.http import require_GET
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_GET, require_http_methods
+
+from journal import queue
+from journal.forms import EntryForm
+from journal.models import Entry
+
+
+@require_http_methods(["GET", "POST"])
+def dashboard(request: HttpRequest) -> HttpResponse:
+    form = EntryForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        entry = queue.enqueue_entry(form.cleaned_data["text"], user=request.user)
+        messages.success(request, "Saved. Dagda is working on it.")
+        return redirect(entry)
+    entries = Entry.objects.prefetch_related("jobs")[:20]
+    return render(request, "journal/dashboard.html", {"form": form, "entries": entries})
 
 
 @require_GET
-def dashboard(request: HttpRequest) -> HttpResponse:
-    return render(request, "journal/dashboard.html")
+def entry_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    entry = get_object_or_404(Entry, pk=pk)
+    jobs = entry.jobs.prefetch_related("tool_calls", "depends_on")
+    return render(
+        request,
+        "journal/entry_detail.html",
+        {
+            "entry": entry,
+            "analyse_jobs": [j for j in jobs if j.kind == "analyse"],
+            "tasks": [j for j in jobs if j.kind == "task"],
+            "processing": entry.status == "processing",
+        },
+    )
 
 
 @login_not_required
