@@ -49,12 +49,14 @@ class Entry(models.Model):
             return "analysing"
         if any(j.status == Job.Status.QUEUED for j in analyse):
             return "queued"
-        active = {Job.Status.QUEUED, Job.Status.RUNNING, Job.Status.BLOCKED}
-        if any(j.status in active for j in tasks):
+        if any(j.status in (Job.Status.QUEUED, Job.Status.RUNNING) for j in tasks):
             return "processing"
         statuses = {j.status for j in jobs}
+        # A task waiting for an answer comes before tasks blocked behind it.
         if Job.Status.NEEDS_INPUT in statuses:
             return "needs_input"
+        if Job.Status.BLOCKED in statuses:
+            return "processing"
         if statuses & {Job.Status.FAILED, Job.Status.SKIPPED}:
             return "failed" if statuses <= {Job.Status.FAILED, Job.Status.SKIPPED} else "partial"
         return "done"
@@ -131,6 +133,37 @@ class Job(models.Model):
     @property
     def is_finished(self) -> bool:
         return self.status in {self.Status.DONE, self.Status.FAILED, self.Status.SKIPPED}
+
+
+class Clarification(models.Model):
+    """A question a task asked the person (the ask_user tool). The task waits in
+    needs_input until it is answered or dismissed."""
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        ANSWERED = "answered", "Answered"
+        DISMISSED = "dismissed", "Dismissed"
+
+    job = models.ForeignKey(Job, related_name="clarifications", on_delete=models.CASCADE)
+    question = models.TextField()
+    choices = models.JSONField(default=list, blank=True)
+    tool_call_id = models.CharField(max_length=120)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.OPEN, db_index=True
+    )
+    answer = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return f"{self.question[:60]} [{self.status}]"
+
+    @property
+    def entry(self) -> Entry:
+        return self.job.entry
 
 
 class ToolCallLog(models.Model):

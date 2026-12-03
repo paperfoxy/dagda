@@ -1,5 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
+{% if questions %}
+<section class="card inbox" id="questions">
+  <h2>Questions for you</h2>
+  {% for q in questions %}{% include "journal/_question.html" with next=request.path %}{% endfor %}
+</section>
+{% endif %}
 <section class="card">
   <h1>What happened?</h1>
   <form method="post" class="logbox">
