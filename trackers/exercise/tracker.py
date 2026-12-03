@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -37,7 +37,10 @@ class LogWorkoutArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     date: str = Field(default="today", description=DATE_WORDS)
-    start_time: str | None = Field(default=None, description=f"{TIME_WORDS}, if known")
+    start_time: str | None = Field(
+        default=None,
+        description=f"{TIME_WORDS}. Leave out unless the person says when they trained",
+    )
     name: str = Field(default="", description="Short workout title, e.g. 'Push day' or 'Run'")
     duration_minutes: float | None = Field(
         default=None, ge=0, le=1440, description="Length of the whole workout, if known"
@@ -140,8 +143,16 @@ def _with_id(workout: Workout) -> str:
 
 
 def _log_workout(ctx: ToolContext, args: LogWorkoutArgs) -> ToolResult:
-    day = resolve_date(args.date, ctx.today)
+    # "today" is the day the entry was typed, even if the job runs after midnight.
+    entered = ctx.entered_at
+    day = resolve_date(args.date, entered.date())
     start = _parse_time(args.start_time)
+    if start is None and day == entered.date():
+        # No time given: the workout just finished when the entry was typed.
+        minutes = args.duration_minutes or 0
+        began = entered - timedelta(minutes=minutes)
+        if began.date() == day:
+            start = began.time().replace(second=0, microsecond=0)
     exercises = [(ex.name, _set_data(ex)) for ex in args.exercises]
     workout, created = services.log_workout(
         day=day,
@@ -152,7 +163,7 @@ def _log_workout(ctx: ToolContext, args: LogWorkoutArgs) -> ToolResult:
         notes=args.notes,
         source_entry=ctx.entry,
         user=ctx.entry.user if ctx.entry else None,
-        now=ctx.now,
+        now=entered,
         new_session=args.new_session,
     )
     verb = "Logged" if created else "Added to the session:"
@@ -212,7 +223,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    version = "0.5.3"
+    version = "0.6.0"
     description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
     analyse_hint = "one task per workout session, with all its exercises, not one per exercise."
     guidance = """Exercise rules:
@@ -227,6 +238,8 @@ class ExerciseTracker(Tracker):
 - To correct or delete a workout, call find_workouts first (with date when the person \
 names a day), then use delete_workout, update_workout, replace_sets or remove_exercise \
 with its id. Never call log_workout to correct or delete something.
+- Leave out start_time unless the person says when they trained; the workout is then \
+taken as just finished when they typed the message.
 - Exercises recorded within a few hours on the same day join one session \
 automatically. Set new_session only when the person says it was a separate workout."""
 
@@ -278,7 +291,7 @@ automatically. Set new_session only when the person says it was a separate worko
         names = services.known_exercises()
         lines = []
         if names:
-            lines.append("Known exercises: " + "; ".join(names))
+            lines.append("Most used exercises: " + "; ".join(names))
         last = services.recent_workouts(ctx.today, days=30)
         if last:
             lines.append("Last workout: " + services.describe_workout(last[0]))

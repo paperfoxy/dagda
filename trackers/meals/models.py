@@ -66,7 +66,7 @@ class Food(models.Model):
     protein_g = models.FloatField(default=0)
     carbs_g = models.FloatField(default=0)
     fat_g = models.FloatField(default=0)
-    fibre_g = models.FloatField(default=0)
+    fibre_g = models.FloatField(null=True, blank=True, help_text="Leave blank if unknown.")
     is_estimate = models.BooleanField(
         default=False, help_text="Values were guessed by the model; correct them once here."
     )
@@ -95,7 +95,8 @@ class Food(models.Model):
 
     @property
     def values(self) -> Nutrition:
-        return Nutrition(*(getattr(self, n) for n in NUTRIENTS), estimated=self.is_estimate)
+        # Unknown fibre counts as 0 in totals.
+        return Nutrition(*(getattr(self, n) or 0 for n in NUTRIENTS), estimated=self.is_estimate)
 
     def basis_label(self) -> str:
         if self.basis == self.Basis.PER_SERVING:
