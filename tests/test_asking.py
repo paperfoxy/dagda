@@ -131,7 +131,7 @@ def test_meals_asks_what_was_in_a_mixed_dish():
     assert "log each ingredient as its own item" in guidance
 
 
-def _log(text, answered=False, basis="100g", **item):
+def _log(text, answered=None, basis="100g", **item):
     from django.utils import timezone
 
     from agent.contract import ToolContext
@@ -142,7 +142,7 @@ def _log(text, answered=False, basis="100g", **item):
     job = Job.objects.create(entry=entry, kind="task", tracker="meals", mode="change")
     if answered:
         Clarification.objects.create(
-            job=job, question="How big?", tool_call_id="c1", status="answered", answer="400 g"
+            job=job, question="How big?", tool_call_id="c1", status="answered", answer=answered
         )
     ctx = ToolContext(now=timezone.now(), entry=entry, job=job)
     values = {"basis": basis, "kcal": 150, "protein_g": 5, "carbs_g": 25, "fat_g": 3}
@@ -157,8 +157,37 @@ def test_a_guessed_weight_is_refused():
 
 def test_a_weight_from_the_entry_or_an_answer_is_fine():
     assert _log("300g rice bowl for dinner", grams=300).ok
-    assert _log("rice bowl for dinner", answered=True, grams=400).ok
+    assert _log("rice bowl for dinner", answered="400 g", grams=400).ok
+    assert _log("rice bowl for dinner", answered="Use your best estimate", grams=400).ok
+
+
+def test_an_answer_without_amounts_still_leaves_weights_a_guess():
+    result = _log("rice bowl for dinner", answered="rice, chicken and broccoli", grams=200)
+    assert not result.ok and "Call ask_user" in result.message
 
 
 def test_a_whole_item_needs_no_number():
     assert _log("a banana", basis="serving", servings=1).ok
+
+
+def test_meals_rules_for_dish_estimates_extras_and_cooked_weights():
+    guidance = MealsTracker().guidance_for("change")
+    assert "log a typical version as separate ingredients" in guidance
+    assert "Small extras with no amount (oil, butter" in guidance
+    assert "Weights in a dish or meal are cooked weights" in guidance
+
+
+def test_find_meals_also_reports_a_saved_food_of_that_name():
+    from django.utils import timezone
+
+    from agent.contract import ToolContext
+    from trackers.meals import services
+    from trackers.meals.services import FoodValues
+    from trackers.meals.tracker import FindMealsArgs, _find_meals
+
+    ctx = ToolContext(now=timezone.now())
+    result = _find_meals(ctx, FindMealsArgs(food="rice bowl", days=90))
+    assert "No saved food or recipe has that name" in result.message
+    services.save_food("Rice bowl", FoodValues(kcal=150), estimate=True)
+    result = _find_meals(ctx, FindMealsArgs(food="rice bowl", days=90))
+    assert "It is a saved food" in result.message and result.data["saved_foods"]

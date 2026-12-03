@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from agent.contract import Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
-from agent.prompts import DATE_WORDS, TIME_WORDS
+from agent.prompts import DATE_WORDS, ESTIMATE, TIME_WORDS
 from trackers.meals import services
 from trackers.meals.models import Food, Meal
 
@@ -200,13 +200,16 @@ def _food_line(food: Food) -> str:
 
 
 def _person_gave_amounts(ctx: ToolContext) -> bool:
-    """Whether the person gave any number: in the entry, or in an answer to a
-    question. Without one, a weight in grams can only be a guess."""
+    """Whether the person gave any number, in the entry or in an answer to a
+    question, or asked for an estimate. Without that, a weight is only a guess."""
     if ctx.entry is None:
         return True  # not from a typed entry (tests, imports): nothing to check
     if re.search(r"\d", ctx.entry.text):
         return True
-    return ctx.job is not None and ctx.job.clarifications.filter(status="answered").exists()
+    if ctx.job is None:
+        return False
+    answers = ctx.job.clarifications.filter(status="answered").values_list("answer", flat=True)
+    return any(re.search(r"\d", a) or a.strip().casefold() == ESTIMATE.casefold() for a in answers)
 
 
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
@@ -266,20 +269,30 @@ def _save_recipe(ctx: ToolContext, args: SaveRecipeArgs) -> ToolResult:
 def _find_meals(ctx: ToolContext, args: FindMealsArgs) -> ToolResult:
     on = resolve_date(args.date, ctx.today) if args.date else None
     meals = services.find_meals(ctx.today, on=on, days=args.days, food=args.food)
+    # With a name, also say whether a saved food or recipe has it, so one call
+    # answers "is this known, and how much did I have before?".
+    saved = _matching_foods(args.food) if args.food else []
+    data = {"saved_foods": [_food_line(f) for f in saved]} if saved else {}
     if not meals:
         when = f"on {on:%a %d %b %Y}" if on else f"in the last {args.days} days"
-        return ToolResult(True, f"No meals {when}.")
+        known = (
+            ""
+            if not args.food
+            else (" It is a saved food." if saved else " No saved food or recipe has that name.")
+        )
+        return ToolResult(True, f"No meals {when}.{known}", data)
     days = sorted({m.date for m in meals})
     totals = [f"{d:%a %d %b}: {services.day_totals(d).total.label()}" for d in days]
-    return ToolResult(
-        True,
-        f"{len(meals)} meal(s).",
-        {"meals": [services.describe_meal(m) for m in meals], "day_totals": totals},
-    )
+    data.update(meals=[services.describe_meal(m) for m in meals], day_totals=totals)
+    return ToolResult(True, f"{len(meals)} meal(s).", data)
+
+
+def _matching_foods(name: str) -> list[Food]:
+    return list(Food.objects.filter(key__contains=" ".join(name.lower().split()))[:15])
 
 
 def _find_foods(ctx: ToolContext, args: FindFoodsArgs) -> ToolResult:
-    foods = list(Food.objects.filter(key__contains=" ".join(args.name.lower().split()))[:15])
+    foods = _matching_foods(args.name)
     if not foods:
         return ToolResult(True, f"No foods match {args.name!r}.")
     return ToolResult(True, f"{len(foods)} food(s).", {"foods": [_food_line(f) for f in foods]})
@@ -347,10 +360,17 @@ protein, carbs, fat?". Save them with save_food and from_person true.
 "salad", "sandwich", "curry", "wrap") is not one food: never save it as a new food \
 with guessed nutrition. Call ask_user for what was in it and roughly how much, e.g. \
 "What was in the rice bowl, and roughly how much of each?". For choices, call \
-find_meals with the dish name and days 90 and offer up to 3 earlier versions, written \
-like "200 g rice, 150 g chicken, 80 g broccoli". If there are none, give no choices. \
-Then log each ingredient as its own item, following the rules here, and put the \
-dish name in notes (e.g. "Rice bowl").
+find_meals with the dish name and days 90 (it also shows a saved food or recipe of \
+that name) and offer up to 3 earlier versions, written like "200 g rice, 150 g \
+chicken, 80 g broccoli". If there are none, give no choices. Then log each ingredient \
+as its own item, following the rules here, and put the dish name in notes (e.g. \
+"Rice bowl"). If the answer is "Use your best estimate", log a typical version as \
+separate ingredients (e.g. rice, a protein, vegetables) with estimated amounts, never \
+one food named after the dish.
+- Small extras with no amount (oil, butter, sauce, dressing, cheese) are vague \
+amounts too: ask about them in the same question as the rest of the meal.
+- Weights in a dish or meal are cooked weights unless the person says raw, dry or \
+uncooked.
 - Use basis "100g" for food usually weighed (rice, chicken, milk in ml), with \
 serving_grams if a typical portion is clear. Use basis "serving" for countable things \
 ("1 egg", "1 slice of toast") with serving_label.
@@ -429,7 +449,8 @@ call log_meal to correct or delete something."""
             Tool(
                 "find_meals",
                 "Find meals on a day, in the last few days or with one food. Shows each "
-                "meal's id, foods, nutrition and the day's totals.",
+                "meal's id, foods, nutrition and the day's totals. With food, also shows "
+                "any saved food or recipe of that name.",
                 FindMealsArgs,
                 _find_meals,
                 kind="read",
