@@ -143,6 +143,11 @@ for now, the minor version is the roadmap phase, and the patch counts the pull r
 merged in that phase, including the one that sets it. Every pull request bumps it in
 `dagda/__init__.py` and `pyproject.toml` (a test checks they match).
 
+Each tracker also has its own version (`version` on its `Tracker` class), shown beside
+the system version on that tracker's pages and listed on the Settings page. It starts
+at 0.1.0. A pull request that changes a tracker bumps it: the minor version for a new
+feature or a change in behaviour, the patch for a fix.
+
 ## Layout
 
 ```

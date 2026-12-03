@@ -5,6 +5,7 @@ from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
+from agent.registry import registry
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
 from journal.models import Entry, Profile
@@ -46,7 +47,11 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
         profile.save()
         messages.success(request, "Settings saved.")
         return redirect("settings")
-    return render(request, "journal/settings.html", {"form": form})
+    return render(
+        request,
+        "journal/settings.html",
+        {"form": form, "trackers": registry.all(), "enabled": registry.enabled()},
+    )
 
 
 @login_not_required
