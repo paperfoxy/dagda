@@ -180,7 +180,7 @@ How the current versions were reached:
 | | #19 | Fix: estimate everyday foods rather than asking | 0.3.1 |
 | | #20 | Fix: ask for portions and pre-made food nutrition | 0.3.2 |
 | | #21 | No size question for a banana; raw weights logged as cooked food | 0.4.0 |
-| | #22 | Raw weights keep raw nutrition with the cooked weight stored; question choices from earlier meals | 0.5.0 |
+| | #22 | Raw weights use saved raw nutrition when cooking keeps it, else cooked; question choices from earlier meals | 0.5.0 |
 
 ## Layout
 

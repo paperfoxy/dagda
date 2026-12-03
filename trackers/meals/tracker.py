@@ -56,7 +56,7 @@ class ItemArgs(BaseModel):
     cooked_grams: float | None = Field(
         default=None,
         gt=0,
-        description="Only when the amount was given raw or dry: the weight once cooked",
+        description="Only when logging a saved raw or dry food: the weight once cooked",
     )
     new_food: NutritionArgs | None = Field(
         default=None,
@@ -339,14 +339,19 @@ choices, call find_meals with that food and days 90 and offer up to 3 amounts th
 person had before (e.g. "250 g"). If there are none, give no choices. Ask about all \
 the unclear portions of a meal in one question.
 - When the person gives a raw or dry weight ("100 g uncooked pasta", "chicken breast \
-170 g uncooked"), the nutrition comes from that raw amount, because cooking does not \
-change it. Log the raw or dry food with grams set to the raw weight: the known one if \
-it is saved (e.g. from a packet), else a new one named like "dry pasta" or "raw \
-chicken breast" with its raw nutrition. Put the weight once cooked in cooked_grams: \
-the person's figure if they gave one, else a typical factor (pasta and lentils x2.5, \
-rice x3, chicken, beef, pork and fish x0.75), so 100 g dry pasta is about 250 g \
-cooked. Never scale the nutrition to the cooked weight. A weight the person says is \
-cooked ("250 g cooked pasta") is logged as the cooked food at that weight.
+170 g uncooked"), first work out the cooked weight: the person's figure if they gave \
+one, else a typical factor (pasta and lentils x2.5, rice x3, chicken, beef, pork and \
+fish x0.75), so 100 g dry pasta is about 250 g cooked. Then:
+  - If a raw or dry version of that food is already saved (find_foods, e.g. from a \
+packet) and cooking only adds or loses water (pasta, rice, oats, pulses, lean meat, \
+fish, most vegetables), log that saved food with grams set to the raw weight and \
+cooked_grams set to the cooked weight. Its nutrition is not scaled to the cooked weight.
+  - Otherwise, or when cooking changes the food itself (fat drained from mince, bacon \
+or sausages, food fried in oil, breaded food), log the cooked food at the cooked \
+weight: a saved cooked one if there is one, else a new one named like "cooked pasta" \
+with cooked nutrition per 100 g. Never save a new raw food just to log it.
+- A weight the person says is cooked ("250 g cooked pasta") is logged as the cooked \
+food at that weight.
 - A saved recipe is logged like any food, by its name: servings for a portion of it, \
 or grams if you know the weight.
 - Leave out time unless the person says when they ate; the food is then taken as \

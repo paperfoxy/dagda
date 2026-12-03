@@ -84,11 +84,13 @@ def test_walk_asks_then_logs_the_answer(enqueue):
     assert Set.objects.get().duration_s == 45 * 60
 
 
-def test_meals_logs_raw_weights_with_raw_nutrition_and_cooked_weight():
+def test_meals_uses_raw_nutrition_only_when_saved_and_unchanged_by_cooking():
     guidance = MealsTracker().guidance_for("change")
-    assert "the nutrition comes from that raw amount" in guidance
-    assert "Put the weight once cooked in cooked_grams" in guidance
-    assert "Never scale the nutrition to the cooked weight" in guidance
+    assert "If a raw or dry version of that food is already saved" in guidance
+    assert "cooking only adds or loses water" in guidance
+    assert "cooked_grams set to the cooked weight" in guidance
+    assert "fat drained from mince" in guidance
+    assert "Never save a new raw food just to log it" in guidance
 
 
 def test_estimate_is_always_offered_last(enqueue):
