@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ food.name }} · Dagda{% endblock %}
+{% block content %}
+<section class="card edit-workout">
+  <p class="small"><a href="{% url 'meals:food_list' %}">All foods</a></p>
+  <h1>{{ food.name }}</h1>
+  {% if food.is_recipe %}
+    <p class="muted small">A recipe. Its values come from its ingredients ({{ food.values.label }} {{ food.basis_label }}); change them by typing on the dashboard, e.g. "update the chilli recipe: ...".</p>
+    <ul class="small">
+      {% for item in food.ingredients.all %}<li>{% if item.grams is not None %}{{ item.grams|floatformat:"-1" }} g{% else %}{{ item.servings|floatformat:"-1" }} ×{% endif %} {{ item.food.name }}</li>{% endfor %}
+    </ul>
+  {% else %}
+    {% if food.is_estimate %}<p class="muted small">These values were estimated. Saving marks them as checked.</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="grid">
+        {% for field in form %}
+          <div>
+            {{ field.label_tag }}{{ field }}
+            {% for error in field.errors %}<p class="message error">{{ error }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      <p class="muted small">Values are per 100 g, or per serving when the basis is "per serving".</p>
+      <button type="submit">Save</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

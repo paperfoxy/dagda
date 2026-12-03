@@ -78,3 +78,6 @@ label.inline input { width: auto; }
 .status-queued { color: var(--muted); }
 .status-analysing, .status-processing { color: var(--accent); border-color: var(--accent); }
 .status-needs_input { color: #b54708; border-color: #b54708; }
+.totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+.totals div { display: flex; flex-direction: column; }
+.edit-workout select { width: 100%; }

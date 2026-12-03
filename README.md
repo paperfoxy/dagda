@@ -5,9 +5,9 @@ ran 5k"), and a local LLM (llama.cpp) turns it into updates across your trackers
 exercise, steps, calendar, inventory, meal plans and chores. Everything runs on your own
 network.
 
-> **Status:** Phase 1 (core pipeline) of a ten-phase rebuild. The log box, the job queue
-> and worker, the LLM loop and the exercise tracker (with Strong CSV import) work. Meals and
-> the other trackers come in later phases.
+> **Status:** Phase 2 of a ten-phase rebuild. The log box, the job queue and worker, the
+> LLM loop, the exercise tracker (with Strong CSV import) and the meals tracker work. The
+> other trackers come in later phases.
 
 ## How it works
 
@@ -68,7 +68,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,meals` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -107,6 +107,15 @@ Import as often as you like: sets already in Dagda are skipped, sets you edited 
 are updated, and only new ones are added. Use `--weight-unit lb` or `--distance-unit mi`
 if your export uses those units and has no unit columns.
 
+## Meals
+
+Type what you ate ("porridge with 60 g oats and a banana for breakfast") and the meals
+tracker records it under breakfast, lunch, dinner or snack. Each food's nutrition is stored
+once, per 100 g or per serving (such as "1 egg"), and every meal's totals are worked out
+from it. Foods the model doesn't know get estimated values, marked with ~. Check and correct
+them under **Meals → Foods**, and every meal that used them updates. Homemade dishes can be
+saved as recipes from their ingredients and then logged by name.
+
 ## Calorie estimates
 
 Add your body weight under **Settings** and the exercise pages show estimated calories per
@@ -142,8 +151,8 @@ tests/      pytest suite
 
 0. Foundations: configuration, login, tests, CI
 1. Core pipeline: entries, a job queue and worker, the LLM client, the tracker contract,
-   exercise with Strong CSV import (this phase)
-2. Meals rebuild
+   exercise with Strong CSV import
+2. Meals rebuild (this phase)
 3. Clarifying questions that pause and resume a job
 4. Interface: one dashboard, entry history with undo
 5. Steps and calendar (CalDAV sync)
