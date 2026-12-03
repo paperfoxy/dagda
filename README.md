@@ -66,6 +66,8 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_TIMEOUT_S` | `120` | Per request. |
 | `LLM_THINKING_ANALYSE` | `false` | Let Qwen-style models think before splitting an entry (slower). |
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
+| `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
+| `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
 | `DAGDA_TRACKERS` | `exercise` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background

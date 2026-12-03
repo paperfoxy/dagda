@@ -137,5 +137,7 @@ DAGDA_TRACKERS = env_list("DAGDA_TRACKERS", default=["exercise"])
 # Qwen3-style "thinking" before answering. Slower on CPU; worth it mainly for splitting.
 LLM_THINKING_ANALYSE = env_bool("LLM_THINKING_ANALYSE", default=False)
 LLM_THINKING_TASKS = env_bool("LLM_THINKING_TASKS", default=False)
+LLM_LOG_CALLS = env_bool("LLM_LOG_CALLS", default=True)
+LLM_LOG_DAYS = env_int("LLM_LOG_DAYS", 30)
 # Dotted path to a factory returning an LLM client; empty means llama.cpp. Used by tests.
 DAGDA_LLM_CLIENT = env_str("DAGDA_LLM_CLIENT", "")

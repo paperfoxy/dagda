@@ -57,6 +57,7 @@ def run_forever(
             released = queue.release_stale(timezone.now())
             if released:
                 logger.warning("Returned %d stale job(s) to the queue.", released)
+            queue.prune_llm_logs()
             last_stale_check = time.monotonic()
         try:
             worked = process_one(client, name)
