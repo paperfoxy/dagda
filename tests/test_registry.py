@@ -28,7 +28,14 @@ def test_exercise_tracker_is_registered():
     tracker = registry.get("exercise")
     assert tracker is not None
     names = {spec["function"]["name"] for spec in registry.tool_specs("exercise", "log")}
-    assert names == {"exercise__log_workout", "exercise__recent_workouts"}
+    assert names == {
+        "exercise__log_workout",
+        "exercise__delete_workout",
+        "exercise__update_workout",
+        "exercise__replace_sets",
+        "exercise__remove_exercise",
+        "exercise__recent_workouts",
+    }
 
 
 def test_every_registered_tool_has_a_valid_spec():
