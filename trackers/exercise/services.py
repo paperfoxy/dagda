@@ -215,13 +215,47 @@ def describe_workout(workout: Workout) -> str:
     return f"{title} on {timezone.localtime(workout.started_at):%a %d %b}: " + "; ".join(parts)
 
 
-def recent_workouts(today: date, days: int = 14, exercise: str | None = None) -> list[Workout]:
+def recent_workouts(
+    today: date, days: int = 14, exercise: str | None = None, on: date | None = None
+) -> list[Workout]:
     tz = timezone.get_current_timezone()
-    since = datetime.combine(today - timedelta(days=days - 1), datetime.min.time(), tz)
-    qs = Workout.objects.filter(started_at__gte=since)
+    if on is not None:
+        start = datetime.combine(on, datetime.min.time(), tz)
+        qs = Workout.objects.filter(started_at__gte=start, started_at__lt=start + timedelta(days=1))
+    else:
+        since = datetime.combine(today - timedelta(days=days - 1), datetime.min.time(), tz)
+        qs = Workout.objects.filter(started_at__gte=since)
     if exercise:
         qs = qs.filter(exercises__exercise__key=normalise_name(exercise)).distinct()
     return list(qs.order_by("-started_at")[:20])
+
+
+def replace_sets(workout: Workout, exercise_name: str, sets: list[SetData]) -> WorkoutExercise:
+    """Swap an exercise's sets in a workout for new ones (adding the exercise if missing)."""
+    for s in sets:
+        if s.is_empty():
+            raise ValueError(f"A set of {exercise_name} has no reps, weight, distance or time.")
+    exercise = get_or_create_exercise(exercise_name)
+    we = workout.exercises.filter(exercise=exercise).first()
+    if we is not None:
+        we.sets.all().delete()
+    _add_sets(workout, [(exercise.name, sets)])
+    return workout.exercises.get(exercise=exercise)
+
+
+def remove_exercise(workout: Workout, exercise_name: str) -> bool:
+    """Remove one exercise from a workout. Returns True if the workout became empty
+    and was deleted."""
+    key = normalise_name(exercise_name)
+    we = workout.exercises.filter(exercise__key=key).first()
+    if we is None:
+        names = ", ".join(workout.exercises.values_list("exercise__name", flat=True))
+        raise ValueError(f"{exercise_name} is not in that workout. It has: {names}.")
+    we.delete()
+    if not workout.exercises.exists():
+        workout.delete()
+        return True
+    return False
 
 
 def best_weight(exercise: str) -> float | None:
