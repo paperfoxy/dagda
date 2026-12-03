@@ -135,6 +135,14 @@ uv run ruff format .             # format
 GitHub Actions runs lint, `manage.py check`, a missing-migrations check and the tests on
 every push to `main` and every pull request.
 
+### Version
+
+The version shows next to "Dagda" at the top of every page, so you can tell when a
+pull has reached the running server. It is `0.<phase>.<PR>`: the major version stays 0
+for now, the minor version is the roadmap phase, and the patch counts the pull requests
+merged in that phase, including the one that sets it. Every pull request bumps it in
+`dagda/__init__.py` and `pyproject.toml` (a test checks they match).
+
 ## Layout
 
 ```
