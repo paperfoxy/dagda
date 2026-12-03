@@ -73,6 +73,21 @@ class WorkoutExercise(models.Model):
     def __str__(self) -> str:
         return f"{self.exercise} in {self.workout}"
 
+    def best_set(self):
+        """The set Strong would headline: heaviest, then longest, then most reps."""
+        sets = [s for s in self.sets.all() if s.kind != Set.Kind.WARMUP] or list(self.sets.all())
+        if not sets:
+            return None
+        return max(
+            sets,
+            key=lambda s: (s.weight_kg or 0, s.distance_m or 0, s.duration_s or 0, s.reps or 0),
+        )
+
+    def set_count(self) -> int:
+        """Working sets, as Strong counts them (all sets if every one is a warm-up)."""
+        sets = list(self.sets.all())
+        return sum(1 for s in sets if s.kind != Set.Kind.WARMUP) or len(sets)
+
 
 class Set(models.Model):
     class Kind(models.TextChoices):
@@ -109,3 +124,17 @@ class Set(models.Model):
             minutes, seconds = divmod(self.duration_s, 60)
             parts.append(f"{minutes}:{seconds:02d}")
         return ", ".join(parts) or "set"
+
+    def summary(self) -> str:
+        """Short Strong-style label, e.g. "60 kg × 8", "5 km in 27:00"."""
+        if self.weight_kg is not None and self.reps is not None:
+            return f"{self.weight_kg:g} kg × {self.reps}"
+        parts = []
+        if self.distance_m is not None:
+            parts.append(f"{self.distance_m / 1000:g} km")
+        if self.duration_s is not None:
+            minutes, seconds = divmod(self.duration_s, 60)
+            parts.append(f"{minutes}:{seconds:02d}")
+        if parts:
+            return " in ".join(parts)
+        return str(self)

@@ -182,3 +182,65 @@ def test_workout_pages(logged_in):
 
 def test_exercise_pages_need_login(client):
     assert client.get(reverse("exercise:workout_list")).status_code == 302
+
+
+def _bench(weight=60, reps=8):
+    return [("Bench Press", [services.SetData(reps=reps, weight_kg=weight)])]
+
+
+def test_same_day_logs_join_one_session():
+    day = date(2026, 12, 2)
+    first, created = services.log_workout(day=day, exercises=_bench(), now=_now())
+    assert created
+    later = _now().replace(hour=10)
+    second, created = services.log_workout(
+        day=day,
+        exercises=_bench(70, 5) + [("Squat", [services.SetData(reps=5, weight_kg=100)])],
+        name="Push",
+        now=later,
+    )
+    assert not created and second.pk == first.pk
+    assert Workout.objects.count() == 1
+    second.refresh_from_db()
+    assert second.name == "Push"
+    exercises = list(second.exercises.order_by("order"))
+    assert [we.exercise.name for we in exercises] == ["Bench Press", "Squat"]
+    assert [s.order for s in exercises[0].sets.all()] == [1, 2]
+    assert str(exercises[0].best_set()) == str(exercises[0].sets.get(order=2))
+
+
+def test_new_session_and_time_gap_start_new_workouts():
+    day = date(2026, 12, 2)
+    services.log_workout(day=day, exercises=_bench(), now=_now())
+    _, created = services.log_workout(day=day, exercises=_bench(), now=_now(), new_session=True)
+    assert created
+    _, created = services.log_workout(
+        day=day, exercises=_bench(), now=_now(), start_time=datetime(1, 1, 1, 19, 0).time()
+    )
+    assert created
+    assert Workout.objects.count() == 3
+
+
+def test_typed_logs_do_not_join_strong_workouts():
+    import_strong(STRONG_CSV)
+    _, created = services.log_workout(day=date(2026, 12, 1), exercises=_bench(), now=_now())
+    assert created
+
+
+def test_merge_workouts_keeps_all_sets():
+    day = date(2026, 12, 2)
+    a, _ = services.log_workout(day=day, exercises=_bench(), now=_now(), new_session=True)
+    b, _ = services.log_workout(day=day, exercises=_bench(80, 3), now=_now(), new_session=True)
+    target = services.merge_workouts([b, a])
+    assert Workout.objects.count() == 1
+    assert target.exercises.get().sets.count() == 2
+    with pytest.raises(ValueError):
+        services.merge_workouts([target])
+
+
+def test_workout_list_groups_by_month(logged_in):
+    services.log_workout(day=date(2026, 12, 2), exercises=_bench(), name="Push", now=_now())
+    html = logged_in.get(reverse("exercise:workout_list")).content.decode()
+    assert "December 2026" in html
+    assert "1 × Bench Press" in html
+    assert "60 kg × 8" in html

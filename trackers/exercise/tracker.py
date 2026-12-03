@@ -38,6 +38,10 @@ class LogWorkoutArgs(BaseModel):
     duration_minutes: float | None = Field(default=None, ge=0, le=1440)
     exercises: list[ExerciseArgs] = Field(min_length=1)
     notes: str = ""
+    new_session: bool = Field(
+        default=False,
+        description="Only true if the person says this is a separate workout from earlier today",
+    )
 
     @field_validator("start_time")
     @classmethod
@@ -81,7 +85,7 @@ def _log_workout(ctx: ToolContext, args: LogWorkoutArgs) -> ToolResult:
         )
         for ex in args.exercises
     ]
-    workout = services.log_workout(
+    workout, created = services.log_workout(
         day=day,
         exercises=exercises,
         name=args.name,
@@ -90,9 +94,12 @@ def _log_workout(ctx: ToolContext, args: LogWorkoutArgs) -> ToolResult:
         notes=args.notes,
         source_entry=ctx.entry,
         user=ctx.entry.user if ctx.entry else None,
+        now=ctx.now,
+        new_session=args.new_session,
     )
+    verb = "Logged" if created else "Added to the session:"
     return ToolResult(
-        True, f"Logged {services.describe_workout(workout)}", {"workout_id": workout.pk}
+        True, f"{verb} {services.describe_workout(workout)}", {"workout_id": workout.pk}
     )
 
 
@@ -113,7 +120,9 @@ class ExerciseTracker(Tracker):
 if that is known). Otherwise use a clear name.
 - Weights are in kg. Convert pounds (1 lb = 0.4536 kg).
 - "3x8 at 60" means three sets of 8 reps at 60 kg: three items in sets.
-- For a run, ride or walk use one set with distance_km and duration_minutes."""
+- For a run, ride or walk use one set with distance_km and duration_minutes.
+- Exercises logged within a few hours on the same day join one session automatically; \
+only set new_session when the person says it was a separate workout."""
 
     def tools(self) -> list[Tool]:
         return [
