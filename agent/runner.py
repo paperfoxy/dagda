@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from agent import prompts
 from agent.contract import ToolContext, ToolResult
-from agent.llm import LLMClient, LLMError, LLMUnavailable
+from agent.llm import LLMClient, LLMError, LLMUnavailable, RecordingClient
 from agent.registry import registry
 from journal import queue
 from journal.models import Job, ToolCallLog
@@ -247,6 +247,8 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
 def run_job(job: Job, client: LLMClient) -> None:
     """Run one claimed job and record the outcome. LLMUnavailable propagates
     to the worker, which retries with backoff."""
+    if settings.LLM_LOG_CALLS:
+        client = RecordingClient(client, job)
     try:
         if job.kind == Job.Kind.ANALYSE:
             result = run_analyse(job, client)

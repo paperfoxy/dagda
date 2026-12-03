@@ -149,6 +149,30 @@ class ToolCallLog(models.Model):
         return f"{self.tool} ({'ok' if self.ok else 'error'})"
 
 
+class LLMCallLog(models.Model):
+    """One request to the LLM and everything it sent back, for debugging prompts."""
+
+    job = models.ForeignKey(Job, related_name="llm_calls", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16)  # chat or structured
+    request = models.JSONField(default=dict, blank=True)
+    response = models.JSONField(null=True, blank=True)
+    content = models.TextField(blank=True)
+    reasoning = models.TextField(blank=True)
+    tool_calls = models.JSONField(default=list, blank=True)
+    error = models.TextField(blank=True)
+    prompt_tokens = models.PositiveIntegerField(null=True, blank=True)
+    completion_tokens = models.PositiveIntegerField(null=True, blank=True)
+    duration_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "LLM call"
+
+    def __str__(self) -> str:
+        return f"{self.kind} for job {self.job_id} ({'error' if self.error else 'ok'})"
+
+
 class Profile(models.Model):
     """Personal numbers other trackers need, e.g. body weight for calorie estimates."""
 

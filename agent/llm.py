@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import uuid
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -70,8 +71,10 @@ class LlamaCppClient:
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model = model
         self.timeout = timeout
+        self.last_response: dict[str, Any] | None = None  # raw JSON of the last reply
 
     def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
+        self.last_response = None
         if self.model:
             payload["model"] = self.model
         try:
@@ -83,9 +86,11 @@ class LlamaCppClient:
         if response.status_code >= 400:
             raise LLMError(f"LLM server error HTTP {response.status_code}: {response.text[:500]}")
         try:
-            return response.json()
+            data = response.json()
         except ValueError as exc:
             raise LLMError("LLM server returned invalid JSON.") from exc
+        self.last_response = data
+        return data
 
     @staticmethod
     def _message(data: dict[str, Any]) -> dict[str, Any]:
@@ -163,6 +168,60 @@ class ScriptedLLM:
         if not isinstance(reply, str):
             reply = json.dumps(reply)
         return reply
+
+
+class RecordingClient:
+    """Wraps a client and saves every request and reply as an LLMCallLog."""
+
+    def __init__(self, client: LLMClient, job) -> None:
+        self.client = client
+        self.job = job
+
+    def chat(self, messages, tools, *, thinking):
+        request = {"messages": messages, "tools": tools, "thinking": thinking}
+        return self._record(
+            "chat", request, lambda: self.client.chat(messages, tools, thinking=thinking)
+        )
+
+    def structured(self, messages, schema, *, thinking):
+        request = {"messages": messages, "schema": schema, "thinking": thinking}
+        return self._record(
+            "structured",
+            request,
+            lambda: self.client.structured(messages, schema, thinking=thinking),
+        )
+
+    def _record(self, kind: str, request: dict[str, Any], send: Callable[[], Any]) -> Any:
+        from journal.models import LLMCallLog
+
+        started = time.monotonic()
+        log = LLMCallLog(job=self.job, kind=kind, request=json.loads(json.dumps(request)))
+        try:
+            reply = send()
+        except Exception as exc:
+            log.error = f"{type(exc).__name__}: {exc}"
+            raise
+        else:
+            if isinstance(reply, AssistantMessage):
+                log.content = reply.content
+                log.tool_calls = [c.as_message_part() for c in reply.tool_calls]
+            else:
+                log.content = str(reply)
+            return reply
+        finally:
+            log.duration_ms = int((time.monotonic() - started) * 1000)
+            raw = getattr(self.client, "last_response", None)
+            if raw is not None:
+                log.response = raw
+                message = (raw.get("choices") or [{}])[0].get("message") or {}
+                log.reasoning = message.get("reasoning_content") or ""
+                usage = raw.get("usage") or {}
+                log.prompt_tokens = usage.get("prompt_tokens")
+                log.completion_tokens = usage.get("completion_tokens")
+            try:
+                log.save()
+            except Exception:  # logging must never break a job
+                logger.exception("Could not save the LLM call log")
 
 
 def call(tool_name: str, /, **arguments: Any) -> ToolCall:

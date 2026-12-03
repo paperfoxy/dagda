@@ -112,3 +112,19 @@ def _skip_dependents(job: Job, now) -> None:
         dependent.finished_at = now
         dependent.save()
         _skip_dependents(dependent, now)
+
+
+def prune_llm_logs(now=None) -> int:
+    """Delete LLM call logs older than LLM_LOG_DAYS (0 keeps them forever)."""
+    from datetime import timedelta
+
+    from django.conf import settings
+
+    from journal.models import LLMCallLog
+
+    days = settings.LLM_LOG_DAYS
+    if days <= 0:
+        return 0
+    cutoff = (now or timezone.now()) - timedelta(days=days)
+    deleted, _ = LLMCallLog.objects.filter(created_at__lt=cutoff).delete()
+    return deleted
