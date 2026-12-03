@@ -295,6 +295,7 @@ def _remove_item(ctx: ToolContext, args: RemoveItemArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
+    version = "0.1.0"
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
