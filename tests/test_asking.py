@@ -18,20 +18,25 @@ pytestmark = pytest.mark.django_db
 def test_shared_rules_forbid_invented_numbers():
     system = prompts.task_system(name="Exercise", mode="change", guidance="")
     assert "Never invent numbers the person did not give" in system
+    assert '"Use your best estimate"' in system and "nutrition of pre-made food" in system
     assert "Prefer a sensible estimate" not in system
     assert "Never add details the person did not give" in prompts.ANALYSE_SYSTEM
 
 
 def test_meals_asks_about_vague_portions_of_dense_food():
     guidance = MealsTracker().guidance_for("change")
-    assert "pasta" in guidance and '"a bowl"' in guidance and "call ask_user first" in guidance
-    assert "use servings 1" in guidance  # an egg or a cup of tea still needs no question
+    assert "pasta" in guidance and '"a bowl"' in guidance
+    assert "call ask_user for the portion" in guidance
+    assert "only for things that come in one standard size" in guidance
+    assert "do not estimate its nutrition" in guidance and "ready meal" in guidance
     assert "rather than asking" not in guidance
 
 
 def test_exercise_asks_about_a_walk_with_no_numbers():
     guidance = ExerciseTracker().guidance_for("change")
-    assert '"went on a walk"' in guidance and "never invent the other" in guidance
+    assert "If either is missing, call ask_user first" in guidance
+    assert "never invent the other" in guidance
+    assert "ask for any missing sets, reps or weight" in guidance
     assert "same as last time" in guidance
 
 

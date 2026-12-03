@@ -302,21 +302,25 @@ class MealsTracker(Tracker):
 A leading ~ means part of it is an estimate."""
     change_guidance = """- Use a known food's exact name when it is the same food. Otherwise give \
 a clear, plain name ("semi-skimmed milk", not "milk 2.272L").
-- For a food that is not known yet, fill new_food with its nutrition. Your best \
-estimate of the nutrition is fine; it is marked as an estimate for the person to check.
+- For a plain food that is not known yet (banana, pasta, chicken breast), fill new_food \
+with its nutrition. Your best estimate is fine; it is marked as an estimate for the \
+person to check.
+- For pre-made or packaged food that is not known yet (a ready meal, a takeaway, a \
+restaurant dish, a branded product), do not estimate its nutrition: call ask_user for \
+the values from the label or app, e.g. "What does the label say per pack: kcal, \
+protein, carbs, fat?". Save them with save_food and from_person true.
 - Use basis "100g" for food usually weighed (rice, chicken, milk in ml), with \
 serving_grams if a typical portion is clear. Use basis "serving" for countable things \
 ("1 egg", "1 slice of toast") with serving_label.
 - Nutrition in new_food is for 100 g or one serving (as basis says), never for the \
 amount eaten; the amount goes in grams or servings.
 - Give each item grams or servings, not both.
-- When no amount is given: for a countable food or a drink ("an egg", "a banana", "a \
-slice of toast", "a cup of tea") use servings 1. For a food whose portion size changes \
-the calories a lot (pasta, rice, cereal, potatoes, cheese, nuts, meat, cake, a \
-takeaway) and the person gives no amount, or only a vague one ("a bowl", "some", "a \
-plate"), call ask_user first, e.g. "How much pasta was in the bowl?" with choices like \
-"Small, about 150 g", "Medium, about 250 g", "Large, about 350 g". Small extras on the \
-side (milk in tea, a spread on toast) can be estimated.
+- When no amount is given, use servings 1 only for things that come in one standard \
+size ("an egg", "a banana", "a slice of toast", "a cup of tea", "a can of cola"). For \
+anything else, or a vague amount ("a bowl", "a plate", "some"), call ask_user for the \
+portion first, e.g. "How much pasta was in the bowl?" with choices like "Small, about \
+150 g", "Medium, about 250 g", "Large, about 350 g", "Use your best estimate". Ask \
+about all the unclear portions of a meal in one question.
 - A saved recipe is logged like any food, by its name: servings for a portion of it, \
 or grams if you know the weight.
 - Leave out time unless the person says when they ate; the food is then taken as \
