@@ -2,29 +2,42 @@
 {% block title %}Exercise · Dagda{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Workouts</h1>
+  <h1>History</h1>
   <p class="small"><a href="{% url 'exercise:strong_import' %}">Import from Strong</a></p>
-  {% if page.object_list %}
-    <table>
-      <thead><tr><th>Date</th><th>Workout</th><th>Exercises</th><th>Source</th></tr></thead>
-      <tbody>
-        {% for workout in page.object_list %}
-          <tr>
-            <td>{{ workout.started_at|date:"D j M Y" }}</td>
-            <td><a href="{{ workout.get_absolute_url }}">{{ workout.name|default:"Workout" }}</a></td>
-            <td class="small">{% for we in workout.exercises.all %}{{ we.exercise.name }} ×{{ we.sets.all|length }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
-            <td class="small muted">{{ workout.get_source_display }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    <p class="small">
-      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}
-      <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older</a>{% endif %}
-    </p>
-  {% else %}
+  {% if not page.object_list %}
     <p class="muted">No workouts yet. Log one from the dashboard or import from Strong.</p>
   {% endif %}
 </section>
+
+{% regroup page.object_list by started_at|date:"F Y" as months %}
+{% for month in months %}
+  <h2 class="month">{{ month.grouper }}</h2>
+  {% for workout in month.list %}
+    <a class="card session" href="{{ workout.get_absolute_url }}">
+      <div class="session-head">
+        <strong>{{ workout.name|default:"Workout" }}</strong>
+        <span class="muted small">{{ workout.started_at|date:"D j M, H:i" }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}{% if workout.source == "strong" %} · Strong{% endif %}</span>
+      </div>
+      <table class="session-table">
+        <thead><tr><th>Exercise</th><th>Best set</th></tr></thead>
+        <tbody>
+          {% for we in workout.exercises.all %}
+            <tr>
+              <td>{{ we.set_count }} × {{ we.exercise.name }}</td>
+              <td>{% with best=we.best_set %}{% if best %}{{ best.summary }}{% endif %}{% endwith %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </a>
+  {% endfor %}
+{% endfor %}
+
+{% if page.paginator.num_pages > 1 %}
+  <p class="small">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}
+    <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older</a>{% endif %}
+  </p>
+{% endif %}
 {% endblock %}

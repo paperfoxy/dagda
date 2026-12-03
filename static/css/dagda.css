@@ -52,3 +52,10 @@ a { color: var(--accent); }
 .status-partial { color: #b54708; border-color: #b54708; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.month { margin: 24px 0 8px; color: var(--muted); font-size: 0.95rem; font-weight: 600; }
+a.card.session { display: block; color: inherit; text-decoration: none; margin-top: 8px; }
+a.card.session:hover { border-color: var(--accent); }
+.session-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.session-table th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.session-table td, .session-table th { padding: 4px 0; border: 0; }
+.session-table td:last-child, .session-table th:last-child { text-align: right; color: var(--muted); }

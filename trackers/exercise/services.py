@@ -43,40 +43,50 @@ class SetData:
         return all(v is None for v in (self.reps, self.weight_kg, self.distance_m, self.duration_s))
 
 
-def log_workout(
-    *,
-    day: date,
-    exercises: list[tuple[str, list[SetData]]],
-    name: str = "",
-    start_time=None,
-    duration_seconds: int | None = None,
-    notes: str = "",
-    source_entry=None,
-    user=None,
-) -> Workout:
-    if not exercises:
-        raise ValueError("A workout needs at least one exercise.")
-    for exercise_name, sets in exercises:
-        if not sets:
-            raise ValueError(f"{exercise_name} has no sets.")
-        for s in sets:
-            if s.is_empty():
-                raise ValueError(f"A set of {exercise_name} has no reps, weight, distance or time.")
+SESSION_GAP = timedelta(hours=3)
+
+
+def _session_time(day: date, start_time, now: datetime | None) -> datetime:
     tz = timezone.get_current_timezone()
-    started = datetime.combine(day, start_time or datetime.min.time().replace(hour=12), tz)
-    workout = Workout.objects.create(
-        name=name,
-        started_at=started,
-        duration_seconds=duration_seconds,
-        notes=notes,
-        source=Source.TYPED,
-        source_entry=source_entry,
-        user=user,
+    if start_time is not None:
+        return datetime.combine(day, start_time, tz)
+    if now is not None and timezone.localtime(now).date() == day:
+        return timezone.localtime(now)
+    return datetime.combine(day, datetime.min.time().replace(hour=12), tz)
+
+
+def find_open_session(day: date, at: datetime, *, timed: bool, user=None):
+    """The typed workout that new exercises on `day` should join, if any.
+
+    With a known time, that is a session on the same day that started at most
+    SESSION_GAP before it (or after it, when logging something done earlier).
+    Without one (an earlier day, no time given), the latest typed session that day.
+    """
+    tz = timezone.get_current_timezone()
+    day_start = datetime.combine(day, datetime.min.time(), tz)
+    candidates = Workout.objects.filter(
+        source=Source.TYPED, started_at__gte=day_start, started_at__lt=day_start + timedelta(days=1)
     )
-    for position, (exercise_name, sets) in enumerate(exercises, start=1):
-        we = WorkoutExercise.objects.create(
-            workout=workout, exercise=get_or_create_exercise(exercise_name), order=position
+    if user is not None:
+        candidates = candidates.filter(user=user)
+    if timed:
+        candidates = candidates.filter(
+            started_at__gte=at - SESSION_GAP, started_at__lte=at + SESSION_GAP
         )
+    return candidates.order_by("-started_at").first()
+
+
+def _add_sets(workout: Workout, exercises: list[tuple[str, list[SetData]]]) -> None:
+    next_order = (workout.exercises.aggregate(m=Max("order"))["m"] or 0) + 1
+    for exercise_name, sets in exercises:
+        exercise = get_or_create_exercise(exercise_name)
+        we = workout.exercises.filter(exercise=exercise).first()
+        if we is None:
+            we = WorkoutExercise.objects.create(
+                workout=workout, exercise=exercise, order=next_order
+            )
+            next_order += 1
+        first = (we.sets.aggregate(m=Max("order"))["m"] or 0) + 1
         Set.objects.bulk_create(
             Set(
                 workout_exercise=we,
@@ -89,9 +99,102 @@ def log_workout(
                 rpe=s.rpe,
                 notes=s.notes,
             )
-            for i, s in enumerate(sets, start=1)
+            for i, s in enumerate(sets, start=first)
         )
-    return workout
+
+
+def log_workout(
+    *,
+    day: date,
+    exercises: list[tuple[str, list[SetData]]],
+    name: str = "",
+    start_time=None,
+    duration_seconds: int | None = None,
+    notes: str = "",
+    source_entry=None,
+    user=None,
+    now: datetime | None = None,
+    new_session: bool = False,
+) -> tuple[Workout, bool]:
+    """Record exercises, joining today's open session unless `new_session`.
+
+    Returns the workout and whether it was newly created.
+    """
+    if not exercises:
+        raise ValueError("A workout needs at least one exercise.")
+    for exercise_name, sets in exercises:
+        if not sets:
+            raise ValueError(f"{exercise_name} has no sets.")
+        for s in sets:
+            if s.is_empty():
+                raise ValueError(f"A set of {exercise_name} has no reps, weight, distance or time.")
+    at = _session_time(day, start_time, now)
+    workout = None
+    if not new_session:
+        timed = start_time is not None or (
+            now is not None and timezone.localtime(now).date() == day
+        )
+        workout = find_open_session(day, at, timed=timed, user=user)
+    created = workout is None
+    if created:
+        workout = Workout.objects.create(
+            name=name,
+            started_at=at,
+            duration_seconds=duration_seconds,
+            notes=notes,
+            source=Source.TYPED,
+            source_entry=source_entry,
+            user=user,
+        )
+    else:
+        changed = []
+        if name and not workout.name:
+            workout.name = name
+            changed.append("name")
+        if notes:
+            workout.notes = f"{workout.notes}\n{notes}".strip()
+            changed.append("notes")
+        if start_time is not None and at < workout.started_at:
+            workout.started_at = at
+            changed.append("started_at")
+        if duration_seconds:
+            workout.duration_seconds = duration_seconds
+            changed.append("duration_seconds")
+        if changed:
+            workout.save(update_fields=changed)
+    _add_sets(workout, exercises)
+    return workout, created
+
+
+def merge_workouts(workouts: list[Workout]) -> Workout:
+    """Fold several workouts into the earliest one, keeping every set."""
+    workouts = sorted(workouts, key=lambda w: w.started_at)
+    if len(workouts) < 2:
+        raise ValueError("Pick at least two workouts to merge.")
+    target, rest = workouts[0], workouts[1:]
+    for other in rest:
+        for we in other.exercises.select_related("exercise").prefetch_related("sets"):
+            data = [
+                SetData(
+                    reps=s.reps,
+                    weight_kg=s.weight_kg,
+                    distance_m=s.distance_m,
+                    duration_s=s.duration_s,
+                    rpe=s.rpe,
+                    kind=s.kind,
+                    notes=s.notes,
+                )
+                for s in we.sets.all()
+            ]
+            if data:
+                _add_sets(target, [(we.exercise.name, data)])
+        if other.notes:
+            target.notes = f"{target.notes}\n{other.notes}".strip()
+        if not target.name and other.name:
+            target.name = other.name
+        other.delete()
+    target.save()
+    return target
 
 
 def known_exercises(limit: int = 40) -> list[str]:

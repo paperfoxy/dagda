@@ -1,6 +1,7 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 
 from trackers.exercise.models import ExerciseType, Set, Workout, WorkoutExercise
+from trackers.exercise.services import merge_workouts
 
 
 @admin.register(ExerciseType)
@@ -19,6 +20,16 @@ class WorkoutAdmin(admin.ModelAdmin):
     list_filter = ("source",)
     raw_id_fields = ("source_entry",)
     inlines = [WorkoutExerciseInline]
+    actions = ["merge_selected"]
+
+    @admin.action(description="Merge selected workouts into one session")
+    def merge_selected(self, request, queryset):
+        try:
+            target = merge_workouts(list(queryset))
+        except ValueError as exc:
+            self.message_user(request, str(exc), messages.ERROR)
+            return
+        self.message_user(request, f"Merged into {target}.")
 
 
 class SetInline(admin.TabularInline):
