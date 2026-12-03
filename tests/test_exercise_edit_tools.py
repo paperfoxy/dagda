@@ -117,3 +117,10 @@ def test_analyse_prompt_offers_edit_and_delete(enqueue):
     user = client.calls[0]["messages"][1]["content"]
     assert "delete" in system and "correct" in system
     assert "delete_workout" in user and "corrects or deletes" in user
+
+
+def test_analyse_prompt_keeps_a_session_as_one_task(enqueue):
+    enqueue("leg press 3x15 at 100, leg curl 3x12 at 52, hip abductor 3x15 at 52")
+    client = ScriptedLLM([plan()])
+    drain(client)
+    assert "one task per workout session" in client.calls[0]["messages"][1]["content"]

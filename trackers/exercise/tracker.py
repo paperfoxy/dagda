@@ -205,7 +205,8 @@ class ExerciseTracker(Tracker):
     name = "Exercise"
     description = (
         "Workouts: strength sets (reps, weight), runs, rides and other cardio. "
-        "Logs new workouts and corrects or deletes past ones."
+        "Logs new workouts and corrects or deletes past ones. "
+        "Make one task per workout session, with all its exercises, not one per exercise."
     )
     guidance = """Exercise rules:
 - Reuse a known exercise name when it is the same exercise ("bench" is "Bench Press (Barbell)" \
