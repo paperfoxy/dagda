@@ -22,7 +22,7 @@ from journal.models import Job, ToolCallLog
 
 logger = logging.getLogger(__name__)
 
-MAX_TASK_ROUNDS = 4
+MAX_TASK_ROUNDS = 6
 MAX_TASKS = 8
 
 
@@ -231,6 +231,7 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
 
 
 def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str:
+    last_error = ""
     for _round in range(rounds_done, MAX_TASK_ROUNDS):
         queue.heartbeat(job)
         reply = client.chat(messages, tools, thinking=settings.LLM_THINKING_TASKS)
@@ -246,6 +247,8 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
             result = _run_tool(job, ctx, tool_call.name, tool_call.arguments)
             if result.ok:
                 successes.append(result.message)
+            else:
+                last_error = result.message
             messages.append(
                 {
                     "role": "tool",
@@ -258,7 +261,8 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
 
     if successes:
         return "; ".join(successes)
-    raise JobFailed(f"No result after {MAX_TASK_ROUNDS} rounds.")
+    detail = f" Last error: {last_error}" if last_error else ""
+    raise JobFailed(f"No result after {MAX_TASK_ROUNDS} rounds.{detail}")
 
 
 # --- dispatch -----------------------------------------------------------------
