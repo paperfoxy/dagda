@@ -161,9 +161,11 @@ How the current versions were reached:
 | | #8 | Fix: deletes reached the tracker | 0.5.1 |
 | | #10 | Fix: one task per session | 0.5.2 |
 | | #11 | Fix: clearer prompts and tools | 0.5.3 |
+| | #18 | No time given: the workout just finished | 0.6.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
+| | #18 | Clearer nutrition rules; fibre can be unknown | 0.3.0 |
 
 ## Layout
 

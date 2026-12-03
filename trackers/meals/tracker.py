@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, time
+from datetime import time
 from typing import Literal
 
-from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from agent.contract import Tool, ToolContext, ToolResult, Tracker
@@ -31,13 +30,14 @@ class NutritionArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     basis: Literal["100g", "serving"] = Field(
-        description='"100g" for foods weighed in grams, "serving" for countable things'
+        description='"100g" for foods weighed in grams, "serving" for countable things. '
+        "Every value below is for that amount: 100 g, or one serving"
     )
-    kcal: float = Field(ge=0)
+    kcal: float = Field(ge=0, description="Per 100 g or per serving (see basis), not the portion")
     protein_g: float = Field(ge=0)
     carbs_g: float = Field(ge=0)
     fat_g: float = Field(ge=0)
-    fibre_g: float = Field(default=0, ge=0)
+    fibre_g: float | None = Field(default=None, ge=0, description="Only if known")
     serving_label: str = Field(default="", description='What one serving is, e.g. "1 egg"')
     serving_grams: float | None = Field(
         default=None, gt=0, description="Weight of one serving in grams, if known"
@@ -126,7 +126,9 @@ class FindMealsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     date: str | None = Field(default=None, description=f"Only this day: {DATE_WORDS}")
-    days: int = Field(default=3, ge=1, le=31, description="Look back this many days")
+    days: int = Field(
+        default=3, ge=1, le=31, description="Look back this many days (ignored with date)"
+    )
     food: str | None = Field(default=None, description="Only meals containing this food")
 
 
@@ -183,16 +185,9 @@ def _food_line(food: Food) -> str:
     return f"{food.name}: {food.values.label().lstrip('~')} {food.basis_label()}{serving}{flag}"
 
 
-def _entered_at(ctx: ToolContext) -> datetime:
-    """When the person typed the entry; the job may run later."""
-    if ctx.entry is not None and ctx.entry.created_at:
-        return timezone.localtime(ctx.entry.created_at)
-    return ctx.now
-
-
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
     # "today" means the day the entry was typed, even if the job runs after midnight.
-    entered = _entered_at(ctx)
+    entered = ctx.entered_at
     day = resolve_date(args.date, entered.date())
     at = _parse_time(args.time)
     if at is None:
@@ -295,14 +290,14 @@ def _remove_item(ctx: ToolContext, args: RemoveItemArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.2.0"
+    version = "0.3.0"
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
         "a food's nutrition or a recipe is its own task."
     )
     guidance = """Meals rules:
-- Meals and foods are found by id or name: find_meals shows each meal as [id N].
+- Meals are found by id: find_meals shows each one as [id N]. Foods are found by name.
 - Nutrition is shown as "520 kcal, P 30 g, C 60 g, F 15 g" (protein, carbs, fat). \
 A leading ~ means part of it is an estimate."""
     change_guidance = """- Use a known food's exact name when it is the same food. Otherwise give \
@@ -312,16 +307,21 @@ estimate is fine; it is marked as an estimate for the person to check.
 - Use basis "100g" for food usually weighed (rice, chicken, milk in ml), with \
 serving_grams if a typical portion is clear. Use basis "serving" for countable things \
 ("1 egg", "1 slice of toast") with serving_label.
-- Give each item grams or servings, not both. If no amount is given, use one typical \
-serving.
+- Nutrition in new_food is for 100 g or one serving (as basis says), never for the \
+amount eaten; the amount goes in grams or servings.
+- Give each item grams or servings, not both. If no amount is given, use servings 1 \
+for a countable food, or your estimate of a typical portion in grams for a weighed one.
+- A saved recipe is logged like any food, by its name: servings for a portion of it, \
+or grams if you know the weight.
 - Leave out time unless the person says when they ate; the food is then taken as \
-eaten when they typed the entry.
+eaten when they typed the message.
 - Set meal from what the person says, else judge it from the food and the time \
 together: a cooked main at 16:30 is an early dinner, porridge at 11:30 is a late \
 breakfast, a biscuit or a drink on its own is a snack. Leave meal out only if you \
 cannot tell; it is then worked out from the time alone.
 - Breakfast, lunch and dinner each happen once a day, so more food for one joins it \
-automatically. Each snack is kept on its own.
+automatically. Snacks are kept apart: food joins a snack only when it is from the \
+same message or eaten within 30 minutes of it.
 - When the person gives exact nutrition (from a label or an app), call save_food with \
 from_person true. To save a homemade dish for reuse, call save_recipe.
 - To correct or delete a meal, call find_meals first (with date when the person names a \
@@ -382,5 +382,5 @@ call log_meal to correct or delete something."""
         foods = services.known_foods()
         if foods:
             names = "; ".join(f"{f.name} ({f.basis_label()})" for f in foods)
-            lines.append(f"Known foods: {names}")
+            lines.append(f"Most used foods (find_foods finds others): {names}")
         return "\n".join(lines)

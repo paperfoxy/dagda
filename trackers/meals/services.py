@@ -28,7 +28,7 @@ class FoodValues:
     protein_g: float = 0
     carbs_g: float = 0
     fat_g: float = 0
-    fibre_g: float = 0
+    fibre_g: float | None = None  # None: not known
     serving_label: str = ""
     serving_grams: float | None = None
 
@@ -69,6 +69,7 @@ def save_food(name: str, values: FoodValues, *, estimate: bool) -> tuple[Food, b
     food.serving_grams = values.serving_grams
     for nutrient in NUTRIENTS:
         setattr(food, nutrient, getattr(values, nutrient) or 0)
+    food.fibre_g = values.fibre_g  # keep "unknown" rather than 0
     food.is_estimate = estimate
     food.save()
     return food, created
@@ -309,6 +310,8 @@ def recompute_recipe(recipe: Food) -> None:
     recipe.serving_label = "serving" if servings != 1 else "whole recipe"
     for nutrient in NUTRIENTS:
         setattr(recipe, nutrient, round(getattr(values, nutrient), 2))
+    if any(item.food.fibre_g is None for item in items):
+        recipe.fibre_g = None  # not known for every ingredient
     recipe.is_estimate = total.estimated
     recipe.save()
 

@@ -48,7 +48,7 @@ def test_tool_schemas_are_compact():
     assert len(text) < 5000  # about 6,700 characters before compacting
     log = next(s for s in specs if s["function"]["name"] == "log_workout")
     props = log["function"]["parameters"]["properties"]
-    assert props["start_time"] == {"type": "string", "description": "HH:MM, 24-hour, if known"}
+    assert props["start_time"]["description"].startswith("HH:MM, 24-hour. Leave out unless")
     assert "whole workout" in props["duration_minutes"]["description"]
 
 

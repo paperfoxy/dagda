@@ -14,7 +14,16 @@ from typing import Any
 from pydantic import BaseModel
 
 # Keys left out of what the model sees; Pydantic still checks them.
-DROPPED = {"additionalProperties", "minimum", "maximum", "minLength", "maxLength", "minItems"}
+DROPPED = {
+    "additionalProperties",
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "minLength",
+    "maxLength",
+    "minItems",
+}
 
 
 def compact_schema(model: type[BaseModel]) -> dict[str, Any]:

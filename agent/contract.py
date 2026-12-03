@@ -34,6 +34,15 @@ class ToolContext:
     def today(self) -> date:
         return self.now.date()
 
+    @property
+    def entered_at(self) -> datetime:
+        """When the person typed the entry (the job may run later), local time."""
+        if self.entry is not None and self.entry.created_at:
+            from django.utils import timezone
+
+            return timezone.localtime(self.entry.created_at)
+        return self.now
+
 
 @dataclass
 class ToolResult:
