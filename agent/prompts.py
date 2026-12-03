@@ -11,7 +11,9 @@ recorded. mode "ask" answers a question about the data.
 keeping every detail from the message that the task needs (amounts, times, dates).
 - If a task needs another task's result first (a question about something being logged \
 in the same message), list that task's id in depends_on. Only refer to earlier ids.
-- If nothing in the message fits any tracker, return an empty task list.
+- Requests to correct, change, move or delete something already recorded are tasks \
+too (mode "log"), e.g. "delete leg day on 26 Nov" or "the bench was 70 not 60".
+- Only if nothing in the message fits any tracker, return an empty task list.
 - Number tasks from 1."""
 
 TASK_SYSTEM = """You are the {name} tracker in Dagda, a personal life log.

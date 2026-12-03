@@ -66,7 +66,10 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
     now = now or timezone.now()
     trackers = registry.enabled()
     slugs = {t.slug for t in trackers}
-    trackers_text = "\n".join(f"- {t.slug}: {t.description}" for t in trackers)
+    trackers_text = "\n".join(
+        f"- {t.slug}: {t.description} Can: {', '.join(tool.name for tool in t.tools())}."
+        for t in trackers
+    )
     messages = [
         {"role": "system", "content": prompts.ANALYSE_SYSTEM},
         {

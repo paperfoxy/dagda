@@ -107,3 +107,13 @@ def test_delete_by_message_end_to_end(enqueue):
 def test_prompts_forbid_logging_as_a_stand_in():
     assert "never log a new record to stand for a change or a deletion" in TASK_SYSTEM
     assert "Never call log_workout to change or delete" in ExerciseTracker.guidance
+
+
+def test_analyse_prompt_offers_edit_and_delete(enqueue):
+    enqueue("delete leg day 26th nov")
+    client = ScriptedLLM([plan()])
+    drain(client)
+    system = client.calls[0]["messages"][0]["content"]
+    user = client.calls[0]["messages"][1]["content"]
+    assert "delete" in system and "correct" in system
+    assert "delete_workout" in user and "corrects or deletes" in user
