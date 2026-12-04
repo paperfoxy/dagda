@@ -31,6 +31,7 @@ CATEGORY_MIN_USES = 4  # "more than 3 times"
 MAX_PIPS = 8  # set pips on a card line
 MAX_WARMUP_PIPS = 3
 RECORD_DAYS = 30
+RECORD_MIN_SESSIONS = 4  # an exercise needs more than 3 sessions in the window to show records
 
 _ALIASES = {"push": "push", "pull": "pull", "leg": "legs", "legs": "legs"}
 _FILLER = re.compile(
@@ -263,10 +264,17 @@ def week_workouts(start: date, weight: float | None, cats: dict) -> list[Workout
 
 
 def recent_records(days: int = RECORD_DAYS, limit: int = 12) -> list[dict]:
-    """Sessions in the last `days` that set a record, newest first, one row each."""
+    """Sessions in the last `days` that set a record, newest first, one row each.
+    Only exercises done more than 3 times in that window count, so a one-off
+    exercise doesn't fill the ticker with first-time "records"."""
     since = timezone.now() - timedelta(days=days)
     found = []
-    for exercise in ExerciseType.objects.filter(uses__workout__started_at__gte=since).distinct():
+    regulars = (
+        ExerciseType.objects.filter(uses__workout__started_at__gte=since)
+        .annotate(recent=Count("uses__workout", distinct=True))
+        .filter(recent__gte=RECORD_MIN_SESSIONS)
+    )
+    for exercise in regulars:
         for session in records.history(exercise):
             if session.workout.started_at >= since and session.records:
                 found.append(

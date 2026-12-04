@@ -90,10 +90,10 @@
         {% endfor %}
       </div>
     {% else %}
-      <section class="card"><p class="muted">No workouts {% if is_this_week %}yet this week{% else %}that week{% endif %}. Type one into the dashboard, or import from Strong.</p></section>
+      <section class="card"><p class="muted">No workouts {% if is_this_week %}yet this week{% else %}that week{% endif %}. Type one into the dashboard, or import from Strong in Settings.</p></section>
     {% endif %}
-    {# The side third is desktop only, so its keys repeat here for the Fold and phone. #}
-    <p class="btns ex-narrow-keys"><a class="btn" href="{% url 'exercise:exercise_list' %}"><i class="ph ph-trophy" aria-hidden="true"></i> Exercises and records</a><a class="btn" href="{% url 'exercise:strong_import' %}"><i class="ph ph-upload-simple" aria-hidden="true"></i> Import from Strong</a></p>
+    {# The side third is desktop only, so its way into the exercise list repeats here. #}
+    <p class="btns ex-narrow-keys"><a class="btn" href="{% url 'exercise:exercise_list' %}"><i class="ph ph-trophy" aria-hidden="true"></i> Exercises and records</a></p>
   </div>
 
   <aside class="split-side" id="ex-side" aria-label="Records, volume and progress">
@@ -125,7 +125,7 @@
     </section>
 
     <section class="card sidepanel progpanel">
-      <h2>Lift progress</h2>
+      <h2><a class="panel-key" href="{% url 'exercise:exercise_list' %}" title="Every exercise and its records">Lift progress <i class="ph ph-caret-right" aria-hidden="true"></i></a></h2>
       {% if progress %}
         <div class="proggrid">
           {% for p in progress %}
@@ -140,7 +140,6 @@
             </a>
           {% endfor %}
         </div>
-        <p class="btns"><a class="btn" href="{% url 'exercise:exercise_list' %}"><i class="ph ph-barbell" aria-hidden="true"></i> All exercises</a><a class="btn" href="{% url 'exercise:strong_import' %}"><i class="ph ph-upload-simple" aria-hidden="true"></i> Import from Strong</a></p>
       {% else %}<p class="muted small">Lift the same exercise in two different weeks to see a trend.</p>{% endif %}
     </section>
   </aside>

@@ -783,3 +783,8 @@ a.hm-col:hover { box-shadow: 0 0 0 1px var(--lcd-dim); }
 .prog-change.is-down { color: var(--over, var(--error)); }
 .ex-narrow-keys { display: none; }
 @media (max-width: 1199px) { .ex-narrow-keys { display: flex; } }
+/* A panel title that opens a page: the heading itself is the key. */
+.panel-key { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
+.panel-key .ph { font-size: .9em; transition: transform .15s; }
+.panel-key:hover, .panel-key:focus-visible { color: var(--accent); }
+.panel-key:hover .ph { transform: translateX(3px); }
