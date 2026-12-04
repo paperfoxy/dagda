@@ -11,7 +11,8 @@ network.
 
 ## How it works
 
-1. You type into the log box. Dagda saves an **Entry** and queues an **analyse** job.
+1. You type into the log bar at the top of the dashboard (Enter sends it, Shift+Enter
+   starts a new line). Dagda saves an **Entry** and queues an **analyse** job.
 2. The worker (`manage.py run_worker`) asks the LLM to split the entry into small **tasks**,
    one tracker each, marked *log* or *ask*, with any dependencies between them.
 3. Each task runs as its own job with only its tracker's tools. A task that depends on another
@@ -141,6 +142,14 @@ ingredients scaled to the portion, so you can change that occasion ("extra berri
 without touching the recipe, and changing the recipe never rewrites past meals. Meal
 planning, cooking mode and the food cupboard will build on dishes and recipes.
 
+## Icons
+
+Dagda uses [Phosphor](https://phosphoricons.com/) icons (MIT licence), self-hosted in
+`static/vendor/phosphor/` (regular and fill weights, version 2.1.2), so nothing loads
+from the internet. Use one with `<i class="ph ph-pen-nib" aria-hidden="true"></i>`
+(`ph-fill` for the filled weight); the names are the ones on the Phosphor site. A
+tracker's `icon` sets the icon beside it in the Dagda menu and on its dashboard card.
+
 ## Personal records
 
 Exercise → "Exercises and records" lists every exercise you've done. Each exercise's
@@ -213,7 +222,7 @@ How the current versions were reached:
 | | #22 | Question choices from earlier workouts | 0.7.0 |
 | | #27 | Dashboard card: this week's sessions | 0.8.0 |
 | | #28 | Exercise pages with personal records; sets remember their entry (History, undo, re-run) | 0.9.0 |
-| | #30 | Listed in the Dagda menu | 0.9.1 |
+| | #30 | Listed in the Dagda menu, with an icon | 0.9.1 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -228,7 +237,7 @@ How the current versions were reached:
 | | #26 | Raw/dry foods marked; rename dishes and move foods between them; rules grouped | 0.8.0 |
 | | #27 | Dashboard card: today's totals and meals | 0.9.0 |
 | | #28 | Meal items remember their entry: listed on History, undo and re-run | 0.10.0 |
-| | #30 | Listed in the Dagda menu | 0.10.1 |
+| | #30 | Listed in the Dagda menu, with an icon | 0.10.1 |
 
 ## Layout
 
@@ -266,7 +275,7 @@ switch it on in `DAGDA_TRACKERS`. The registry refuses duplicate or badly named 
 start-up.
 
 Set `menu_url` to the URL name of the tracker's main page to list it in the Dagda menu
-(click "Dagda" at the top of any page). To give the tracker a card on the dashboard, override `dashboard_widget(request, today)`
+(click "Dagda" at the top of any page), and `icon` to a Phosphor icon name. To give the tracker a card on the dashboard, override `dashboard_widget(request, today)`
 and return a `Widget` with a template, a link and the template's data (the template sees
 it as `w`). A card that raises is logged and left off, so it can't break the dashboard.
 For History, undo and re-run, override `entry_records(entry)` and `undo_entry(entry)`:

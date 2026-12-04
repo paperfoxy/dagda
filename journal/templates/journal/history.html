@@ -19,8 +19,8 @@
       {% include "journal/_records.html" %}
       {% if not records and entry.status == "done" %}<p class="muted small">Nothing was added.</p>{% endif %}
       <p class="small entry-actions">
-        {% if records %}<a href="{% url 'entry_action' entry.pk 'undo' %}">Undo</a>{% endif %}
-        {% if not entry.is_active %}<a href="{% url 'entry_action' entry.pk 'rerun' %}">Re-run</a>{% endif %}
+        {% if records %}<a href="{% url 'entry_action' entry.pk 'undo' %}"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Undo</a>{% endif %}
+        {% if not entry.is_active %}<a href="{% url 'entry_action' entry.pk 'rerun' %}"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Re-run</a>{% endif %}
       </p>
     </section>
   {% endwith %}{% endfor %}
@@ -28,9 +28,9 @@
 
 {% if page.paginator.num_pages > 1 %}
   <p class="small actions">
-    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">← Newer</a>{% else %}<span></span>{% endif %}
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Newer</a>{% else %}<span></span>{% endif %}
     <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older →</a>{% else %}<span></span>{% endif %}
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% else %}<span></span>{% endif %}
   </p>
 {% endif %}
 {% endblock %}

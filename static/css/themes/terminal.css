@@ -46,3 +46,6 @@ button.danger:hover { background: var(--error); color: #000; }
 .menu a:hover, .menu a:focus-visible { background: var(--text); color: #000; text-shadow: none; }
 .menu a[aria-current="page"] { color: var(--accent); font-weight: 700; }
 .menu a[aria-current="page"]::before { content: "> "; }
+.logbar .send { border-radius: 0; border-color: var(--text); }
+.logbar .send::before, .logbar .send::after { content: none; }
+.logbar textarea { caret-shape: block; }

@@ -3,9 +3,9 @@
 {% block content %}
 <section class="card">
   <p class="small actions">
-    <a href="{% url 'meals:day' previous.isoformat %}">← {{ previous|date:"D j M" }}</a>
+    <a href="{% url 'meals:day' previous.isoformat %}"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ previous|date:"D j M" }}</a>
     <a href="{% url 'meals:food_list' %}">Foods</a>
-    {% if next %}<a href="{% url 'meals:day' next.isoformat %}">{{ next|date:"D j M" }} →</a>{% else %}<span></span>{% endif %}
+    {% if next %}<a href="{% url 'meals:day' next.isoformat %}">{{ next|date:"D j M" }} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% else %}<span></span>{% endif %}
   </p>
   <h1>{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}</h1>
   {% if meals %}
@@ -26,7 +26,7 @@
   <section class="card">
     <div class="session-head">
       <h2>{{ meal.get_meal_type_display }}{% if meal.time %} <span class="muted small">{{ meal.time|time:"H:i" }}</span>{% endif %}</h2>
-      <span class="small"><a href="{% url 'meals:meal_edit' meal.pk %}">Edit</a> · <a href="{% url 'meals:meal_delete' meal.pk %}">Delete</a></span>
+      <span class="small"><a href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a> · <a href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a></span>
     </div>
     <table class="session-table">
       <tbody>

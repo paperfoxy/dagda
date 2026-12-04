@@ -398,6 +398,7 @@ class MealsTracker(Tracker):
     name = "Meals"
     version = "0.10.1"
     menu_url = "meals:today"
+    icon = "fork-knife"
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "

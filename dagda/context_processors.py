@@ -25,17 +25,21 @@ def site(request):
 class MenuItem:
     name: str
     url: str
+    icon: str  # a Phosphor icon name, e.g. "house"
     current: bool = False
 
 
 def menu(request) -> list[MenuItem]:
     """The pages behind the Dagda menu: the dashboard and history, each enabled
     tracker that has pages (Tracker.menu_url), then settings."""
-    items = [MenuItem("Dashboard", reverse("dashboard")), MenuItem("History", reverse("history"))]
+    items = [
+        MenuItem("Dashboard", reverse("dashboard"), "house"),
+        MenuItem("History", reverse("history"), "clock-counter-clockwise"),
+    ]
     for tracker in registry.enabled():
         if tracker.menu_url:
-            items.append(MenuItem(tracker.name, reverse(tracker.menu_url)))
-    items.append(MenuItem("Settings", reverse("settings")))
+            items.append(MenuItem(tracker.name, reverse(tracker.menu_url), tracker.icon))
+    items.append(MenuItem("Settings", reverse("settings"), "gear-six"))
     # On a tracker's pages its item is current; elsewhere, the page itself.
     match = getattr(request, "resolver_match", None)
     tracker = registry.get(match.namespace) if match and match.namespace else None

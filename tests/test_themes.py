@@ -83,3 +83,29 @@ def test_css_variables_are_not_defined_in_terms_of_themselves():
     for path in [STATIC / "css/dagda.css", *(STATIC / "css/themes").glob("*.css")]:
         for name, value in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", path.read_text()):
             assert f"var({name})" not in value, f"{path.name}: {name}"
+
+
+def test_log_bar_is_one_line_with_a_pen_nib_send_button(logged_in):
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    bar = page[page.index('class="logbar"') : page.index("</form>", page.index('class="logbar"'))]
+    assert 'rows="1"' in bar and "data-enter-sends" in bar and "data-grow" in bar
+    assert "ph-pen-nib" in bar and 'aria-label="What happened?"' in bar
+    assert "placeholder" not in bar and ">Log<" not in bar
+    assert "<h1>What happened?</h1>" not in page
+
+
+def test_icons_are_self_hosted(logged_in):
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert "vendor/phosphor/regular/style.css" in page
+    for weight, font in (("regular", "Phosphor.woff2"), ("fill", "Phosphor-Fill.woff2")):
+        assert (STATIC / "vendor/phosphor" / weight / font).is_file()
+        css = (STATIC / "vendor/phosphor" / weight / "style.css").read_text()
+        assert "http" not in css.split("}")[0]  # the font loads from here, not a CDN
+
+
+def test_every_tracker_has_an_icon(logged_in):
+    from agent.registry import registry
+
+    css = (STATIC / "vendor/phosphor/regular/style.css").read_text()
+    for tracker in registry.all():
+        assert f".ph-{tracker.icon}:before" in css, tracker.slug

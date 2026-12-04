@@ -96,6 +96,7 @@ class Tracker(ABC):
     ask_guidance: str = ""  # extra rules only for "ask" tasks (read tools only)
     analyse_hint: str = ""  # how the analyse step should split work for this tracker
     menu_url: str = ""  # URL name of its main page, listed in the Dagda menu ("meals:today")
+    icon: str = "squares-four"  # Phosphor icon name (phosphoricons.com) for menus and cards
 
     def guidance_for(self, mode: str) -> str:
         extra = self.ask_guidance if mode == "ask" else self.change_guidance

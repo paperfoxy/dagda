@@ -1,14 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="card">
-  <h1>What happened?</h1>
-  <form method="post" class="logbox">
-    {% csrf_token %}
-    {{ form.text }}
-    <button type="submit">Log</button>
-  </form>
-  {% if form.text.errors %}<p class="message error">{{ form.text.errors|join:" " }}</p>{% endif %}
-</section>
+<form method="post" class="logbar">
+  {% csrf_token %}
+  {{ form.text }}
+  <button type="submit" class="send" title="Log it (Enter)" aria-label="Log it"><i class="ph ph-pen-nib" aria-hidden="true"></i></button>
+</form>
+{% if form.text.errors %}<p class="message error">{{ form.text.errors|join:" " }}</p>{% endif %}
 
 {% include "journal/_dashboard_live.html" %}
 {% endblock %}
