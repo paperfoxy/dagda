@@ -109,3 +109,18 @@ def test_every_tracker_has_an_icon(logged_in):
     css = (STATIC / "vendor/phosphor/regular/style.css").read_text()
     for tracker in registry.all():
         assert f".ph-{tracker.icon}:before" in css, tracker.slug
+
+
+def test_full_width_blocks_reach_both_edges_at_any_size():
+    css = (STATIC / "css" / "dagda.css").read_text()
+    # no cap that stops the log bar, divider or queue short on a wide screen
+    assert "max-width: 1400px" not in css
+    for block in (".logcard", ".qdivider", ".queue-wrap"):
+        rule = css.split(block + " {", 1)[1].split("}", 1)[0]
+        assert "width: var(--page-width)" in rule
+
+
+def test_cassette_dots_cover_the_whole_window():
+    css = (STATIC / "css" / "themes" / "cassette.css").read_text()
+    html_rule = css.split("\nhtml {", 1)[1].split("}", 1)[0]
+    assert "radial-gradient" in html_rule
