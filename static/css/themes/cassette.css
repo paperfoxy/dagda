@@ -164,3 +164,61 @@ button.btn { color: var(--text); }
 /* Dashboard Meals card: the clocks sit in shallower bevels to suit the smaller rows. */
 .mw-meals .meal-clock { border-width: 3px; box-shadow: inset 0 2px 6px rgba(0,0,0,.7); }
 .meals-widget .gauge-lcd.lcd { border-width: 4px; }
+
+/* Exercise page: the same brushed panels and sunk LCDs as meals. */
+.card.wcard, .card.recpanel, .card.volpanel, .card.progpanel {
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px), linear-gradient(#faf5e8, #ece3cc); }
+.heatmap, .reclcd, .vollcd, .prog, .lc-meter { border: 6px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 3px; box-shadow: inset 0 3px 10px rgba(0,0,0,.75); }
+.prog, .lc-meter { border-width: 4px; }
+.hm[class*="hm-"] { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) 70%, transparent); }
+/* Gym lamps: indicator lenses sunk into the panel that glow teal when lit. */
+.lamp { border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; background: radial-gradient(circle at 40% 35%, #4a5a48, #1d211b 70%); box-shadow: inset 0 2px 6px rgba(0,0,0,.7); }
+.lamp.lit { background: radial-gradient(circle at 40% 35%, #c9fff8, #2ff5e3 35%, #0f8f84 80%); box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 0 14px rgba(47,245,227,.7); }
+.groove { border-top-color: #a3957a; border-bottom-color: #fbf6e9; }
+.since-label::before { box-shadow: 0 0 6px var(--cat), inset 0 -1px 1px rgba(0,0,0,.3); }
+/* Cassette-label cards */
+.lc-band { background: linear-gradient(color-mix(in srgb, var(--kind) 85%, #fff), color-mix(in srgb, var(--kind) 80%, #000)); border-bottom: 2px solid rgba(0,0,0,.3);
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,.35), 0 1px 0 rgba(255,255,255,.6); }
+.lc-clock { background: var(--lcd); border: 2px solid; border-color: rgba(0,0,0,.45) rgba(255,255,255,.4) rgba(255,255,255,.4) rgba(0,0,0,.45); box-shadow: inset 0 2px 5px rgba(0,0,0,.8); }
+.lc-clock polygon.on { fill: var(--amber); filter: drop-shadow(0 0 2px rgba(255,179,64,.9)); }
+.lc-lines li { border-bottom: 1px solid rgba(120,100,70,.18); box-shadow: 0 1px 0 rgba(255,255,255,.6); }
+.lc-lines li:last-child { border-bottom: 0; box-shadow: none; }
+.lc-pips i:not(.warm) { box-shadow: 0 0 4px var(--kind); border: 1px solid rgba(0,0,0,.25); }
+.lc-v { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); }
+.lc-l { text-shadow: 0 0 5px currentColor; }
+.pr { background: var(--lcd); color: var(--amber); border: 1px solid #8f8164; text-shadow: 0 0 5px rgba(255,179,64,.8); box-shadow: 0 0 6px rgba(255,179,64,.35); }
+.wcard:hover { box-shadow: 0 4px 0 #a8997a, 0 8px 14px rgba(60,40,20,.25); }
+/* Side third */
+.rec-val, .prog-now { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); }
+.reclcd.is-ticker { -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+.vol-row { text-shadow: 0 0 5px rgba(255,179,64,.5); }
+.vol-bar i { box-shadow: 0 0 4px color-mix(in srgb, var(--cat) calc(var(--f) * .6), transparent); }
+.prog-line { filter: drop-shadow(0 0 2px var(--cat)); }
+.prog { transition: transform .06s; }
+.prog:active { transform: translateY(2px); }
+
+/* The drawer key is a typewriter key seen from above: a chrome-ringed cap on a stem.
+   Pressing drives it down, which releases the drawer; it stays down while the
+   drawer is out. The drawer waits for the key to bottom out, then springs out past
+   its mark and settles. Its edge carries the tape stripes. */
+@media (max-width: 1199px) {
+  .side-fab { width: 66px; height: 66px; border: 0; background: transparent; }
+  .side-fab > .ph-info { display: none; }
+  .tkey { display: block; position: relative; width: 100%; height: 100%; }
+  .tkey-stem { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #1a1512; box-shadow: 0 10px 14px rgba(40,25,10,.45); }
+  .tkey-cap { position: absolute; inset: 3px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 50%, transparent 60%, #5c5c58 61%, #f4f4f0 66%, #a8a8a2 74%, #ececE6 82%, #7a7a74 90%, #4a4a46 96%),
+      radial-gradient(circle at 38% 30%, #6b5f55 0, #2b2420 40%, #120e0c 70%);
+    box-shadow: 0 6px 0 #4a3f37, 0 9px 12px rgba(40,25,10,.45); transition: transform .1s cubic-bezier(.5,0,.9,.5), box-shadow .1s; }
+  .tkey-cap::after { content: ""; position: absolute; left: 22%; top: 14%; width: 30%; height: 18%; border-radius: 50%; background: rgba(255,255,255,.22); filter: blur(1px); }
+  .tkey-glyph { font-size: 1.9rem; line-height: 1; color: #efe7d2; }
+  .side-fab:hover .tkey-glyph { color: var(--mustard); }
+  body.side-open .tkey-cap, .side-fab:active .tkey-cap { transform: translateY(5px) scale(.94); box-shadow: 0 1px 0 #4a3f37, 0 2px 4px rgba(40,25,10,.4); }
+  body.side-open .side-fab { opacity: 1; pointer-events: auto; }
+  body.side-open .split-layout .split-side { transition: transform .55s cubic-bezier(.3,1.55,.55,1) .12s; }
+  .split-layout .split-side { background: radial-gradient(circle at 1px 1px, rgba(0,0,0,.07) 1px, transparent 1.5px) 0 0/6px 6px, var(--bg); border-left: 3px solid #a8997a; }
+  .split-layout .split-side::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; border-radius: 16px 0 0 16px;
+    background: linear-gradient(to right, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
+}
+@media (max-width: 1199px) and (prefers-reduced-motion: reduce) { body.side-open .split-layout .split-side, .tkey-cap { transition: none; } }
+:root { --cat-x1: var(--kcal); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-general: #6f8cff; }

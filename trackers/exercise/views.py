@@ -1,13 +1,15 @@
+from datetime import date, timedelta
+
 from django import forms
 from django.contrib import messages
-from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from journal.models import body_weight_kg
-from trackers.exercise import records
+from trackers.exercise import page, records
 from trackers.exercise.calories import annotate_workout, is_cardio
 from trackers.exercise.forms import SetFormSet, WorkoutForm
 from trackers.exercise.models import ExerciseType, Set, Workout, WorkoutExercise
@@ -27,12 +29,35 @@ class StrongImportForm(forms.Form):
 
 @require_GET
 def workout_list(request):
-    workouts = Workout.objects.prefetch_related("exercises__exercise", "exercises__sets")
-    page = Paginator(workouts, 25).get_page(request.GET.get("page"))
+    """The exercise page: one week at a time (this week unless ?week= names another)."""
+    today = timezone.localdate()
+    try:
+        selected = page.week_start(date.fromisoformat(request.GET.get("week", "")))
+    except ValueError:
+        selected = page.week_start(today)
     weight = body_weight_kg(request.user)
-    for workout in page.object_list:
-        annotate_workout(workout, weight)
-    return render(request, "exercise/workout_list.html", {"page": page, "weight": weight})
+    cats = page.categories()
+    workouts = page.week_workouts(selected, weight, cats)
+    return render(
+        request,
+        "exercise/workout_list.html",
+        {
+            "weight": weight,
+            "week": selected,
+            "week_end": selected + timedelta(days=6),
+            "is_this_week": selected == page.week_start(today),
+            "strip": page.week_strip(selected, today),
+            "heatmap": page.heatmap(today, selected, cats),
+            "categories": [c for c in cats.values() if c["uses"]],
+            "gym": page.gym_tracker(selected),
+            "since": page.days_since(today),
+            "workouts": workouts,
+            "records": page.recent_records(),
+            "volume": page.week_volume(workouts),
+            "volume_target": page.WEEK_SET_TARGET,
+            "progress": page.lift_progress(today),
+        },
+    )
 
 
 @require_GET

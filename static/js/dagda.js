@@ -250,3 +250,18 @@ document.addEventListener("dagda:logged", (event) => {
   document.addEventListener("DOMContentLoaded", fit);
   document.addEventListener("htmx:afterSettle", fit);
 })();
+
+/* Side third as a pop-out sheet on narrow screens: the floating info key opens it,
+   the close key, the backdrop or Escape shut it. */
+(() => {
+  const set = (open) => {
+    document.body.classList.toggle("side-open", open);
+    document.querySelectorAll("[data-side-toggle]").forEach((b) => b.setAttribute("aria-expanded", String(open)));
+  };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-side-toggle]")) set(!document.body.classList.contains("side-open"));
+    else if (e.target.closest("[data-side-close], .side-backdrop")) set(false);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+  window.addEventListener("resize", () => { if (window.innerWidth >= 1200) set(false); });
+})();

@@ -119,7 +119,7 @@ Static files are served by WhiteNoise, so no separate web server is needed on th
 
 ## Importing from Strong
 
-In Strong, export your data as CSV, then either upload it at **Exercise → Import from
+In Strong, export your data as CSV, then either upload it at **Settings → Import from
 Strong** (it shows a preview first) or run:
 
 ```bash
@@ -211,6 +211,20 @@ write `static/css/themes/<slug>.css` and add a `Theme` to `THEMES` in `dagda/the
 (name, one-line description and a few swatch colours); it appears in Settings straight
 away.
 
+## The exercise page
+
+One week at a time, turned on a drum. The top panel has a 12-week heatmap coloured by workout
+category, read from the workout's name: push, pull and legs always have a colour, any other
+name used more than 3 times gets its own, and the rest show as general. Beside it are lamps for
+this week's gym visits against a goal of 4 (a gym visit is a day with a lifted exercise; a run
+alone doesn't count), the number of visits in the last 4 weeks, and days since the last push,
+pull and legs workout. Each workout is a card with set pips, best sets and PR tags.
+
+On desktop the right third shows new records from the last 30 days (only for exercises done
+more than 3 times in that window), the week's working sets per muscle group, and estimated
+1RM trends for the main lifts. On narrower screens it's a drawer behind the floating key in the
+bottom corner.
+
 ## Calorie estimates
 
 Add your body weight under **Settings** and the exercise pages show estimated calories per
@@ -262,6 +276,7 @@ How the current versions were reached:
 | | #28 | Exercise pages with personal records; sets remember their entry (History, undo, re-run) | 0.9.0 |
 | | #30 | Listed in the Dagda menu, with an icon | 0.9.1 |
 | | #33 | Back links, buttons and clickable cards; workouts list renamed | 0.9.2 |
+| | #36 | Exercise page redesign: week drum, heatmap, gym tracker, workout labels, records, volume and lift progress; seated rows no longer count as rowing | 0.10.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
