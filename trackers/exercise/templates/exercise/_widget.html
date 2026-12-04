@@ -10,5 +10,8 @@
     <span class="gym-title ew-4wk">4 wks</span>
     <div class="gym-total">{% include "exercise/_digits.html" with digits=w.gym.total_digits %}</div>
   </div>
-  <p class="ew-since">{% for d in w.since %}<span class="cat-{{ d.key }}"><i class="sw"></i>{{ d.key }} {% if d.days is None %}–{% else %}{{ d.days }}d{% endif %}</span>{% endfor %}</p>
+  {# Days since the last push, pull and legs: a tinted plate each, the number big. #}
+  <div class="ew-since">
+    {% for d in w.since %}<div class="dsb cat-{{ d.key }}" aria-label="Last {{ d.key }}: {% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}yesterday{% else %}{{ d.days }} days ago{% endif %}"><span class="dsb-name">{{ d.key }}</span><span class="dsb-n">{% if d.days is None %}–{% else %}{{ d.days }}{% endif %}</span><span class="dsb-u">{% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}day ago{% else %}days ago{% endif %}</span></div>{% endfor %}
+  </div>
 </div>

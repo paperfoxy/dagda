@@ -1,0 +1,5 @@
+{% for w in history %}
+  {% if w.week_head %}<div class="qdivider week-head" role="separator"><span class="qdivider-label"><i class="ph ph-calendar-blank" aria-hidden="true"></i>Week of {{ w.week_head|date:"j M" }}{% if w.week_head.year != week.year %} {{ w.week_head|date:"Y" }}{% endif %}</span></div>{% endif %}
+  {% include "exercise/_workout_card.html" %}
+{% endfor %}
+{% if more_url %}<div class="history-more" hx-get="{{ more_url }}" hx-trigger="revealed" hx-swap="outerHTML" aria-busy="true"><span class="muted small">Loading earlier workouts…</span></div>{% endif %}

@@ -78,6 +78,9 @@ def week_start(d: date) -> date:
     return d - timedelta(days=d.weekday())
 
 
+HISTORY_PAGE = 12  # workout cards per page of history
+
+
 def _bounds(first: date, last: date) -> tuple[datetime, datetime]:
     """Aware datetimes from the start of `first` to the end of `last`."""
     tz = timezone.get_current_timezone()
@@ -218,10 +221,37 @@ def days_since(today: date) -> list[dict]:
 
 def week_workouts(start: date, weight: float | None, cats: dict) -> list[Workout]:
     """The week's workouts, newest first, dressed for the cassette-label cards."""
+    return _dress(_between(start, start + timedelta(days=6)), weight, cats)
+
+
+def history_page(
+    start: date, weight: float | None, cats: dict, before: datetime | None = None
+) -> tuple[list[Workout], datetime | None]:
+    """The selected week's workouts and every earlier one, newest first, a page at a
+    time. The first page holds the whole selected week (at least HISTORY_PAGE cards);
+    `before` continues from the last card shown. Each card that starts an earlier
+    week carries `week_head`, the Monday of that week. Returns the cards and the cursor
+    for the next page (None at the end of history)."""
+    _, end = _bounds(start, start + timedelta(days=6))
+    qs = Workout.objects.filter(started_at__lt=before or end)
+    size = HISTORY_PAGE
+    if before is None:
+        size = max(size, _between(start, start + timedelta(days=6)).count())
+    rows = list(qs.order_by("-started_at")[: size + 1])
+    more = len(rows) > size
+    rows = rows[:size]
+    workouts = _dress(Workout.objects.filter(pk__in=[w.pk for w in rows]), weight, cats)
+    prev = week_start(timezone.localtime(before).date()) if before else start
+    for w in workouts:
+        wk = week_start(w.local.date())
+        w.week_head = wk if wk != prev else None
+        prev = wk
+    return workouts, (workouts[-1].started_at if more and workouts else None)
+
+
+def _dress(qs, weight: float | None, cats: dict) -> list[Workout]:
     workouts = list(
-        _between(start, start + timedelta(days=6))
-        .prefetch_related("exercises__exercise", "exercises__sets")
-        .order_by("-started_at")
+        qs.prefetch_related("exercises__exercise", "exercises__sets").order_by("-started_at")
     )
     session_records: dict[int, dict[int, list[str]]] = {}
     for w in workouts:

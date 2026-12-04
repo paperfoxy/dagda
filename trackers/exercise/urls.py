@@ -6,6 +6,7 @@ app_name = "exercise"
 
 urlpatterns = [
     path("", views.workout_list, name="workout_list"),
+    path("workouts/history/", views.workout_history, name="workout_history"),
     path("workouts/<int:pk>/", views.workout_detail, name="workout_detail"),
     path("workouts/<int:pk>/edit/", views.workout_edit, name="workout_edit"),
     path("workouts/<int:pk>/delete/", views.workout_delete, name="workout_delete"),
