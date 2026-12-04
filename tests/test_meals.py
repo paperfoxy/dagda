@@ -558,3 +558,30 @@ def test_dish_logged_as_ingredients_is_found_by_its_name():
     found = services.find_meals(DAY, days=1, food="rice bowl")
     assert [m.pk for m in found] == [meal.pk]
     assert "(Rice bowl)" in services.describe_meal(meal)
+
+
+def test_raw_item_name_drops_uncooked_and_new_raw_foods_are_refused():
+    services.save_food(
+        "Uncooked rice", FoodValues(kcal=360, protein_g=7, carbs_g=79, fat_g=1), estimate=False
+    )
+    meal, _ = services.log_meal(
+        day=DAY,
+        meal_type="dinner",
+        items=[ItemData("uncooked rice", grams=75, cooked_grams=225)],
+    )
+    item = meal.items.get()
+    assert str(item) == "225 g cooked (75 g raw) Rice"
+    assert item.food.name == "Uncooked rice"  # the saved food keeps its raw name
+    with pytest.raises(ValueError, match="log the cooked food instead"):
+        services.log_meal(
+            day=DAY,
+            meal_type="dinner",
+            items=[
+                ItemData(
+                    "dry lentils",
+                    grams=50,
+                    cooked_grams=125,
+                    values=FoodValues(kcal=350, protein_g=25, carbs_g=60, fat_g=1),
+                )
+            ],
+        )

@@ -192,6 +192,7 @@ How the current versions were reached:
 | | #22 | Raw weights use saved raw nutrition when cooking keeps it, else cooked; question choices from earlier meals | 0.5.0 |
 | | #23 | Ask what was in a mixed dish; refuse a weight the person never gave | 0.6.0 |
 | | #24 | Dishes: foods grouped under a name; recipes logged as a copied dish | 0.7.0 |
+| | #25 | Fix: raw items read "rice", and only saved raw foods take a cooked weight | 0.7.1 |
 
 ## Layout
 

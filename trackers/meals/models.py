@@ -13,6 +13,7 @@ ingredients, so changing one occasion or the recipe never changes the other.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -20,6 +21,10 @@ from django.db import models
 from django.urls import reverse
 
 NUTRIENTS = ("kcal", "protein_g", "carbs_g", "fat_g", "fibre_g")
+
+# Words that say a food is uncooked. A raw-weight item already shows "(75 g raw)",
+# so its name leaves them out: "rice", not "uncooked rice".
+RAW_WORDS = re.compile(r"\b(?:uncooked|raw|dry|dried)\b", re.IGNORECASE)
 
 
 def normalise_name(name: str) -> str:
@@ -272,7 +277,15 @@ class MealItem(models.Model):
         ordering = ["id"]
 
     def __str__(self) -> str:
-        return f"{self.amount_label()} {self.food}"
+        return f"{self.amount_label()} {self.display_name}"
+
+    @property
+    def display_name(self) -> str:
+        name = self.food.name
+        if self.cooked_grams:
+            name = " ".join(RAW_WORDS.sub(" ", name).split()) or name
+            name = name[:1].upper() + name[1:] if self.food.name[:1].isupper() else name
+        return name
 
     def nutrition(self) -> Nutrition:
         return self.food.nutrition_for(grams=self.grams, servings=self.servings)
