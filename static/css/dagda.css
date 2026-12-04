@@ -880,3 +880,40 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .fv-s-fat .fv-sl { color: var(--fat); } .fv-s-fat i { background: var(--fat); }
 .fv-s-protein .fv-sl { color: var(--protein); } .fv-s-protein i { background: var(--protein); }
 .fv-snote { margin: 0; font-size: .68rem; color: var(--lcd-dim); }
+
+/* Foods list: search, sort keys and one LCD table; to check and most used on the side. */
+.fl-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 6px 0 16px; }
+.fl-search { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; padding: 8px 12px; }
+.fl-search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--lcd-fg); font-family: var(--mono); font-size: .95rem; padding: 0; box-shadow: none; }
+.fl-search input::placeholder { color: var(--lcd-dim); }
+.fl-sort { display: flex; flex-wrap: wrap; gap: 8px; }
+.fl-key { display: inline-flex; align-items: center; gap: 6px; padding: 9px 12px; font-weight: 700; font-size: .85rem; text-decoration: none; color: var(--text);
+  border: 1px solid var(--border); border-radius: calc(var(--radius) * .6); background: var(--card); box-shadow: 0 3px 0 var(--border); }
+.fl-key.is-down { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.3); background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
+.fl-key b { font-family: var(--mono); color: var(--warn, #c2410c); }
+.fl-est { color: var(--warn, #e9a23b); font-weight: 800; margin-left: 4px; }
+.fl-tag { font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; color: var(--lcd-dim); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; }
+.fl-basis { display: block; font-size: .66rem; color: var(--lcd-dim); }
+.fl-table td:first-child a { color: var(--lcd-fg); text-decoration: none; }
+.fl-table th:first-child, .fl-table td:first-child { width: auto; text-align: left; }
+.fl-table td { vertical-align: middle; }
+.fl-table .c-p { color: var(--protein); } .fl-table .c-c { color: var(--carbs); } .fl-table .c-f { color: var(--fat); }
+.fl-bar { width: 90px; display: inline-flex; vertical-align: middle; }
+.fl-table .th-short { display: none; }
+  border: 1px solid var(--border); border-radius: calc(var(--radius) * .75); background: color-mix(in srgb, var(--card) 85%, transparent); color: var(--text); text-decoration: none; }
+.fl-key-legend { margin-top: 14px; font-size: .75rem; }
+.fl-side-lcd { display: flex; flex-direction: column; padding: 8px 12px; font-family: var(--mono); font-size: .85rem; }
+.fl-side-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; color: var(--lcd-fg); text-decoration: none; border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 12%, transparent); }
+.fl-side-row:first-child { border-top: 0; }
+.fl-side-row:hover { color: var(--accent); }
+.fl-side-row span:last-child { color: var(--warn, #e9a23b); }
+.fl-top .fl-count { color: var(--kcal, var(--accent)); }
+.fl-side-more { padding-top: 6px; color: var(--lcd-dim); text-decoration: none; font-size: .78rem; }
+.fl .split-side .card + .card { margin-top: 16px; }
+@media (max-width: 700px) {
+  .fl-table th:nth-child(6), .fl-table td:nth-child(6), .fl-table th:nth-child(8), .fl-table td:nth-child(8) { display: none; }
+  .fl-table { font-size: .78rem; } .fl-table td, .fl-table th { padding: 4px 3px; }
+  .fl-table .th-long { display: none; } .fl-table .th-short { display: inline; }
+  .fl-key { padding: 8px 9px; font-size: .78rem; }
+}
+.fl-key-legend li { color: var(--muted); }

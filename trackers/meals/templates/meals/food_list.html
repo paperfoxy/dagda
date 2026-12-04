@@ -1,25 +1,78 @@
 {% extends "base.html" %}
 {% block title %}Foods · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block back %}{% url 'meals:today' as u %}{% include "includes/back.html" with url=u label="Meals" %}{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>Foods</h1>
-  <p class="muted small">~ marks values brigit estimated. Open a food to check and correct it; every meal that used it updates.</p>
-  {% if foods %}
-  <table class="session-table">
-    <thead><tr><th>Food</th><th>kcal</th><th>P / C / F (g)</th></tr></thead>
-    <tbody>
-      {% for food in foods %}
-        <tr class="has-stretch">
-          <td><a class="stretch" href="{% url 'meals:food' food.pk %}">{{ food.name }}</a>{% if food.is_estimate %} <span class="muted">~</span>{% endif %}{% if food.is_recipe %} <span class="muted small">recipe</span>{% endif %} <span class="muted small">{{ food.basis_label }}</span></td>
-          <td>{{ food.kcal|floatformat:0 }}</td>
-          <td>{{ food.protein_g|floatformat:0 }} / {{ food.carbs_g|floatformat:0 }} / {{ food.fat_g|floatformat:0 }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-    <p class="muted">No foods yet. They're added as you log meals.</p>
-  {% endif %}
-</section>
+{% comment %}
+Every saved food. A search box and sort keys on top; the side third (a drawer on Fold and
+phone) lists the estimates still to check and the foods you've had most this month.
+{% endcomment %}
+<div class="split-layout mv fl">
+  <div class="split-main">
+  <section class="card mealcard-full"><div class="panel">
+    <h1 class="day-title">Foods <span class="muted small">{{ count }} saved</span></h1>
+    <div class="fl-tools">
+      <label class="fl-search lcd"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Find a food" data-filter-input aria-label="Find a food"></label>
+      <div class="fl-sort" role="group" aria-label="Sort">
+        <a class="key fl-key{% if sort == 'used' %} is-down{% endif %}" href="?s=used{% if only_check %}&f=check{% endif %}">Most used</a>
+        <a class="key fl-key{% if sort == 'az' %} is-down{% endif %}" href="?s=az{% if only_check %}&f=check{% endif %}">A–Z</a>
+        <a class="key fl-key{% if sort == 'new' %} is-down{% endif %}" href="?s=new{% if only_check %}&f=check{% endif %}">Newest</a>
+        <a class="key fl-key fl-check{% if only_check %} is-down{% endif %}" href="?s={{ sort }}{% if not only_check %}&f=check{% endif %}" title="Only brigit's estimates still to check">~ To check <b>{{ check|length }}</b></a>
+      </div>
+    </div>
+
+    {% if not foods %}
+      <p class="muted">{% if only_check %}Nothing left to check.{% else %}No foods yet. They're added as you log meals.{% endif %}</p>
+
+    {% else %}
+      {# One sunk LCD table, like the Exercises list. #}
+      <div class="lcd exl-table-wrap">
+        <table class="wd-table fl-table">
+          <thead><tr><th>food</th><th>kcal</th><th>P</th><th>C</th><th>F</th><th>split</th><th><span class="th-long">12 wk</span><span class="th-short" aria-hidden="true">#</span></th><th>last</th></tr></thead>
+          <tbody>
+            {% for food in foods %}
+              <tr class="has-stretch" data-filter-item="{{ food.name|lower }}">
+                <td><a class="stretch" href="{% url 'meals:food' food.pk %}">{{ food.name }}</a>{% if food.is_estimate and not food.is_recipe %}<span class="fl-est" title="brigit's estimate">~</span>{% endif %}{% if food.is_recipe %} <span class="fl-tag">recipe</span>{% endif %}<span class="fl-basis">{{ food.basis_label }}</span></td>
+                <td>{{ food.kcal|floatformat:0 }}</td>
+                <td class="c-p">{{ food.protein_g|floatformat:0 }}</td>
+                <td class="c-c">{{ food.carbs_g|floatformat:0 }}</td>
+                <td class="c-f">{{ food.fat_g|floatformat:0 }}</td>
+                <td><span class="mvl-bar fl-bar">{% for b in food.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span></td>
+                <td>{% if food.uses_12w %}{{ food.uses_12w }}{% else %}–{% endif %}</td>
+                <td>{% if food.last_had %}{{ food.last_had|date:"j M" }}{% else %}–{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {% endif %}
+    <ul class="ring-key fl-key-legend"><li><i class="sw sw-protein"></i>protein</li><li><i class="sw sw-carbs"></i>carbs</li><li><i class="sw sw-fat"></i>fat</li><li>~ brigit's estimate</li></ul>
+  </div></section>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="fl-side" aria-expanded="false" aria-label="To check and most used"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="fl-side" aria-label="To check and most used">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <section class="card sidepanel">
+      <h2>To check <span class="muted small">{{ check|length }} estimate{{ check|length|pluralize }}</span></h2>
+      {% if check %}
+        <div class="lcd fl-side-lcd">
+          {% for food in check|slice:":8" %}<a class="fl-side-row" href="{% url 'meals:food' food.pk %}"><span>{{ food.name }}</span><span>~{{ food.kcal|floatformat:0 }}</span></a>{% endfor %}
+          {% if check|length > 8 %}<a class="fl-side-more" href="?s={{ sort }}&f=check">and {{ check|length|add:"-8" }} more ›</a>{% endif %}
+        </div>
+        <p class="muted small">brigit guessed these. Open one and save it to mark it checked.</p>
+      {% else %}<p class="muted small">Every food has been checked.</p>{% endif %}
+    </section>
+    <section class="card sidepanel">
+      <h2>Most used <span class="muted small">last 30 days</span></h2>
+      {% if top %}
+        <div class="lcd fl-side-lcd fl-top">
+          {% for food in top %}<a class="fl-side-row" href="{% url 'meals:food' food.pk %}"><span>{{ food.name }}</span><span class="fl-count">{{ food.uses_30d }}×</span></a>{% endfor %}
+        </div>
+      {% else %}<p class="muted small">Nothing logged in the last 30 days.</p>{% endif %}
+    </section>
+  </aside>
+</div>
 {% endblock %}

@@ -15,7 +15,7 @@ from dagda.segments import SEVEN_SEG_DIGITS, SEVEN_SEG_SHAPES, seven_seg  # noqa
 from journal.models import nutrition_targets
 from trackers.meals import services
 from trackers.meals.forms import FoodForm, MealForm, MealItemFormSet
-from trackers.meals.models import Dish, Food, Meal, Nutrition
+from trackers.meals.models import Dish, Food, Meal, MealItem, Nutrition
 
 STRIP_SIDE = 3  # days shown either side of the selected one
 GAUGE_SEGMENTS = 12  # segments in each bar, whatever the scale
@@ -455,8 +455,49 @@ def meal_delete(request, pk: int):
 
 @require_GET
 def food_list(request):
-    foods = Food.objects.all()
-    return render(request, "meals/food_list.html", {"foods": foods})
+    """Every saved food with its values, energy split and how much you use it.
+    Sort by most used, A to Z or newest; filter to the estimates still to check.
+    The side third lists those estimates and your most-used foods this month."""
+    today = timezone.localdate()
+    since_12w = today - timedelta(weeks=FOOD_WEEKS)
+    since_30d = today - timedelta(days=30)
+    uses: dict[int, dict] = {}
+    for food_id, day in MealItem.objects.values_list("food_id", "meal__date"):
+        u = uses.setdefault(food_id, {"all": 0, "w12": 0, "d30": 0, "last": None})
+        u["all"] += 1
+        u["w12"] += day >= since_12w
+        u["d30"] += day >= since_30d
+        u["last"] = max(u["last"] or day, day)
+    foods = list(Food.objects.all())
+    for food in foods:
+        u = uses.get(food.pk, {"all": 0, "w12": 0, "d30": 0, "last": None})
+        food.uses, food.uses_12w, food.uses_30d, food.last_had = (
+            u["all"],
+            u["w12"],
+            u["d30"],
+            u["last"],
+        )
+        food.bars = macro_bar(food.values)
+    sort = request.GET.get("s") if request.GET.get("s") in ("used", "az", "new") else "used"
+    if sort == "used":
+        foods.sort(key=lambda f: (-f.uses_12w, -f.uses, f.name.lower()))
+    elif sort == "new":
+        foods.sort(key=lambda f: f.created_at, reverse=True)
+    check = [f for f in foods if f.is_estimate and not f.is_recipe]
+    shown = check if request.GET.get("f") == "check" else foods
+    top = sorted((f for f in foods if f.uses_30d), key=lambda f: -f.uses_30d)[:6]
+    return render(
+        request,
+        "meals/food_list.html",
+        {
+            "foods": shown,
+            "count": len(foods),
+            "sort": sort,
+            "only_check": request.GET.get("f") == "check",
+            "check": check,
+            "top": top,
+        },
+    )
 
 
 @require_http_methods(["GET", "POST"])

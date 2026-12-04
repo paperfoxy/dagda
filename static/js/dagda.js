@@ -265,3 +265,11 @@ document.addEventListener("dagda:logged", (event) => {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
   window.addEventListener("resize", () => { if (window.innerWidth >= 1200) set(false); });
 })();
+
+/* Filter a list as you type: [data-filter-input] hides [data-filter-item]s whose value
+   doesn't contain the text. */
+document.addEventListener("input", (e) => {
+  if (!e.target.matches("[data-filter-input]")) return;
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll("[data-filter-item]").forEach((el) => { el.hidden = q !== "" && !el.dataset.filterItem.includes(q); });
+});

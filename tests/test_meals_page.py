@@ -298,3 +298,20 @@ def test_recipe_food_page_lists_ingredients(logged_in):
     page = logged_in.get(reverse("meals:food", args=[recipe.pk])).content.decode()
     assert "Ingredients" in page and page.count('class="mvl-bar"') == 2
     assert reverse("meals:food", args=[oats.pk]) in page
+
+
+def test_food_list_sorts_filters_and_shows_use(logged_in):
+    _meal(timezone.localdate(), grams=60)  # Oats, used once
+    Food.objects.create(name="Apple", kcal=52, carbs_g=14, is_estimate=True)
+    Food.objects.create(name="Bread", kcal=250, carbs_g=48)
+    url = reverse("meals:food_list")
+    page = logged_in.get(url).content.decode()
+    # Most used first, then by name.
+    assert page.index("Oats") < page.index("Apple") < page.index("Bread")
+    assert page.count('class="mvl-bar fl-bar"') == 3
+    assert "To check" in page and "Most used" in page
+    az = logged_in.get(url + "?s=az").content.decode()
+    assert az.index("Apple") < az.index("Bread") < az.index("Oats")
+    check = logged_in.get(url + "?f=check").content.decode()
+    assert check.count("data-filter-item") == 1 and 'data-filter-item="apple"' in check
+    assert reverse("meals:food", args=[Food.objects.get(name="Apple").pk]) in page
