@@ -124,3 +124,10 @@ def test_cassette_dots_cover_the_whole_window():
     css = (STATIC / "css" / "themes" / "cassette.css").read_text()
     html_rule = css.split("\nhtml {", 1)[1].split("}", 1)[0]
     assert "radial-gradient" in html_rule
+
+
+def test_header_shows_the_dagda_wordmark(client, logged_in):
+    for page in (client.get(reverse("login")), logged_in.get(reverse("dashboard"))):
+        html = page.content.decode()
+        brand = html[html.index('class="brand"') :]
+        assert '<svg class="wordmark"' in brand[:300] and 'aria-label="Dagda"' in brand[:300]
