@@ -1,47 +1,14 @@
-{# The exercise page's top panel, shrunk for the dashboard (WIP mock: ?ew=a|b|c). #}
-<div class="ex-widget ew-{{ w.variant }}">
-  {% if w.variant != "b" %}
-    <div class="ew-deck">
-      <div class="lcd heatmap ew-heatmap" aria-hidden="true">
-        <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
-        {% for col in w.heatmap %}<div class="hm-col{% if col.selected %} is-selected{% endif %}">{% for d in col.days %}<i class="hm{% if d.slots %} hm-{{ d.slots.0 }}{% endif %}{% if d.slots|length > 1 %} hm-split hm2-{{ d.slots.1 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</div>{% endfor %}
-      </div>
-      {% if w.variant == "a" %}
-        <div class="ew-gym">
-          <div class="lamps">{% for lit in w.gym.lamps %}<i class="lamp{% if lit %} lit{% endif %}"></i>{% endfor %}</div>
-          <div class="gym-total">{% include "exercise/_digits.html" with digits=w.gym.total_digits %}</div>
-          <span class="gym-title">4 wks</span>
-        </div>
-      {% endif %}
-    </div>
-  {% endif %}
-
-  {% if w.variant == "b" or w.variant == "c" %}
-    <div class="ew-strip">
-      <div class="ew-gym-row">
-        <span class="gym-title">gym</span>
-        <div class="lamps lamps-row">{% for lit in w.gym.lamps %}<i class="lamp{% if lit %} lit{% endif %}"></i>{% endfor %}</div>
-        <span class="gym-title">4 wks</span>
-        <div class="gym-total">{% include "exercise/_digits.html" with digits=w.gym.total_digits %}</div>
-      </div>
-      {% if w.variant == "b" %}
-        <hr class="groove">
-        <div class="since-row">
-          {% for d in w.since %}<div class="since-cell cat-{{ d.key }}">{% include "exercise/_digits.html" with digits=d.digits %}<span class="since-label">{{ d.key }}</span></div>{% endfor %}
-        </div>
-      {% else %}
-        <p class="ew-since">{% for d in w.since %}<span class="cat-{{ d.key }}"><i class="sw"></i>{{ d.key }} {% if d.days is None %}–{% else %}{{ d.days }}d{% endif %}</span>{% endfor %}</p>
-      {% endif %}
-    </div>
-  {% endif %}
-
-  {% if w.variant != "c" %}
-    <ul class="ew-rows">
-      {% for wk in w.workouts %}
-        <li class="cat-{{ wk.cat.slot }}{% if w.variant == 'b' %} ew-band{% endif %}"><span class="ew-name">{{ wk.name|default:"Workout" }}</span><span class="ew-day">{{ wk.local|date:"D" }}</span>{% include "exercise/_digits.html" with digits=wk.clock_digits cls="lc-clock" %}</li>
-      {% empty %}
-        <li class="muted small">{% if w.last %}Nothing yet this week. Last: {{ w.last.name|default:"Workout" }}, {{ w.last.started_at|date:"D j M" }}{% else %}No workouts yet.{% endif %}</li>
-      {% endfor %}
-    </ul>
-  {% endif %}
+{# Exercise page heatmap, shrunk, with gym lamps, 4-week count and days since each split. #}
+<div class="ex-widget">
+  <div class="lcd heatmap ew-heatmap" aria-label="Workouts over the last 12 weeks" role="img">
+    <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
+    {% for col in w.heatmap %}<div class="hm-col{% if col.selected %} is-selected{% endif %}">{% for d in col.days %}<i class="hm{% if d.slots %} hm-{{ d.slots.0 }}{% endif %}{% if d.slots|length > 1 %} hm-split hm2-{{ d.slots.1 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</div>{% endfor %}
+  </div>
+  <div class="ew-gym-row" aria-label="Gym visits: {{ w.gym.visits }} of {{ w.gym.goal }} this week, {{ w.gym.total }} in the last 4 weeks">
+    <span class="gym-title">gym</span>
+    <div class="lamps lamps-row">{% for lit in w.gym.lamps %}<i class="lamp{% if lit %} lit{% endif %}"></i>{% endfor %}</div>
+    <span class="gym-title ew-4wk">4 wks</span>
+    <div class="gym-total">{% include "exercise/_digits.html" with digits=w.gym.total_digits %}</div>
+  </div>
+  <p class="ew-since">{% for d in w.since %}<span class="cat-{{ d.key }}"><i class="sw"></i>{{ d.key }} {% if d.days is None %}–{% else %}{{ d.days }}d{% endif %}</span>{% endfor %}</p>
 </div>

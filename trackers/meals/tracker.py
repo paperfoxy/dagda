@@ -396,7 +396,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.12.0"
+    version = "0.13.0"
     menu_url = "meals:today"
     icon = "fork-knife"
     dashboard_order = 10  # first card, on the left
@@ -574,15 +574,11 @@ remove_dish or delete_meal. Never call log_meal to change or remove something.""
         from trackers.meals.views import gauges
 
         totals = services.day_totals(today)
-        meals = [(meal, meal.nutrition()) for meal in totals.meals]
         return Widget(
             template="meals/_widget.html",
             url=reverse("meals:today"),
             period="Today",
-            context={
-                "meals": meals,
-                "gauges": gauges(totals.total, nutrition_targets(request.user)),
-            },
+            context={"gauges": gauges(totals.total, nutrition_targets(request.user))},
         )
 
     def entry_records(self, entry) -> list[EntryRecord]:

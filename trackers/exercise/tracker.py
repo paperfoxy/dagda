@@ -226,7 +226,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    version = "0.10.0"
+    version = "0.11.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
@@ -312,23 +312,17 @@ automatically. Set new_session only when the person says it was a separate worko
         return "\n".join(lines)
 
     def dashboard_widget(self, request, today: date) -> Widget:
-        from journal.models import body_weight_kg
         from trackers.exercise import page
 
         week = page.week_start(today)
-        cats = page.categories()
-        workouts = page.week_workouts(week, body_weight_kg(request.user), cats)
         return Widget(
             template="exercise/_widget.html",
             url=reverse("exercise:workout_list"),
             period="This week",
             context={
-                "variant": request.GET.get("ew", "a"),  # WIP mock: options a, b, c
-                "workouts": workouts,
-                "heatmap": page.heatmap(today, week, cats),
+                "heatmap": page.heatmap(today, week, page.categories()),
                 "gym": page.gym_tracker(week),
                 "since": page.days_since(today),
-                "last": None if workouts else Workout.objects.first(),
             },
         )
 
