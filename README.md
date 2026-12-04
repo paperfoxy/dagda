@@ -277,6 +277,7 @@ How the current versions were reached:
 | | #30 | Listed in the Dagda menu, with an icon | 0.9.1 |
 | | #33 | Back links, buttons and clickable cards; workouts list renamed | 0.9.2 |
 | | #36 | Exercise page redesign: week drum, heatmap, gym tracker, workout labels, records, volume and lift progress; seated rows no longer count as rowing | 0.10.0 |
+| | #42 | Fix: Strong import reads the current export layout (Workout, Exercise, Set, units in headers, timezone) | 0.14.1 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |

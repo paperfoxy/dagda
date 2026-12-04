@@ -1,4 +1,6 @@
 from datetime import date, datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -88,6 +90,76 @@ def test_strong_pounds_and_semicolons():
 def test_strong_rejects_other_files():
     with pytest.raises(ValueError, match="Missing columns"):
         import_strong("a,b\n1,2\n")
+
+
+STRONG_2026 = (Path(__file__).parent / "fixtures" / "strong_2026.csv").read_text()
+
+
+def test_strong_current_export_layout():
+    report = import_strong(STRONG_2026)
+    assert (report.workouts_new, report.sets_new, report.rows_skipped) == (3, 38, 0)
+    assert report.problems == []
+    morning = Workout.objects.get(name="Morning Workout")
+    assert morning.duration_seconds == 1683
+    assert morning.started_at == datetime(2026, 1, 26, 7, 29, 37, tzinfo=ZoneInfo("Europe/London"))
+    assert [we.exercise.name for we in morning.exercises.order_by("order")] == [
+        "Cycling (Indoor)",
+        "Bicep Curl (Machine)",
+        "Lat Pulldown (Cable)",
+        "Chest Fly",
+    ]
+    ride = Set.objects.get(
+        workout_exercise__workout=morning, workout_exercise__exercise__name="Cycling (Indoor)"
+    )
+    assert (ride.distance_m, ride.duration_s, ride.reps, ride.weight_kg) == (9940, 1200, None, None)
+    press = Set.objects.filter(
+        workout_exercise__exercise__name="Chest Press (Machine)",
+        workout_exercise__workout__started_at__date=date(2026, 1, 29),
+    ).order_by("order")
+    assert [(s.weight_kg, s.reps) for s in press] == [(27.3, 15), (25, 15), (25, 15), (25, 15)]
+
+    again = import_strong(STRONG_2026)
+    assert (again.workouts_new, again.sets_new, again.sets_unchanged) == (0, 0, 38)
+
+
+def test_strong_current_layout_units_set_types_and_notes():
+    csv_text = (
+        "Date,Timezone,Workout,Workout Duration (s),Group,Exercise,Set,Weight (lbs),Reps,RPE,"
+        "Distance (km),Duration (s),Rest Timer (s),Workout Notes,Exercise Notes\n"
+        + "".join(
+            f"2026-06-01 08:00:00,America/New_York (-04:00),Push,3600,,{rest}\n"
+            for rest in (
+                "Bench Press (Barbell),W,95,10,,,,90,Hot gym,Elbows in",
+                "Bench Press (Barbell),1,135,5,8,,,90,Hot gym,Elbows in",
+                "Running,1,,,,5,1500,,Hot gym,",
+            )
+        )
+    )
+    import_strong(csv_text)
+    push = Workout.objects.get()
+    assert push.notes == "Hot gym"
+    assert push.started_at == datetime(2026, 6, 1, 12, 0, tzinfo=ZoneInfo("UTC"))
+    bench = Set.objects.filter(workout_exercise__exercise__name="Bench Press (Barbell)").order_by(
+        "order"
+    )
+    assert [s.kind for s in bench] == ["warmup", "normal"]
+    assert bench[1].weight_kg == pytest.approx(61.23, abs=0.01)
+    assert bench[1].rpe == 8
+    assert bench[0].workout_exercise.notes == "Elbows in"
+    run = Set.objects.get(workout_exercise__exercise__name="Running")
+    assert run.distance_m == 5000
+
+
+def test_strong_new_layout_matches_old_import():
+    """Workouts imported from the old layout aren't duplicated by the new one."""
+    old = (
+        STRONG_HEADER + "2026-01-26 07:29:37,Morning Workout,28m,"
+        "Bicep Curl (Machine),1,23,15,0,0,,,\n"
+    )
+    import_strong(old)
+    report = import_strong(STRONG_2026)
+    assert report.sets_unchanged == 1
+    assert Workout.objects.filter(name="Morning Workout").count() == 1
 
 
 def test_import_command(tmp_path, capsys):
