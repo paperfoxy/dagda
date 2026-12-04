@@ -1,8 +1,8 @@
 /* Cassette futurism: cream hardware panels, chunky bezels, amber LCD readouts, 70s stripes */
 :root { --ok:#2f7f78; --warn:#d9531e; --on-accent:#fff8ec; --radius:10px; --font:"Inter","DejaVu Sans",sans-serif;  --bg:#d9cfb6; --card:#efe7d2; --text:#2b2420; --muted:#7a6a58; --border:#b9ab8c; --accent:#d9531e; --error:#b3261e; --mustard:#e9a23b; --teal:#2f7f78; --lcd:#1d211b; --amber:#ffb340; }
-html { background: var(--bg); }
-body { font-family: "Inter", "DejaVu Sans", sans-serif; background:
-  radial-gradient(circle at 1px 1px, rgba(0,0,0,.07) 1px, transparent 1.5px) 0 0/6px 6px, var(--bg); color: var(--text); }
+/* The dot grid sits on <html> so it covers the whole window, however short the page. */
+html { background: radial-gradient(circle at 1px 1px, rgba(0,0,0,.07) 1px, transparent 1.5px) 0 0/6px 6px, var(--bg); min-height: 100%; }
+body { font-family: "Inter", "DejaVu Sans", sans-serif; background: transparent; color: var(--text); }
 .topbar { background: #2b2420; color: #efe7d2; border: 0; position: relative; padding-bottom: 20px; }
 .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
   background: linear-gradient(to bottom, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
