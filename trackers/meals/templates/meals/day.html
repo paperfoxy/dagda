@@ -17,7 +17,7 @@
           <section class="card mealcard has-stretch">
             <div class="meal-info">
               <header class="meal-head">
-                <h2><a class="stretch" href="{% url 'meals:meal_edit' meal.pk %}" title="Edit {{ meal.get_meal_type_display|lower }}">{{ meal.get_meal_type_display }}</a></h2>
+                <h2><a class="stretch" href="{% url 'meals:meal' meal.pk %}" title="Open {{ meal.get_meal_type_display|lower }}">{{ meal.get_meal_type_display }}</a></h2>
                 {% if meal.time %}<span class="meal-clock">{{ meal.time|time:"H:i" }}</span>{% endif %}
               </header>
               <ul class="meal-foods">

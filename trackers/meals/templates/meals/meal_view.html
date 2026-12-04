@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}{{ meal.get_meal_type_display }} · {{ meal.date|date:"D j M" }} · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'meals:day' meal.date.isoformat as u %}{% with d=meal.date|date:"D j M" %}{% include "includes/back.html" with url=u label=d %}{% endwith %}{% endblock %}
+{% block content %}
+{# WIP: three design options for the meal view page, picked with ?mv=a|b|c. #}
+
+{% if mv == "a" %}
+{# ---------- A: Receipt. One panel: a full itemised LCD receipt beside the big ring; share of the day on the right. ---------- #}
+<div class="split-layout mv mv-a">
+  <div class="split-main">
+    <section class="card mealcard-full"><div class="panel">
+      <header class="mv-head">
+        <div class="mv-title">
+          <h1>{{ meal.get_meal_type_display }}</h1>
+          <span class="muted small">{{ meal.date|date:"l j F" }}</span>
+        </div>
+        {% if meal.time %}<span class="meal-clock mv-clock">{{ meal.time|time:"H:i" }}</span>{% endif %}
+        <div class="mv-keys">
+          <a class="btn primary mv-key" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a>
+          <a class="btn danger mv-key" href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a>
+        </div>
+      </header>
+      <div class="mv-body">
+        <div class="lcd receipt">
+          <div class="rc-row rc-head"><span>Food</span><span>kcal</span><span>P</span><span>C</span><span>F</span></div>
+          {% for g in groups %}
+            {% if g.dish %}
+              <div class="rc-row rc-dish"><span>{{ g.dish.name }}</span><span>{{ g.n.kcal|floatformat:0 }}</span><span>{{ g.n.protein_g|floatformat:0 }}</span><span>{{ g.n.carbs_g|floatformat:0 }}</span><span>{{ g.n.fat_g|floatformat:0 }}</span></div>
+            {% endif %}
+            {% for r in g.rows %}
+              <div class="rc-row{% if g.dish %} rc-in{% endif %}"><span>{{ r.name }} <small>{{ r.amount }}</small>{% if r.n.estimated %} <small class="est">est</small>{% endif %}</span><span>{{ r.n.kcal|floatformat:0 }}</span><span>{{ r.n.protein_g|floatformat:0 }}</span><span>{{ r.n.carbs_g|floatformat:0 }}</span><span>{{ r.n.fat_g|floatformat:0 }}</span></div>
+            {% endfor %}
+          {% endfor %}
+          <div class="rc-row rc-total"><span>Total</span><span>{{ totals.kcal|floatformat:0 }}</span><span>{{ totals.protein_g|floatformat:0 }}</span><span>{{ totals.carbs_g|floatformat:0 }}</span><span>{{ totals.fat_g|floatformat:0 }}</span></div>
+        </div>
+        <div class="lcd meal-lcd mv-ring">
+          {% include "meals/_ring.html" %}
+        </div>
+      </div>
+      {% if meal.notes or meal.source_entry %}
+        <div class="mv-foot">
+          {% if meal.notes %}<p class="mv-notes"><i class="ph ph-note" aria-hidden="true"></i> {{ meal.notes }}</p>{% endif %}
+          {% if meal.source_entry %}<a class="mv-entry" href="{% url 'entry_detail' meal.source_entry.pk %}"><i class="ph ph-quotes" aria-hidden="true"></i> <span>“{{ meal.source_entry.text }}”</span></a>{% endif %}
+        </div>
+      {% endif %}
+    </div></section>
+  </div>
+  {# Fold and phone: the side third slides in as a drawer from the info key, as on the exercise page. #}
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="mv-side" aria-expanded="false" aria-label="Share of the day and other meals"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="mv-side" aria-label="Share of the day and other meals">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <section class="card sidepanel">
+      <h2>Share of the day</h2>
+      <div class="lcd sharelcd">
+        {% for s in share %}
+          <div class="share-row share-{{ s.key }}">
+            <span class="share-label">{{ s.key }}</span>
+            <span class="share-bar"><i class="rest" style="width: {{ s.rest_w }}%"></i><i class="this" style="width: {{ s.meal_w }}%"></i><b class="tgt" style="left: {{ s.target_at }}%"></b></span>
+            <span class="share-val">{{ s.of_target }}<small>%</small></span>
+          </div>
+        {% endfor %}
+        <p class="share-note">Bright: this meal. Dim: the rest of the day. Line: target.</p>
+      </div>
+    </section>
+    <section class="card sidepanel">
+      <h2>Same day</h2>
+      <div class="mv-siblings">
+        {% for m in siblings %}
+          <a class="btn sib{% if m.pk == meal.pk %} is-here{% endif %}" href="{% url 'meals:meal' m.pk %}?mv=a"><span>{{ m.get_meal_type_display }}</span><small>{% if m.time %}{{ m.time|time:"H:i" }} · {% endif %}{{ m.totals.kcal|floatformat:0 }} kcal</small></a>
+        {% endfor %}
+      </div>
+    </section>
+  </aside>
+</div>
+
+{% elif mv == "b" %}
+{# ---------- B: Gauges first. The day page's gauges with this meal lit over the rest of the day; each dish as its own card. ---------- #}
+<div class="mv mv-b">
+  <section class="card daycard"><div class="panel">
+    <header class="mv-head">
+      <div class="mv-title">
+        <h1>{{ meal.get_meal_type_display }}</h1>
+        <span class="muted small">{{ meal.date|date:"l j F" }}</span>
+      </div>
+      {% if meal.time %}<span class="meal-clock mv-clock">{{ meal.time|time:"H:i" }}</span>{% endif %}
+      <div class="mv-keys">
+        <a class="btn primary mv-key" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a>
+        <a class="btn danger mv-key" href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a>
+      </div>
+    </header>
+    <div class="mv-gauges">{% include "meals/_gauges.html" %}</div>
+    <p class="muted small mv-legend">Bright segments are this meal, dim ones the rest of the day. Digits show this meal.</p>
+  </div></section>
+  <div class="mealgrid mv-groups">
+    {% for g in dishes %}
+      <section class="card mealcard">
+        <div class="meal-info">
+          <header class="meal-head"><h2>{{ g.dish.name }}</h2></header>
+          <ul class="meal-foods">
+            {% for r in g.rows %}<li><span>{{ r.name }} <span class="muted small amount">{{ r.amount }}</span></span><span>{{ r.n.kcal|floatformat:0 }}</span></li>{% endfor %}
+          </ul>
+        </div>
+        <div class="lcd meal-lcd">{% with ring=g.ring totals=g.n %}{% include "meals/_ring.html" %}{% endwith %}</div>
+      </section>
+    {% endfor %}
+    {% if loose %}
+      <section class="card mealcard">
+        <div class="meal-info">
+          <header class="meal-head"><h2>{% if dishes %}On the side{% else %}Foods{% endif %}</h2></header>
+          <ul class="meal-foods">
+            {% for g in loose %}{% for r in g.rows %}<li><span>{{ r.name }} <span class="muted small amount">{{ r.amount }}</span></span><span>{% if r.n.estimated %}~{% endif %}{{ r.n.kcal|floatformat:0 }}</span></li>{% endfor %}{% endfor %}
+          </ul>
+        </div>
+        <div class="lcd meal-lcd">{% with ring=loose_ring totals=loose_total %}{% include "meals/_ring.html" %}{% endwith %}</div>
+      </section>
+    {% endif %}
+  </div>
+  {% if meal.notes or meal.source_entry %}
+    <section class="card mealcard-full"><div class="mv-foot">
+      {% if meal.notes %}<p class="mv-notes"><i class="ph ph-note" aria-hidden="true"></i> {{ meal.notes }}</p>{% endif %}
+      {% if meal.source_entry %}<a class="mv-entry" href="{% url 'entry_detail' meal.source_entry.pk %}"><i class="ph ph-quotes" aria-hidden="true"></i> <span>“{{ meal.source_entry.text }}”</span></a>{% endif %}
+    </div></section>
+  {% endif %}
+</div>
+
+{% else %}
+{# ---------- C: Meal drum. Turn between the day's meals on a drum; each food with a thin macro bar; big keys at the foot. ---------- #}
+<div class="mv mv-c">
+  <section class="card mealcard-full"><div class="panel">
+    <nav class="daystrip mealstrip" aria-label="Meals on {{ meal.date|date:'l j F' }}">
+      {% if prev %}<a class="daykey arrow" href="{% url 'meals:meal' prev.pk %}?mv=c" aria-label="Previous meal"><i class="ph ph-caret-left" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-left" aria-hidden="true"></i></span>{% endif %}
+      <div class="drum"><div class="days">
+        {% for m in siblings %}
+          <a class="daykey day is-filled{% if m.pk == meal.pk %} is-selected is-today{% endif %}" href="{% url 'meals:meal' m.pk %}?mv=c">
+            <span class="dwk">{{ m.get_meal_type_display }}</span>{% if m.time %}<span class="dmon mtime">{{ m.time|time:"H:i" }}</span>{% endif %}
+          </a>
+        {% endfor %}
+      </div></div>
+      {% if next %}<a class="daykey arrow" href="{% url 'meals:meal' next.pk %}?mv=c" aria-label="Next meal"><i class="ph ph-caret-right" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-right" aria-hidden="true"></i></span>{% endif %}
+    </nav>
+    <h1 class="day-title">{{ meal.get_meal_type_display }} <span class="muted small">{{ meal.date|date:"l j F" }}</span></h1>
+    <div class="mv-body">
+      <div class="mv-list">
+        {% for g in groups %}
+          {% if g.dish %}<div class="mvl-row mvl-dish"><span class="mvl-name">{{ g.dish.name }}</span><span class="mvl-kcal">{{ g.n.kcal|floatformat:0 }}</span></div>{% endif %}
+          {% for r in g.rows %}
+            <div class="mvl-row{% if g.dish %} mvl-in{% endif %}">
+              <span class="mvl-name">{{ r.name }} <span class="muted small">{{ r.amount }}</span></span>
+              <span class="mvl-kcal">{% if r.n.estimated %}~{% endif %}{{ r.n.kcal|floatformat:0 }}</span>
+              <span class="mvl-bar" title="P {{ r.n.protein_g|floatformat:0 }}g · C {{ r.n.carbs_g|floatformat:0 }}g · F {{ r.n.fat_g|floatformat:0 }}g">{% for b in r.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span>
+            </div>
+          {% endfor %}
+        {% endfor %}
+      </div>
+      <div class="mv-readout">
+        <div class="lcd meal-lcd mv-ring">{% include "meals/_ring.html" %}</div>
+        <div class="mv-digits">
+          <div class="sevenseg" aria-hidden="true">{% for digit in digits %}<span class="cell"><svg viewBox="0 0 24 44">{% for seg in digit %}<polygon points="{{ seg.points }}"{% if seg.on %} class="on"{% endif %}/>{% endfor %}</svg></span>{% endfor %}</div>
+          <span class="mv-of">{{ share.0.of_target }}% of the day's kcal</span>
+        </div>
+      </div>
+    </div>
+    {% if meal.notes or meal.source_entry %}
+      <div class="mv-foot">
+        {% if meal.notes %}<p class="mv-notes"><i class="ph ph-note" aria-hidden="true"></i> {{ meal.notes }}</p>{% endif %}
+        {% if meal.source_entry %}<a class="mv-entry" href="{% url 'entry_detail' meal.source_entry.pk %}"><i class="ph ph-quotes" aria-hidden="true"></i> <span>“{{ meal.source_entry.text }}”</span></a>{% endif %}
+      </div>
+    {% endif %}
+    <div class="mv-bigkeys">
+      <a class="btn primary mv-key big" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit meal</a>
+      <a class="btn danger mv-key" href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a>
+    </div>
+  </div></section>
+</div>
+{% endif %}
+{% endblock %}

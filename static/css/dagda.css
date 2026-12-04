@@ -681,3 +681,75 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .ew-gym-row .gym-total .sevenseg .cell { flex: 0 0 22px; max-width: 22px; padding: 2px; border-width: 1.5px; }
 .ew-since { display: flex; justify-content: space-between; margin: 0; font-family: var(--mono); font-size: .8rem; text-transform: uppercase; }
 .ew-since .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--cat); }
+
+/* Meal view page (WIP options a, b, c). */
+.mv h1 { margin: 0; font-size: 1.5rem; }
+.mv-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.mv-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.mv-clock { font-size: 1.05rem; padding: 3px 10px; }
+.mv-keys { margin-left: auto; display: flex; gap: 10px; }
+.mv-body { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 18px; align-items: start; }
+.mv .mv-ring { padding: 14px 10px; }
+.mv .mv-ring .ring { width: 160px; height: 160px; }
+.mv .mv-ring .ring-key { font-size: .78rem; }
+.receipt { padding: 12px 14px; font-family: var(--mono, ui-monospace, monospace); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.rc-row { display: grid; grid-template-columns: minmax(0, 1fr) 3.4em 2.6em 2.6em 2.6em; gap: 8px; padding: 4px 0; text-align: right; }
+.rc-row > span:first-child { text-align: left; }
+.rc-row small { color: var(--lcd-dim); font-size: .82em; }
+.rc-row .est { color: var(--warn, var(--accent)); text-transform: uppercase; letter-spacing: .08em; }
+.rc-head { color: var(--lcd-dim); text-transform: uppercase; font-size: .72rem; letter-spacing: .1em; border-bottom: 1px dashed currentColor; }
+.rc-head > span:nth-child(3) { color: var(--protein); } .rc-head > span:nth-child(4) { color: var(--carbs); } .rc-head > span:nth-child(5) { color: var(--fat); }
+.rc-dish { font-weight: 700; margin-top: 4px; }
+.rc-in > span:first-child { padding-left: 14px; }
+.rc-total { font-weight: 700; border-top: 1px dashed var(--lcd-dim); margin-top: 6px; padding-top: 8px; }
+.mv-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.mv-notes { margin: 0; color: var(--muted); }
+.mv-entry { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: calc(var(--radius) * .6); color: var(--muted); text-decoration: none; font-style: italic; border: 1px solid var(--border); }
+.mv-entry:hover { color: var(--accent); }
+.sharelcd { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.share-row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 3.5em; align-items: center; gap: 10px; font-family: var(--mono, ui-monospace, monospace); }
+.share-label { text-transform: uppercase; font-size: .75rem; letter-spacing: .08em; color: var(--seg-on); }
+.share-kcal { --seg-on: var(--kcal, var(--lcd-fg)); } .share-carbs { --seg-on: var(--carbs); } .share-fat { --seg-on: var(--fat); } .share-protein { --seg-on: var(--protein); }
+.share-bar { position: relative; display: flex; height: 14px; background: color-mix(in srgb, var(--seg-on) 9%, transparent); }
+.share-bar .rest { background: color-mix(in srgb, var(--seg-on) 32%, transparent); }
+.share-bar .this { background: var(--seg-on); }
+.share-bar .tgt { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--lcd-fg); }
+.share-val { text-align: right; color: var(--lcd-fg); }
+.share-val small { font-size: .7em; }
+.share-note { margin: 0; font-size: .7rem; color: var(--lcd-dim); }
+.mv-side > .card + .card { margin-top: 16px; }
+.mv-siblings { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.btn.sib { justify-content: space-between; padding: 10px 14px; }
+.btn.sib small { font-weight: 500; opacity: .75; }
+.btn.sib.is-here { box-shadow: inset 0 0 0 2px var(--accent); }
+.mv-b .mv-gauges .seg { background: linear-gradient(to top, color-mix(in srgb, var(--seg-on) 30%, transparent) var(--r, 0%), var(--seg-on) var(--r, 0%) var(--f, 0%), var(--ghost) var(--f, 0%)); }
+.mv-legend { margin: 12px 0 0; }
+.mv-b .mv-groups { margin-top: 16px; }
+.mv-b > .card + .card, .mv-b > .card { margin-top: 16px; }
+.mv-b > .card:first-child { margin-top: 0; }
+.mealstrip .daykey.is-off { opacity: .4; cursor: default; }
+.mealstrip .drum .days > .day { flex-grow: 1 !important; }
+.mealstrip .drum .daykey.is-selected { flex-grow: 1.6 !important; }
+.mealstrip .daykey .dwk { font-size: .85rem; }
+.mealstrip .daykey .mtime { display: block; font-family: var(--mono, ui-monospace, monospace); font-size: .75rem; }
+.mv-c .mv-body { grid-template-columns: minmax(0, 1fr) 220px; }
+.mv-list { display: flex; flex-direction: column; }
+.mvl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 7px 0; }
+.mvl-dish { font-weight: 700; }
+.mvl-in { padding-left: 14px; }
+.mvl-kcal { font-family: var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; text-align: right; }
+.mvl-bar { grid-column: 1 / -1; display: flex; height: 5px; border-radius: 3px; overflow: hidden; gap: 2px; }
+.mvl-bar i { min-width: 0; } .bar-protein { background: var(--protein); } .bar-carbs { background: var(--carbs); } .bar-fat { background: var(--fat); }
+.mv-readout { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.mv-digits { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mv-digits .sevenseg { width: 100%; }
+.mv-of { font-size: .8rem; color: var(--muted); }
+.mv-bigkeys { display: flex; gap: 12px; margin-top: 18px; }
+.mv-bigkeys .big { flex: 1; padding: 14px; font-size: 1.05rem; }
+@media (max-width: 640px) {
+  .mv-body, .mv-c .mv-body { grid-template-columns: minmax(0, 1fr); }
+  .mv-readout { flex-direction: row; align-items: center; }
+  .mv .mv-ring .ring { width: 120px; height: 120px; }
+  .mv-keys { margin-left: 0; width: 100%; } .mv-keys .btn { flex: 1; }
+  .rc-row { grid-template-columns: minmax(0, 1fr) 3em 2.2em 2.2em 2.2em; gap: 6px; font-size: .8rem; }
+}

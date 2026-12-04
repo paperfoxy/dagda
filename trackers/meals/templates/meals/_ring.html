@@ -1,0 +1,12 @@
+{# A macro ring: pass ring (arcs from views.ring) and totals (a Nutrition). #}
+<svg class="ring" viewBox="0 0 42 42" role="img" aria-label="{{ totals.label }}">
+  <circle class="ring-track" cx="21" cy="21" r="15.9155"></circle>
+  {% for arc in ring %}{% if arc.share %}<circle class="ring-arc ring-{{ arc.name }}" cx="21" cy="21" r="15.9155" stroke-dasharray="{{ arc.dash }} {{ arc.gap }}" stroke-dashoffset="{{ arc.offset }}"></circle>{% endif %}{% endfor %}
+  <text x="21" y="21" class="ring-kcal">{{ totals.kcal|floatformat:0 }}</text>
+  <text x="21" y="27" class="ring-unit">kcal</text>
+</svg>
+<ul class="ring-key">
+  <li><i class="sw sw-protein"></i>P {{ totals.protein_g|floatformat:0 }}g</li>
+  <li><i class="sw sw-carbs"></i>C {{ totals.carbs_g|floatformat:0 }}g</li>
+  <li><i class="sw sw-fat"></i>F {{ totals.fat_g|floatformat:0 }}g</li>
+</ul>
