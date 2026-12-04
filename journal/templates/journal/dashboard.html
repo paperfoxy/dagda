@@ -1,11 +1,5 @@
 {% extends "base.html" %}
 {% block content %}
-{% if questions %}
-<section class="card inbox" id="questions">
-  <h2>Questions for you</h2>
-  {% for q in questions %}{% include "journal/_question.html" with next=request.path %}{% endfor %}
-</section>
-{% endif %}
 <section class="card">
   <h1>What happened?</h1>
   <form method="post" class="logbox">
@@ -15,6 +9,24 @@
   </form>
   {% if form.text.errors %}<p class="message error">{{ form.text.errors|join:" " }}</p>{% endif %}
 </section>
+
+{% if questions %}
+<section class="card inbox" id="questions">
+  <h2>Questions for you</h2>
+  {% for q in questions %}{% include "journal/_question.html" with next=request.path %}{% endfor %}
+</section>
+{% endif %}
+
+{% if widgets %}
+<div class="widgets">
+  {% for tracker, widget in widgets %}
+    <section class="card widget widget-{{ tracker.slug }}">
+      <h2><a href="{{ widget.url }}">{{ tracker.name }}</a>{% if widget.period %} <span class="muted small">{{ widget.period }}</span>{% endif %}</h2>
+      {% include widget.template with w=widget.context %}
+    </section>
+  {% endfor %}
+</div>
+{% endif %}
 
 <section class="card">
   <h2>Recent entries</h2>

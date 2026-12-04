@@ -1,0 +1,15 @@
+{% if w.meals %}
+  <div class="totals compact">
+    <div><strong>{% if w.total.estimated %}~{% endif %}{{ w.total.kcal|floatformat:0 }}</strong><span class="muted small">kcal</span></div>
+    <div><strong>{{ w.total.protein_g|floatformat:0 }} g</strong><span class="muted small">protein</span></div>
+    <div><strong>{{ w.total.carbs_g|floatformat:0 }} g</strong><span class="muted small">carbs</span></div>
+    <div><strong>{{ w.total.fat_g|floatformat:0 }} g</strong><span class="muted small">fat</span></div>
+  </div>
+  <ul class="widget-list">
+    {% for meal, n in w.meals %}
+      <li><span>{{ meal.get_meal_type_display }}{% if meal.time %} <span class="muted small">{{ meal.time|time:"H:i" }}</span>{% endif %}</span><span class="muted small">{% if n.estimated %}~{% endif %}{{ n.kcal|floatformat:0 }} kcal</span></li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted small">Nothing logged yet today.</p>
+{% endif %}

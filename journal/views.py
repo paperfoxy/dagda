@@ -1,14 +1,20 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.db import connection
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
+from agent.contract import Tracker, Widget
 from agent.registry import registry
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
 from journal.models import Clarification, Entry, Profile
+
+logger = logging.getLogger(__name__)
 
 
 @require_http_methods(["GET", "POST"])
@@ -18,12 +24,33 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         entry = queue.enqueue_entry(form.cleaned_data["text"], user=request.user)
         messages.success(request, "Saved. Dagda is working on it.")
         return redirect(entry)
-    entries = Entry.objects.prefetch_related("jobs")[:20]
+    entries = Entry.objects.prefetch_related("jobs")[:10]
     return render(
         request,
         "journal/dashboard.html",
-        {"form": form, "entries": entries, "questions": queue.open_questions()},
+        {
+            "form": form,
+            "entries": entries,
+            "questions": queue.open_questions(),
+            "widgets": _widgets(request),
+        },
     )
+
+
+def _widgets(request: HttpRequest) -> list[tuple[Tracker, Widget]]:
+    """Each enabled tracker's dashboard card. A tracker whose card fails is left out,
+    so one broken tracker can't take the dashboard down."""
+    today = timezone.localdate()
+    cards = []
+    for tracker in registry.enabled():
+        try:
+            widget = tracker.dashboard_widget(request, today)
+        except Exception:
+            logger.exception("Dashboard card for %s failed", tracker.slug)
+            continue
+        if widget is not None:
+            cards.append((tracker, widget))
+    return cards
 
 
 def _back(request: HttpRequest, clarification: Clarification):

@@ -89,3 +89,11 @@ label.inline input { width: auto; }
 .question p { margin: 0 0 6px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .nav a.badge { color: #fff; background: #b54708; border-radius: 999px; padding: 1px 8px; font-size: 0.8rem; }
+.widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 16px; }
+.widgets + .card { margin-top: 16px; }
+.widget h2 a { color: inherit; text-decoration: none; }
+.widget h2 a:hover { color: var(--accent); }
+.totals.compact { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+.widget-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.widget-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
+.widgets > .card + .card { margin-top: 0; }
