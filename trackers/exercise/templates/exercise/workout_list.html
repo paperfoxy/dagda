@@ -92,11 +92,13 @@
     {% else %}
       <section class="card"><p class="muted">No workouts {% if is_this_week %}yet this week{% else %}that week{% endif %}. Type one into the dashboard, or import from Strong in Settings.</p></section>
     {% endif %}
-    {# The side third is desktop only, so its way into the exercise list repeats here. #}
-    <p class="btns ex-narrow-keys"><a class="btn" href="{% url 'exercise:exercise_list' %}"><i class="ph ph-trophy" aria-hidden="true"></i> Exercises and records</a></p>
   </div>
 
+  {# Desktop shows the side third; narrower screens pop it out from a floating key. #}
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="ex-side" aria-expanded="false" aria-label="Records, volume and progress"><i class="ph ph-info" aria-hidden="true"></i></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
   <aside class="split-side" id="ex-side" aria-label="Records, volume and progress">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
     <section class="card sidepanel recpanel">
       <h2>New records</h2>
       {% if records %}
