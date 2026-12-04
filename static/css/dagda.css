@@ -716,6 +716,38 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 @media (prefers-reduced-motion: reduce) { .lamps .lamp.fire, .lamps .lamp.fire::before, .lamps .lamp.fire::after { animation: none; } }
 .lamps.on-fire:not(.lamps-row) { row-gap: 20px; padding-top: 16px; }
 
+/* Workout detail: the workout's label across the top, then a card per exercise with
+   a sunk LCD set sheet, and a side third of records, muscles worked and actions. */
+.wd-page .wcard { cursor: default; }
+.wd-page .wcard:active { transform: none; }
+.wd-head .lc-band h1 { margin: 0; color: inherit; font-size: 1.3rem; letter-spacing: .14em; }
+.wd-meters { grid-template-columns: repeat(4, 1fr); }
+.lc-vol .lc-l { color: var(--protein, var(--accent)); }
+.wd-notes { margin: 0; font-style: italic; }
+.wd-grid { margin-top: 16px; }
+.wd-ex { display: flex; flex-direction: column; gap: 10px; }
+.wd-ex-head { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.wd-ex-head h2 { margin: 0; flex: 1; min-width: 0; font-size: 1rem; letter-spacing: .08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wd-ex-head:hover h2 { color: var(--accent); }
+.wd-ex-head .ph { color: var(--muted); }
+.lc-num { flex: none; display: inline-grid; place-items: center; min-width: 28px; height: 22px; border-radius: 3px; background: var(--kind); color: #1d211b;
+  font-family: var(--mono); font-size: .75rem; font-weight: 800; }
+.wd-table { width: 100%; border-collapse: separate; border-spacing: 0; padding: 6px 10px; font-family: var(--mono); font-size: .85rem; color: var(--lcd-fg); }
+.wd-table th { text-align: right; font-weight: 600; font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; color: var(--lcd-dim); padding: 2px 6px 4px; }
+.wd-table td { text-align: right; padding: 3px 6px; border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 12%, transparent); }
+.wd-table th:first-child, .wd-table td:first-child { text-align: left; width: 3em; color: var(--kind); }
+.wd-table tr.is-warm td { color: var(--lcd-dim); }
+.wd-table tr.is-warm td:first-child { color: var(--lcd-dim); }
+.wd-table tr.is-top td { font-weight: 800; }
+.wd-table tr.is-top td:last-child::after { content: " ★"; color: var(--kind); }
+.wd-ex-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-top: auto; font-size: .8rem; }
+.wd-ex-foot b { font-family: var(--mono); }
+.wd-delta { font-family: var(--mono); font-size: .8rem; font-weight: 800; color: var(--ok); }
+.wd-delta.is-down { color: var(--warn); }
+.wd-mbar { height: 10px; background: color-mix(in srgb, var(--lcd-fg) 10%, transparent); border-radius: 1px; }
+.wd-mbar i { display: block; height: 100%; background: var(--cat); box-shadow: 0 0 6px var(--cat); }
+@media (max-width: 520px) { .wd-meters { grid-template-columns: repeat(2, 1fr); } .wd-head .lc-band h1 { font-size: 1.05rem; } }
+
 /* Meal view page: the meal drum, each food with a thin bar of its energy split, the
    ring and kcal digits to the side, big keys at the foot; share of the day on the right. */
 .mv h1 { margin: 0; font-size: 1.5rem; }
