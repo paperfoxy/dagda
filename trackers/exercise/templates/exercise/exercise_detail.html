@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ exercise.name }} · Dagda{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="small actions"><a href="{% url 'exercise:exercise_list' %}">All exercises</a><span></span></p>
+  <h1>{{ exercise.name }}</h1>
+  {% if records %}
+    <h2>Personal records</h2>
+    <table class="session-table">
+      <tbody>
+        {% for record in records %}
+          <tr>
+            <td>{{ record.label }}</td>
+            <td><strong>{{ record.value }}</strong> <a class="small" href="{{ record.workout.get_absolute_url }}">{{ record.at|date:"j M Y" }}</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">Warm-up sets don't count. The estimated 1RM uses sets of up to 12 reps.</p>
+  {% else %}
+    <p class="muted">No sets recorded yet.</p>
+  {% endif %}
+</section>
+
+{% if sessions %}
+<section class="card">
+  <h2>Sessions</h2>
+  <table class="session-table">
+    <thead><tr><th>Date</th><th>Sets</th><th>Best</th></tr></thead>
+    <tbody>
+      {% for session in sessions %}
+        <tr>
+          <td><a href="{{ session.workout.get_absolute_url }}">{{ session.workout.started_at|date:"j M Y" }}</a></td>
+          <td>{{ session.sets|length }}</td>
+          <td>{{ session.best.summary }}{% if session.e1rm %} <span class="muted small">· 1RM ~{{ session.e1rm|floatformat:1 }}</span>{% endif %}{% if session.records %} <span class="status status-done">PR</span> <span class="muted small">{{ session.records|join:", " }}</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

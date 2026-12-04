@@ -81,6 +81,8 @@ class Plan(BaseModel):
 
 
 def _now_text(now) -> str:
+    """The time the entry was typed: a task that runs later (after a question, or a
+    re-run) still reads "this morning" from that moment."""
     local = timezone.localtime(now)
     return local.strftime("%A %d %B %Y, %H:%M ") + str(local.tzinfo)
 
@@ -124,7 +126,9 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
         {
             "role": "user",
             "content": prompts.analyse_user(
-                now_text=_now_text(now), trackers_text=trackers_text, message=job.entry.text
+                now_text=_now_text(job.entry.created_at or now),
+                trackers_text=trackers_text,
+                message=job.entry.text,
             ),
         },
     ]
@@ -300,7 +304,7 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
         {
             "role": "user",
             "content": prompts.task_user(
-                now_text=_now_text(now),
+                now_text=_now_text(job.entry.created_at or now),
                 message=job.entry.text,
                 instruction=job.instruction,
                 mode=job.mode,

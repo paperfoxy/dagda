@@ -2,13 +2,15 @@ from django import forms
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
 from journal.models import body_weight_kg
+from trackers.exercise import records
 from trackers.exercise.calories import annotate_workout, is_cardio
 from trackers.exercise.forms import SetFormSet, WorkoutForm
-from trackers.exercise.models import Set, Workout, WorkoutExercise
+from trackers.exercise.models import ExerciseType, Set, Workout, WorkoutExercise
 from trackers.exercise.strong import import_strong
 
 SESSION_KEY = "strong_import"
@@ -136,3 +138,30 @@ def strong_import(request):
                     "distance_unit": form.cleaned_data["distance_unit"],
                 }
     return render(request, "exercise/strong_import.html", {"form": form, "report": report})
+
+
+@require_GET
+def exercise_list(request):
+    exercises = (
+        ExerciseType.objects.annotate(
+            sessions=Count("uses__workout", distinct=True), last=Max("uses__workout__started_at")
+        )
+        .filter(sessions__gt=0)
+        .order_by("-last")
+    )
+    return render(request, "exercise/exercise_list.html", {"exercises": exercises})
+
+
+@require_GET
+def exercise_detail(request, pk):
+    exercise = get_object_or_404(ExerciseType, pk=pk)
+    sessions = records.history(exercise)
+    return render(
+        request,
+        "exercise/exercise_detail.html",
+        {
+            "exercise": exercise,
+            "records": records.personal_records(exercise, sessions),
+            "sessions": list(reversed(sessions)),
+        },
+    )

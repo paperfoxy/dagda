@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}History · Dagda{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>History</h1>
+  <p class="muted small">Everything you've logged, newest first, with what each entry added.</p>
+  {% if not rows %}<p class="muted">Nothing logged yet.</p>{% endif %}
+</section>
+
+{% regroup rows by day as days %}
+{% for day in days %}
+  <h2 class="month">{{ day.grouper|date:"l j F" }}</h2>
+  {% for row in day.list %}{% with entry=row.entry records=row.records %}
+    <section class="card history-entry">
+      <div class="session-head">
+        <a href="{{ entry.get_absolute_url }}"><strong>{{ entry.text|truncatechars:120 }}</strong></a>
+        <span class="small">{% with st=entry.status %}<span class="status status-{{ st }}">{{ entry.status_label }}</span>{% endwith %} <span class="muted">{{ entry.created_at|time:"H:i" }}</span></span>
+      </div>
+      {% include "journal/_records.html" %}
+      {% if not records and entry.status == "done" %}<p class="muted small">Nothing was added.</p>{% endif %}
+      <p class="small entry-actions">
+        {% if records %}<a href="{% url 'entry_action' entry.pk 'undo' %}">Undo</a>{% endif %}
+        {% if not entry.is_active %}<a href="{% url 'entry_action' entry.pk 'rerun' %}">Re-run</a>{% endif %}
+      </p>
+    </section>
+  {% endwith %}{% endfor %}
+{% endfor %}
+
+{% if page.paginator.num_pages > 1 %}
+  <p class="small actions">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">← Newer</a>{% else %}<span></span>{% endif %}
+    <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older →</a>{% else %}<span></span>{% endif %}
+  </p>
+{% endif %}
+{% endblock %}

@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from agent.contract import Tool, ToolContext, ToolResult, Tracker, Widget
+from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
 from trackers.exercise import services
@@ -208,7 +208,9 @@ def _update_workout(ctx: ToolContext, args: UpdateWorkoutArgs) -> ToolResult:
 
 def _replace_sets(ctx: ToolContext, args: ReplaceSetsArgs) -> ToolResult:
     workout = _get_workout(args.workout_id)
-    services.replace_sets(workout, args.exercise.name, _set_data(args.exercise))
+    services.replace_sets(
+        workout, args.exercise.name, _set_data(args.exercise), source_entry=ctx.entry
+    )
     return ToolResult(True, f"Corrected {_with_id(workout)}", {"workout_id": workout.pk})
 
 
@@ -224,7 +226,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    version = "0.8.0"
+    version = "0.9.0"
     description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
     analyse_hint = "one task per workout session, with all its exercises, not one per exercise."
     guidance = """Exercise rules:
@@ -337,3 +339,22 @@ automatically. Set new_session only when the person says it was a separate worko
                 "last": last,
             },
         )
+
+    def entry_records(self, entry) -> list[EntryRecord]:
+        records = []
+        for workout, exercises in services.entry_workouts(entry):
+            added = "; ".join(
+                f"{we.exercise.name}: {services.group_sets(we.sets.filter(source_entry=entry))}"
+                for we in exercises
+            )
+            when = timezone.localtime(workout.started_at)
+            records.append(
+                EntryRecord(
+                    f"{workout.name or 'Workout'}, {when:%a %-d %b}: {added}",
+                    workout.get_absolute_url(),
+                )
+            )
+        return records
+
+    def undo_entry(self, entry) -> int:
+        return services.undo_entry(entry)

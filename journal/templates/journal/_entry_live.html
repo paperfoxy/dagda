@@ -1,0 +1,63 @@
+<div id="entry-live"{% if processing %} hx-get="{% url 'entry_live' entry.pk %}" hx-trigger="every 3s [!document.querySelector('#entry-live :focus')]" hx-swap="outerHTML"{% endif %}>
+<section class="card">
+  <p class="muted small">{{ entry.created_at|date:"l j F Y, H:i" }} · {% with st=entry.status %}<span class="status status-{{ st }}">{{ entry.status_label }}</span>{% endwith %}</p>
+  <h1>{{ entry.text }}</h1>
+  {% for job in analyse_jobs %}
+    {% if job.status == "done" %}
+      <p class="muted">{{ job.result }}</p>
+    {% elif job.status == "failed" %}
+      <p class="message error">Couldn't split this entry: {{ job.error }}</p>
+    {% else %}
+      <p class="muted">Working out what to do ({{ job.get_status_display|lower }})…</p>
+    {% endif %}
+  {% endfor %}
+  {% if processing %}<p class="muted small">This page updates as Dagda works.</p>{% endif %}
+</section>
+
+{% if records or not processing %}
+<section class="card">
+  <h2>Added</h2>
+  {% if records %}{% include "journal/_records.html" %}{% elif entry.status == "undone" %}<p class="muted small">Undone {{ entry.undone_at|date:"D j M, H:i" }}.</p>{% else %}<p class="muted small">Nothing was added.</p>{% endif %}
+  <p class="small entry-actions">
+    {% if records %}<a href="{% url 'entry_action' entry.pk 'undo' %}">Undo</a>{% endif %}
+    <a href="{% url 'entry_action' entry.pk 'rerun' %}">Re-run</a>
+  </p>
+</section>
+{% endif %}
+
+{% if tasks %}
+<section class="card">
+  <h2>Tasks</h2>
+  <ol class="tasks">
+    {% for task in tasks %}
+      <li>
+        <p><strong>{{ task.tracker|title }}</strong> · {{ task.instruction }}
+          <span class="status status-{{ task.status }}">{{ task.get_status_display|lower }}</span></p>
+        {% if task.depends_on.all %}
+          <p class="muted small">Waits for task {% for dep in task.depends_on.all %}{{ dep.plan_ref }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        {% endif %}
+        {% for q in task.clarifications.all %}
+          {% if q.status == "open" %}
+            {% include "journal/_question.html" %}
+          {% else %}
+            <p class="small">Asked: {{ q.question }} <span class="muted">· {% if q.status == "answered" %}you said “{{ q.answer }}”{% else %}dismissed{% endif %}</span></p>
+          {% endif %}
+        {% endfor %}
+        {% if task.result %}<p>{{ task.result }}</p>{% endif %}
+        {% if task.error %}<p class="message error">{{ task.error }}</p>{% endif %}
+        {% if task.tool_calls.all %}
+          <details>
+            <summary class="muted small">{{ task.tool_calls.all|length }} tool call{{ task.tool_calls.all|length|pluralize }}</summary>
+            <ul class="small">
+              {% for call in task.tool_calls.all %}
+                <li><code>{{ call.tool }}</code> {% if call.ok %}ok{% else %}error{% endif %} · {{ call.message }} <span class="muted">({{ call.duration_ms }} ms)</span></li>
+              {% endfor %}
+            </ul>
+          </details>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+</div>

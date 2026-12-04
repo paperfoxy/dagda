@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ label }} · Dagda{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="muted small">{{ entry.created_at|date:"l j F Y, H:i" }}</p>
+  <h1>{{ label }} “{{ entry.text|truncatechars:80 }}”?</h1>
+  {% if records %}
+    <p>This removes what the entry added:</p>
+    {% include "journal/_records.html" %}
+  {% else %}
+    <p class="muted">The entry didn't add anything, so nothing is removed.</p>
+  {% endif %}
+  {% if action == "rerun" %}
+    <p>Then Dagda reads the entry again from the start, taking its time as when it was typed. Its earlier tasks, questions and logs are replaced.</p>
+  {% else %}
+    <p>The entry stays in your history, marked undone. You can re-run it later.</p>
+  {% endif %}
+  <p class="muted small">Changes it made to older records, such as a correction or a deletion, are not reversed.</p>
+  <form method="post" class="actions">
+    {% csrf_token %}
+    <a href="{{ entry.get_absolute_url }}">Cancel</a>
+    <button type="submit"{% if action == "undo" %} class="danger"{% endif %}>{{ label }}</button>
+  </form>
+</section>
+{% endblock %}

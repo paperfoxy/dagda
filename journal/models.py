@@ -18,6 +18,9 @@ class Entry(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    undone_at = models.DateTimeField(
+        null=True, blank=True, help_text="When what it added was removed again."
+    )
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -38,8 +41,10 @@ class Entry(models.Model):
 
         queued: waiting for the worker to split it up. analysing: being split up.
         processing: its tasks are waiting or running. Then done, partial, failed or
-        needs_input.
+        needs_input. undone: what it added was removed.
         """
+        if self.undone_at is not None:
+            return "undone"
         jobs = list(self.jobs.all())  # uses the prefetch cache when there is one
         if not jobs:
             return "done"

@@ -7,7 +7,7 @@
   <p class="muted small">{{ workout.started_at|date:"l j F Y, H:i" }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}{% if workout.kcal %} · ~{{ workout.kcal|floatformat:0 }} kcal{% endif %} · {{ workout.get_source_display }}{% if workout.source_entry %} · <a href="{{ workout.source_entry.get_absolute_url }}">from this entry</a>{% endif %}</p>
   {% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
   {% for we in workout.exercises.all %}
-    <h2>{{ we.exercise.name }}{% if workout.kcal %} <span class="muted small">~{{ we.kcal|floatformat:0 }} kcal</span>{% endif %}</h2>
+    <h2><a href="{% url 'exercise:exercise_detail' we.exercise.pk %}">{{ we.exercise.name }}</a>{% if workout.kcal %} <span class="muted small">~{{ we.kcal|floatformat:0 }} kcal</span>{% endif %}</h2>
     <ol class="small">
       {% for set in we.sets.all %}
         <li>{{ set }}{% if set.kind != "normal" %} <span class="muted">({{ set.get_kind_display|lower }})</span>{% endif %}{% if set.rpe %} <span class="muted">RPE {{ set.rpe|floatformat:"-1" }}</span>{% endif %}{% if workout.kcal %} <span class="muted">· ~{{ set.kcal|floatformat:0 }} kcal</span>{% endif %}</li>

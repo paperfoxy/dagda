@@ -1,0 +1,9 @@
+{% if records %}
+  <ul class="records small">
+    {% for tracker, items in records %}
+      {% for record in items %}
+        <li><span class="muted">{{ tracker.name }}</span> {% if record.url %}<a href="{{ record.url }}">{{ record.label }}</a>{% else %}{{ record.label }}{% endif %}</li>
+      {% endfor %}
+    {% endfor %}
+  </ul>
+{% endif %}

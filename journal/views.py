@@ -2,8 +2,9 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
+from django.core.paginator import Paginator
 from django.db import connection
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
@@ -24,17 +25,23 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         entry = queue.enqueue_entry(form.cleaned_data["text"], user=request.user)
         messages.success(request, "Saved. Dagda is working on it.")
         return redirect(entry)
-    entries = Entry.objects.prefetch_related("jobs")[:10]
-    return render(
-        request,
-        "journal/dashboard.html",
-        {
-            "form": form,
-            "entries": entries,
-            "questions": queue.open_questions(),
-            "widgets": _widgets(request),
-        },
-    )
+    return render(request, "journal/dashboard.html", {"form": form, **_dashboard_live(request)})
+
+
+def _dashboard_live(request: HttpRequest) -> dict:
+    """The part of the dashboard that changes as Dagda works."""
+    entries = list(Entry.objects.prefetch_related("jobs")[:10])
+    return {
+        "entries": entries,
+        "questions": queue.open_questions(),
+        "widgets": _widgets(request),
+        "working": any(entry.is_active for entry in entries),
+    }
+
+
+@require_GET
+def dashboard_live(request: HttpRequest) -> HttpResponse:
+    return render(request, "journal/_dashboard_live.html", _dashboard_live(request))
 
 
 def _widgets(request: HttpRequest) -> list[tuple[Tracker, Widget]]:
@@ -87,17 +94,75 @@ def dismiss_question(request: HttpRequest, pk: int) -> HttpResponse:
 
 @require_GET
 def entry_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    return render(request, "journal/entry_detail.html", _entry_context(pk))
+
+
+@require_GET
+def entry_live(request: HttpRequest, pk: int) -> HttpResponse:
+    """The entry page's changing part, polled while Dagda works on it."""
+    return render(request, "journal/_entry_live.html", _entry_context(pk))
+
+
+def _entry_context(pk: int) -> dict:
     entry = get_object_or_404(Entry, pk=pk)
     jobs = entry.jobs.prefetch_related("tool_calls", "depends_on", "clarifications")
-    return render(
-        request,
-        "journal/entry_detail.html",
+    return {
+        "entry": entry,
+        "analyse_jobs": [j for j in jobs if j.kind == "analyse"],
+        "tasks": [j for j in jobs if j.kind == "task"],
+        "processing": entry.is_active,
+        "records": queue.entry_records(entry),
+    }
+
+
+@require_GET
+def history(request: HttpRequest) -> HttpResponse:
+    entries = Entry.objects.prefetch_related("jobs")
+    page = Paginator(entries, 25).get_page(request.GET.get("page"))
+    rows = [
         {
             "entry": entry,
-            "analyse_jobs": [j for j in jobs if j.kind == "analyse"],
-            "tasks": [j for j in jobs if j.kind == "task"],
-            "processing": entry.is_active,
-        },
+            "records": queue.entry_records(entry),
+            "day": timezone.localtime(entry.created_at).date(),
+        }
+        for entry in page.object_list
+    ]
+    return render(request, "journal/history.html", {"page": page, "rows": rows})
+
+
+ACTIONS = {
+    "undo": (
+        queue.undo,
+        "Undo",
+        "Removed {n} record{s}. The entry stays in your history.",
+    ),
+    "rerun": (
+        queue.rerun,
+        "Re-run",
+        "Removed {n} record{s}. Dagda is reading the entry again.",
+    ),
+}
+
+
+@require_http_methods(["GET", "POST"])
+def entry_action(request: HttpRequest, pk: int, action: str) -> HttpResponse:
+    """Undo or re-run an entry: GET shows what will be removed, POST does it."""
+    if action not in ACTIONS:
+        raise Http404("No such action.")
+    entry = get_object_or_404(Entry, pk=pk)
+    run, label, done = ACTIONS[action]
+    if request.method == "POST":
+        try:
+            removed = run(entry)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, done.format(n=removed, s="" if removed == 1 else "s"))
+        return redirect(entry)
+    return render(
+        request,
+        "journal/entry_action.html",
+        {"entry": entry, "action": action, "label": label, "records": queue.entry_records(entry)},
     )
 
 

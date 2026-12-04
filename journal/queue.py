@@ -191,3 +191,59 @@ def prune_llm_logs(now=None) -> int:
     cutoff = (now or timezone.now()) - timedelta(days=days)
     deleted, _ = LLMCallLog.objects.filter(created_at__lt=cutoff).delete()
     return deleted
+
+
+UNFINISHED = (Job.Status.QUEUED, Job.Status.BLOCKED, Job.Status.NEEDS_INPUT)
+BUSY = "Dagda is working on this entry right now. Try again when it has finished."
+
+
+def entry_records(entry: Entry):
+    """What the entry added, per tracker: [(tracker, [EntryRecord, ...]), ...]."""
+    from agent.registry import registry
+
+    found = []
+    for tracker in registry.all():
+        records = tracker.entry_records(entry)
+        if records:
+            found.append((tracker, records))
+    return found
+
+
+def _remove_records(entry: Entry) -> int:
+    from agent.registry import registry
+
+    return sum(tracker.undo_entry(entry) for tracker in registry.all())
+
+
+def undo(entry: Entry, now=None) -> int:
+    """Remove everything the entry added and stop its unfinished tasks. Changes it
+    made to older records (edits, deletions) stay. Returns how many records went."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        if entry.jobs.filter(status=Job.Status.RUNNING).exists():
+            raise ValueError(BUSY)
+        Clarification.objects.filter(job__entry=entry, status=Clarification.Status.OPEN).update(
+            status=Clarification.Status.DISMISSED, answered_at=now
+        )
+        entry.jobs.filter(status__in=UNFINISHED).update(
+            status=Job.Status.SKIPPED, error="The entry was undone.", finished_at=now
+        )
+        removed = _remove_records(entry)
+        entry.undone_at = now
+        entry.save(update_fields=["undone_at"])
+    return removed
+
+
+def rerun(entry: Entry) -> int:
+    """Remove what the entry added and read it again from the start, as if it had
+    just been typed (its original time still counts as when things happened).
+    Its old tasks, questions and logs are deleted. Returns how many records went."""
+    with transaction.atomic():
+        if entry.jobs.filter(status=Job.Status.RUNNING).exists():
+            raise ValueError(BUSY)
+        removed = _remove_records(entry)
+        entry.jobs.all().delete()
+        entry.undone_at = None
+        entry.save(update_fields=["undone_at"])
+        Job.objects.create(entry=entry, kind=Job.Kind.ANALYSE, status=Job.Status.QUEUED)
+    return removed

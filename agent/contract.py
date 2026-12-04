@@ -78,6 +78,14 @@ class Widget:
     context: dict[str, Any] = field(default_factory=dict)  # the template sees it as `w`
 
 
+@dataclass
+class EntryRecord:
+    """Something an entry added, as listed on its history row and page."""
+
+    label: str  # "Breakfast, Fri 4 Dec: 50 g Oats, 200 g Milk"
+    url: str = ""
+
+
 class Tracker(ABC):
     slug: str = ""  # "exercise"
     name: str = ""  # "Exercise"
@@ -102,3 +110,11 @@ class Tracker(ABC):
     def dashboard_widget(self, request: HttpRequest, today: date) -> Widget | None:
         """This tracker's card on the dashboard, or None for no card."""
         return None
+
+    def entry_records(self, entry: Entry) -> list[EntryRecord]:
+        """What this entry added to the tracker, for the history page."""
+        return []
+
+    def undo_entry(self, entry: Entry) -> int:
+        """Remove what this entry added. Returns how many records were removed."""
+        return 0

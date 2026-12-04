@@ -29,8 +29,15 @@ network.
    or portions, say), plus "Use your best estimate" and a box for any answer.
    Meals won't log a weight in grams unless the entry or an answer has a number in it,
    so a portion can't be guessed silently.
-6. The entry page shows each task, its result and the tool calls it made. Records created
-   from an entry link back to it.
+6. The entry page shows each task, its result and the tool calls it made, and updates
+   itself while Dagda works (as does the dashboard). Records created from an entry link
+   back to it.
+7. The History page lists every entry with what it added. **Undo** removes what the entry
+   added (meal items, sets, and any meal, dish or workout left empty) and stops its
+   unfinished tasks; **Re-run** does the same, then reads the entry again from the start.
+   Both show what will go before doing it. Changes an entry made to older records, such
+   as a correction or a deletion, are not reversed. Tasks read dates like "this morning"
+   from when the entry was typed, so a re-run days later still lands on the right day.
 
 ## Requirements
 
@@ -134,6 +141,15 @@ ingredients scaled to the portion, so you can change that occasion ("extra berri
 without touching the recipe, and changing the recipe never rewrites past meals. Meal
 planning, cooking mode and the food cupboard will build on dishes and recipes.
 
+## Personal records
+
+Exercise → "Exercises and records" lists every exercise you've done. Each exercise's
+page shows its records (heaviest set, best estimated one-rep max, most volume in a
+session, most reps for bodyweight work, longest distance or time, fastest pace over at
+least 1 km) and every session, with a PR mark where one was set. Warm-up sets never
+count. The one-rep max is an estimate (Epley: weight × (1 + reps / 30)) from sets of up
+to 12 reps.
+
 ## Calorie estimates
 
 Add your body weight under **Settings** and the exercise pages show estimated calories per
@@ -183,6 +199,7 @@ How the current versions were reached:
 | | #20 | Fix: ask for missing workout numbers | 0.6.1 |
 | | #22 | Question choices from earlier workouts | 0.7.0 |
 | | #27 | Dashboard card: this week's sessions | 0.8.0 |
+| | #28 | Exercise pages with personal records; sets remember their entry (History, undo, re-run) | 0.9.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -196,6 +213,7 @@ How the current versions were reached:
 | | #25 | Fix: raw items read "rice", and only saved raw foods take a cooked weight | 0.7.1 |
 | | #26 | Raw/dry foods marked; rename dishes and move foods between them; rules grouped | 0.8.0 |
 | | #27 | Dashboard card: today's totals and meals | 0.9.0 |
+| | #28 | Meal items remember their entry: listed on History, undo and re-run | 0.10.0 |
 
 ## Layout
 
@@ -205,7 +223,7 @@ agent/      tracker contract and registry, LLM client, prompts, analyse step and
 journal/    entries, jobs, the queue, the worker, the dashboard and entry pages
 trackers/   one Django app per tracker (exercise so far)
 templates/  base layout and login page
-static/     CSS
+static/     CSS, and htmx 2.0.4 (vendored, so pages need nothing from the internet)
 tests/      pytest suite
 ```
 
@@ -235,3 +253,6 @@ start-up.
 To give the tracker a card on the dashboard, override `dashboard_widget(request, today)`
 and return a `Widget` with a template, a link and the template's data (the template sees
 it as `w`). A card that raises is logged and left off, so it can't break the dashboard.
+For History, undo and re-run, override `entry_records(entry)` and `undo_entry(entry)`:
+store the entry on the smallest record it adds (a meal item, a set), so undoing one
+entry never removes what another added to the same meal or workout.
