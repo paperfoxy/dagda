@@ -26,7 +26,20 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
     <div class="mv-body">
       <div class="mv-list">
         {% for g in groups %}
-          {% if g.dish %}<div class="mvl-row mvl-dish"><span class="mvl-name">{{ g.dish.name }}</span><span class="mvl-kcal">{{ g.n.kcal|floatformat:0 }}</span></div>{% endif %}
+          {% if g.dish %}
+            <div class="mvl-row mvl-dish{% if g.dish.recipe %} has-stretch{% endif %}">
+              <span class="mvl-name">{% if g.dish.recipe %}<a class="stretch" href="{% url 'meals:food' g.dish.recipe.pk %}" title="Open the {{ g.dish.recipe.name }} recipe">{{ g.dish.name }}</a> <span class="dish-chip"><i class="ph ph-book-open" aria-hidden="true"></i> recipe</span>{% else %}{{ g.dish.name }}{% endif %}</span>
+              <span class="mvl-kcal">{{ g.n.kcal|floatformat:0 }}</span>
+            </div>
+            {% if g.diffs %}
+              <div class="dish-diff">
+                <p><i class="ph ph-git-diff" aria-hidden="true"></i> <b>Differs from the recipe</b> (scaled to this portion):
+                  {% for d in g.diffs %}<span class="dd dd-{{ d.kind }}">{% if d.kind == "changed" %}{{ d.food.name|lower }} {{ d.dish|floatformat:0 }}{% if d.unit == "grams" %} g{% else %}×{% endif %} <s>{{ d.recipe|floatformat:0 }}</s>{% elif d.kind == "missing" %}no {{ d.food.name|lower }}{% else %}+ {{ d.food.name|lower }}{% endif %}</span>{% endfor %}
+                </p>
+                <form method="post" action="{% url 'meals:dish_to_recipe' g.dish.pk %}" class="dish-update">{% csrf_token %}<button type="submit" class="btn small" title="Change the {{ g.dish.recipe.name }} recipe to this version; past meals keep theirs"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Update recipe to match</button></form>
+              </div>
+            {% endif %}
+          {% endif %}
           {% for r in g.rows %}
             <div class="mvl-row has-stretch{% if g.dish %} mvl-in{% endif %}">
               <span class="mvl-name"><a class="stretch" href="{% url 'meals:food' r.food.pk %}" title="Open {{ r.food.name }}">{{ r.name }}</a> <span class="muted small">{{ r.amount }}</span></span>

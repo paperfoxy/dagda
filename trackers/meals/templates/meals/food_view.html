@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ food.name }} · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
-{% block back %}{% url 'meals:food_list' as u %}{% include "includes/back.html" with url=u label="Foods" %}{% endblock %}
+{% block back %}{% if food.is_recipe %}{% url 'meals:recipe_list' as u %}{% include "includes/back.html" with url=u label="Recipes" %}{% else %}{% url 'meals:food_list' as u %}{% include "includes/back.html" with url=u label="Foods" %}{% endif %}{% endblock %}
 {% block content %}
 {% comment %}
 One food. The top panel shows its values for a chosen portion: the basis (100 g or one
@@ -79,7 +79,24 @@ where the numbers came from and the Edit food and All foods keys.
     <div class="lcd fv-weeks" role="img" aria-label="Times had per week, last 12 weeks">
       {% for w in weeks %}<span class="fv-week{% if forloop.last %} is-now{% endif %}" title="Week of {{ w.start|date:'j M' }}: {{ w.times }}"><i style="height: {{ w.height }}%"></i><b>{% if w.times %}{{ w.times }}{% endif %}</b></span>{% endfor %}
     </div>
-    {% if history %}
+    {% if food.is_recipe %}
+      {% if times %}
+        <table class="lcd wd-table fv-table">
+          <thead><tr><th>date</th><th>meal</th><th>portion</th><th>kcal</th><th></th></tr></thead>
+          <tbody>
+            {% for t in times %}
+              <tr class="has-stretch">
+                <td><a class="stretch" href="{% url 'meals:meal' t.meal.pk %}">{{ t.meal.date|date:"j M" }}</a></td>
+                <td>{{ t.meal.get_meal_type_display }}</td>
+                <td>{% if t.portion %}{% widthratio t.portion 1 100 %}%{% else %}–{% endif %}</td>
+                <td>{{ t.n.kcal|floatformat:0 }}</td>
+                <td>{% if t.diffs %}<span class="dd-tag" title="{{ t.diffs }} change{{ t.diffs|pluralize }} from the recipe">changed</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}<p class="muted">Not had yet.</p>{% endif %}
+    {% elif history %}
       <table class="lcd wd-table fv-table">
         <thead><tr><th>date</th><th>meal</th><th>amount</th><th>kcal</th></tr></thead>
         <tbody>
@@ -112,10 +129,15 @@ where the numbers came from and the Edit food and All foods keys.
       </div>
     </section>
     <section class="card sidepanel mv-actions">
-      <h2>This food</h2>
+      <h2>{% if food.is_recipe %}This recipe{% else %}This food{% endif %}</h2>
       <div class="mv-bigkeys">
-        <a class="btn primary mv-key big" href="{% url 'meals:food_edit' food.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> {% if food.is_recipe %}Recipe{% else %}Edit food{% endif %}</a>
+        {% if food.is_recipe %}
+        <a class="btn primary mv-key big" href="{% url 'meals:recipe_edit' food.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit recipe</a>
+        <a class="btn mv-key" href="{% url 'meals:recipe_list' %}"><i class="ph ph-book-open" aria-hidden="true"></i> All recipes</a>
+        {% else %}
+        <a class="btn primary mv-key big" href="{% url 'meals:food_edit' food.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit food</a>
         <a class="btn mv-key" href="{% url 'meals:food_list' %}"><i class="ph ph-list" aria-hidden="true"></i> All foods</a>
+        {% endif %}
       </div>
     </section>
   </aside>

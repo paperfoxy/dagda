@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ recipe.name }} · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'meals:food' recipe.pk as u %}{% include "includes/back.html" with url=u label=recipe.name %}{% endblock %}
+{% block content %}
+{% comment %}
+Edit a recipe: the amount of each ingredient in its own LCD box, a remove key each, one
+new ingredient at a time, and how many servings it makes and its cooked weight. The macros
+follow from the ingredients (ring and per-serving numbers move as you type). Meals already
+logged keep their own copy.
+{% endcomment %}
+<div class="split-layout mv fv fe re">
+  <div class="split-main">
+  <form method="post" class="card mealcard-full" data-recipe-form><div class="panel">
+    {% csrf_token %}
+    <h1 class="day-title">{{ recipe.name }} <span class="fv-tags"><span class="fv-tag">recipe</span></span></h1>
+    {% for e in errors %}<p class="message error">{{ e }}</p>{% endfor %}
+
+    <div class="fe-serving">
+      <label class="lcd fe-box"><span class="lcd-label">makes</span><span class="fe-in"><input type="number" step="any" min="0" name="servings" value="{{ recipe.recipe_servings|default:''|floatformat:'-2' }}" inputmode="decimal" placeholder="1" data-servings><small>servings</small></span></label>
+      <label class="lcd fe-box"><span class="lcd-label">cooked weight</span><span class="fe-in"><input type="number" step="any" min="0" name="cooked_grams" value="{% if recipe.cooked_grams %}{{ recipe.cooked_grams|floatformat:'-2' }}{% endif %}" inputmode="decimal" placeholder="?"><small>g</small></span></label>
+    </div>
+
+    <div class="fe-body">
+      <div class="re-list">
+        <div class="re-head"><span>ingredient</span><span>amount</span><span>kcal</span><span></span></div>
+        {% for r in rows %}
+          <div class="re-row" data-kcal-per="{% if r.per_g %}{{ r.per_g|stringformat:'f' }}{% else %}{% widthratio r.n.kcal r.amount 1 %}{% endif %}" data-p="{{ r.n.protein_g|stringformat:'f' }}" data-c="{{ r.n.carbs_g|stringformat:'f' }}" data-f="{{ r.n.fat_g|stringformat:'f' }}" data-amount="{{ r.amount|stringformat:'f' }}">
+            <a class="re-name" href="{% url 'meals:food' r.item.food.pk %}">{{ r.item.food.name }}</a>
+            <label class="lcd fe-box re-amt"><span class="fe-in"><input type="number" step="any" min="0" name="amount-{{ r.item.pk }}" value="{{ r.amount|floatformat:'-2' }}" inputmode="decimal" aria-label="{{ r.item.food.name }} amount"><small>{{ r.unit }}</small></span></label>
+            <span class="re-kcal">{{ r.n.kcal|floatformat:0 }}</span>
+            <label class="key fl-key fe-radio re-remove" title="Remove {{ r.item.food.name }}"><input type="checkbox" name="remove-{{ r.item.pk }}"><i class="ph ph-trash" aria-hidden="true"></i></label>
+            <span class="mvl-bar">{% for b in r.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span>
+          </div>
+        {% endfor %}
+        <div class="re-row re-add">
+          <label class="lcd fe-box re-pick"><span class="lcd-label">add an ingredient</span>
+            <select name="add_food" data-new-food><option value="">Pick a saved food…</option><option value="new">+ A new food…</option>{% for f in foods %}<option value="{{ f.pk }}">{{ f.name }}</option>{% endfor %}</select>
+          </label>
+          <label class="lcd fe-box re-amt"><span class="lcd-label">amount</span><span class="fe-in"><input type="number" step="any" min="0" name="add_amount" inputmode="decimal"><small>g</small></span></label>
+        </div>
+      </div>
+      <div class="mv-readout">
+        <div class="lcd meal-lcd mv-ring">{% with totals=whole %}{% include "meals/_ring.html" %}{% endwith %}</div>
+        {% with sv=recipe.recipe_servings|default:1 %}<p class="mv-of re-per" data-per-serving>Whole recipe {{ whole.kcal|floatformat:0 }} kcal · {% widthratio whole.kcal sv 1 %} kcal a serving ({{ sv|floatformat:"-1" }} serving{{ sv|pluralize }}).</p>{% endwith %}
+      </div>
+    </div>
+
+    <div class="mv-bigkeys fe-keys">
+      <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save recipe</button>
+      <a class="btn mv-key" href="{% url 'meals:food' recipe.pk %}">Cancel</a>
+    </div>
+  </div></form>
+  </div>
+
+
+  {# A new food without leaving the recipe: type its values, or have brigit estimate them (it joins the queue and the food is marked to check). #}
+  <dialog class="nf-modal card" id="new-food">
+    <form method="post" action="{% url 'meals:recipe_add_food' recipe.pk %}" class="panel nf-form fe">{% csrf_token %}
+      <header class="nf-head"><h2>New food</h2><button type="button" class="roundkey" data-dialog-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button></header>
+      <label class="fe-namebox lcd"><span class="lcd-label">name</span><input type="text" name="name" required placeholder="e.g. chipotle paste"></label>
+      <div class="fe-basis" role="radiogroup" aria-label="Values are">
+        <span class="fe-cap">values are</span>
+        <label class="key fl-key fe-radio"><input type="radio" name="nf_basis" value="100g" checked> per 100 g</label>
+        <label class="key fl-key fe-radio"><input type="radio" name="nf_basis" value="serving"> per serving</label>
+      </div>
+      <div class="nf-row">
+        <label class="lcd fe-box re-amt nf-amt"><span class="lcd-label">amount in this recipe</span><span class="fe-in"><input type="number" step="any" min="0" name="nf_amount" inputmode="decimal" required><small>g</small></span></label>
+      </div>
+      <div class="nf-split">
+        <div class="nf-col">
+          <h3 class="nf-sub">Type them in</h3>
+          <div class="fe-nums">
+            <label class="lcd fe-box fe-num fe-kcal"><span class="lcd-label">kcal</span><span class="fe-in"><input type="number" step="any" min="0" name="kcal" inputmode="decimal" placeholder="0"></span></label>
+            <label class="lcd fe-box fe-num fe-carbs"><span class="lcd-label">carbs</span><span class="fe-in"><input type="number" step="any" min="0" name="carbs_g" inputmode="decimal" placeholder="0"><small>g</small></span></label>
+            <label class="lcd fe-box fe-num fe-fat"><span class="lcd-label">fat</span><span class="fe-in"><input type="number" step="any" min="0" name="fat_g" inputmode="decimal" placeholder="0"><small>g</small></span></label>
+            <label class="lcd fe-box fe-num fe-protein"><span class="lcd-label">protein</span><span class="fe-in"><input type="number" step="any" min="0" name="protein_g" inputmode="decimal" placeholder="0"><small>g</small></span></label>
+          </div>
+          <button type="submit" name="how" value="save" class="btn primary mv-key big nf-key"><i class="ph ph-check" aria-hidden="true"></i> Save and add</button>
+        </div>
+        <div class="nf-or"><span>or</span></div>
+        <div class="nf-col nf-brigit">
+          <h3 class="nf-sub">Let brigit estimate</h3>
+          <p class="muted small">brigit looks up typical values in the background. The food is added to the recipe straight away and marked <span class="fl-est">~</span> to check; the recipe's numbers fill in when brigit is done.</p>
+          <button type="submit" name="how" value="estimate" class="btn mv-key big nf-key"><i class="ph ph-sparkle" aria-hidden="true"></i> Ask brigit and add</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="re-side" aria-expanded="false" aria-label="What saving changes"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="re-side" aria-label="What saving changes">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <section class="card sidepanel">
+      <h2>Saving changes</h2>
+      <div class="lcd fl-side-lcd fe-impact">
+        <div class="fl-side-row"><span>times you've had it</span><span>{{ times }}</span></div>
+        <div class="fl-side-row"><span>those meals change</span><span>no</span></div>
+      </div>
+      <p class="muted small">Meals keep the amounts they were logged with. Only dishes you log from now on use the new recipe. To match a recipe to one time you made it, use "Update recipe to match" on that meal.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

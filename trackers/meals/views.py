@@ -372,7 +372,8 @@ def meal_view(request, pk: int):
                     "bars": macro_bar(nutrition),
                 }
             )
-        groups.append({"dish": group.dish, "rows": rows, "n": group.nutrition()})
+        diffs = services.dish_differences(group.dish) if group.dish else []
+        groups.append({"dish": group.dish, "rows": rows, "n": group.nutrition(), "diffs": diffs})
     share = meal_share(totals, day.total, targets)
     return render(
         request,
@@ -593,10 +594,13 @@ def food_view(request, pk: int):
         food.meal_items.select_related("meal", "dish").order_by("-meal__date", "-meal__time", "-id")
     )
     portions = food_portions(food, items)
+    default = 1 if food.is_recipe and len(portions) > 1 else 0  # a recipe opens on one serving
+    if food.is_recipe and len(portions) > 1:
+        portions[1]["uses"] = food.dishes.count()
     try:
-        chosen = min(max(int(request.GET.get("p", 0)), 0), len(portions) - 1)
+        chosen = min(max(int(request.GET.get("p", default)), 0), len(portions) - 1)
     except ValueError:
-        chosen = 0
+        chosen = default
     portion = portions[chosen]
     n = portion["n"]
     targets = nutrition_targets(request.user)
@@ -604,9 +608,15 @@ def food_view(request, pk: int):
     today = timezone.localdate()
     start = today - timedelta(days=today.weekday()) - timedelta(weeks=FOOD_WEEKS - 1)
     weeks = [{"start": start + timedelta(weeks=i), "times": 0} for i in range(FOOD_WEEKS)]
-    for item in items:
-        if item.meal.date >= start:
-            weeks[(item.meal.date - start).days // 7]["times"] += 1
+    # A recipe counts the dishes made from it; a food, the meals it was in.
+    dates = (
+        [d.meal.date for d in services.dish_times(food)]
+        if food.is_recipe
+        else [i.meal.date for i in items]
+    )
+    for day in dates:
+        if day >= start:
+            weeks[(day - start).days // 7]["times"] += 1
     peak = max([w["times"] for w in weeks] + [1])
     for w in weeks:
         w["height"] = round(w["times"] * 82 / peak)  # headroom for the count above the bar
@@ -617,6 +627,18 @@ def food_view(request, pk: int):
             {"item": item, "meal": item.meal, "amount": item.amount_label(), "n": item.nutrition()}
         )
 
+    times = []
+    if food.is_recipe:
+        for dish in services.dish_times(food)[:FOOD_HISTORY]:
+            times.append(
+                {
+                    "dish": dish,
+                    "meal": dish.meal,
+                    "n": dish.nutrition(),
+                    "diffs": len(services.dish_differences(dish)),
+                    "portion": dish.portion,
+                }
+            )
     ingredients = []
     if food.is_recipe:
         for ri in food.ingredients.select_related("food"):
@@ -675,9 +697,201 @@ def food_view(request, pk: int):
             ],
             "kcal_share": round(n.kcal * 100 / (targets["kcal"] or 1)),
             "weeks": weeks,
-            "times_total": len(items),
+            "times_total": len(dates),
             "times_12w": sum(w["times"] for w in weeks),
             "history": history,
             "ingredients": ingredients,
+            "times": times,
         },
     )
+
+
+@require_GET
+def recipe_list(request):
+    """Every recipe: servings, kcal a serving, times had and when last."""
+    today = timezone.localdate()
+    since = today - timedelta(weeks=FOOD_WEEKS)
+    recipes = list(Food.objects.filter(is_recipe=True).prefetch_related("ingredients"))
+    for r in recipes:
+        dishes = services.dish_times(r)
+        r.times = len(dishes)
+        r.times_12w = sum(1 for d in dishes if d.meal.date >= since)
+        r.last_had = dishes[0].meal.date if dishes else None
+        r.n_ingredients = len(r.ingredients.all())
+        try:
+            r.per_serving = (
+                r.nutrition_for(servings=1)
+                if r.serving_grams or r.basis == Food.Basis.PER_SERVING
+                else r.values
+            )
+        except ValueError:
+            r.per_serving = r.values
+        r.bars = macro_bar(r.per_serving)
+    recipes.sort(key=lambda r: (-r.times_12w, -r.times, r.name.lower()))
+    return render(request, "meals/recipe_list.html", {"recipes": recipes})
+
+
+@require_http_methods(["GET", "POST"])
+def recipe_edit(request, pk: int):
+    """Change a recipe's ingredients and amounts, servings and cooked weight. Its
+    macros follow from those. Meals already logged keep their own copy."""
+    recipe = get_object_or_404(Food, pk=pk, is_recipe=True)
+    items = list(recipe.ingredients.select_related("food"))
+    errors = []
+    if request.method == "POST":
+
+        def number(name):
+            raw = (request.POST.get(name) or "").strip()
+            if not raw:
+                return None
+            try:
+                value = float(raw)
+            except ValueError:
+                errors.append(f"{name}: not a number")
+                return None
+            if value <= 0:
+                errors.append(f"{name}: must be more than 0")
+            return value
+
+        servings = number("servings")
+        cooked = number("cooked_grams")
+        keep = []
+        for item in items:
+            if request.POST.get(f"remove-{item.pk}"):
+                continue
+            amount = number(f"amount-{item.pk}")
+            if amount is None:
+                errors.append(f"{item.food.name}: give an amount or remove it")
+            keep.append((item, amount))
+        new_food = request.POST.get("add_food")
+        new_amount = number("add_amount")
+        add = None
+        if new_food:
+            add = Food.objects.filter(pk=new_food).exclude(pk=recipe.pk).first()
+            if add is None or new_amount is None:
+                errors.append("New ingredient: pick a food and give an amount")
+        if not keep and add is None:
+            errors.append("A recipe needs at least one ingredient")
+        if not errors:
+            with transaction.atomic():
+                for item, amount in keep:
+                    if item.grams is not None:
+                        item.grams = amount
+                    else:
+                        item.servings = amount
+                    item.save()
+                kept = {item.pk for item, _ in keep}
+                recipe.ingredients.exclude(pk__in=kept).delete()
+                if add is not None:
+                    recipe.ingredients.create(food=add, grams=new_amount)
+                recipe.recipe_servings = servings
+                recipe.cooked_grams = cooked
+                recipe.save()
+                services.recompute_recipe(recipe)
+                services.refresh_recipes_using(recipe)
+            messages.success(request, f"Saved {recipe.name}.")
+            return redirect("meals:food", recipe.pk)
+    rows = []
+    for item in items:
+        try:
+            n = item.food.nutrition_for(grams=item.grams, servings=item.servings)
+        except ValueError:
+            n = Nutrition()
+        rows.append(
+            {
+                "item": item,
+                "unit": "g" if item.grams is not None else "×",
+                "amount": item.grams if item.grams is not None else item.servings,
+                "n": n,
+                "bars": macro_bar(n),
+                "per_g": (n.kcal / item.grams) if item.grams else None,
+            }
+        )
+    whole = Nutrition()
+    for r in rows:
+        whole = whole + r["n"]
+    return render(
+        request,
+        "meals/recipe_edit.html",
+        {
+            "recipe": recipe,
+            "rows": rows,
+            "whole": whole,
+            "ring": ring(whole),
+            "errors": errors,
+            "foods": Food.objects.filter(is_recipe=False).order_by("name"),
+            "times": len(services.dish_times(recipe)),
+        },
+    )
+
+
+@require_http_methods(["POST"])
+def dish_to_recipe(request, pk: int):
+    """Make the dish's recipe match this time's version of it."""
+    dish = get_object_or_404(Dish.objects.select_related("recipe", "meal"), pk=pk)
+    try:
+        recipe = services.match_recipe_to_dish(dish)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, f"Updated the {recipe.name} recipe to match.")
+    return redirect("meals:meal", dish.meal_id)
+
+
+@require_http_methods(["POST"])
+def recipe_add_food(request, pk: int):
+    """Create a new food from the recipe edit dialog and add it to the recipe:
+    with values typed in (checked), or blank and marked to check while brigit
+    estimates it in the background."""
+    from journal.queue import enqueue_entry
+
+    recipe = get_object_or_404(Food, pk=pk, is_recipe=True)
+    name = " ".join((request.POST.get("name") or "").split())
+    back = redirect("meals:recipe_edit", recipe.pk)
+
+    def number(key, required=True):
+        raw = (request.POST.get(key) or "").strip()
+        if not raw:
+            return None if not required else 0.0
+        try:
+            return max(float(raw), 0.0)
+        except ValueError:
+            return None
+
+    amount = number("nf_amount", required=False)
+    if not name or not amount:
+        messages.error(request, "Give the new food a name and an amount in this recipe.")
+        return back
+    if services.find_food(name) is not None:
+        messages.error(request, f"{name} is already saved; pick it from the list.")
+        return back
+    per_serving = request.POST.get("nf_basis") == "serving"
+    estimate = request.POST.get("how") == "estimate"
+    with transaction.atomic():
+        food = Food(
+            name=name,
+            basis=Food.Basis.PER_SERVING if per_serving else Food.Basis.PER_100G,
+            is_estimate=estimate,
+        )
+        if not estimate:
+            for field in ("kcal", "carbs_g", "fat_g", "protein_g"):
+                setattr(food, field, number(field) or 0.0)
+        food.save()
+        recipe.ingredients.create(
+            food=food,
+            grams=None if per_serving else amount,
+            servings=amount if per_serving else None,
+        )
+        services.recompute_recipe(recipe)
+        services.refresh_recipes_using(recipe)
+    if estimate:
+        basis = "per serving" if per_serving else "per 100 g"
+        enqueue_entry(
+            f"Estimate the nutrition of {name} ({basis}) and save it as a food. "
+            "It is already saved with blank values, so replace them.",
+            user=request.user,
+        )
+        messages.success(request, f"Added {name}. brigit is estimating its values.")
+    else:
+        messages.success(request, f"Added {name}.")
+    return back

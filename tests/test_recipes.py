@@ -1,0 +1,191 @@
+"""Every dish is a version of a recipe: recipes made from repeated dishes, how a dish
+differs from its recipe, matching a recipe to a dish, and the recipe pages."""
+
+from datetime import date, timedelta
+
+import pytest
+from django.urls import reverse
+
+from journal.models import Entry
+from trackers.meals import services
+from trackers.meals.models import Dish, Food, Meal
+from trackers.meals.services import FoodValues, ItemData
+
+pytestmark = pytest.mark.django_db
+
+DAY = date(2026, 12, 3)
+
+
+def _food(name, **values):
+    values = {"kcal": 100, "protein_g": 10, "carbs_g": 10, "fat_g": 2, **values}
+    food, _ = services.save_food(name, FoodValues(**values), estimate=False)
+    return food
+
+
+def _bowl(day, rice=200, chicken=150, extra=None):
+    items = [
+        ItemData("rice", grams=rice, dish="Rice bowl"),
+        ItemData("chicken", grams=chicken, dish="Rice bowl"),
+    ]
+    if extra:
+        items.append(ItemData(extra, grams=30, dish="Rice bowl"))
+    meal, _ = services.log_meal(day=day, meal_type="dinner", items=items)
+    return meal.dishes.get()
+
+
+@pytest.fixture
+def foods():
+    return {n: _food(n) for n in ("Rice", "Chicken", "Sauce")}
+
+
+def test_a_one_off_dish_stays_loose(foods):
+    dish = _bowl(DAY)
+    assert dish.recipe is None and not Food.objects.filter(is_recipe=True).exists()
+
+
+def test_the_second_dish_of_a_name_becomes_a_recipe_and_both_join_it(foods):
+    first = _bowl(DAY - timedelta(days=7), rice=100, chicken=75)
+    second = _bowl(DAY)
+    recipe = Food.objects.get(is_recipe=True)
+    assert recipe.name == "Rice bowl" and recipe.recipe_servings == 1
+    assert {(i.food.name, i.grams) for i in recipe.ingredients.all()} == {
+        ("Rice", 200),
+        ("Chicken", 150),
+    }
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert first.recipe == recipe and first.portion == 1
+    assert {d["kind"] for d in services.dish_differences(first)} == {"changed"}  # a smaller bowl
+    assert second.recipe == recipe and second.portion == 1
+    # A third joins the same recipe.
+    third = _bowl(DAY + timedelta(days=1))
+    assert third.recipe == recipe and Food.objects.filter(is_recipe=True).count() == 1
+
+
+def test_a_plain_food_of_the_same_name_blocks_a_recipe(foods):
+    _food("Rice bowl")
+    _bowl(DAY - timedelta(days=1))
+    assert _bowl(DAY).recipe is None
+
+
+def test_dish_differences_and_matching_the_recipe(foods):
+    _bowl(DAY - timedelta(days=1))
+    _bowl(DAY - timedelta(days=2))
+    recipe = Food.objects.get(is_recipe=True)
+    same = _bowl(DAY - timedelta(days=3))
+    assert services.dish_differences(same) == []
+    dish = _bowl(DAY, rice=300, extra="sauce")
+    dish.items.filter(food__name="Chicken").delete()
+    kinds = {(d["kind"], d["food"].name) for d in services.dish_differences(dish)}
+    assert kinds == {("changed", "Rice"), ("missing", "Chicken"), ("added", "Sauce")}
+    services.match_recipe_to_dish(dish)
+    assert {(i.food.name, i.grams) for i in recipe.ingredients.all()} == {
+        ("Rice", 300),
+        ("Sauce", 30),
+    }
+    assert services.dish_differences(dish) == []
+
+
+def test_meal_view_dish_opens_its_recipe_and_updates_it(logged_in, foods):
+    _bowl(DAY - timedelta(days=2))
+    _bowl(DAY - timedelta(days=1))
+    dish = _bowl(DAY, rice=300)
+    recipe = dish.recipe
+    page = logged_in.get(reverse("meals:meal", args=[dish.meal_id])).content.decode()
+    assert reverse("meals:food", args=[recipe.pk]) in page
+    assert "Differs from the recipe" in page
+    url = reverse("meals:dish_to_recipe", args=[dish.pk])
+    assert url in page
+    assert logged_in.post(url).status_code == 302
+    assert recipe.ingredients.get(food__name="Rice").grams == 300
+
+
+def test_recipe_page_list_and_edit(logged_in, foods):
+    _bowl(DAY - timedelta(days=1))
+    _bowl(DAY)
+    recipe = Food.objects.get(is_recipe=True)
+    page = logged_in.get(reverse("meals:food", args=[recipe.pk])).content.decode()
+    assert (
+        reverse("meals:recipe_edit", args=[recipe.pk]) in page
+        and reverse("meals:recipe_list") in page
+    )
+    assert "Dinner" in page  # times-had sheet
+    listing = logged_in.get(reverse("meals:recipe_list")).content.decode()
+    assert "Rice bowl" in listing and reverse("meals:food", args=[recipe.pk]) in listing
+
+    url = reverse("meals:recipe_edit", args=[recipe.pk])
+    assert "A new food" in logged_in.get(url).content.decode()
+    rice, chicken = recipe.ingredients.order_by("food__name").reverse()
+    data = {
+        "servings": "2",
+        "cooked_grams": "",
+        f"amount-{rice.pk}": "250",
+        f"amount-{chicken.pk}": "150",
+        f"remove-{chicken.pk}": "on",
+        "add_food": str(foods["Sauce"].pk),
+        "add_amount": "40",
+    }
+    assert logged_in.post(url, data).status_code == 302
+    recipe.refresh_from_db()
+    assert recipe.recipe_servings == 2
+    assert {(i.food.name, i.grams) for i in recipe.ingredients.all()} == {
+        ("Rice", 250),
+        ("Sauce", 40),
+    }
+    # Past meals keep their own copy.
+    assert Dish.objects.first().items.filter(food__name="Chicken").exists()
+    bad = logged_in.post(url, {f"amount-{rice.pk}": "x"}).content.decode()
+    assert "not a number" in bad
+
+
+def test_new_food_from_recipe_edit(logged_in, foods):
+    _bowl(DAY - timedelta(days=1))
+    _bowl(DAY)
+    recipe = Food.objects.get(is_recipe=True)
+    url = reverse("meals:recipe_add_food", args=[recipe.pk])
+    logged_in.post(
+        url,
+        {
+            "name": "Kimchi",
+            "nf_basis": "100g",
+            "nf_amount": "50",
+            "kcal": "20",
+            "protein_g": "1",
+            "carbs_g": "3",
+            "fat_g": "0.5",
+            "how": "save",
+        },
+    )
+    kimchi = Food.objects.get(name="Kimchi")
+    assert kimchi.kcal == 20 and not kimchi.is_estimate
+    assert recipe.ingredients.get(food=kimchi).grams == 50
+    logged_in.post(
+        url, {"name": "Chilli oil", "nf_basis": "100g", "nf_amount": "5", "how": "estimate"}
+    )
+    oil = Food.objects.get(name="Chilli oil")
+    assert oil.is_estimate and oil.kcal == 0
+    assert "Chilli oil" in Entry.objects.latest("created_at").text  # queued for brigit
+    # A name that's already saved is refused.
+    logged_in.post(url, {"name": "rice", "nf_amount": "5", "how": "save"})
+    assert Food.objects.filter(key="rice").count() == 1
+    assert Meal.objects.count() == 2
+
+
+def test_find_meals_lists_a_saved_recipe_for_the_question(foods):
+    from datetime import datetime
+
+    from django.utils import timezone
+
+    from agent.contract import ToolContext
+    from trackers.meals.tracker import FindMealsArgs, MealsTracker, _find_meals
+
+    _bowl(DAY - timedelta(days=2))
+    _bowl(DAY - timedelta(days=1), rice=300)
+    ctx = ToolContext(now=timezone.make_aware(datetime(2026, 12, 4, 9, 0)))
+    result = _find_meals(ctx, FindMealsArgs(food="rice bowl", days=90))
+    assert result.data["saved_recipes"] == [
+        "Rice bowl (makes 1 serving): 300 g rice, 150 g chicken"
+    ]
+    assert len(result.data["earlier_dishes"]) == 2
+    # The prompt tells brigit to still ask, offering the recipe as written.
+    assert "your usual" in MealsTracker.change_guidance
