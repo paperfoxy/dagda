@@ -226,7 +226,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    version = "0.13.0"
+    version = "0.14.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."

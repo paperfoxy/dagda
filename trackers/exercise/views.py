@@ -13,7 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from journal.models import body_weight_kg
 from trackers.exercise import page, records
-from trackers.exercise.calories import annotate_workout, is_cardio
+from trackers.exercise.calories import is_cardio
 from trackers.exercise.forms import SetFormSet, WorkoutForm
 from trackers.exercise.models import ExerciseType, Set, Workout, WorkoutExercise
 from trackers.exercise.strong import import_strong
@@ -96,11 +96,7 @@ def workout_detail(request, pk):
     get_object_or_404(Workout, pk=pk)
     weight = body_weight_kg(request.user)
     workout = page.workout_detail(pk, weight, page.categories())
-    return render(
-        request,
-        "exercise/workout_detail.html",
-        {"workout": workout, "weight": weight, "v": request.GET.get("v", "a")},  # WIP mock switch
-    )
+    return render(request, "exercise/workout_detail.html", {"workout": workout, "weight": weight})
 
 
 @require_http_methods(["GET", "POST"])

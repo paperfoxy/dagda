@@ -192,3 +192,19 @@ def test_lamps_catch_fire_past_the_weekly_goal():
     _workout(WEEK + timedelta(days=5), "Legs")
     _workout(WEEK + timedelta(days=6), "Push")
     assert page.gym_tracker(WEEK)["lamps"] == ["fire", "fire", "fire", "lit"]
+
+
+def test_workout_detail_compares_with_last_time(client, django_user_model):
+    django_user_model.objects.create_user("ben", password="pass")
+    client.login(username="ben", password="pass")
+    _workout(WEEK - timedelta(days=7), "Push", lifts=(("Bench Press (Barbell)", 60, 8, 3),))
+    w = _workout(WEEK, "Push", lifts=(("Bench Press (Barbell)", 65, 8, 3),))
+    detail = page.workout_detail(w.pk, 80, page.categories())
+    bench = detail.exercises.all()[0]
+    assert [r["label"] for r in bench.rows] == ["W", "1", "2", "3"]
+    assert bench.prev.best.summary() == "60 kg × 8"
+    assert bench.delta == 6.3  # e1RM 82.3 vs 76.0
+    assert detail.stats[-1] == {"key": "vol", "label": "kg lifted", "value": 1560}
+    assert detail.records and detail.records[0]["exercise"].name == "Bench Press (Barbell)"
+    html = client.get(w.get_absolute_url()).content.decode()
+    assert "Last time" in html and "Records this session" in html and "+6.3 kg e1RM" in html
