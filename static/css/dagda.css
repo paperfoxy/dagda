@@ -290,20 +290,28 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .daykey:active { transform: translateY(1px); }
 .day-title { margin: 14px 0 10px; }
 
-/* Gauges: an LCD readout beside a vertical LED bar for each of kcal, carbs, fat, protein. */
-.gauges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.gauge { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch;
-  border: 1px solid var(--border); border-radius: calc(var(--radius) * .75); padding: 8px; }
-.gauge-lcd { display: flex; flex-direction: column; justify-content: flex-end; }
-.meter { display: flex; gap: 4px; }
-.meter-scale { display: flex; flex-direction: column; justify-content: space-between; font-size: .6rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; padding: 18% 0 0; }
-.meter-segs { display: flex; flex-direction: column; gap: 3px; width: 22px; }
-.seg { flex: 1; min-height: 6px; border-radius: 2px; background: var(--seg-off); }
+/* Gauges: one LCD screen holding four vertical bar gauges (kcal, carbs, fat, protein),
+   drawn like an 80s digital dash: a scale with ticks, an outlined bar of wide segments
+   whose unlit segments still faintly show, and a segment-style readout underneath. */
+.gauges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 14px 10px 12px; }
+.gauge { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+.gauge .lcd-label { color: var(--seg-on, var(--lcd-fg)); margin-bottom: 8px; }
+.meter { display: flex; gap: 6px; align-items: stretch; height: 150px; }
+.meter-scale { display: flex; flex-direction: column; justify-content: space-between; font-family: var(--mono, ui-monospace, monospace);
+  font-size: .6rem; color: var(--seg-on, var(--lcd-fg)); opacity: .8; text-align: right; font-variant-numeric: tabular-nums;
+  padding: calc(150px * 2 / 12) 0 0; position: relative; }
+.meter-scale span { position: relative; padding-right: 7px; line-height: 0; }
+.meter-scale span:first-child { margin-top: 2px; } .meter-scale span:last-child { margin-bottom: 2px; }
+.meter-scale span::after { content: ""; position: absolute; right: 0; top: 0; width: 5px; border-top: 1px solid currentColor; }
+.meter-frame { border: 2px solid var(--seg-on, var(--lcd-fg)); padding: 3px; width: 44px; }
+.meter-segs { display: flex; flex-direction: column; gap: 3px; height: 100%; }
+.seg { flex: 1; background: color-mix(in srgb, var(--seg-on) 10%, transparent); }
 .seg.lit { background: var(--seg-on); }
-.seg.over { background: color-mix(in srgb, var(--error) 25%, var(--seg-off)); }
+.seg.over { background: color-mix(in srgb, var(--error) 12%, transparent); }
 .seg.over.lit { background: var(--error); }
-.gauge-carbs { --seg-on: var(--carbs); } .gauge-fat { --seg-on: var(--fat); } .gauge-protein { --seg-on: var(--protein); }
-@media (max-width: 640px) { .gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gauge .readout { margin-top: 8px; color: var(--seg-on, var(--lcd-fg)); font-variant-numeric: tabular-nums; }
+.gauge .lcd-sub { margin-top: 2px; }
+.gauge-kcal { --seg-on: var(--lcd-fg); } .gauge-carbs { --seg-on: var(--carbs); } .gauge-fat { --seg-on: var(--fat); } .gauge-protein { --seg-on: var(--protein); }
 
 /* Meal cards, two across where they fit, each with its macro ring. */
 .mealgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 16px; }
@@ -360,9 +368,13 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .menu-button .muted { margin-left: auto; }
 .meal-foods .amount { white-space: nowrap; }
 @media (max-width: 640px) {
-  .gauge-lcd strong { font-size: 1.2rem; }
+  .gauges { gap: 2px; padding: 12px 6px 10px; }
+  .meter { height: 120px; }
   .meter-scale { display: none; }
-  .gauge-lcd .lcd-sub { font-size: .62rem; }
+  .meter-frame { width: 34px; }
+  .gauge .readout { font-size: 1.15rem; }
+  .gauge .lcd-sub { font-size: .6rem; }
+}
 }
 @media (max-width: 520px) {
   .daystrip, .daystrip .days { gap: 4px; }

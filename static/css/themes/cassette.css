@@ -87,12 +87,12 @@ button.btn { color: var(--text); }
 /* Meals: LCD readouts in a bezel, glowing LED bars, day keys that stay pressed in. */
 .lcd { border: 3px solid #a8997a; border-radius: 6px; box-shadow: inset 0 3px 10px rgba(0,0,0,.7); }
 .lcd strong { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); font-family: "JetBrains Mono", monospace; }
-.gauge { background: linear-gradient(#e9e0c8, #ddd2b6); border: 2px solid #a8997a; border-radius: 8px; box-shadow: inset 0 2px 0 rgba(255,255,255,.6); }
-.meter-segs { background: var(--lcd); padding: 4px; border-radius: 4px; border: 2px solid #a8997a; box-shadow: inset 0 2px 6px rgba(0,0,0,.7); width: 26px; }
-.seg { border-radius: 1px; }
+.gauges { padding: 16px 12px 14px; }
+.meter-frame { box-shadow: 0 0 6px color-mix(in srgb, var(--seg-on) 45%, transparent), inset 0 0 6px color-mix(in srgb, var(--seg-on) 35%, transparent); }
 .seg.lit { box-shadow: 0 0 6px var(--seg-on); }
 .seg.over.lit { box-shadow: 0 0 6px var(--error); }
-.meter-scale { color: #7a6a58; font-family: "JetBrains Mono", monospace; }
+.gauge .readout { text-shadow: 0 0 8px color-mix(in srgb, var(--seg-on) 70%, transparent); color: var(--seg-on); }
+.gauge .lcd-label, .meter-scale { text-shadow: 0 0 5px color-mix(in srgb, var(--seg-on) 50%, transparent); font-family: "JetBrains Mono", monospace; }
 .daykey { background: linear-gradient(#efe7d2, #d9ceb1); border: 2px solid #a8997a; border-radius: 6px; color: #8a7a62;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 4px 0 #a8997a; text-transform: uppercase; transition: flex-grow .35s cubic-bezier(.2,.8,.2,1), transform .06s, box-shadow .06s; }
 .daykey.arrow { color: var(--text); }

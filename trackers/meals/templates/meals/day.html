@@ -8,18 +8,16 @@
     <section class="card daycard">
       {% include "meals/_day_strip.html" %}
       <h1 class="day-title">{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}{% if is_today %} <span class="muted small">{{ day|date:"l j F" }}</span>{% endif %}</h1>
-      <div class="gauges">
+      <div class="lcd gauges">
         {% for g in gauges %}
-          <div class="gauge gauge-{{ g.key }}{% if g.percent > 100 %} is-over{% endif %}">
-            <div class="lcd gauge-lcd">
-              <strong>{% if g.key == "kcal" and total.estimated %}~{% endif %}{{ g.value|floatformat:0 }}{% if g.unit %}<small>{{ g.unit }}</small>{% endif %}</strong>
-              <span class="lcd-label">{{ g.label }}</span>
-              <span class="lcd-sub">of {{ g.target }}{{ g.unit }} · {{ g.percent }}%</span>
+          <div class="gauge gauge-{{ g.key }}{% if g.percent > 100 %} is-over{% endif %}" role="meter" aria-label="{{ g.label }}" aria-valuemin="0" aria-valuemax="{{ g.target }}" aria-valuenow="{{ g.value|floatformat:0 }}">
+            <span class="lcd-label">{{ g.label }}</span>
+            <div class="meter" aria-hidden="true">
+              <div class="meter-scale"><span>{{ g.target }}</span><span>{{ g.half }}</span><span>0</span></div>
+              <div class="meter-frame"><div class="meter-segs">{% for s in g.segments %}<i class="seg{% if s.lit %} lit{% endif %}{% if s.over %} over{% endif %}"></i>{% endfor %}</div></div>
             </div>
-            <div class="meter" role="meter" aria-label="{{ g.label }}" aria-valuemin="0" aria-valuemax="{{ g.target }}" aria-valuenow="{{ g.value|floatformat:0 }}">
-              <div class="meter-scale" aria-hidden="true"><span>{{ g.target }}</span><span>{{ g.half }}</span><span>0</span></div>
-              <div class="meter-segs" aria-hidden="true">{% for s in g.segments %}<i class="seg{% if s.lit %} lit{% endif %}{% if s.over %} over{% endif %}"></i>{% endfor %}</div>
-            </div>
+            <strong class="readout">{% if g.key == "kcal" and total.estimated %}~{% endif %}{{ g.value|floatformat:0 }}{% if g.unit %}<small>{{ g.unit }}</small>{% endif %}</strong>
+            <span class="lcd-sub">{{ g.percent }}% of {{ g.target }}{{ g.unit }}</span>
           </div>
         {% endfor %}
       </div>
