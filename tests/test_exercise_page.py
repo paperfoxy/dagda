@@ -208,3 +208,27 @@ def test_workout_detail_compares_with_last_time(client, django_user_model):
     assert detail.records and detail.records[0]["exercise"].name == "Bench Press (Barbell)"
     html = client.get(w.get_absolute_url()).content.decode()
     assert "Last time" in html and "Records this session" in html and "+6.3 kg e1RM" in html
+
+
+def test_exercises_list_groups_by_split_and_exercise_page_charts_sessions(
+    client, django_user_model
+):
+    django_user_model.objects.create_user("ben", password="pass")
+    client.login(username="ben", password="pass")
+    for n, kg in enumerate((60, 62.5, 65)):
+        _workout(
+            WEEK - timedelta(days=7 * (2 - n)), "Push", lifts=(("Bench Press (Barbell)", kg, 8, 3),)
+        )
+    _workout(WEEK, "Legs", lifts=(("Squat (Barbell)", 80, 5, 3),))
+    _run(WEEK + timedelta(days=1))
+    groups = page.exercise_cards()
+    assert [g["key"] for g in groups] == ["push", "legs", "cardio"]
+    bench = groups[0]["exercises"][0]
+    assert bench.muscle == "chest" and bench.spark.count(",") == 3
+    html = client.get("/exercise/exercises/").content.decode()
+    assert "Bench Press (Barbell)" in html and "Running" in html
+    data = page.exercise_page(bench)
+    assert [m["value"] for m in data["meters"]][:3] == [3, 82.3, 65]
+    assert len(data["marks"]) == 2  # the 2nd and 3rd sessions set records
+    html = client.get(f"/exercise/exercises/{bench.pk}/").content.decode()
+    assert "Estimated 1RM" in html and "Personal records" in html

@@ -519,3 +519,127 @@ def workout_detail(workout_pk: int, weight: float | None, cats: dict) -> Workout
         for (m, slot), n in muscles.most_common()
     ]
     return w
+
+
+# Exercises list and exercise page ---------------------------------------------------
+
+EXERCISE_GROUPS = [
+    ("push", "Push"),
+    ("pull", "Pull"),
+    ("legs", "Legs"),
+    ("cardio", "Cardio"),
+    ("other", "Other"),
+]
+SPARK_SESSIONS = 12  # sessions in an exercise's sparkline on the Exercises list
+
+
+def _spark(values: list[float], height: float = 36, top: float = 4) -> str:
+    """SVG polyline points for values in a 100 x 40 box (left to right, oldest first)."""
+    if len(values) < 2:
+        return ""
+    lo, hi = min(values), max(values)
+    span = (hi - lo) or 1
+    step = 100 / (len(values) - 1)
+    return " ".join(
+        f"{round(i * step, 1)},{round(height - (v - lo) / span * (height - top), 1)}"
+        for i, v in enumerate(values)
+    )
+
+
+def _session_value(exercise: ExerciseType, session: records.Session) -> float | None:
+    """What the exercise's trend follows: e1RM for lifts, distance for cardio, reps otherwise."""
+    if is_cardio(exercise):
+        return sum(s.distance_m or 0 for s in session.sets) / 1000 or None
+    return session.e1rm or max((s.reps or 0 for s in session.sets), default=0) or None
+
+
+def _group(exercise: ExerciseType) -> tuple[str, str]:
+    """(group key, colour slot) for an exercise."""
+    if is_cardio(exercise):
+        return "cardio", "x1"
+    found = muscle_of(exercise)
+    return (found[1], found[1]) if found else ("other", "general")
+
+
+def exercise_cards() -> list[dict]:
+    """Every exercise you've done, grouped push/pull/legs/cardio/other, most recent
+    first within a group, each with its muscle, sparkline, best set and last date."""
+    exercises = (
+        ExerciseType.objects.annotate(
+            sessions=Count("uses__workout", distinct=True), last=Max("uses__workout__started_at")
+        )
+        .filter(sessions__gt=0)
+        .order_by("-last")
+    )
+    groups: dict[str, list] = {key: [] for key, _ in EXERCISE_GROUPS}
+    for ex in exercises:
+        hist = records.history(ex)
+        values = [v for v in (_session_value(ex, s) for s in hist) if v]
+        key, slot = _group(ex)
+        found = muscle_of(ex)
+        ex.slot = slot
+        ex.muscle = "cardio" if key == "cardio" else (found[0] if found else "")
+        ex.spark = _spark(values[-SPARK_SESSIONS:])
+        ex.best = max(
+            (s.best for s in hist if s.best),
+            key=lambda s: (s.weight_kg or 0, s.distance_m or 0, s.reps or 0),
+            default=None,
+        )
+        groups[key].append(ex)
+    return [
+        {"key": key, "label": label, "slot": groups[key][0].slot, "exercises": groups[key]}
+        for key, label in EXERCISE_GROUPS
+        if groups[key]
+    ]
+
+
+def exercise_page(exercise: ExerciseType) -> dict:
+    """The exercise page: meters, a trend chart over every session, records and sessions."""
+    hist = records.history(exercise)
+    key, slot = _group(exercise)
+    cardio = key == "cardio"
+    points = [(s, _session_value(exercise, s)) for s in hist]
+    points = [(s, v) for s, v in points if v]
+    values = [v for _, v in points]
+    chart = _spark(values, height=92, top=8) if len(values) > 1 else ""
+    lo, hi = (min(values), max(values)) if values else (0, 0)
+    marks = []
+    if len(values) > 1:
+        step = 100 / (len(values) - 1)
+        for i, (s, v) in enumerate(points):
+            if s.records:
+                marks.append(
+                    {"x": round(i * step, 1), "y": round(92 - (v - lo) / ((hi - lo) or 1) * 84, 1)}
+                )
+    heaviest = max((s.best.weight_kg or 0 for s in hist if s.best), default=0)
+    meters = [
+        {"key": "sessions", "label": "sessions", "value": len(hist)},
+        {
+            "key": "e1rm",
+            "label": "km best" if cardio else "e1RM best",
+            "value": round(hi, 1) if values else None,
+        },
+        {
+            "key": "kg",
+            "label": "km total" if cardio else "kg top",
+            "value": round(sum(values), 1) if cardio else (heaviest or None),
+        },
+        {"key": "prs", "label": "PRs", "value": sum(len(s.records) for s in hist)},
+    ]  # fmt: skip
+    for s in hist:
+        s.n = len(s.sets)
+        s.local = timezone.localtime(s.workout.started_at)
+    return {
+        "slot": slot,
+        "cardio": cardio,
+        "muscle": "cardio" if cardio else (muscle_of(exercise) or ("",))[0],
+        "meters": meters,
+        "chart": chart,
+        "marks": marks,
+        "low": lo,
+        "high": hi,
+        "first": hist[0].workout.started_at if hist else None,
+        "unit": "km" if cardio else "kg e1RM",
+        "records": records.personal_records(exercise, hist),
+        "sessions": list(reversed(hist)),
+    }

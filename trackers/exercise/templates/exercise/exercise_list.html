@@ -1,23 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Exercises · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block back %}{% url 'exercise:workout_list' as u %}{% include "includes/back.html" with url=u label="Workouts" %}{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>Exercises</h1>
-  {% if exercises %}
-    <table class="session-table">
-      <thead><tr><th>Exercise</th><th>Last done</th></tr></thead>
-      <tbody>
-        {% for exercise in exercises %}
-          <tr class="has-stretch">
-            <td><a class="stretch" href="{% url 'exercise:exercise_detail' exercise.pk %}">{{ exercise.name }}</a> <span class="muted small">{{ exercise.sessions }} session{{ exercise.sessions|pluralize }}</span></td>
-            <td>{{ exercise.last|date:"j M Y" }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p class="muted">No exercises yet.</p>
+<div class="ex-page exl-page">
+  <h1 class="day-title">Exercises</h1>
+  {% if not groups %}<section class="card"><p class="muted">No exercises yet.</p></section>{% else %}
+
+  {# One sunk LCD table of every exercise, grouped by split and coloured to match. #}
+    <section class="card daycard"><div class="lcd exl-table-wrap">
+      <table class="wd-table exl-table">
+        <thead><tr><th>exercise</th><th>muscle</th><th><span class="th-long">sessions</span><span class="th-short" aria-hidden="true">#</span></th><th>best</th><th>trend</th><th>last</th></tr></thead>
+        <tbody>
+          {% for g in groups %}{% for ex in g.exercises %}
+            <tr class="cat-{{ ex.slot }} has-stretch">
+              <td><a class="stretch" href="{% url 'exercise:exercise_detail' ex.pk %}"><i class="sw sw-{{ ex.slot }}"></i>{{ ex.name }}</a></td>
+              <td>{{ ex.muscle }}</td>
+              <td title="{{ ex.sessions }} session{{ ex.sessions|pluralize }}">{{ ex.sessions }}</td>
+              <td>{% if ex.best %}{{ ex.best.summary }}{% endif %}</td>
+              <td><svg class="exl-spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">{% if ex.spark %}<polyline class="prog-line" points="{{ ex.spark }}"/>{% endif %}</svg></td>
+              <td>{{ ex.last|date:"j M" }}</td>
+            </tr>
+          {% endfor %}{% endfor %}
+        </tbody>
+      </table>
+    </div></section>
   {% endif %}
-</section>
+</div>
 {% endblock %}
