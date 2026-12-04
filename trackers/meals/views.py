@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from journal.models import nutrition_targets
 from trackers.meals import services
 from trackers.meals.forms import FoodForm, MealForm, MealItemFormSet
-from trackers.meals.models import Food, Meal, Nutrition
+from trackers.meals.models import Dish, Food, Meal, Nutrition
 
 STRIP_SIDE = 3  # days shown either side of the selected one
 GAUGE_SEGMENTS = 12  # segments in each bar, whatever the scale
@@ -34,6 +34,7 @@ def day_view(request, day: str | None = None):
         except ValueError as exc:
             raise Http404("Not a date.") from exc
     totals = services.day_totals(the_day)
+    targets = nutrition_targets(request.user)
     for meal in totals.meals:
         meal.totals = meal.nutrition()
         meal.ring = ring(meal.totals)
@@ -47,8 +48,10 @@ def day_view(request, day: str | None = None):
             "total": totals.total,
             "is_today": the_day == today,
             "strip": day_strip(the_day, today),
-            "gauges": gauges(totals.total, nutrition_targets(request.user)),
-            "common_foods": common_foods(),
+            "gauges": gauges(totals.total, targets),
+            "week": week_glance(the_day, targets),
+            "left": left_to_go(totals.total, targets),
+            "quick_adds": quick_adds() if the_day == today else [],
         },
     )
 
@@ -272,6 +275,107 @@ def meal_lines(groups, limit: int = MEAL_LINES) -> list[dict]:
     if rest:
         lines.append(_others("others", [nutrition_of(e) for e in rest]))
     return lines
+
+
+MACROS = (("carbs", "carbs_g"), ("fat", "fat_g"), ("protein", "protein_g"))
+WEEK_SCALE = 1.25  # the week chart's bars top out at 125% of target; the target line sits at 80%
+
+
+def week_glance(selected: date, targets: dict[str, int]) -> list[dict]:
+    """The seven days of the day strip as small bars: kcal and each macro as a share
+    of its target, capped at the top of the chart."""
+    days = []
+    for offset in range(-STRIP_SIDE, STRIP_SIDE + 1):
+        day = selected + timedelta(days=offset)
+        total = services.day_totals(day).total
+        bars = []
+        for key, attr in (("kcal", "kcal"), *MACROS):
+            share = getattr(total, attr) / (targets[key] or 1)
+            bars.append(
+                {
+                    "key": key,
+                    "height": round(min(share, WEEK_SCALE) / WEEK_SCALE * 100),
+                    "over": share > 1,
+                }
+            )
+        days.append(
+            {
+                "date": day,
+                "url": reverse("meals:day", args=[day.isoformat()]),
+                "selected": offset == 0,
+                "kcal": total.kcal,
+                "bars": bars,
+            }
+        )
+    return days
+
+
+def left_to_go(total, targets: dict[str, int]) -> dict:
+    """What is left of each target for the day, and a common food that would close
+    the biggest macro gap without going past the kcal left."""
+    rows = [{"key": "kcal", "unit": "", "left": targets["kcal"] - total.kcal}]
+    rows += [
+        {"key": key, "unit": "g", "left": targets[key] - getattr(total, attr)}
+        for key, attr in MACROS
+    ]
+    return {"rows": rows, "suggestion": suggest_food(total, targets)}
+
+
+SUGGEST_MAX_GRAMS = 250  # the most a suggestion offers of a food measured by weight
+
+
+def suggest_food(total, targets: dict[str, int]) -> dict | None:
+    """A common food, in a sensible portion that fits the kcal left, that closes
+    most of the bigger gap of protein or carbs (whichever is further from target)."""
+    kcal_left = targets["kcal"] - total.kcal
+    gaps = [
+        (key, attr, targets[key] - getattr(total, attr), targets[key])
+        for key, attr in (("protein", "protein_g"), ("carbs", "carbs_g"))
+        if targets[key] and targets[key] - getattr(total, attr) > 0
+    ]
+    if kcal_left <= 50 or not gaps:
+        return None
+    key, attr, gap, _ = max(gaps, key=lambda g: g[2] / g[3])
+    best = None
+    for food in common_foods():
+        per, kcal = getattr(food, attr), food.kcal  # per basis: 100 g or one serving
+        if per <= 0 or kcal <= 0:
+            continue
+        if food.basis == Food.Basis.PER_SERVING:
+            if kcal > kcal_left:
+                continue
+            scale, amount = 1.0, f"1 {food.serving_label or 'serving'}"
+        else:
+            grams = min(gap / per, kcal_left / kcal, SUGGEST_MAX_GRAMS / 100) * 100
+            grams = round(grams / 10) * 10
+            if grams < 30:
+                continue
+            scale, amount = grams / 100, f"{grams:g} g"
+        gives = per * scale
+        score = (min(gives, gap), -kcal * scale)
+        if best is None or score > best[0]:
+            best = (score, food, amount, gives, kcal * scale)
+    if best is None:
+        return None
+    _, food, amount, gives, kcal = best
+    return {"food": food, "amount": amount, "gives": round(gives), "kcal": round(kcal), "key": key}
+
+
+def quick_adds(limit: int = 6) -> list[dict]:
+    """Keys for the dishes and foods logged most often. Each sends the last amount
+    used, as an entry, the same as typing it on the dashboard."""
+    keys = []
+    dishes = Dish.objects.values("name").annotate(uses=Count("id")).order_by("-uses", "name")[:2]
+    for dish in dishes:
+        keys.append({"label": dish["name"], "text": dish["name"].lower()})
+    for food in common_foods(limit):
+        last = food.meal_items.filter(dish=None).order_by("-id").first()
+        if last is None:
+            continue
+        keys.append({"label": food.name, "text": str(last)})
+        if len(keys) >= limit:
+            break
+    return keys
 
 
 def common_foods(limit: int = 8) -> list[Food]:

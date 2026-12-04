@@ -75,24 +75,47 @@
     {% endif %}
   </div>
 
-  <aside class="split-side" aria-label="Foods">
-    <section class="card">
-      <h2>Common foods</h2>
-      <p class="muted small">Meal prep and the cupboard will live here later.</p>
-      {% if common_foods %}
-        <div class="foodgrid">
-          {% for food in common_foods %}
-            <a class="foodcard tap" href="{% url 'meals:food_edit' food.pk %}">
-              <strong>{{ food.name }}</strong>
-              <span class="muted small">{% if food.is_estimate %}~{% endif %}{{ food.kcal|floatformat:0 }} kcal {{ food.basis_label }}</span>
-              <span class="muted small">used {{ food.uses }}×</span>
-            </a>
+  <aside class="split-side" aria-label="Week and what's left">
+    <section class="card sidepanel weekpanel">
+      <h2>This week</h2>
+      <div class="lcd weekchart">
+        <div class="week-target" aria-hidden="true"></div>
+        {% for d in week %}
+          <a class="week-day{% if d.selected %} is-selected{% endif %}" href="{{ d.url }}" hx-get="{{ d.url }}" hx-target="#meals-main" hx-select="#meals-main" hx-swap="outerHTML" hx-push-url="true" title="{{ d.date|date:'l j F' }}: {{ d.kcal|floatformat:0 }} kcal">
+            <span class="week-bars">{% for bar in d.bars %}<i class="wbar wbar-{{ bar.key }}{% if bar.over %} over{% endif %}" style="height: {{ bar.height }}%"></i>{% endfor %}</span>
+            <span class="week-label">{{ d.date|date:"D"|slice:":1" }}</span>
+          </a>
+        {% endfor %}
+      </div>
+      <ul class="ring-key week-key"><li><i class="sw sw-kcal"></i>kcal</li><li><i class="sw sw-carbs"></i>C</li><li><i class="sw sw-fat"></i>F</li><li><i class="sw sw-protein"></i>P</li><li class="week-target-key">target</li></ul>
+    </section>
+
+    <section class="card sidepanel leftpanel">
+      <h2>{% if is_today %}Left today{% else %}Left on {{ day|date:"D j" }}{% endif %}</h2>
+      <div class="lcd leftlcd">
+        {% for row in left.rows %}
+          <div class="left-row left-{{ row.key }}{% if row.left < 0 %} is-over{% endif %}">
+            <span class="left-label">{{ row.key }}</span>
+            <span class="left-value">{% if row.left < 0 %}+{% widthratio row.left 1 -1 %}{% else %}{{ row.left|floatformat:0 }}{% endif %}<small>{{ row.unit }}</small></span>
+            <span class="left-word">{% if row.left < 0 %}over{% else %}left{% endif %}</span>
+          </div>
+        {% endfor %}
+      </div>
+      {% if left.suggestion %}{% with s=left.suggestion %}
+        <p class="suggestion"><i class="ph ph-lightbulb" aria-hidden="true"></i> {{ s.amount }} {{ s.food.name|lower }} would add {{ s.gives }}g {{ s.key }} for {{ s.kcal }} kcal.</p>
+      {% endwith %}{% endif %}
+
+      {% if quick_adds %}
+        <h3 class="quick-title">Quick add</h3>
+        <div class="quickkeys">
+          {% for key in quick_adds %}
+            <form class="quickkey" method="post" action="{% url 'dashboard' %}" hx-post="{% url 'dashboard' %}" hx-swap="none" hx-disabled-elt="find button">
+              {% csrf_token %}<input type="hidden" name="text" value="{{ key.text }}">
+              <button type="submit" class="key" title="Log &quot;{{ key.text }}&quot;">{{ key.label }}</button>
+            </form>
           {% endfor %}
         </div>
-      {% else %}
-        <p class="muted small">Foods you log will show up here.</p>
       {% endif %}
-      <p class="btns"><a class="btn" href="{% url 'meals:food_list' %}"><i class="ph ph-bowl-food" aria-hidden="true"></i> All foods</a></p>
     </section>
   </aside>
 </div>

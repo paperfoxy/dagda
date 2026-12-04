@@ -6,7 +6,16 @@ from django.utils import timezone
 
 from journal.models import Profile
 from trackers.meals.models import Food, Meal, MealItem, Nutrition
-from trackers.meals.views import RING_GAP, day_strip, gauges, meal_lines, ring, seven_seg
+from trackers.meals.views import (
+    RING_GAP,
+    day_strip,
+    gauges,
+    left_to_go,
+    meal_lines,
+    ring,
+    seven_seg,
+    week_glance,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -80,7 +89,8 @@ def test_day_page(logged_in):
     assert page.count('class="gauge gauge-') == 4
     assert page.count('class="cell"') == 4 + 3 + 3 + 3
     assert 'class="ring"' in page and "Oats" in page
-    assert "Common foods" in page
+    assert "This week" in page and page.count('class="week-day') == 7
+    assert "Left today" in page and "Quick add" in page
     prev = (today - timedelta(days=1)).isoformat()
     assert f'hx-get="{reverse("meals:day", args=[prev])}"' in page
 
@@ -170,3 +180,23 @@ def test_meal_lines_sum_extra_loose_entries_into_others():
         ("item", "food 60", 60),
         ("others", "Others", 30),
     ]
+
+
+TARGETS = {"kcal": 2000, "protein": 150, "carbs": 250, "fat": 70}
+
+
+def test_left_to_go_counts_down_and_shows_going_over():
+    left = left_to_go(Nutrition(kcal=1500, protein_g=100, carbs_g=260, fat_g=30), TARGETS)
+    assert {r["key"]: round(r["left"]) for r in left["rows"]} == {
+        "kcal": 500, "carbs": -10, "fat": 40, "protein": 50,
+    }  # fmt: skip
+
+
+@pytest.mark.django_db
+def test_week_glance_has_the_strip_days_with_bars():
+    today = timezone.localdate()
+    _meal(today)
+    days = week_glance(today, TARGETS)
+    assert len(days) == 7 and days[3]["selected"] and days[3]["date"] == today
+    assert [b["key"] for b in days[3]["bars"]] == ["kcal", "carbs", "fat", "protein"]
+    assert days[3]["bars"][0]["height"] > 0 and days[0]["bars"][0]["height"] == 0

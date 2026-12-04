@@ -218,3 +218,12 @@ document.addEventListener("htmx:responseError", (event) => {
     }
   });
 })();
+
+// Quick add keys on the meals page log straight away; the key flashes to confirm.
+document.addEventListener("dagda:logged", (event) => {
+  const form = event.target.closest && event.target.closest(".quickkey");
+  if (!form) return;
+  form.classList.remove("sent");
+  void form.offsetWidth;
+  form.classList.add("sent");
+});

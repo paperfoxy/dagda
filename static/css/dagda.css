@@ -446,3 +446,36 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
   .drum .daykey .dnum, .drum .daykey.is-selected .dnum { font-size: 1.35rem; }
   .drum .daykey .dwk, .drum .daykey .dmon { font-size: .58rem; letter-spacing: .02em; }
 }
+
+/* Meals side third: the week at a glance on top, what's left and quick add below. */
+.split-side { display: flex; flex-direction: column; gap: 16px; }
+.split-side > .card + .card { margin-top: 0; }
+.sidepanel h2 { margin: 0 0 10px; }
+.weekchart { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; height: 150px; padding: 10px 10px 6px; }
+.week-target { position: absolute; left: 8px; right: 8px; bottom: calc(6px + 18px + (100% - 34px) * .8); border-top: 1px dashed var(--lcd-fg); opacity: .7; pointer-events: none; }
+.week-day { display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-decoration: none; color: var(--lcd-dim); border-radius: 3px; }
+.week-day.is-selected { color: var(--lcd-fg); background: color-mix(in srgb, var(--lcd-fg) 10%, transparent); }
+.week-bars { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+.wbar { width: 22%; max-width: 8px; min-height: 2px; background: var(--seg-on); border-radius: 1px 1px 0 0; }
+.wbar-kcal { --seg-on: var(--kcal, var(--lcd-fg)); width: 30%; } .wbar-carbs { --seg-on: var(--carbs); }
+.wbar-fat { --seg-on: var(--fat); } .wbar-protein { --seg-on: var(--protein); }
+.wbar.over { box-shadow: 0 -3px 0 var(--over, var(--error)); }
+.week-label { height: 14px; font: 700 .7rem/14px var(--mono, ui-monospace, monospace); text-align: center; text-transform: uppercase; }
+.week-key { margin-top: 8px; flex-wrap: wrap; color: var(--muted); }
+.sw-kcal { background: var(--kcal, var(--lcd-fg)); }
+.week-target-key::before { content: ""; display: inline-block; width: 14px; margin-right: 4px; vertical-align: middle; border-top: 1px dashed currentColor; }
+.leftlcd { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 14px; padding: 12px 14px; }
+.left-row { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 6px; font-family: var(--mono, ui-monospace, monospace); }
+.left-label { grid-column: 1 / -1; font-size: .65rem; letter-spacing: .12em; text-transform: uppercase; color: var(--seg-on, var(--lcd-fg)); }
+.left-value { font-size: 1.5rem; font-weight: 700; line-height: 1.1; color: var(--lcd-fg); font-variant-numeric: tabular-nums; }
+.left-value small { font-size: .55em; margin-left: 2px; }
+.left-word { align-self: end; font-size: .65rem; text-transform: uppercase; color: var(--lcd-dim); padding-bottom: 3px; }
+.left-row.is-over .left-value, .left-row.is-over .left-word { color: var(--over, var(--error)); }
+.left-kcal { --seg-on: var(--kcal, var(--lcd-fg)); } .left-carbs { --seg-on: var(--carbs); } .left-fat { --seg-on: var(--fat); } .left-protein { --seg-on: var(--protein); }
+.suggestion { margin: 10px 0 0; font-size: .9rem; color: var(--muted); }
+.quick-title { margin: 16px 0 8px; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.quickkeys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.quickkey { margin: 0; }
+.quickkey .key { width: 100%; padding: 10px 8px; font-weight: 700; text-align: center; cursor: pointer; border: 1px solid var(--border); border-radius: calc(var(--radius) * .6); background: var(--card); color: var(--text); }
+.quickkey.sent .key { animation: keysent .9s ease-out; }
+@keyframes keysent { 0% { background: var(--ok); color: var(--on-accent); } 100% { } }
