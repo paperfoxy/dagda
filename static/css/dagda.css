@@ -810,9 +810,14 @@ a.hm-col:hover { box-shadow: 0 0 0 1px var(--lcd-dim); }
   .split-side .proggrid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
   body.side-open { overflow: hidden; }
 }
-@media (max-width: 1199px) and (min-width: 700px) {
-  /* The Fold: two panels side by side in the sheet, progress across the bottom. */
-  .split-layout .split-side { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 16px; }
-  .split-side .progpanel { grid-column: 1 / -1; }
-  .split-side .side-close { grid-column: 1 / -1; }
+
+/* Ben, 4 Dec: the pop-out is a drawer from the right edge, not a bottom sheet. */
+.tkey { display: none; }
+@media (max-width: 1199px) {
+  .split-layout .split-side, .split-layout .split-side { left: auto; right: 0; top: 0; bottom: 0; width: min(440px, 90vw); max-height: none; height: 100dvh;
+    display: flex; flex-direction: column; grid-template-columns: none; border-radius: 16px 0 0 16px; padding: 52px 14px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: -12px 0 30px rgba(0,0,0,.35); transform: translateX(105%); }
+  .split-side .progpanel, .split-side .side-close { grid-column: auto; }
+  .split-side .proggrid { grid-template-columns: 1fr 1fr; }
+  .side-close { position: absolute; top: 10px; right: 12px; }
 }

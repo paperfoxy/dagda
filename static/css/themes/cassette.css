@@ -224,3 +224,33 @@ button.btn { color: var(--text); }
   .split-layout .split-side::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; border-radius: 16px 16px 0 0;
     background: linear-gradient(to bottom, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
 }
+
+/* The drawer key is a typewriter key seen from above: a chrome-ringed glass cap on
+   a stem. Pressing drives it down (it shrinks a touch and its shadow tucks in),
+   which releases the drawer; it stays down while the drawer is out. */
+@media (max-width: 1199px) {
+  .side-fab { width: 66px; height: 66px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; }
+  .side-fab:active { transform: none; box-shadow: none; }
+  .side-fab .ph { display: none; }
+  .tkey { display: block; position: relative; width: 100%; height: 100%; }
+  .tkey-stem { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #1a1512;
+    box-shadow: 0 10px 14px rgba(40,25,10,.45); }
+  .tkey-cap { position: absolute; inset: 3px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 50%, transparent 60%, #5c5c58 61%, #f4f4f0 66%, #a8a8a2 74%, #ececE6 82%, #7a7a74 90%, #4a4a46 96%),
+      radial-gradient(circle at 38% 30%, #6b5f55 0, #2b2420 40%, #120e0c 70%);
+    box-shadow: 0 6px 0 #4a3f37, 0 9px 12px rgba(40,25,10,.45);
+    transition: transform .1s cubic-bezier(.5,0,.9,.5), box-shadow .1s; }
+  .tkey-cap::after { content: ""; position: absolute; left: 22%; top: 14%; width: 30%; height: 18%; border-radius: 50%; background: rgba(255,255,255,.22); filter: blur(1px); }
+  .tkey-glyph { font-family: "Courier New", "Courier", "Liberation Mono", monospace; font-weight: 700; font-size: 1.7rem; line-height: 1; color: #efe7d2; margin-top: -2px; }
+  .side-fab:hover .tkey-glyph { color: var(--mustard); }
+  body.side-open .tkey-cap, .side-fab:active .tkey-cap { transform: translateY(5px) scale(.94); box-shadow: 0 1px 0 #4a3f37, 0 2px 4px rgba(40,25,10,.4); }
+  body.side-open .side-fab { opacity: 1; pointer-events: auto; }
+  /* The drawer waits for the key to bottom out, then springs out past its mark and settles. */
+  body.side-open .split-layout .split-side { transition: transform .55s cubic-bezier(.3,1.55,.55,1) .12s; }
+  .split-layout .split-side { border-top: 0; border-left: 3px solid #a8997a; }
+  .split-layout .split-side::before { left: 0; right: auto; top: 0; bottom: 0; width: 8px; height: auto; border-radius: 16px 0 0 16px;
+    background: linear-gradient(to right, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
+}
+@media (max-width: 1199px) and (prefers-reduced-motion: reduce) {
+  body.side-open .split-layout .split-side, .split-layout .split-side, .tkey-cap { transition: none; }
+}
