@@ -74,6 +74,18 @@
                   <p class="gym-note">visits</p>
                 </div>
               </div>
+              <hr class="groove">
+              <div class="since">
+                <span class="gym-title">days since</span>
+                <div class="since-row">
+                  {% for d in since %}
+                    <div class="since-cell cat-{{ d.key }}" title="{% if d.days is None %}No {{ d.key }} workout yet{% else %}Last {{ d.key }} {{ d.days }} day{{ d.days|pluralize }} ago{% endif %}">
+                      {% include "exercise/_digits.html" with digits=d.digits %}
+                      <span class="since-label">{{ d.key }}</span>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
             {% endif %}
           </div>
         </div>

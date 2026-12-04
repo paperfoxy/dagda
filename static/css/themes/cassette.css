@@ -194,3 +194,5 @@ button.btn { color: var(--text); }
 .hm[class*="hm-"] { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) 70%, transparent); }
 .tape-date { color: #1d211b; }
 .gym-of { color: var(--muted); }
+.since-label::before { box-shadow: 0 0 6px var(--cat), inset 0 -1px 1px rgba(0,0,0,.3); }
+.groove { border-top-color: #a3957a; border-bottom-color: #fbf6e9; }

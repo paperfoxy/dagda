@@ -694,3 +694,21 @@ a.hm-col:hover { box-shadow: 0 0 0 1px var(--lcd-dim); }
   .hm-wrap .heatmap { height: 150px; }
 }
 .gym-pair { width: 100%; }
+/* Ben, 4 Dec: a groove across the right side, days since push, pull and legs below it. */
+.gym-r1 .gym { justify-content: space-between; gap: 10px; }
+.gym-cell .lamps { grid-template-columns: repeat(2, 40px); gap: 8px; }
+.gym-cell .lamp { width: 40px; }
+.gym-cell .gym-total .sevenseg .cell { flex: 0 0 40px; max-width: 40px; padding: 4px 3px; }
+.gym-cell { gap: 6px; }
+.groove { width: 100%; height: 0; margin: 2px 0; border: 0; border-top: 2px solid color-mix(in srgb, #000 22%, var(--card)); border-bottom: 2px solid color-mix(in srgb, #fff 55%, var(--card)); }
+.since { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.since-row { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-evenly; width: 100%; gap: 12px; }
+.since-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.since-cell .sevenseg .cell { flex: 0 0 26px; max-width: 26px; padding: 3px 2px; }
+.since-label { text-transform: uppercase; letter-spacing: .12em; font-size: .68rem; font-weight: 800; color: var(--muted); }
+.since-label::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: var(--cat); }
+.hm-wrap .heatmap { height: 100%; min-height: 190px; max-height: 240px; }
+@media (max-width: 640px) {
+  .hm-wrap .heatmap { height: 150px; min-height: 0; }
+  .since { width: 100%; }
+}

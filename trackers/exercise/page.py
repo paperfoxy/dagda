@@ -93,6 +93,20 @@ def gym_tracker(selected: date) -> dict:
             "segments": [{"lit": k < total} for k in range(GYM_GOAL * STREAK_WEEKS)]}
 
 
+def days_since(today: date, cats: dict) -> list[dict]:
+    """Days since the last push, pull and legs workout (0 = today)."""
+    last: dict[str, date] = {}
+    for name, at in Workout.objects.order_by("-started_at").values_list("name", "started_at")[:400]:
+        key = category_key(name)
+        if key in ("push", "pull", "legs") and key not in last:
+            last[key] = timezone.localtime(at).date()
+    out = []
+    for key in ("push", "pull", "legs"):
+        n = (today - last[key]).days if key in last else None
+        out.append({"key": key, "days": n, "digits": seven_seg(min(n, 99), 2) if n is not None else [[{"points": p, "on": n2 == "g"} for n2, p in __import__("trackers.meals.views", fromlist=["x"]).SEVEN_SEG_SHAPES.items()]] * 2})
+    return out
+
+
 def week_start(d: date) -> date:
     return d - timedelta(days=d.weekday())
 

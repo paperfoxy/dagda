@@ -62,6 +62,7 @@ def workout_list(request):
             "heatmap": P.heatmap(today, selected, cats),
             "categories": [c for c in cats.values() if c["uses"]],
             "gym": P.gym_tracker(selected),
+            "since": P.days_since(today, cats),
             "r": request.GET.get("r", "1"),
             "gauges": P.bar_gauges(totals) if v == "c" else None,
             "records": P.recent_records(),
