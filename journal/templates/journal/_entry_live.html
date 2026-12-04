@@ -19,8 +19,8 @@
   <h2>Added</h2>
   {% if records %}{% include "journal/_records.html" %}{% elif entry.status == "undone" %}<p class="muted small">Undone {{ entry.undone_at|date:"D j M, H:i" }}.</p>{% else %}<p class="muted small">Nothing was added.</p>{% endif %}
   <p class="small entry-actions">
-    {% if records %}<a href="{% url 'entry_action' entry.pk 'undo' %}">Undo</a>{% endif %}
-    <a href="{% url 'entry_action' entry.pk 'rerun' %}">Re-run</a>
+    {% if records %}<a href="{% url 'entry_action' entry.pk 'undo' %}"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Undo</a>{% endif %}
+    <a href="{% url 'entry_action' entry.pk 'rerun' %}"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Re-run</a>
   </p>
 </section>
 {% endif %}

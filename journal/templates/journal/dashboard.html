@@ -1,14 +1,21 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="card">
-  <h1>What happened?</h1>
-  <form method="post" class="logbox">
-    {% csrf_token %}
-    {{ form.text }}
-    <button type="submit">Log</button>
-  </form>
-  {% if form.text.errors %}<p class="message error">{{ form.text.errors|join:" " }}</p>{% endif %}
+<section class="card logcard">
+<form method="post" class="logbar">
+  {% csrf_token %}
+  {{ form.text }}
+  <button type="submit" class="send" title="Log it (Enter)" aria-label="Log it"><i class="ph ph-pen-nib" aria-hidden="true"></i></button>
+</form>
+{% if form.text.errors %}<p class="message error">{{ form.text.errors|join:" " }}</p>{% endif %}
 </section>
 
 {% include "journal/_dashboard_live.html" %}
+
+<div class="qdivider" role="separator" aria-label="Queue">
+  <span class="qdivider-label"><i class="ph ph-stack" aria-hidden="true"></i>Queue <span class="qcount" id="queue-count">{{ jobs|length }}</span></span>
+</div>
+<section class="queue-wrap" data-queue-url="{% url 'queue_live' %}" data-live-url="{% url 'dashboard_live' %}">
+  {% include "journal/_queue.html" %}
+  <p class="queue-empty muted">Nothing waiting. New entries join the queue here.</p>
+</section>
 {% endblock %}

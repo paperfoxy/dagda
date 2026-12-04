@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
@@ -45,7 +47,7 @@ def test_dashboard_polls_while_an_entry_is_active(logged_in, enqueue):
     live = reverse("dashboard_live")
     assert f'hx-get="{live}"'.encode() in logged_in.get(reverse("dashboard")).content
     part = logged_in.get(live).content.decode()
-    assert "<html" not in part and "bench" in part and "widget-meals" in part
+    assert "<html" not in part and "widget-meals" in part
     queue.complete(entry.jobs.get(), "Nothing to record.")
     assert "hx-get" not in logged_in.get(live).content.decode()
 
@@ -58,10 +60,44 @@ def test_questions_on_the_polled_dashboard_return_to_the_dashboard(logged_in, en
     assert 'name="next" value="/"' in part
 
 
-def test_dashboard_lists_entries(logged_in, enqueue):
+def test_dashboard_shows_the_queue_not_recent_entries(logged_in, enqueue):
     enqueue("bench 3x8 at 60")
-    response = logged_in.get(reverse("dashboard"))
-    assert b"bench 3x8 at 60" in response.content
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert "Recent entries" not in page
+    assert 'class="qdivider"' in page
+    assert "bench 3x8 at 60" in page and "Analyse" in page
+    assert f'data-queue-url="{reverse("queue_live")}"' in page
+
+
+def test_queue_has_every_unfinished_job_in_arrival_order(logged_in, enqueue):
+    first = enqueue("ran 5k")
+    second = enqueue("porridge for breakfast")
+    analyse = first.jobs.get()
+    queue.complete(analyse, "Split into one task.")
+    task = Job.objects.create(
+        entry=first, kind=Job.Kind.TASK, tracker="exercise", instruction="Log a 5k run"
+    )
+    waiting = Job.objects.create(
+        entry=first, kind=Job.Kind.TASK, tracker="meals", status=Job.Status.BLOCKED
+    )
+    waiting.depends_on.add(task)
+    asking = Job.objects.create(
+        entry=second, kind=Job.Kind.TASK, tracker="meals", status=Job.Status.NEEDS_INPUT
+    )
+    part = logged_in.get(reverse("queue_live")).content.decode()
+    assert "<html" not in part
+    ids = [int(x) for x in re.findall(r'data-job="(\d+)"', part)]
+    # analyse and task jobs alike, not grouped by entry, finished ones gone
+    assert ids == [second.jobs.get(kind="analyse").pk, task.pk, waiting.pk, asking.pk]
+    assert analyse.pk not in ids
+    assert 'data-count="4"' in part
+    assert "Log a 5k run" in part and "ph-barbell" in part and "ph-fork-knife" in part
+    assert f"waits for #{task.pk}" in part and "waiting on you" in part
+
+
+def test_empty_queue_renders_an_empty_list(logged_in):
+    part = logged_in.get(reverse("queue_live")).content.decode()
+    assert 'data-count="0" aria-live="polite"></ol>' in part
 
 
 def test_run_worker_once(enqueue, settings, capsys):

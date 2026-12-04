@@ -31,18 +31,32 @@ def dashboard(request: HttpRequest) -> HttpResponse:
 
 def _dashboard_live(request: HttpRequest) -> dict:
     """The part of the dashboard that changes as Dagda works."""
-    entries = list(Entry.objects.prefetch_related("jobs")[:10])
+    jobs = _queue()
     return {
-        "entries": entries,
         "questions": queue.open_questions(),
         "widgets": _widgets(request),
-        "working": any(entry.is_active for entry in entries),
+        "jobs": jobs,
+        "working": any(job.status in queue.WORKING for job in jobs),
     }
 
 
 @require_GET
 def dashboard_live(request: HttpRequest) -> HttpResponse:
     return render(request, "journal/_dashboard_live.html", _dashboard_live(request))
+
+
+@require_GET
+def queue_live(request: HttpRequest) -> HttpResponse:
+    """The queue's cards on their own, polled by the dashboard to animate changes."""
+    return render(request, "journal/_queue.html", {"jobs": _queue()})
+
+
+def _queue() -> list:
+    """The queue's jobs, each with the tracker it is for (None for analyse jobs)."""
+    jobs = queue.queued_jobs()
+    for job in jobs:
+        job.tracker_info = registry.get(job.tracker) if job.tracker else None
+    return jobs
 
 
 def _widgets(request: HttpRequest) -> list[tuple[Tracker, Widget]]:
