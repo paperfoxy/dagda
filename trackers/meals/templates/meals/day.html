@@ -8,7 +8,7 @@
     <section class="card daycard">
       {% include "meals/_day_strip.html" %}
       <h1 class="day-title">{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}{% if is_today %} <span class="muted small">{{ day|date:"l j F" }}</span>{% endif %}</h1>
-      <div class="gauges">
+      <div class="fascia"><div class="gauges">
         {% for g in gauges %}
           <div class="gauge gauge-{{ g.key }}{% if forloop.counter > 2 %} flip{% endif %}{% if g.percent > 100 %} is-over{% endif %}" role="meter" aria-label="{{ g.label }}: {{ g.value|floatformat:0 }}{{ g.unit }} of {{ g.target }}{{ g.unit }}" aria-valuemin="0" aria-valuemax="{{ g.target }}" aria-valuenow="{{ g.value|floatformat:0 }}">
             <div class="housing">
@@ -23,8 +23,7 @@
             </div>
           </div>
         {% endfor %}
-      </div>
-      {% if total.estimated %}<p class="muted small">~ Some foods use estimated values. <a class="btn sm" href="{% url 'meals:food_list' %}"><i class="ph ph-bowl-food" aria-hidden="true"></i> Check foods</a></p>{% endif %}
+      </div></div>
     </section>
 
     {% if meals %}
