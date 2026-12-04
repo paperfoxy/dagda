@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Delete meal · Dagda{% endblock %}
-{% block back %}{% with d=meal.date|date:"D j M" %}{% include "includes/back.html" with url=meal.get_absolute_url label=d %}{% endwith %}{% endblock %}
+{% block back %}{% url 'meals:meal' meal.pk as u %}{% with l=meal.get_meal_type_display %}{% include "includes/back.html" with url=u label=l %}{% endwith %}{% endblock %}
 {% block content %}
 <section class="card">
   <h1>Delete this meal?</h1>

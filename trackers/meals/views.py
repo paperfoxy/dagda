@@ -347,6 +347,77 @@ def common_foods(limit: int = 8) -> list[Food]:
     )
 
 
+@require_GET
+def meal_view(request, pk: int):
+    """One meal in full: every food with its amount, kcal and energy split, the macro
+    ring, its share of the day's targets, and the entry it came from. A drum turns
+    between the day's meals. Editing starts from here."""
+    meal = get_object_or_404(Meal.objects.select_related("source_entry"), pk=pk)
+    targets = nutrition_targets(request.user)
+    totals = meal.nutrition()
+    day = services.day_totals(meal.date)
+    siblings = list(day.meals)
+    index = next((i for i, m in enumerate(siblings) if m.pk == meal.pk), 0)
+    groups = []
+    for group in meal.groups():
+        rows = []
+        for item in group.items:
+            nutrition = item.nutrition()
+            rows.append(
+                {
+                    "name": item.display_name,
+                    "amount": item.amount_label(),
+                    "n": nutrition,
+                    "bars": macro_bar(nutrition),
+                }
+            )
+        groups.append({"dish": group.dish, "rows": rows, "n": group.nutrition()})
+    share = meal_share(totals, day.total, targets)
+    return render(
+        request,
+        "meals/meal_view.html",
+        {
+            "meal": meal,
+            "totals": totals,
+            "ring": ring(totals),
+            "groups": groups,
+            "share": share,
+            "kcal_share": share[0]["of_target"],
+            "siblings": siblings,
+            "prev": siblings[index - 1] if index > 0 else None,
+            "next": siblings[index + 1] if index + 1 < len(siblings) else None,
+            "digits": seven_seg(round(totals.kcal), 4),
+        },
+    )
+
+
+def macro_bar(nutrition) -> list[dict]:
+    """A food's energy split as three shares, for a thin stacked bar."""
+    split = nutrition.split
+    return [{"name": name, "share": split[name]} for name in RING_COLOURS]
+
+
+def meal_share(meal, day, targets: dict[str, int]) -> list[dict]:
+    """The meal's kcal and macros against the day: its share of the target, and bar
+    widths (percent of the longer of the day's total and the target) for the rest of
+    the day, this meal, and where the target falls."""
+    out = []
+    for key, attr in (("kcal", "kcal"), *MACROS):
+        value, whole, target = getattr(meal, attr), getattr(day, attr), targets[key] or 1
+        top = max(whole, target)
+        out.append(
+            {
+                "key": key,
+                "value": value,
+                "of_target": round(value * 100 / target),
+                "rest_w": round((whole - value) * 100 / top, 1),
+                "meal_w": round(value * 100 / top, 1),
+                "target_at": round(target * 100 / top, 1),
+            }
+        )
+    return out
+
+
 @require_http_methods(["GET", "POST"])
 def meal_edit(request, pk: int):
     meal = get_object_or_404(Meal, pk=pk)
@@ -366,7 +437,7 @@ def meal_edit(request, pk: int):
                 messages.success(request, "Removed every food, so the meal was deleted.")
                 return redirect("meals:day", day.isoformat())
         messages.success(request, "Meal saved.")
-        return redirect(meal)
+        return redirect("meals:meal", meal.pk)
     return render(request, "meals/meal_edit.html", {"meal": meal, "form": form, "items": items})
 
 

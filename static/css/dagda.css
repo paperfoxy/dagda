@@ -747,3 +747,58 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .wd-mbar { height: 10px; background: color-mix(in srgb, var(--lcd-fg) 10%, transparent); border-radius: 1px; }
 .wd-mbar i { display: block; height: 100%; background: var(--cat); box-shadow: 0 0 6px var(--cat); }
 @media (max-width: 520px) { .wd-meters { grid-template-columns: repeat(2, 1fr); } .wd-head .lc-band h1 { font-size: 1.05rem; } }
+
+/* Meal view page: the meal drum, each food with a thin bar of its energy split, the
+   ring and kcal digits to the side, big keys at the foot; share of the day on the right. */
+.mv h1 { margin: 0; font-size: 1.5rem; }
+.mv-body { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 18px; align-items: start; }
+.mv .mv-ring { padding: 14px 10px; }
+.mv .mv-ring .ring { width: 160px; height: 160px; }
+.mv .mv-ring .ring-key { font-size: .78rem; }
+.mv-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.mv-notes { margin: 0; color: var(--muted); }
+.mv-entry { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: calc(var(--radius) * .6); color: var(--muted); text-decoration: none; font-style: italic; border: 1px solid var(--border); }
+.mv-entry:hover { color: var(--accent); }
+.sharelcd { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.share-row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 3.5em; align-items: center; gap: 10px; font-family: var(--mono, ui-monospace, monospace); }
+.share-label { text-transform: uppercase; font-size: .75rem; letter-spacing: .08em; color: var(--seg-on); }
+.share-kcal { --seg-on: var(--kcal, var(--lcd-fg)); } .share-carbs { --seg-on: var(--carbs); } .share-fat { --seg-on: var(--fat); } .share-protein { --seg-on: var(--protein); }
+.share-bar { position: relative; display: flex; height: 14px; background: color-mix(in srgb, var(--seg-on) 9%, transparent); }
+.share-bar .rest { background: color-mix(in srgb, var(--seg-on) 32%, transparent); }
+.share-bar .this { background: var(--seg-on); }
+.share-bar .tgt { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--lcd-fg); }
+.share-val { text-align: right; color: var(--lcd-fg); }
+.share-val small { font-size: .7em; }
+.share-note { margin: 0; font-size: .7rem; color: var(--lcd-dim); }
+.mealstrip .daykey.is-off { opacity: .4; cursor: default; }
+.mealstrip .drum .days > .day { flex-grow: 1 !important; }
+.mealstrip .drum .daykey.is-selected { flex-grow: 1.6 !important; }
+.mealstrip .daykey .dwk { font-size: .85rem; }
+.mealstrip .daykey .mtime { display: block; font-family: var(--mono, ui-monospace, monospace); font-size: .75rem; }
+.mv-list { display: flex; flex-direction: column; }
+.mvl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 7px 0; }
+.mvl-dish { font-weight: 700; }
+.mvl-in { padding-left: 14px; }
+.mvl-kcal { font-family: var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; text-align: right; }
+.mvl-bar { grid-column: 1 / -1; display: flex; height: 5px; border-radius: 3px; overflow: hidden; gap: 2px; }
+.mvl-bar i { min-width: 0; } .bar-protein { background: var(--protein); } .bar-carbs { background: var(--carbs); } .bar-fat { background: var(--fat); }
+.mv-readout { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.mv-digits { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mv-digits .sevenseg { width: 100%; }
+.mv-of { font-size: .8rem; color: var(--muted); }
+.mv-side > .card + .card { margin-top: 16px; }
+.mv-bigkeys { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.mv-bigkeys .mv-key { min-width: 0; }
+.mv-bigkeys .big { flex: 1 1 auto; padding: 14px; font-size: 1.05rem; }
+@media (max-width: 1199px) { .mv { padding-bottom: 80px; } } /* the page scrolls clear of the info key */
+@media (max-width: 640px) {
+  .mv-body { grid-template-columns: minmax(0, 1fr); }
+  .mv-readout { flex-direction: row; align-items: center; }
+  .mv .mv-ring .ring { width: 120px; height: 120px; }
+  /* Narrow drum: the name over the time, smaller, so four meals fit. */
+  .mealstrip .drum .daykey.day { flex-direction: column; gap: 2px; padding: 0 2px; }
+  .mealstrip .daykey .dwk { font-size: .56rem; letter-spacing: 0; }
+  .mealstrip .daykey .mtime { font-size: .68rem; }
+  .mealstrip .daykey.day:not(.is-selected) .dwk { display: block; }
+  .mealstrip .daykey.day:not(.is-selected) .mtime { display: none; }
+}

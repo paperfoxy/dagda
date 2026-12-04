@@ -309,7 +309,10 @@ class MealItem(models.Model):
     def display_name(self) -> str:
         name = self.food.name
         if self.cooked_grams:
-            name = " ".join(RAW_WORDS.sub(" ", name).split()) or name
+            stripped = re.sub(
+                r"\(\s*\)|\[\s*\]", " ", RAW_WORDS.sub(" ", name)
+            )  # "(dry)" leaves "()"
+            name = " ".join(stripped.split()) or name
             name = name[:1].upper() + name[1:] if self.food.name[:1].isupper() else name
         return name
 
