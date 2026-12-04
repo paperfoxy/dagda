@@ -314,10 +314,14 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .gauges { --gauge-gap: 26px; display: grid; gap: var(--gauge-gap);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--gauge-gap) minmax(0, 1fr) minmax(0, 1fr); }
 .gauges > .gauge { grid-row: 1; }
-.gauge:nth-of-type(1) { grid-column: 1; } .gauge:nth-of-type(2) { grid-column: 2; }
-.gauge:nth-of-type(3) { grid-column: 4; } .gauge:nth-of-type(4) { grid-column: 5; }
-.gauge-ogham { grid-column: 3; grid-row: 1; justify-self: center; width: 22px; height: 100%; max-height: 100%; padding: 8px 0;
-  color: var(--logo-accent); filter: drop-shadow(1px 1px 0 rgba(255,255,255,.6)) drop-shadow(-1px -1px 0 rgba(0,0,0,.18)); }
+.gauge-kcal { grid-column: 1; } .gauge-carbs { grid-column: 2; }
+.gauge-fat { grid-column: 4; } .gauge-protein { grid-column: 5; }
+.gauge-ogham { grid-column: 3; grid-row: 1; justify-self: center; position: relative; display: flex; flex-direction: column;
+  width: 22px; color: var(--logo-accent); filter: drop-shadow(1px 1px 0 rgba(255,255,255,.6)) drop-shadow(-1px -1px 0 rgba(0,0,0,.18)); }
+.gauge-ogham::before { content: ""; position: absolute; left: calc(50% - 1.2px); width: 2.4px; top: 6px; bottom: 6px; background: currentColor; border-radius: 1px; }
+.gauge-ogham svg { display: block; width: 100%; height: auto; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8; }
+.gauge-ogham .og-cap { stroke-width: 1.6; }
+.og-letters { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
 /* The day card is one panel: the day drum, the LCDs and the digit windows are sunk
    into it behind bevelled edges. */
 .gauge { min-width: 0; }

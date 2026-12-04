@@ -9,12 +9,18 @@
       {% include "meals/_day_strip.html" %}
       <h1 class="day-title">{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}{% if is_today %} <span class="muted small">{{ day|date:"l j F" }}</span>{% endif %}</h1>
       <div class="gauges">
-        {# DAGDA in ogham, read bottom to top as on the logo mark: D A G D A. #}
-        <svg class="gauge-ogham" viewBox="0 0 20 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round">
-          <path d="M10 14V186" stroke-width="2.4"/>
-          <path d="M5 8Q10 8 10 13Q10 8 15 8M5 192Q10 192 10 187Q10 192 15 192" stroke-width="1.6"/>
-          <path d="M10 166H3M10 156H3 M4 136H16 M4 121L16 109M4 105L16 93 M10 80H3M10 70H3 M4 50H16" stroke-width="1.8"/>
-        </svg>
+        {# DAGDA in ogham, read bottom to top as on the logo mark. Letters are spread evenly along the stem. #}
+        <div class="gauge-ogham" aria-hidden="true">
+          <svg class="og-cap" viewBox="0 0 20 8"><path d="M5 2Q10 2 10 7Q10 2 15 2"/></svg>
+          <div class="og-letters">
+            <svg class="og-letter" viewBox="0 0 20 4"><path d="M4 2H16"/></svg>
+            <svg class="og-letter" viewBox="0 0 20 12"><path d="M10 2H3M10 10H3"/></svg>
+            <svg class="og-letter" viewBox="0 0 20 22"><path d="M4 14L16 2M4 20L16 8"/></svg>
+            <svg class="og-letter" viewBox="0 0 20 4"><path d="M4 2H16"/></svg>
+            <svg class="og-letter" viewBox="0 0 20 12"><path d="M10 2H3M10 10H3"/></svg>
+          </div>
+          <svg class="og-cap" viewBox="0 0 20 8"><path d="M5 6Q10 6 10 1Q10 6 15 6"/></svg>
+        </div>
         {% for g in gauges %}
           <div class="gauge gauge-{{ g.key }}{% if forloop.counter > 2 %} flip{% endif %}{% if g.percent > 100 %} is-over{% endif %}" role="meter" aria-label="{{ g.label }}: {{ g.value|floatformat:0 }}{{ g.unit }} of {{ g.target }}{{ g.unit }}" aria-valuemin="0" aria-valuemax="{{ g.target }}" aria-valuenow="{{ g.value|floatformat:0 }}">
             <div class="housing">
