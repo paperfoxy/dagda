@@ -41,10 +41,12 @@
     {% if meals %}
       <div class="mealgrid">
         {% for meal in meals %}
-          <section class="card mealcard">
+          <section class="card mealcard has-stretch">
             <div class="meal-info">
-              <h2>{{ meal.get_meal_type_display }}</h2>
-              {% if meal.time %}<p class="meal-time"><i class="ph ph-clock" aria-hidden="true"></i> {{ meal.time|time:"H:i" }}</p>{% endif %}
+              <header class="meal-head">
+                <h2><a class="stretch" href="{% url 'meals:meal_edit' meal.pk %}" title="Edit {{ meal.get_meal_type_display|lower }}">{{ meal.get_meal_type_display }}</a></h2>
+                {% if meal.time %}<span class="meal-clock">{{ meal.time|time:"H:i" }}</span>{% endif %}
+              </header>
               <ul class="meal-foods">
                 {% for group in meal.groups %}
                   {% if group.dish %}
@@ -56,11 +58,6 @@
                 {% endfor %}
               </ul>
               {% if meal.notes %}<p class="small muted">{{ meal.notes }}</p>{% endif %}
-              <p class="btns">
-                <a class="btn sm" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a>
-                <a class="btn sm danger" href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a>
-                {% if meal.source_entry %}<a class="btn sm" href="{{ meal.source_entry.get_absolute_url }}" title="The entry this came from"><i class="ph ph-note" aria-hidden="true"></i> Entry</a>{% endif %}
-              </p>
             </div>
             <div class="lcd meal-lcd">
               <svg class="ring" viewBox="0 0 42 42" role="img" aria-label="{{ meal.totals.label }}">
