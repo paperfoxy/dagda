@@ -2,7 +2,7 @@
 <ol class="queue" id="queue" data-count="{{ jobs|length }}" aria-live="polite">
   {% for job in jobs %}
     <li class="qcard qcard-{{ job.kind }} is-{{ job.status }}" data-job="{{ job.pk }}" data-state="{{ job.status }}">
-      <a class="qcard-link" href="{{ job.entry.get_absolute_url }}">
+      <a class="qcard-link" href="{{ job.entry.get_absolute_url }}?from=dashboard">
         <span class="qcard-head">
           {% if job.kind == "analyse" %}
             <i class="ph ph-brain" aria-hidden="true"></i><span class="qcard-kind">Analyse</span>

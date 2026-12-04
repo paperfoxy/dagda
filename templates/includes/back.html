@@ -1,0 +1,2 @@
+{# The back link above a page. Pass url and label for the page's usual parent; a ?from= in the address (set by the dashboard and History) takes precedence, so you go back where you came from. #}
+<nav class="backbar" aria-label="Back"><a class="back" href="{% if back_from %}{{ back_from.url }}{% else %}{{ url }}{% endif %}"><i class="ph ph-arrow-left" aria-hidden="true"></i><span>{% if back_from %}{{ back_from.label }}{% else %}{{ label }}{% endif %}</span></a></nav>

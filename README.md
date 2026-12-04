@@ -12,7 +12,8 @@ network.
 ## How it works
 
 1. You type into the log bar at the top of the dashboard (Enter sends it, Shift+Enter
-   starts a new line). Dagda saves an **Entry** and queues an **analyse** job.
+   starts a new line). Dagda saves an **Entry** and queues an **analyse** job. You stay
+   on the dashboard: the bar clears and the job appears in the queue below.
 2. The worker (`manage.py run_worker`) asks the LLM to split the entry into small **tasks**,
    one tracker each, marked *log* or *ask*, with any dependencies between them.
 3. Each task runs as its own job with only its tracker's tools. A task that depends on another
@@ -163,6 +164,21 @@ least 1 km) and every session, with a PR mark where one was set. Warm-up sets ne
 count. The one-rep max is an estimate (Epley: weight × (1 + reps / 30)) from sets of up
 to 12 reps.
 
+## Navigation
+
+Every page below the dashboard has a back link above it, to the page you'd expect
+rather than whatever you last loaded (never back into a form you just sent). A page
+sets it with `{% block back %}{% url 'exercise:workout_list' as u %}{% include "includes/back.html" with url=u label="Workouts" %}{% endblock %}`.
+Links from the dashboard and History add `?from=dashboard` or `?from=history` (with
+History's page), and the back link, Cancel and Undo/Re-run then return there instead.
+
+Nothing is a plain underlined link. Actions are buttons (`class="btn"`, plus `sm`,
+`danger` or `primary`); a card or table row that opens something is clickable as a
+whole (`tap` and `has-stretch` on the card, `stretch` on its main link, so buttons
+inside it still work); lists of things to open use `row-link`. Each theme styles
+them its own way: in Cassette they are keys that press in. A test fails if a
+template adds an `<a>` without a class.
+
 ## Themes
 
 Pick how Dagda looks under Settings → Theme: **Cassette futurism** (the default),
@@ -227,6 +243,7 @@ How the current versions were reached:
 | | #27 | Dashboard card: this week's sessions | 0.8.0 |
 | | #28 | Exercise pages with personal records; sets remember their entry (History, undo, re-run) | 0.9.0 |
 | | #30 | Listed in the Dagda menu, with an icon | 0.9.1 |
+| | #33 | Back links, buttons and clickable cards; workouts list renamed | 0.9.2 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -242,6 +259,7 @@ How the current versions were reached:
 | | #27 | Dashboard card: today's totals and meals | 0.9.0 |
 | | #28 | Meal items remember their entry: listed on History, undo and re-run | 0.10.0 |
 | | #30 | Listed in the Dagda menu, with an icon | 0.10.1 |
+| | #33 | Back links, buttons and clickable cards | 0.10.2 |
 
 ## Layout
 

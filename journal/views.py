@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from agent.contract import Tracker, Widget
 from agent.registry import registry
 from dagda import themes
+from dagda.context_processors import back_from
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
 from journal.models import Clarification, Entry, Profile
@@ -22,10 +23,17 @@ logger = logging.getLogger(__name__)
 @require_http_methods(["GET", "POST"])
 def dashboard(request: HttpRequest) -> HttpResponse:
     form = EntryForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        entry = queue.enqueue_entry(form.cleaned_data["text"], user=request.user)
-        messages.success(request, "Saved. Dagda is working on it.")
-        return redirect(entry)
+    if request.method == "POST":
+        sent_by_htmx = request.headers.get("HX-Request") == "true"
+        if form.is_valid():
+            queue.enqueue_entry(form.cleaned_data["text"], user=request.user)
+            if sent_by_htmx:
+                # The page stays as it is: the log bar clears and the queue shows the job.
+                return HttpResponse(status=204, headers={"HX-Trigger": "dagda:logged"})
+            messages.success(request, "Saved. Dagda is working on it.")
+            return redirect("dashboard")
+        if sent_by_htmx:
+            return HttpResponse(status=422)
     return render(request, "journal/dashboard.html", {"form": form, **_dashboard_live(request)})
 
 
@@ -142,7 +150,10 @@ def history(request: HttpRequest) -> HttpResponse:
         }
         for entry in page.object_list
     ]
-    return render(request, "journal/history.html", {"page": page, "rows": rows})
+    from_here = "from=history" + (f"&page={page.number}" if page.number > 1 else "")
+    return render(
+        request, "journal/history.html", {"page": page, "rows": rows, "from_here": from_here}
+    )
 
 
 ACTIONS = {
@@ -173,7 +184,8 @@ def entry_action(request: HttpRequest, pk: int, action: str) -> HttpResponse:
             messages.error(request, str(exc))
         else:
             messages.success(request, done.format(n=removed, s="" if removed == 1 else "s"))
-        return redirect(entry)
+        back = back_from(request)
+        return redirect(back.url if back else entry.get_absolute_url())
     return render(
         request,
         "journal/entry_action.html",

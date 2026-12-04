@@ -60,7 +60,7 @@ def test_last_workout_before_this_week(logged_in):
         exercises=[("Squat", [exercise.SetData(reps=5, weight_kg=80)])],
     )
     page = _page(logged_in)
-    assert "Last: <a" in page and "Legs" in page
+    assert "Last:</span> Legs" in page and "?from=dashboard" in page
 
 
 def test_a_broken_card_does_not_break_the_dashboard(logged_in, monkeypatch):

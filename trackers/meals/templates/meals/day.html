@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Meals · Dagda{% endblock %}
+{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
 {% block content %}
 <section class="card">
-  <p class="small actions">
-    <a href="{% url 'meals:day' previous.isoformat %}"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ previous|date:"D j M" }}</a>
-    <a href="{% url 'meals:food_list' %}">Foods</a>
-    {% if next %}<a href="{% url 'meals:day' next.isoformat %}">{{ next|date:"D j M" }} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% else %}<span></span>{% endif %}
+  <p class="btns spread">
+    <a class="btn" href="{% url 'meals:day' previous.isoformat %}"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ previous|date:"D j M" }}</a>
+    <a class="btn" href="{% url 'meals:food_list' %}"><i class="ph ph-bowl-food" aria-hidden="true"></i> Foods</a>
+    {% if next %}<a class="btn" href="{% url 'meals:day' next.isoformat %}">{{ next|date:"D j M" }} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% else %}<span></span>{% endif %}
   </p>
   <h1>{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}</h1>
   {% if meals %}
@@ -15,7 +16,7 @@
       <div><strong>{{ total.carbs_g|floatformat:0 }} g</strong><span class="muted small">carbs</span></div>
       <div><strong>{{ total.fat_g|floatformat:0 }} g</strong><span class="muted small">fat</span></div>
     </div>
-    {% if total.estimated %}<p class="muted small">~ Some foods use estimated values. Check them under <a href="{% url 'meals:food_list' %}">Foods</a>.</p>{% endif %}
+    {% if total.estimated %}<p class="muted small">~ Some foods use estimated values. Check them under Foods.</p>{% endif %}
   {% else %}
     <p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Type what you ate on the dashboard.</p>
   {% endif %}
@@ -26,7 +27,7 @@
   <section class="card">
     <div class="session-head">
       <h2>{{ meal.get_meal_type_display }}{% if meal.time %} <span class="muted small">{{ meal.time|time:"H:i" }}</span>{% endif %}</h2>
-      <span class="small"><a href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a> · <a href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a></span>
+      <span class="btns"><a class="btn sm" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a><a class="btn sm danger" href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a></span>
     </div>
     <table class="session-table">
       <tbody>
@@ -50,7 +51,8 @@
         {% endfor %}
       </tbody>
     </table>
-    <p class="muted small">{{ n.label }}{% if meal.source_entry %} · <a href="{{ meal.source_entry.get_absolute_url }}">from this entry</a>{% endif %}</p>
+    <p class="muted small">{{ n.label }}</p>
+    {% if meal.source_entry %}<p class="btns"><a class="btn sm" href="{{ meal.source_entry.get_absolute_url }}"><i class="ph ph-note" aria-hidden="true"></i> From this entry</a></p>{% endif %}
     {% if meal.notes %}<p class="small">{{ meal.notes }}</p>{% endif %}
   </section>
   {% endwith %}

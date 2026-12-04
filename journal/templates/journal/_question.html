@@ -1,6 +1,6 @@
 <div class="question" id="question-{{ q.pk }}">
   <p><strong>{{ q.question }}</strong></p>
-  <p class="muted small">{{ q.job.tracker|title }} · from “<a href="{{ q.job.entry.get_absolute_url }}">{{ q.job.entry.text|truncatechars:70 }}</a>”</p>
+  <p class="muted small q-source">{{ q.job.tracker|title }} · from <a class="btn sm" href="{{ q.job.entry.get_absolute_url }}{% if next == '/' %}?from=dashboard{% endif %}"><i class="ph ph-note" aria-hidden="true"></i>{{ q.job.entry.text|truncatechars:60 }}</a></p>
   <form method="post" action="{% url 'answer_question' q.pk %}" class="answer">
     {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     {% if q.choices %}
@@ -15,6 +15,6 @@
   </form>
   <form method="post" action="{% url 'dismiss_question' q.pk %}">
     {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-    <button type="submit" class="link small">Dismiss (keep what was already recorded)</button>
+    <button type="submit" class="btn sm" title="Keep what was already recorded"><i class="ph ph-x" aria-hidden="true"></i> Dismiss</button>
   </form>
 </div>

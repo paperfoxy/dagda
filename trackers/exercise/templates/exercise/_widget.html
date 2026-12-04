@@ -6,11 +6,11 @@
 {% if w.week %}
   <ul class="widget-list">
     {% for workout in w.week %}
-      <li><a href="{{ workout.get_absolute_url }}">{{ workout.name|default:"Workout" }}</a><span class="muted small">{{ workout.started_at|date:"D H:i" }}</span></li>
+      <li><a class="wl-link" href="{{ workout.get_absolute_url }}?from=dashboard"><span>{{ workout.name|default:"Workout" }}</span><span class="muted small">{{ workout.started_at|date:"D H:i" }}</span></a></li>
     {% endfor %}
   </ul>
 {% elif w.last %}
-  <p class="small">Last: <a href="{{ w.last.get_absolute_url }}">{{ w.last.name|default:"Workout" }}</a> <span class="muted">{{ w.last.started_at|date:"D j M" }}</span></p>
+  <ul class="widget-list"><li><a class="wl-link" href="{{ w.last.get_absolute_url }}?from=dashboard"><span><span class="muted">Last:</span> {{ w.last.name|default:"Workout" }}</span><span class="muted small">{{ w.last.started_at|date:"D j M" }}</span></a></li></ul>
 {% else %}
   <p class="muted small">No workouts yet.</p>
 {% endif %}

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Edit meal · Dagda{% endblock %}
+{% block back %}{% with d=meal.date|date:"D j M" %}{% include "includes/back.html" with url=meal.get_absolute_url label=d %}{% endwith %}{% endblock %}
 {% block content %}
 <form method="post" class="card edit-workout">
   {% csrf_token %}
-  <p class="small"><a href="{{ meal.get_absolute_url }}">Back to {{ meal.date|date:"D j M" }}</a></p>
   <h1>Edit {{ meal.get_meal_type_display|lower }}</h1>
   {{ form.non_field_errors }}
   <div class="grid">

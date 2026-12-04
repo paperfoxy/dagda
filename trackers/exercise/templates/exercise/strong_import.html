@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Import from Strong · Dagda{% endblock %}
+{% block back %}{% url 'exercise:workout_list' as u %}{% include "includes/back.html" with url=u label="Workouts" %}{% endblock %}
 {% block content %}
 <section class="card">
   <h1>Import from Strong</h1>

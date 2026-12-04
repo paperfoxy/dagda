@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Exercise · Dagda{% endblock %}
+{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>History</h1>
-  <p class="small entry-actions"><a href="{% url 'exercise:exercise_list' %}">Exercises and records</a><a href="{% url 'exercise:strong_import' %}">Import from Strong</a></p>
+  <h1>Workouts</h1>
+  <p class="btns"><a class="btn" href="{% url 'exercise:exercise_list' %}"><i class="ph ph-trophy" aria-hidden="true"></i> Exercises and records</a><a class="btn" href="{% url 'exercise:strong_import' %}"><i class="ph ph-upload-simple" aria-hidden="true"></i> Import from Strong</a></p>
   {% if not weight and page.object_list %}
-    <p class="muted small">Add your body weight in <a href="{% url 'settings' %}">Settings</a> to see estimated calories.</p>
+    <p class="muted small">Add your body weight in Settings to see estimated calories. <a class="btn sm" href="{% url 'settings' %}"><i class="ph ph-gear-six" aria-hidden="true"></i> Settings</a></p>
   {% endif %}
   {% if not page.object_list %}
     <p class="muted">No workouts yet. Log one from the dashboard or import from Strong.</p>
@@ -16,7 +17,7 @@
 {% for month in months %}
   <h2 class="month">{{ month.grouper }}</h2>
   {% for workout in month.list %}
-    <a class="card session" href="{{ workout.get_absolute_url }}">
+    <a class="card session tap" href="{{ workout.get_absolute_url }}">
       <div class="session-head">
         <strong>{{ workout.name|default:"Workout" }}</strong>
         <span class="muted small">{{ workout.started_at|date:"D j M, H:i" }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}{% if workout.kcal %} · ~{{ workout.kcal|floatformat:0 }} kcal{% endif %}{% if workout.source == "strong" %} · Strong{% endif %}</span>
@@ -37,10 +38,10 @@
 {% endfor %}
 
 {% if page.paginator.num_pages > 1 %}
-  <p class="small">
-    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}
-    <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older</a>{% endif %}
+  <p class="btns spread">
+    {% if page.has_previous %}<a class="btn" href="?page={{ page.previous_page_number }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Newer</a>{% else %}<span></span>{% endif %}
+    <span class="muted small">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn" href="?page={{ page.next_page_number }}">Older <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% else %}<span></span>{% endif %}
   </p>
 {% endif %}
 {% endblock %}

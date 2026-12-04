@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ food.name }} · Dagda{% endblock %}
+{% block back %}{% url 'meals:food_list' as u %}{% include "includes/back.html" with url=u label="Foods" %}{% endblock %}
 {% block content %}
 <section class="card edit-workout">
-  <p class="small"><a href="{% url 'meals:food_list' %}">All foods</a></p>
   <h1>{{ food.name }}</h1>
   {% if food.is_recipe %}
     <p class="muted small">A recipe. Its values come from its ingredients ({{ food.values.label }} {{ food.basis_label }}); change them by typing on the dashboard, e.g. "update the chilli recipe: ...".</p>

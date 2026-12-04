@@ -124,6 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
     setInterval(poll, POLL_MS);
+    document.addEventListener("dagda:logged", poll);
     document.addEventListener("visibilitychange", poll);
   }
 
@@ -132,3 +133,26 @@ document.addEventListener("DOMContentLoaded", () => {
     if (wrap) start(wrap);
   });
 })();
+
+// Logging from the dashboard stays on the dashboard: once the entry is saved the
+// bar empties and shrinks back to one line, ready for the next one.
+document.addEventListener("dagda:logged", () => {
+  const box = document.querySelector(".logbar textarea");
+  if (!box) return;
+  box.value = "";
+  grow(box);
+  box.focus();
+  const card = box.closest(".logcard");
+  if (card) {
+    card.classList.remove("sent");
+    void card.offsetWidth; // restart the animation
+    card.classList.add("sent");
+  }
+});
+document.addEventListener("htmx:responseError", (event) => {
+  const form = event.target.closest && event.target.closest(".logbar");
+  if (!form) return;
+  form.classList.remove("refused");
+  void form.offsetWidth;
+  form.classList.add("refused");
+});

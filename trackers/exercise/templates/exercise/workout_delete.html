@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Delete {{ workout }} · Dagda{% endblock %}
+{% block back %}{% include "includes/back.html" with url=workout.get_absolute_url label="Workout" %}{% endblock %}
 {% block content %}
 <section class="card">
   <h1>Delete this workout?</h1>
@@ -9,7 +10,7 @@
   {% endif %}
   <form method="post" class="actions">
     {% csrf_token %}
-    <a href="{{ workout.get_absolute_url }}">Cancel</a>
+    <a class="btn" href="{{ workout.get_absolute_url }}">Cancel</a>
     <button type="submit" class="danger">Delete workout</button>
   </form>
 </section>
