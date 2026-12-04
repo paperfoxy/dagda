@@ -17,21 +17,4 @@
 </div>
 {% endif %}
 
-<section class="card">
-  <h2>Recent entries</h2>
-  {% if entries %}
-    <ul class="entries">
-      {% for entry in entries %}
-        <li>
-          <a href="{{ entry.get_absolute_url }}">{{ entry.text|truncatechars:90 }}</a>
-          {% with st=entry.status %}<span class="status status-{{ st }}">{{ entry.status_label }}</span>{% endwith %}
-          <span class="muted small">{{ entry.created_at|date:"D j M, H:i" }}</span>
-        </li>
-      {% endfor %}
-    </ul>
-    <p class="small"><a href="{% url 'history' %}">All entries <i class="ph ph-arrow-right" aria-hidden="true"></i></a></p>
-  {% else %}
-    <p class="muted">Nothing logged yet.</p>
-  {% endif %}
-</section>
 </div>

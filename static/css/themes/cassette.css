@@ -45,3 +45,17 @@ button.choice { background: linear-gradient(#f0b24f, #d98e22); color: #2b2420; b
 .menu a[aria-current="page"] { color: var(--amber); box-shadow: inset 3px 0 0 var(--accent); }
 @media (max-width: 600px) { .brand { letter-spacing: .18em; } }
 .logbar { --send-gap: 11px; } /* clears the 3px bezel */
+
+/* Queue: the header's tape stripes as the divider, cards as little cassette labels */
+.qdivider { color: var(--text); }
+.qdivider::before, .qdivider::after { height: 8px; border-radius: 2px;
+  background: linear-gradient(to bottom, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
+.qdivider-label { text-transform: uppercase; letter-spacing: .2em; font-weight: 800; font-size: .8rem; }
+.qcount { background: var(--lcd); color: var(--amber); border: 0; border-radius: 3px; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; letter-spacing: 0; }
+.qcard { background: linear-gradient(#f3ecd9, #e6dcc3); border: 2px solid #a8997a; border-radius: 8px; box-shadow: 0 3px 0 #a8997a; }
+.qcard-head { text-transform: uppercase; letter-spacing: .12em; font-size: .75rem; font-weight: 800; }
+.qcard-analyse .qcard-head .ph { color: var(--accent); }
+.qcard-task .qcard-head .ph { color: var(--teal); }
+.status-running { color: var(--accent); border-color: var(--accent); }
+.qcard.is-running { border-color: var(--accent); }
+@keyframes qpulse { 50% { box-shadow: 0 3px 0 #a8997a, 0 0 0 3px rgba(217,83,30,.3); } }

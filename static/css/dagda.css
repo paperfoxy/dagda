@@ -150,3 +150,37 @@ button.link .ph { font-size: 1.1em; }
 .logbar textarea { display: block; width: 100%; min-height: calc(var(--send-size) + 2 * var(--send-gap)); resize: none; overflow: hidden; padding: 12px calc(var(--send-size) + 2 * var(--send-gap) + 4px) 12px 16px; font-size: 1.05rem; line-height: 1.5; border-radius: var(--radius); }
 .logbar .send { position: absolute; right: var(--send-gap); bottom: var(--send-gap); margin: 0; width: var(--send-size); height: var(--send-size); padding: 0; display: grid; place-items: center; border-radius: 50%; font-size: 1.2rem; }
 .logcard .message { margin: 8px 0 0; }
+
+/* Queue: a divider across the page, then one card per job in arrival order.
+   Cards keep a fixed width; the row fills left to right and wraps. */
+.qdivider { width: calc(100vw - 32px); max-width: 1400px; margin: 32px 0 16px 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 14px; color: var(--muted); }
+.qdivider::before, .qdivider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.qdivider-label { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 600; white-space: nowrap; }
+.qcount { min-width: 1.6em; padding: 0 6px; border: 1px solid var(--border); border-radius: 999px; font-size: .75rem; text-align: center; }
+.queue-wrap { width: calc(100vw - 32px); max-width: 1400px; margin: 0 0 24px 50%; transform: translateX(-50%); }
+.queue { --qcard-width: 240px; list-style: none; margin: 0; padding: 0; display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, var(--qcard-width)); justify-content: center; }
+.queue-empty { text-align: center; margin: 8px 0; }
+.queue:not(:empty) ~ .queue-empty { display: none; }
+.qcard { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); min-width: 0; }
+.qcard-link { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 10px 12px; color: inherit; text-decoration: none; }
+.qcard-link:hover { color: inherit; }
+.qcard:hover { border-color: var(--accent); }
+.qcard-head { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: .9rem; }
+.qcard-head .status { margin-left: auto; }
+.qcard-text { font-size: .9rem; line-height: 1.35; overflow-wrap: anywhere; }
+.qcard-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: auto; color: var(--muted); font-size: .75rem; }
+.status-running { color: var(--accent); border-color: var(--accent); }
+.status-blocked { color: var(--muted); border-style: dashed; }
+.qcard.is-running { border-color: var(--accent); animation: qpulse 1.6s ease-in-out infinite; }
+.qcard.is-needs_input { border-color: var(--warn); }
+.qcard.is-blocked { opacity: .75; }
+@keyframes qpulse { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); } }
+.qcard.entering { animation: qenter .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes qenter { from { opacity: 0; transform: translateY(-10px) scale(.96); } }
+.qcard.leaving { animation: qleave .38s ease-in forwards; pointer-events: none; }
+@keyframes qleave { to { opacity: 0; transform: translateY(-18px) scale(.9); } }
+@media (max-width: 600px) { .queue { grid-template-columns: minmax(0, 1fr); } }
+.qcard-head .status { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .qcard.is-running, .qcard.entering, .qcard.leaving { animation: none; } }

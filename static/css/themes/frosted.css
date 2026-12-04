@@ -34,3 +34,16 @@ button.choice { background: rgba(255,255,255,.1); border: 1px solid var(--border
 .menu a[aria-current="page"] { background: linear-gradient(135deg, #5b3aa8, #7c2f91); color: #fff; }
 .menu { background: #1e1240; }
 .logbar textarea { border-radius: 26px; padding-left: 20px; }
+
+/* Queue: a glowing gradient rule and small glass job cards */
+.qdivider { color: #fff; }
+.qdivider::before, .qdivider::after { height: 2px; border-radius: 2px; box-shadow: 0 0 12px rgba(182,155,255,.6); }
+.qdivider::before { background: linear-gradient(to right, transparent, #a855f7 60%, #f472b6); }
+.qdivider::after { background: linear-gradient(to right, #f472b6, #60a5fa 40%, transparent); }
+.qcount { background: linear-gradient(135deg, #f472b6, #a855f7); color: #fff; border: 0; }
+.qcard { background: var(--card); border-radius: 16px; backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); }
+.qcard-analyse .qcard-head .ph { color: #f472b6; }
+.qcard-task .qcard-head .ph { color: var(--accent); }
+.status-running { color: #e9d5ff; border-color: rgba(182,155,255,.6); background: rgba(168,85,247,.25); }
+.qcard.is-running { border-color: rgba(182,155,255,.7); }
+@keyframes qpulse { 50% { box-shadow: 0 0 22px rgba(168,85,247,.45); } }

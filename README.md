@@ -33,6 +33,10 @@ network.
 6. The entry page shows each task, its result and the tool calls it made, and updates
    itself while Dagda works (as does the dashboard). Records created from an entry link
    back to it.
+   Below the tracker cards, the dashboard's **Queue** shows one card per unfinished job,
+   analyse and task alike, in the order they joined the queue (not grouped by entry).
+   It polls `/queue/` every few seconds: a finished job is bumped off, the rest slide
+   left, new jobs drop in at the end, and the cards wrap onto more rows as needed.
 7. The History page lists every entry with what it added. **Undo** removes what the entry
    added (meal items, sets, and any meal, dish or workout left empty) and stops its
    unfinished tasks; **Re-run** does the same, then reads the entry again from the start.
