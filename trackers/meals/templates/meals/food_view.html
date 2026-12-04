@@ -8,24 +8,21 @@ One food. The top panel shows its values for a chosen portion: the basis (100 g 
 serving) or one of your usual amounts. Below: how often you've had it, each time you had
 it, and for a recipe its ingredients. The side third (a drawer on Fold and phone) holds
 where the numbers came from and the Edit food and All foods keys.
-MOCK: ?v=a portion drum + ring + LCD meters; ?v=b portion keys + the day gauges.
 {% endcomment %}
-<div class="split-layout mv fv fv-{{ v }}">
+<div class="split-layout mv fv">
   <div class="split-main">
   <section class="card mealcard-full"><div class="panel">
-    {% if v == "a" %}
       <nav class="daystrip mealstrip fv-drum" aria-label="Portion">
-        {% if chosen > 0 %}<a class="daykey arrow" href="?v={{ v }}&p={{ chosen|add:'-1' }}" aria-label="Smaller portion"><i class="ph ph-caret-left" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-left" aria-hidden="true"></i></span>{% endif %}
+        {% if chosen > 0 %}<a class="daykey arrow" href="?p={{ chosen|add:'-1' }}" aria-label="Smaller portion"><i class="ph ph-caret-left" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-left" aria-hidden="true"></i></span>{% endif %}
         <div class="drum"><div class="days">
           {% for p in portions %}
-            <a class="daykey day is-filled{% if forloop.counter0 == chosen %} is-selected is-today{% endif %}" href="?v={{ v }}&p={{ forloop.counter0 }}">
+            <a class="daykey day is-filled{% if forloop.counter0 == chosen %} is-selected is-today{% endif %}" href="?p={{ forloop.counter0 }}">
               <span class="dwk">{{ p.label }}</span><span class="dmon mtime">{% if forloop.first %}basis{% else %}{{ p.uses }}×{% endif %}</span>
             </a>
           {% endfor %}
         </div></div>
-        {% if chosen < portions|length|add:'-1' %}<a class="daykey arrow" href="?v={{ v }}&p={{ chosen|add:'1' }}" aria-label="Next portion"><i class="ph ph-caret-right" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-right" aria-hidden="true"></i></span>{% endif %}
+        {% if chosen < portions|length|add:'-1' %}<a class="daykey arrow" href="?p={{ chosen|add:'1' }}" aria-label="Next portion"><i class="ph ph-caret-right" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-right" aria-hidden="true"></i></span>{% endif %}
       </nav>
-    {% endif %}
 
     <h1 class="day-title">{{ food.name }}
       <span class="fv-tags">
@@ -35,7 +32,6 @@ MOCK: ?v=a portion drum + ring + LCD meters; ?v=b portion keys + the day gauges.
       </span>
     </h1>
 
-    {% if v == "a" %}
       <div class="mv-body fv-body">
         <div class="fv-meters">
           {% for m in meters %}
@@ -61,15 +57,6 @@ MOCK: ?v=a portion drum + ring + LCD meters; ?v=b portion keys + the day gauges.
           </div>
         </div>
       </div>
-    {% else %}
-      <div class="fv-keys" role="group" aria-label="Portion">
-        {% for p in portions %}
-          <span class="quickkey"><a class="key fv-pkey{% if forloop.counter0 == chosen %} is-down{% endif %}" href="?v={{ v }}&p={{ forloop.counter0 }}"{% if forloop.counter0 == chosen %} aria-current="true"{% endif %}>{{ p.label }}<small>{% if forloop.first %}basis{% else %}used {{ p.uses }}×{% endif %}</small></a></span>
-        {% endfor %}
-      </div>
-      {% include "meals/_gauges.html" %}
-      <p class="muted small fv-per">{{ portion.label }} against your daily targets{% if n.fibre_g %} · fibre {{ n.fibre_g|floatformat:1 }} g{% endif %}</p>
-    {% endif %}
   </div></section>
 
   {% if ingredients %}

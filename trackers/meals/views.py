@@ -486,7 +486,12 @@ def food_portions(food: Food, items) -> list[dict]:
     meals, as keys that change the page's readouts. Grams round to 5 g."""
     basis = {"label": "100 g", "grams": 100.0, "servings": None, "uses": 0}
     if food.basis == Food.Basis.PER_SERVING:
-        basis = {"label": food.serving_label or "1 serving", "grams": None, "servings": 1.0, "uses": 0}
+        basis = {
+            "label": food.serving_label or "1 serving",
+            "grams": None,
+            "servings": 1.0,
+            "uses": 0,
+        }
     counts: dict[tuple, dict] = {}
     for item in items:
         if item.grams is not None:
@@ -504,8 +509,14 @@ def food_portions(food: Food, items) -> list[dict]:
     usual = sorted(counts.values(), key=lambda p: -p["uses"])[:FOOD_PORTIONS]
     if food.basis == Food.Basis.PER_100G and food.serving_grams:
         g = food.serving_grams
-        usual = [{"label": f"1 {food.serving_label or 'serving'}", "grams": g, "servings": None,
-                  "uses": counts.get(("g", max(5.0, round(g / 5) * 5)), {}).get("uses", 0)}] + usual[: FOOD_PORTIONS - 1]
+        usual = [
+            {
+                "label": f"1 {food.serving_label or 'serving'}",
+                "grams": g,
+                "servings": None,
+                "uses": counts.get(("g", max(5.0, round(g / 5) * 5)), {}).get("uses", 0),
+            }
+        ] + usual[: FOOD_PORTIONS - 1]
     portions = [basis] + [
         p for p in usual if (p["grams"], p["servings"]) != (basis["grams"], basis["servings"])
     ]
@@ -547,7 +558,9 @@ def food_view(request, pk: int):
 
     history = []
     for item in items[:FOOD_HISTORY]:
-        history.append({"item": item, "meal": item.meal, "amount": item.amount_label(), "n": item.nutrition()})
+        history.append(
+            {"item": item, "meal": item.meal, "amount": item.amount_label(), "n": item.nutrition()}
+        )
 
     ingredients = []
     if food.is_recipe:
@@ -559,13 +572,11 @@ def food_view(request, pk: int):
             amount = f"{ri.grams:g} g" if ri.grams is not None else f"{ri.servings:g} ×"
             ingredients.append({"food": ri.food, "amount": amount, "n": rn, "bars": macro_bar(rn)})
 
-    variant = request.GET.get("v", "a") if request.GET.get("v") in ("a", "b") else "a"
     return render(
         request,
         "meals/food_view.html",
         {
             "food": food,
-            "v": variant,
             "portions": portions,
             "chosen": chosen,
             "portion": portion,
@@ -573,15 +584,39 @@ def food_view(request, pk: int):
             "ring": ring(n),
             "digits": seven_seg(round(n.kcal), 4),
             "meters": [
-                {"key": "carbs", "label": "carbs", "value": n.carbs_g, "digits": seven_seg(round(n.carbs_g), 3)},
-                {"key": "fat", "label": "fat", "value": n.fat_g, "digits": seven_seg(round(n.fat_g), 3)},
-                {"key": "protein", "label": "protein", "value": n.protein_g, "digits": seven_seg(round(n.protein_g), 3)},
+                {
+                    "key": "carbs",
+                    "label": "carbs",
+                    "value": n.carbs_g,
+                    "digits": seven_seg(round(n.carbs_g), 3),
+                },
+                {
+                    "key": "fat",
+                    "label": "fat",
+                    "value": n.fat_g,
+                    "digits": seven_seg(round(n.fat_g), 3),
+                },
+                {
+                    "key": "protein",
+                    "label": "protein",
+                    "value": n.protein_g,
+                    "digits": seven_seg(round(n.protein_g), 3),
+                },
             ],
-            "gauges": gauges(n, targets),
             "share": [
-                {"key": key, "value": value, "unit": unit, "pct": round(value * 100 / (targets[key] or 1)),
-                 "w": min(100, round(value * 100 / (targets[key] or 1)))}
-                for key, value, unit in (("kcal", n.kcal, ""), ("carbs", n.carbs_g, "g"), ("fat", n.fat_g, "g"), ("protein", n.protein_g, "g"))
+                {
+                    "key": key,
+                    "value": value,
+                    "unit": unit,
+                    "pct": round(value * 100 / (targets[key] or 1)),
+                    "w": min(100, round(value * 100 / (targets[key] or 1))),
+                }
+                for key, value, unit in (
+                    ("kcal", n.kcal, ""),
+                    ("carbs", n.carbs_g, "g"),
+                    ("fat", n.fat_g, "g"),
+                    ("protein", n.protein_g, "g"),
+                )
             ],
             "kcal_share": round(n.kcal * 100 / (targets["kcal"] or 1)),
             "weeks": weeks,

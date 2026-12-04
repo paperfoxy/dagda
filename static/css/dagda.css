@@ -835,7 +835,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
   .exl-table .th-long { display: none; } .exl-table .th-short { display: inline; }
 }
 
-/* Food page (mock ?v=a drum + meters, ?v=b keys + gauges). Shares the meal view's panel. */
+/* Food page: a portion drum over C/F/P meters, share of the day and the ring. Shares the meal view's panel. */
 .mvl-row.has-stretch .stretch { color: inherit; text-decoration: none; }
 .mvl-row.has-stretch:hover .mvl-name > a { color: var(--accent); }
 .fv-tags { display: inline-flex; gap: 6px; vertical-align: middle; margin-left: 8px; }
@@ -852,11 +852,6 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .fv-carbs .sevenseg polygon.on { fill: var(--carbs); } .fv-fat .sevenseg polygon.on { fill: var(--fat); } .fv-protein .sevenseg polygon.on { fill: var(--protein); }
 .fv-unit { align-self: flex-end; font-family: var(--mono); font-size: .75rem; color: var(--lcd-dim); margin-top: -6px; }
 .fv-per { grid-column: 1 / -1; margin: 2px 0 0; }
-.fv-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 4px 0 16px; }
-.fv-keys .key { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; }
-.fv-keys .key small { font-weight: 400; font-size: .7rem; color: var(--muted); }
-.fv-keys .key.is-down { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.3); background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
-.fv-b .fv-per { margin-top: 10px; text-align: center; }
 .fv .split-main > .card + .card { margin-top: 16px; }
 .fv-weeks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 110px; padding: 12px 12px 8px; margin-bottom: 12px; }
 .fv-week { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;

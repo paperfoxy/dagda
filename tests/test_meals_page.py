@@ -249,3 +249,52 @@ def test_raw_name_drops_empty_brackets():
     meal = Meal.objects.create(date=date(2026, 12, 3), meal_type=Meal.Type.DINNER)
     item = MealItem.objects.create(meal=meal, food=rice, grams=80, cooked_grams=210)
     assert item.display_name == "Basmati rice"
+
+
+def test_meal_view_foods_open_the_food_page(logged_in):
+    meal = _meal(timezone.localdate())
+    food = Food.objects.get()
+    page = logged_in.get(reverse("meals:meal", args=[meal.pk])).content.decode()
+    assert f'href="{reverse("meals:food", args=[food.pk])}"' in page
+
+
+def test_food_portions_are_the_basis_then_usual_amounts():
+    from trackers.meals.views import food_portions
+
+    food = Food.objects.create(name="Oats", kcal=380, protein_g=13, carbs_g=60, fat_g=7)
+    items = [MealItem(food=food, grams=g) for g in (59, 61, 60, 40, 40, 100)]
+    portions = food_portions(food, items)
+    # 100 g is the basis (not repeated); 60 g was used most, then 40 g.
+    assert [p["label"] for p in portions] == ["100 g", "60 g", "40 g"]
+    assert portions[1]["uses"] == 3 and round(portions[1]["n"].kcal) == 228
+
+
+def test_food_page(logged_in):
+    meal = _meal(timezone.localdate(), grams=60)
+    food = Food.objects.get()
+    url = reverse("meals:food", args=[food.pk])
+    page = logged_in.get(url).content.decode()
+    assert "Oats" in page and 'class="ring"' in page
+    assert page.count('class="lcd fv-meter') == 3 and page.count('class="fv-srow') == 4
+    assert page.count('class="fv-week') == 12
+    assert f'href="{reverse("meals:meal", args=[meal.pk])}"' in page  # history row
+    assert reverse("meals:food_edit", args=[food.pk]) in page
+    assert reverse("meals:food_list") in page
+    # The second portion key is the 60 g you had: 228 kcal, 11% of the 2000 target.
+    page = logged_in.get(url + "?p=1").content.decode()
+    assert "For 60 g" in page and "11% of your day" in page
+    assert logged_in.get(url + "?p=x").status_code == 200
+    assert logged_in.get(reverse("meals:food", args=[9999])).status_code == 404
+
+
+def test_recipe_food_page_lists_ingredients(logged_in):
+    from trackers.meals.models import RecipeItem
+
+    oats = Food.objects.create(name="Oats", kcal=380, protein_g=13, carbs_g=60, fat_g=7)
+    milk = Food.objects.create(name="Milk", kcal=50, protein_g=3.6, carbs_g=4.8, fat_g=1.8)
+    recipe = Food.objects.create(name="Porridge", is_recipe=True, kcal=150)
+    RecipeItem.objects.create(recipe=recipe, food=oats, grams=60)
+    RecipeItem.objects.create(recipe=recipe, food=milk, grams=200)
+    page = logged_in.get(reverse("meals:food", args=[recipe.pk])).content.decode()
+    assert "Ingredients" in page and page.count('class="mvl-bar"') == 2
+    assert reverse("meals:food", args=[oats.pk]) in page
