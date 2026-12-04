@@ -5,7 +5,7 @@
 {% block content %}
 <div class="split-layout">
   <div class="split-main" id="meals-main">
-    <section class="daycard fascia"><div class="panel">
+    <section class="card daycard"><div class="panel">
       {% include "meals/_day_strip.html" %}
       <h1 class="day-title">{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}{% if is_today %} <span class="muted small">{{ day|date:"l j F" }}</span>{% endif %}</h1>
       <div class="gauges">
