@@ -262,7 +262,7 @@ def week_workouts(start: date, weight: float | None, cats: dict) -> list[Workout
 # Side third ----------------------------------------------------------------------
 
 
-def recent_records(days: int = RECORD_DAYS, limit: int = 6) -> list[dict]:
+def recent_records(days: int = RECORD_DAYS, limit: int = 12) -> list[dict]:
     """Sessions in the last `days` that set a record, newest first, one row each."""
     since = timezone.now() - timedelta(days=days)
     found = []
@@ -289,3 +289,130 @@ def recent_exercises(limit: int = 8):
         .filter(sessions__gt=0)
         .order_by("-last")[:limit]
     )
+
+
+# Muscle groups ---------------------------------------------------------------------
+# The first match in the exercise name wins, so more specific names come first.
+# Each group belongs to a split, which gives it its colour.
+MUSCLES = [
+    ("hamstrings", "legs",
+     ("romanian", "rdl", "leg curl", "hamstring", "good morning", "stiff leg")),
+    ("calves", "legs", ("calf",)),
+    ("glutes", "legs", ("hip thrust", "glute", "kickback")),
+    ("quads", "legs", ("squat", "leg press", "lunge", "leg extension", "step up", "hack")),
+    ("triceps", "push", ("tricep", "pushdown", "skull", "dip", "close grip")),
+    ("shoulders", "push",
+     ("overhead press", "shoulder", "lateral raise", "front raise", "military", "arnold",
+      "face pull", "rear delt")),
+    ("chest", "push", ("bench", "chest", "fly", "flye", "push up", "push-up", "pec")),
+    ("biceps", "pull", ("curl",)),
+    ("back", "pull",
+     ("deadlift", "row", "pulldown", "pull up", "pull-up", "chin", "lat ", "shrug")),
+    ("core", "general",
+     ("plank", "crunch", "sit up", "sit-up", "ab ", "abs", "leg raise", "russian twist")),
+]  # fmt: skip
+# Shown in split order: push, pull, legs, then core.
+MUSCLE_ORDER = ["chest", "shoulders", "triceps", "back", "biceps",
+                "quads", "hamstrings", "glutes", "calves", "core"]  # fmt: skip
+# Lift progress shows these first when you do them, then your most-used weighted lifts.
+MAIN_LIFTS = ("squat", "bench press", "deadlift", "overhead press")
+WEEK_SET_TARGET = 10  # working sets a week per muscle group, a common minimum
+VOLUME_SEGMENTS = 10
+PROGRESS_LIFTS = 4
+PROGRESS_WEEKS = 12
+
+
+def muscle_of(exercise: ExerciseType) -> tuple[str, str] | None:
+    name = f"{exercise.key} "
+    for muscle, split, words in MUSCLES:
+        if any(w in name for w in words):
+            return muscle, split
+    return None
+
+
+def week_volume(workouts: list[Workout]) -> list[dict]:
+    """Working sets per muscle group in the week (each exercise counts for its main
+    muscle only), against WEEK_SET_TARGET. Uses the dressed week_workouts list."""
+    sets: Counter = Counter()
+    for w in workouts:
+        for we in w.exercises.all():
+            found = muscle_of(we.exercise) if not we.cardio else None
+            if found:
+                sets[found[0]] += we.n
+    top = max([WEEK_SET_TARGET * 1.5, *sets.values()])
+    split_of = {m: split for m, split, _ in MUSCLES}
+    rows = []
+    for muscle in MUSCLE_ORDER:
+        split = split_of[muscle]
+        n = sets.get(muscle, 0)
+        filled = n / top * VOLUME_SEGMENTS
+        rows.append(
+            {
+                "muscle": muscle,
+                "slot": split,
+                "sets": n,
+                "hit": n >= WEEK_SET_TARGET,
+                "segs": [min(1.0, max(0.0, filled - i)) * 100 for i in range(VOLUME_SEGMENTS)],
+                "target_pos": round(WEEK_SET_TARGET / top * 100, 1),
+            }
+        )
+    return rows
+
+
+def lift_progress(today: date) -> list[dict]:
+    """Estimated 1RM by week over the last 12 weeks for the most-used weighted lifts,
+    as SVG polyline points in a 100 x 40 box."""
+    first = week_start(today) - timedelta(weeks=PROGRESS_WEEKS - 1)
+    lo, _ = _bounds(first, today)
+    sets = (
+        Set.objects.filter(
+            workout_exercise__workout__started_at__gte=lo, weight_kg__gt=0, reps__gt=0
+        )
+        .exclude(kind=Set.Kind.WARMUP)
+        .select_related("workout_exercise__exercise", "workout_exercise__workout")
+    )
+    best: dict[int, dict[int, float]] = {}
+    uses: Counter = Counter()
+    names: dict[int, ExerciseType] = {}
+    for s in sets:
+        value = records.e1rm(s.weight_kg, s.reps)
+        if not value:
+            continue
+        ex = s.workout_exercise.exercise
+        week = (
+            week_start(timezone.localtime(s.workout_exercise.workout.started_at).date()) - first
+        ).days // 7
+        names[ex.pk] = ex
+        uses[ex.pk] += 1
+        best.setdefault(ex.pk, {})
+        best[ex.pk][week] = max(best[ex.pk].get(week, 0), value)
+
+    def rank(pk):
+        key = names[pk].key
+        main = next((i for i, lift in enumerate(MAIN_LIFTS) if key.startswith(lift)), None)
+        return (main is None, main or 0, -uses[pk])
+
+    out = []
+    for pk in sorted((pk for pk in best if len(best[pk]) >= 2), key=rank)[:PROGRESS_LIFTS]:
+        weeks = best[pk]
+        lo_v, hi_v = min(weeks.values()), max(weeks.values())
+        span = (hi_v - lo_v) or 1
+        pts = [
+            (round(w * 100 / (PROGRESS_WEEKS - 1), 1), round(36 - (v - lo_v) / span * 32, 1))
+            for w, v in sorted(weeks.items())
+        ]
+        values = [v for _, v in sorted(weeks.items())]
+        found = muscle_of(names[pk])
+        out.append(
+            {
+                "exercise": names[pk],
+                "slot": found[1] if found else "general",
+                "points": " ".join(f"{x},{y}" for x, y in pts),
+                "last": pts[-1],
+                "now": values[-1],
+                "change": values[-1] - values[0],
+                "low": lo_v,
+                "high": hi_v,
+            }
+        )
+    return out

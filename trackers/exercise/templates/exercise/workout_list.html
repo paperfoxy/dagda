@@ -96,29 +96,52 @@
     <p class="btns ex-narrow-keys"><a class="btn" href="{% url 'exercise:exercise_list' %}"><i class="ph ph-trophy" aria-hidden="true"></i> Exercises and records</a><a class="btn" href="{% url 'exercise:strong_import' %}"><i class="ph ph-upload-simple" aria-hidden="true"></i> Import from Strong</a></p>
   </div>
 
-  <aside class="split-side" id="ex-side" aria-label="Records and exercises">
+  <aside class="split-side" id="ex-side" aria-label="Records, volume and progress">
     <section class="card sidepanel recpanel">
       <h2>New records</h2>
       {% if records %}
-        <div class="lcd reclcd">
-          {% for r in records %}
-            <a class="rec-row" href="{{ r.workout.get_absolute_url }}">
-              <span class="rec-name">{{ r.exercise.name }}</span>
-              <span class="rec-val">{{ r.value }}</span>
-              <span class="rec-meta">{{ r.label }} · {{ r.workout.started_at|date:"j M" }}</span>
-            </a>
-          {% endfor %}
+        {# A ticker: the list runs twice so the scroll loops without a jump; it pauses under the pointer. #}
+        <div class="lcd reclcd{% if records|length > 3 %} is-ticker{% endif %}" style="--rows: {{ records|length }}">
+          <div class="rec-track">
+            {% for r in records %}{% include "exercise/_record_row.html" %}{% endfor %}
+            {% if records|length > 3 %}<div class="rec-copy" aria-hidden="true">{% for r in records %}{% include "exercise/_record_row.html" %}{% endfor %}</div>{% endif %}
+          </div>
         </div>
       {% else %}<p class="muted small">No records in the last 30 days.</p>{% endif %}
     </section>
-    <section class="card sidepanel expanel-side">
-      <h2>Exercises</h2>
-      <div class="foodgrid exgrid">
-        {% for e in exercises %}
-          <a class="foodcard tap" href="{% url 'exercise:exercise_detail' e.pk %}"><strong>{{ e.name }}</strong><span class="muted small">{{ e.sessions }} session{{ e.sessions|pluralize }} · {{ e.last|date:"j M" }}</span></a>
+
+    <section class="card sidepanel volpanel">
+      <h2>{% if is_this_week %}This week's{% else %}Week {{ strip.3.num }}{% endif %} volume</h2>
+      <div class="lcd vollcd" role="img" aria-label="Working sets per muscle group: {% for v in volume %}{{ v.muscle }} {{ v.sets }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+        {% for v in volume %}
+          <div class="vol-row cat-{{ v.slot }}{% if v.hit %} is-hit{% endif %}{% if not v.sets %} is-empty{% endif %}">
+            <span class="vol-name">{{ v.muscle }}</span>
+            <span class="vol-bar" style="--target: {{ v.target_pos }}%">{% for f in v.segs %}<i style="--f: {{ f|floatformat:0 }}%"></i>{% endfor %}</span>
+            <span class="vol-n">{{ v.sets }}</span>
+          </div>
         {% endfor %}
       </div>
-      <p class="btns"><a class="btn" href="{% url 'exercise:exercise_list' %}"><i class="ph ph-barbell" aria-hidden="true"></i> All exercises</a><a class="btn" href="{% url 'exercise:strong_import' %}"><i class="ph ph-upload-simple" aria-hidden="true"></i> Import from Strong</a></p>
+      <p class="muted small vol-note">Working sets, counted for each exercise's main muscle. The tick marks {{ volume_target }} a week.</p>
+    </section>
+
+    <section class="card sidepanel progpanel">
+      <h2>Lift progress</h2>
+      {% if progress %}
+        <div class="proggrid">
+          {% for p in progress %}
+            <a class="lcd prog cat-{{ p.slot }}" href="{% url 'exercise:exercise_detail' p.exercise.pk %}" title="Estimated 1RM by week, last 12 weeks">
+              <span class="prog-name">{{ p.exercise.name }}</span>
+              <svg class="prog-chart" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                <polyline class="prog-grid" points="0,4 100,4"/><polyline class="prog-grid" points="0,36 100,36"/>
+                <polyline class="prog-line" points="{{ p.points }}"/>
+              </svg>
+              <span class="prog-now">{{ p.now|floatformat:1 }}<small>kg</small></span>
+              <span class="prog-change{% if p.change < 0 %} is-down{% endif %}">{% if p.change >= 0 %}+{% endif %}{{ p.change|floatformat:1 }}</span>
+            </a>
+          {% endfor %}
+        </div>
+        <p class="btns"><a class="btn" href="{% url 'exercise:exercise_list' %}"><i class="ph ph-barbell" aria-hidden="true"></i> All exercises</a><a class="btn" href="{% url 'exercise:strong_import' %}"><i class="ph ph-upload-simple" aria-hidden="true"></i> Import from Strong</a></p>
+      {% else %}<p class="muted small">Lift the same exercise in two different weeks to see a trend.</p>{% endif %}
     </section>
   </aside>
 </div>

@@ -749,3 +749,37 @@ a.hm-col:hover { box-shadow: 0 0 0 1px var(--lcd-dim); }
   .lc-meters { gap: 6px; } .lc-meter { padding: 4px 8px; } .lc-v { font-size: 1rem; }
 }
 :root { --cat-general: #6f8cff; } /* Ben: general is not grey; a neon blue */
+
+/* Exercise side third: records ticker, the week's volume, lift progress. */
+@media (min-width: 1200px) { .ex-page .split-side { height: auto; min-height: 0; position: sticky; } }
+.reclcd { padding: 6px 8px; }
+.reclcd.is-ticker { --row-h: 46px; height: calc(var(--row-h) * 3 + 12px); overflow: hidden; display: block; }
+.reclcd.is-ticker .rec-row { height: var(--row-h); align-content: center; }
+.rec-track { display: flex; flex-direction: column; }
+.rec-copy { display: contents; }
+.reclcd.is-ticker .rec-track { animation: rec-scroll calc(var(--rows) * 3s) linear infinite; }
+.reclcd.is-ticker:hover .rec-track, .reclcd.is-ticker:focus-within .rec-track { animation-play-state: paused; }
+@keyframes rec-scroll { to { transform: translateY(calc(var(--row-h) * var(--rows) * -1)); } }
+@media (prefers-reduced-motion: reduce) { .reclcd.is-ticker { overflow-y: auto; } .reclcd.is-ticker .rec-track { animation: none; } .rec-copy { display: none; } }
+.vollcd { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; }
+.vol-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) 24px; align-items: center; gap: 10px; font-family: var(--mono); font-size: .72rem; color: var(--lcd-fg); }
+.vol-name { text-transform: uppercase; letter-spacing: .04em; }
+.vol-row.is-empty { color: var(--lcd-dim); }
+.vol-bar { position: relative; display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; height: 10px; }
+.vol-bar i { background: linear-gradient(to right, var(--cat) var(--f), color-mix(in srgb, var(--cat) 12%, transparent) var(--f)); border-radius: 1px; }
+.vol-bar::after { content: ""; position: absolute; left: var(--target); top: -3px; bottom: -3px; border-left: 2px solid var(--lcd-fg); opacity: .8; }
+.vol-n { text-align: right; font-weight: 700; }
+.vol-note { margin: 8px 0 0; }
+.proggrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.prog { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 46px auto; gap: 4px 8px; padding: 8px 10px; text-decoration: none; color: var(--lcd-fg); font-family: var(--mono); }
+.prog-name { grid-column: 1 / -1; font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--lcd-dim); text-transform: uppercase; }
+.prog-chart { grid-column: 1 / -1; width: 100%; height: 100%; overflow: visible; }
+.prog-chart polyline { fill: none; vector-effect: non-scaling-stroke; }
+.prog-grid { stroke: var(--lcd-dim); stroke-width: 1; stroke-dasharray: 2 3; opacity: .5; }
+.prog-line { stroke: var(--cat); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.prog-now { font-weight: 700; font-size: .95rem; }
+.prog-now small { font-size: .65em; margin-left: 2px; color: var(--lcd-dim); }
+.prog-change { align-self: end; font-size: .72rem; color: var(--cat-legs); }
+.prog-change.is-down { color: var(--over, var(--error)); }
+.ex-narrow-keys { display: none; }
+@media (max-width: 1199px) { .ex-narrow-keys { display: flex; } }

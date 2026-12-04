@@ -37,6 +37,7 @@ def workout_list(request):
         selected = page.week_start(today)
     weight = body_weight_kg(request.user)
     cats = page.categories()
+    workouts = page.week_workouts(selected, weight, cats)
     return render(
         request,
         "exercise/workout_list.html",
@@ -50,9 +51,11 @@ def workout_list(request):
             "categories": [c for c in cats.values() if c["uses"]],
             "gym": page.gym_tracker(selected),
             "since": page.days_since(today),
-            "workouts": page.week_workouts(selected, weight, cats),
+            "workouts": workouts,
             "records": page.recent_records(),
-            "exercises": page.recent_exercises(),
+            "volume": page.week_volume(workouts),
+            "volume_target": page.WEEK_SET_TARGET,
+            "progress": page.lift_progress(today),
         },
     )
 

@@ -207,3 +207,11 @@ button.btn { color: var(--text); }
 .lc-meter { border: 4px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 3px; box-shadow: inset 0 3px 8px rgba(0,0,0,.75); }
 .lc-v { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); }
 .lc-l { text-shadow: 0 0 5px currentColor; }
+.card.volpanel, .card.progpanel { background: repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px), linear-gradient(#faf5e8, #ece3cc); }
+.vollcd, .prog { border: 6px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 3px; box-shadow: inset 0 3px 10px rgba(0,0,0,.75); }
+.prog { border-width: 4px; transition: transform .06s; }
+.prog:active { transform: translateY(2px); }
+.vol-row, .prog-now { text-shadow: 0 0 5px rgba(255,179,64,.5); }
+.vol-bar i { box-shadow: 0 0 4px color-mix(in srgb, var(--cat) calc(var(--f) * .6), transparent); }
+.prog-line { filter: drop-shadow(0 0 2px var(--cat)); }
+.reclcd.is-ticker { -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
