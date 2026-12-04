@@ -44,11 +44,14 @@ def meal_edit(request, pk: int):
     meal = get_object_or_404(Meal, pk=pk)
     data = request.POST if request.method == "POST" else None
     form = MealForm(data, instance=meal)
-    items = MealItemFormSet(data, queryset=meal.items.select_related("food"), prefix="items")
+    items = MealItemFormSet(
+        data, queryset=meal.items.select_related("food", "dish"), prefix="items"
+    )
     if request.method == "POST" and form.is_valid() and items.is_valid():
         with transaction.atomic():
             meal = form.save()
             items.save()
+            meal.dishes.filter(items__isnull=True).delete()  # dishes left with no food
             if not meal.items.exists():
                 day = meal.date
                 meal.delete()

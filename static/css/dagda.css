@@ -59,6 +59,8 @@ a.card.session:hover { border-color: var(--accent); }
 .session-table th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
 .session-table td, .session-table th { padding: 4px 0; border: 0; }
 .session-table td:last-child, .session-table th:last-child { text-align: right; color: var(--muted); }
+.session-table .dish-row td { padding-top: 8px; }
+.session-table .dish-item td:first-child { padding-left: 1.25rem; }
 .actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 button.danger { background: var(--error); }
 select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }

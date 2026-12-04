@@ -129,6 +129,7 @@ def test_meals_asks_what_was_in_a_mixed_dish():
     assert "never save it as a new food with guessed nutrition" in guidance
     assert "Call ask_user for what was in it" in guidance
     assert "log each ingredient as its own item" in guidance
+    assert "with dish set to the dish name" in guidance
 
 
 def _log(text, answered=None, basis="100g", **item):

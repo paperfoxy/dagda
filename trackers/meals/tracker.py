@@ -83,7 +83,16 @@ class ItemArgs(BaseModel):
             servings=self.servings,
             values=self.new_food.to_values() if self.new_food else None,
             cooked_grams=self.cooked_grams,
+            dish=getattr(self, "dish", None),
         )
+
+
+class MealItemArgs(ItemArgs):
+    dish: str | None = Field(
+        default=None,
+        description='The dish it is part of, e.g. "Rice bowl"; items with the same dish are '
+        "grouped. Leave out for food eaten on its own",
+    )
 
 
 class LogMealArgs(BaseModel):
@@ -98,12 +107,8 @@ class LogMealArgs(BaseModel):
         default=None,
         description=f"{TIME_WORDS}. Leave out unless the person says when they ate",
     )
-    items: list[ItemArgs] = Field(min_length=1)
-    notes: str = Field(
-        default="",
-        description="The dish name when a dish is logged as its ingredients, and anything "
-        "else the person said about it",
-    )
+    items: list[MealItemArgs] = Field(min_length=1)
+    notes: str = Field(default="", description="Anything else the person said about it")
 
 
 class SaveFoodArgs(BaseModel):
@@ -175,6 +180,9 @@ class ChangeItemArgs(BaseModel):
     cooked_grams: float | None = Field(
         default=None, gt=0, description="New weight once cooked, for a raw or dry amount"
     )
+    dish: str | None = Field(
+        default=None, description="The dish it is in, when find_meals shows it in one"
+    )
 
 
 class RemoveItemArgs(BaseModel):
@@ -182,6 +190,16 @@ class RemoveItemArgs(BaseModel):
 
     meal_id: int = Field(description="The id from find_meals")
     food: str = Field(min_length=1, description="Food name as find_meals shows it")
+    dish: str | None = Field(
+        default=None, description="The dish it is in, when find_meals shows it in one"
+    )
+
+
+class RemoveDishArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    meal_id: int = Field(description="The id from find_meals")
+    dish: str = Field(min_length=1, description="Dish name as find_meals shows it")
 
 
 def _get_meal(meal_id: int) -> Meal:
@@ -273,6 +291,10 @@ def _find_meals(ctx: ToolContext, args: FindMealsArgs) -> ToolResult:
     # answers "is this known, and how much did I have before?".
     saved = _matching_foods(args.food) if args.food else []
     data = {"saved_foods": [_food_line(f) for f in saved]} if saved else {}
+    if args.food:
+        earlier = services.recent_dishes(ctx.today, args.food, days=args.days)
+        if earlier:
+            data["earlier_dishes"] = earlier
     if not meals:
         when = f"on {on:%a %d %b %Y}" if on else f"in the last {args.days} days"
         known = (
@@ -322,22 +344,34 @@ def _update_meal(ctx: ToolContext, args: UpdateMealArgs) -> ToolResult:
 def _change_item(ctx: ToolContext, args: ChangeItemArgs) -> ToolResult:
     meal = _get_meal(args.meal_id)
     services.set_item_amount(
-        meal, args.food, grams=args.grams, servings=args.servings, cooked_grams=args.cooked_grams
+        meal,
+        args.food,
+        grams=args.grams,
+        servings=args.servings,
+        cooked_grams=args.cooked_grams,
+        dish=args.dish,
     )
     return ToolResult(True, f"Changed {services.describe_meal(meal)}", {"meal_id": meal.pk})
 
 
 def _remove_item(ctx: ToolContext, args: RemoveItemArgs) -> ToolResult:
     meal = _get_meal(args.meal_id)
-    if services.remove_item(meal, args.food):
+    if services.remove_item(meal, args.food, args.dish):
         return ToolResult(True, f"Removed {args.food}; the meal was empty, so it was deleted.")
     return ToolResult(True, f"Removed {args.food}. Now: {services.describe_meal(meal)}")
+
+
+def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
+    meal = _get_meal(args.meal_id)
+    if services.remove_dish(meal, args.dish):
+        return ToolResult(True, f"Removed {args.dish}; the meal was empty, so it was deleted.")
+    return ToolResult(True, f"Removed {args.dish}. Now: {services.describe_meal(meal)}")
 
 
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.6.0"
+    version = "0.7.0"
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
@@ -345,6 +379,8 @@ class MealsTracker(Tracker):
     )
     guidance = """Meals rules:
 - Meals are found by id: find_meals shows each one as [id N]. Foods are found by name.
+- A dish is shown as its name with its foods in brackets: "Rice bowl [200 g rice, \
+150 g chicken breast]". Other foods in a meal were eaten on their own.
 - Nutrition is shown as "520 kcal, P 30 g, C 60 g, F 15 g" (protein, carbs, fat). \
 A leading ~ means part of it is an estimate."""
     change_guidance = """- Use a known food's exact name when it is the same food. Otherwise give \
@@ -360,13 +396,13 @@ protein, carbs, fat?". Save them with save_food and from_person true.
 "salad", "sandwich", "curry", "wrap") is not one food: never save it as a new food \
 with guessed nutrition. Call ask_user for what was in it and roughly how much, e.g. \
 "What was in the rice bowl, and roughly how much of each?". For choices, call \
-find_meals with the dish name and days 90 (it also shows a saved food or recipe of \
-that name) and offer up to 3 earlier versions, written like "200 g rice, 150 g \
-chicken, 80 g broccoli". If there are none, give no choices. Then log each ingredient \
-as its own item, following the rules here, and put the dish name in notes (e.g. \
-"Rice bowl"). If the answer is "Use your best estimate", log a typical version as \
-separate ingredients (e.g. rice, a protein, vegetables) with estimated amounts, never \
-one food named after the dish.
+find_meals with the dish name and days 90: it lists earlier versions under \
+earlier_dishes (and any saved food or recipe of that name). Offer up to 3 of them, \
+written like "200 g rice, 150 g chicken, 80 g broccoli". If there are none, give no \
+choices. Then log each ingredient as its own item, following the rules here, with dish \
+set to the dish name ("Rice bowl"). If the answer is "Use your best estimate", log \
+a typical version as separate ingredients (e.g. rice, a protein, vegetables) with \
+estimated amounts and the dish name, never one food named after the dish.
 - Small extras with no amount (oil, butter, sauce, dressing, cheese) are vague \
 amounts too: ask about them in the same question as the rest of the meal.
 - Weights in a dish or meal are cooked weights unless the person says raw, dry or \
@@ -401,7 +437,9 @@ with cooked nutrition per 100 g. Never save a new raw food just to log it.
 - A weight the person says is cooked ("250 g cooked pasta") is logged as the cooked \
 food at that weight.
 - A saved recipe is logged like any food, by its name: servings for a portion of it, \
-or grams if you know the weight.
+or grams if you know the weight. It becomes a dish with its ingredients copied in, \
+so a change for this time ("extra berries") is made to that dish with change_item, \
+remove_item or more items with the same dish name, never to the recipe.
 - Leave out time unless the person says when they ate; the food is then taken as \
 eaten when they typed the message.
 - Set meal from what the person says, else judge it from the food and the time \
@@ -414,7 +452,8 @@ same message or eaten within 30 minutes of it.
 - When the person gives exact nutrition (from a label or an app), call save_food with \
 from_person true. To save a homemade dish for reuse, call save_recipe.
 - To correct or delete a meal, call find_meals first (with date when the person names a \
-day), then use update_meal, change_item, remove_item or delete_meal with its id. Never \
+day), then use update_meal, change_item, remove_item, remove_dish or delete_meal with \
+its id. Never \
 call log_meal to correct or delete something."""
 
     def tools(self) -> list[Tool]:
@@ -445,12 +484,19 @@ call log_meal to correct or delete something."""
                 _change_item,
             ),
             Tool("remove_item", "Remove one food from a meal.", RemoveItemArgs, _remove_item),
+            Tool(
+                "remove_dish",
+                "Remove a whole dish and its foods from a meal.",
+                RemoveDishArgs,
+                _remove_dish,
+            ),
             Tool("delete_meal", "Delete a whole meal, by id.", MealIdArgs, _delete_meal),
             Tool(
                 "find_meals",
                 "Find meals on a day, in the last few days or with one food. Shows each "
-                "meal's id, foods, nutrition and the day's totals. With food, also shows "
-                "any saved food or recipe of that name.",
+                "meal's id, dishes, foods, nutrition and the day's totals. With food (a food "
+                "or dish name), also shows earlier versions of that dish and any saved food "
+                "or recipe of that name.",
                 FindMealsArgs,
                 _find_meals,
                 kind="read",
