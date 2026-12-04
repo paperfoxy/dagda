@@ -42,6 +42,10 @@ class NutritionArgs(BaseModel):
     serving_grams: float | None = Field(
         default=None, gt=0, description="Weight of one serving in grams, if known"
     )
+    raw: bool = Field(
+        default=False,
+        description="True if these values are for the raw or dry food (a packet of dry pasta)",
+    )
 
     def to_values(self) -> services.FoodValues:
         return services.FoodValues(**self.model_dump())
@@ -53,11 +57,6 @@ class ItemArgs(BaseModel):
     food: str = Field(min_length=1, description="Food name; use a known food's exact name")
     grams: float | None = Field(default=None, gt=0, description="Amount in grams (or ml)")
     servings: float | None = Field(default=None, gt=0, description="Amount in servings")
-    cooked_grams: float | None = Field(
-        default=None,
-        gt=0,
-        description="Only when logging a saved raw or dry food: the weight once cooked",
-    )
     new_food: NutritionArgs | None = Field(
         default=None,
         description="Only for a food that is not known yet: its nutrition. An estimate is "
@@ -82,12 +81,17 @@ class ItemArgs(BaseModel):
             grams=self.grams,
             servings=self.servings,
             values=self.new_food.to_values() if self.new_food else None,
-            cooked_grams=self.cooked_grams,
+            cooked_grams=getattr(self, "cooked_grams", None),
             dish=getattr(self, "dish", None),
         )
 
 
 class MealItemArgs(ItemArgs):
+    cooked_grams: float | None = Field(
+        default=None,
+        gt=0,
+        description="Only when logging a food saved as raw or dry: the weight once cooked",
+    )
     dish: str | None = Field(
         default=None,
         description='The dish it is part of, e.g. "Rice bowl"; items with the same dish are '
@@ -128,7 +132,7 @@ class SaveRecipeArgs(BaseModel):
 
     name: str = Field(min_length=1)
     ingredients: list[ItemArgs] = Field(
-        min_length=1, description="Every ingredient with its amount"
+        min_length=1, description="Every ingredient with its amount, as weighed"
     )
     servings: float | None = Field(
         default=None, gt=0, description="How many servings the whole recipe makes"
@@ -183,6 +187,10 @@ class ChangeItemArgs(BaseModel):
     dish: str | None = Field(
         default=None, description="The dish it is in, when find_meals shows it in one"
     )
+    to_dish: str | None = Field(
+        default=None,
+        description='Move it into this dish (made if needed), or "" to have it on its own',
+    )
 
 
 class RemoveItemArgs(BaseModel):
@@ -202,6 +210,10 @@ class RemoveDishArgs(BaseModel):
     dish: str = Field(min_length=1, description="Dish name as find_meals shows it")
 
 
+class RenameDishArgs(RemoveDishArgs):
+    new_name: str = Field(min_length=1, description="The dish's new name")
+
+
 def _get_meal(meal_id: int) -> Meal:
     meal = Meal.objects.filter(pk=meal_id).first()
     if meal is None:
@@ -213,8 +225,10 @@ def _food_line(food: Food) -> str:
     serving = ""
     if food.basis == Food.Basis.PER_100G and food.serving_grams:
         serving = f"; 1 serving = {food.serving_grams:g} g"
+    raw = " raw or dry" if food.is_raw else ""
     flag = " (estimate)" if food.is_estimate else ""
-    return f"{food.name}: {food.values.label().lstrip('~')} {food.basis_label()}{serving}{flag}"
+    label = food.values.label().lstrip("~")
+    return f"{food.name}: {label} {food.basis_label()}{raw}{serving}{flag}"
 
 
 def _person_gave_amounts(ctx: ToolContext) -> bool:
@@ -295,6 +309,9 @@ def _find_meals(ctx: ToolContext, args: FindMealsArgs) -> ToolResult:
         earlier = services.recent_dishes(ctx.today, args.food, days=args.days)
         if earlier:
             data["earlier_dishes"] = earlier
+        amounts = services.recent_amounts(ctx.today, args.food, days=args.days)
+        if amounts:
+            data["earlier_amounts"] = amounts
     if not meals:
         when = f"on {on:%a %d %b %Y}" if on else f"in the last {args.days} days"
         known = (
@@ -350,6 +367,7 @@ def _change_item(ctx: ToolContext, args: ChangeItemArgs) -> ToolResult:
         servings=args.servings,
         cooked_grams=args.cooked_grams,
         dish=args.dish,
+        to_dish=args.to_dish,
     )
     return ToolResult(True, f"Changed {services.describe_meal(meal)}", {"meal_id": meal.pk})
 
@@ -359,6 +377,12 @@ def _remove_item(ctx: ToolContext, args: RemoveItemArgs) -> ToolResult:
     if services.remove_item(meal, args.food, args.dish):
         return ToolResult(True, f"Removed {args.food}; the meal was empty, so it was deleted.")
     return ToolResult(True, f"Removed {args.food}. Now: {services.describe_meal(meal)}")
+
+
+def _rename_dish(ctx: ToolContext, args: RenameDishArgs) -> ToolResult:
+    meal = _get_meal(args.meal_id)
+    services.rename_dish(meal, args.dish, args.new_name)
+    return ToolResult(True, f"Renamed. Now: {services.describe_meal(meal)}", {"meal_id": meal.pk})
 
 
 def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
@@ -371,7 +395,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.7.1"
+    version = "0.8.0"
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
@@ -383,15 +407,57 @@ class MealsTracker(Tracker):
 150 g chicken breast]". Other foods in a meal were eaten on their own.
 - Nutrition is shown as "520 kcal, P 30 g, C 60 g, F 15 g" (protein, carbs, fat). \
 A leading ~ means part of it is an estimate."""
-    change_guidance = """- Use a known food's exact name when it is the same food. Otherwise give \
-a clear, plain name ("semi-skimmed milk", not "milk 2.272L").
+    change_guidance = """
+Names:
+- Use a known food's exact name when it is the same food. Otherwise give a clear, \
+plain name ("semi-skimmed milk", not "milk 2.272L").
 - For a single plain food that is not known yet (banana, pasta, chicken breast), fill \
-new_food with its nutrition. Your best estimate is fine; it is marked as an estimate for the \
-person to check.
+new_food with its nutrition. Your best estimate is fine; it is marked as an estimate \
+for the person to check.
 - For pre-made or packaged food that is not known yet (a ready meal, a takeaway, a \
 restaurant dish, a branded product), do not estimate its nutrition: call ask_user for \
 the values from the label or app, e.g. "What does the label say per pack: kcal, \
-protein, carbs, fat?". Save them with save_food and from_person true.
+protein, carbs, fat?". Save them with save_food and from_person true (and raw true if \
+the label is for the dry or raw food).
+- Use basis "100g" for food usually weighed (rice, chicken, milk in ml), with \
+serving_grams if a typical portion is clear. Use basis "serving" for countable things \
+("1 egg", "1 slice of toast") with serving_label.
+- Nutrition in new_food is for 100 g or one serving (as basis says), never for the \
+amount eaten; the amount goes in grams or servings. Give each item grams or servings, \
+not both.
+
+Amounts and asking:
+- When no amount is given for a whole item that comes in a usual size ("a banana", \
+"an apple", "an egg", "a slice of toast", "a biscuit", "a cup of tea", "a can of \
+cola"), log one medium one without asking: do not ask its size. Use servings 1, and \
+save a new one with basis "serving" and serving_label like "1 medium banana".
+- For anything else with no amount, or a vague amount ("a bowl", "a plate", "some"), \
+call ask_user for the portion first, e.g. "How much pasta was in the bowl?". For its \
+choices, call find_meals with that food and days 90 and offer up to 3 of its \
+earlier_amounts (e.g. "250 g"). If there are none, give no choices. Ask about all the \
+unclear portions of a meal in one question.
+- Small extras with no amount (oil, butter, sauce, dressing, cheese) are vague \
+amounts too: ask about them in the same question as the rest of the meal.
+
+Raw and cooked:
+- Weights in a dish or meal are cooked weights unless the person says raw, dry or \
+uncooked. A weight the person says is cooked ("250 g cooked pasta") is logged as the \
+cooked food at that weight.
+- When the person gives a raw or dry weight ("100 g uncooked pasta", "chicken breast \
+170 g uncooked"), first work out the cooked weight: the person's figure if they gave \
+one, else a typical factor (pasta and lentils x2.5, rice x3, chicken, beef, pork and \
+fish x0.75), so 100 g dry pasta is about 250 g cooked. Then:
+  - If a raw or dry version of that food is already saved (find_foods marks it "raw \
+or dry", e.g. from a packet) and cooking only adds or loses water (pasta, rice, oats, \
+pulses, lean meat, fish, most vegetables), log that saved food with grams set to the \
+raw weight and cooked_grams set to the cooked weight. Its nutrition is not scaled to \
+the cooked weight.
+  - Otherwise, or when cooking changes the food itself (fat drained from mince, bacon \
+or sausages, food fried in oil, breaded food), log the cooked food at the cooked \
+weight: a saved cooked one if there is one, else a new one named like "cooked pasta" \
+with cooked nutrition per 100 g. Never save a new raw food just to log it.
+
+Dishes and recipes:
 - A mixed dish that is not a known food or saved recipe ("rice bowl", "stir fry", \
 "salad", "sandwich", "curry", "wrap") is not one food: never save it as a new food \
 with guessed nutrition. Call ask_user for what was in it and roughly how much, e.g. \
@@ -400,46 +466,19 @@ find_meals with the dish name and days 90: it lists earlier versions under \
 earlier_dishes (and any saved food or recipe of that name). Offer up to 3 of them, \
 written like "200 g rice, 150 g chicken, 80 g broccoli". If there are none, give no \
 choices. Then log each ingredient as its own item, following the rules here, with dish \
-set to the dish name ("Rice bowl"). If the answer is "Use your best estimate", log \
-a typical version as separate ingredients (e.g. rice, a protein, vegetables) with \
+set to the dish name ("Rice bowl"). If the answer is "Use your best estimate", log a \
+typical version as separate ingredients (e.g. rice, a protein, vegetables) with \
 estimated amounts and the dish name, never one food named after the dish.
-- Small extras with no amount (oil, butter, sauce, dressing, cheese) are vague \
-amounts too: ask about them in the same question as the rest of the meal.
-- Weights in a dish or meal are cooked weights unless the person says raw, dry or \
-uncooked.
-- Use basis "100g" for food usually weighed (rice, chicken, milk in ml), with \
-serving_grams if a typical portion is clear. Use basis "serving" for countable things \
-("1 egg", "1 slice of toast") with serving_label.
-- Nutrition in new_food is for 100 g or one serving (as basis says), never for the \
-amount eaten; the amount goes in grams or servings.
-- Give each item grams or servings, not both.
-- When no amount is given for a whole item that comes in a usual size ("a banana", \
-"an apple", "an egg", "a slice of toast", "a biscuit", "a cup of tea", "a can of \
-cola"), log one medium one without asking: do not ask its size. Use servings 1, and \
-save a new one with basis "serving" and serving_label like "1 medium banana".
-- For anything else with no amount, or a vague amount ("a bowl", "a plate", "some"), \
-call ask_user for the portion first, e.g. "How much pasta was in the bowl?". For its \
-choices, call find_meals with that food and days 90 and offer up to 3 amounts the \
-person had before (e.g. "250 g"). If there are none, give no choices. Ask about all \
-the unclear portions of a meal in one question.
-- When the person gives a raw or dry weight ("100 g uncooked pasta", "chicken breast \
-170 g uncooked"), first work out the cooked weight: the person's figure if they gave \
-one, else a typical factor (pasta and lentils x2.5, rice x3, chicken, beef, pork and \
-fish x0.75), so 100 g dry pasta is about 250 g cooked. Then:
-  - If a raw or dry version of that food is already saved (find_foods, e.g. from a \
-packet) and cooking only adds or loses water (pasta, rice, oats, pulses, lean meat, \
-fish, most vegetables), log that saved food with grams set to the raw weight and \
-cooked_grams set to the cooked weight. Its nutrition is not scaled to the cooked weight.
-  - Otherwise, or when cooking changes the food itself (fat drained from mince, bacon \
-or sausages, food fried in oil, breaded food), log the cooked food at the cooked \
-weight: a saved cooked one if there is one, else a new one named like "cooked pasta" \
-with cooked nutrition per 100 g. Never save a new raw food just to log it.
-- A weight the person says is cooked ("250 g cooked pasta") is logged as the cooked \
-food at that weight.
 - A saved recipe is logged like any food, by its name: servings for a portion of it, \
-or grams if you know the weight. It becomes a dish with its ingredients copied in, \
-so a change for this time ("extra berries") is made to that dish with change_item, \
-remove_item or more items with the same dish name, never to the recipe.
+or grams if you know the weight. It becomes a dish with its ingredients copied in, so \
+a change for this time ("extra berries") is made to that dish, never to the recipe.
+- When the person gives exact nutrition (from a label or an app), call save_food with \
+from_person true. To save a homemade dish for reuse, call save_recipe with its \
+ingredients as weighed. To save a dish already logged ("save tonight's rice bowl as a \
+recipe"), call find_meals for that day and copy the dish's foods and amounts into \
+save_recipe.
+
+Meal and time:
 - Leave out time unless the person says when they ate; the food is then taken as \
 eaten when they typed the message.
 - Set meal from what the person says, else judge it from the food and the time \
@@ -449,12 +488,14 @@ cannot tell; it is then worked out from the time alone.
 - Breakfast, lunch and dinner each happen once a day, so more food for one joins it \
 automatically. Snacks are kept apart: food joins a snack only when it is from the \
 same message or eaten within 30 minutes of it.
-- When the person gives exact nutrition (from a label or an app), call save_food with \
-from_person true. To save a homemade dish for reuse, call save_recipe.
-- To correct or delete a meal, call find_meals first (with date when the person names a \
-day), then use update_meal, change_item, remove_item, remove_dish or delete_meal with \
-its id. Never \
-call log_meal to correct or delete something."""
+
+Corrections:
+- Adding food is always log_meal: more food for a meal joins it, and food with the \
+dish name of a dish already in that meal joins the dish ("add honey to my porridge").
+- To change or remove something, call find_meals first (with date when the person \
+names a day), then use its id: update_meal (type, day, time, notes), change_item (an \
+amount, or to_dish to move a food into or out of a dish), rename_dish, remove_item, \
+remove_dish or delete_meal. Never call log_meal to change or remove something."""
 
     def tools(self) -> list[Tool]:
         return [
@@ -479,11 +520,12 @@ call log_meal to correct or delete something."""
             ),
             Tool(
                 "change_item",
-                "Change the amount of one food in a meal.",
+                "Change the amount of one food in a meal, or move it into or out of a dish.",
                 ChangeItemArgs,
                 _change_item,
             ),
             Tool("remove_item", "Remove one food from a meal.", RemoveItemArgs, _remove_item),
+            Tool("rename_dish", "Rename a dish in a meal.", RenameDishArgs, _rename_dish),
             Tool(
                 "remove_dish",
                 "Remove a whole dish and its foods from a meal.",
@@ -495,8 +537,8 @@ call log_meal to correct or delete something."""
                 "find_meals",
                 "Find meals on a day, in the last few days or with one food. Shows each "
                 "meal's id, dishes, foods, nutrition and the day's totals. With food (a food "
-                "or dish name), also shows earlier versions of that dish and any saved food "
-                "or recipe of that name.",
+                "or dish name), also lists earlier amounts of that food, earlier versions "
+                "of that dish and any saved food or recipe of that name.",
                 FindMealsArgs,
                 _find_meals,
                 kind="read",
@@ -517,6 +559,8 @@ call log_meal to correct or delete something."""
             lines.append(f"Today so far: {today.total.label()}")
         foods = services.known_foods()
         if foods:
-            names = "; ".join(f"{f.name} ({f.basis_label()})" for f in foods)
+            names = "; ".join(
+                f"{f.name} ({f.basis_label()}{' raw' if f.is_raw else ''})" for f in foods
+            )
             lines.append(f"Most used foods (find_foods finds others): {names}")
         return "\n".join(lines)

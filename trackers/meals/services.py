@@ -32,6 +32,7 @@ class FoodValues:
     fibre_g: float | None = None  # None: not known
     serving_label: str = ""
     serving_grams: float | None = None
+    raw: bool = False  # values are for the raw or dry food
 
 
 @dataclass
@@ -73,6 +74,7 @@ def save_food(name: str, values: FoodValues, *, estimate: bool) -> tuple[Food, b
     for nutrient in NUTRIENTS:
         setattr(food, nutrient, getattr(values, nutrient) or 0)
     food.fibre_g = values.fibre_g  # keep "unknown" rather than 0
+    food.is_raw = values.raw
     food.is_estimate = estimate
     food.save()
     return food, created
@@ -232,11 +234,14 @@ def log_meal(
         raise ValueError("A meal needs at least one item.")
     for item in items:
         # Raw nutrition is only used when it was already saved (e.g. from a packet).
-        if item.cooked_grams and find_food(item.food) is None:
-            raise ValueError(
-                f"{item.food} is not saved, so log the cooked food instead: a cooked one at "
-                f"{item.cooked_grams:g} g, with no cooked_grams."
-            )
+        if item.cooked_grams:
+            saved = find_food(item.food)
+            if saved is None or not saved.is_raw:
+                problem = "is not saved" if saved is None else "is not saved as a raw or dry food"
+                raise ValueError(
+                    f"{item.food} {problem}, so log the cooked food instead: a cooked one "
+                    f"at {item.cooked_grams:g} g, with no cooked_grams."
+                )
     resolved = _resolve_items(items)
     meal = find_open_meal(day, meal_type, user, at=at, source_entry=source_entry)
     created = meal is None
@@ -484,17 +489,69 @@ def _drop_if_empty(meal: Meal) -> bool:
 
 
 def set_item_amount(
-    meal: Meal, food_name: str, *, grams=None, servings=None, cooked_grams=None, dish=None
+    meal: Meal,
+    food_name: str,
+    *,
+    grams=None,
+    servings=None,
+    cooked_grams=None,
+    dish=None,
+    to_dish: str | None = None,
 ) -> MealItem:
+    """Change an item's amount, and/or move it into another dish (to_dish), or
+    out of its dish to stand on its own (to_dish "")."""
     item = _item(meal, food_name, dish)
-    if grams is None and servings is None and cooked_grams is None:
+    if grams is None and servings is None and cooked_grams is None and to_dish is None:
         raise ValueError(f"Give the new amount of {item.food.name} in grams or servings.")
     if grams is not None or servings is not None:
         item.grams, item.servings = _pick_amount(item.food, grams, servings)
     if cooked_grams is not None:
         item.cooked_grams = cooked_grams
-    item.save(update_fields=["grams", "servings", "cooked_grams"])
+    old_dish = item.dish
+    if to_dish is not None:
+        item.dish = _dish(meal, to_dish, {}) if to_dish.strip() else None
+    item.save(update_fields=["grams", "servings", "cooked_grams", "dish"])
+    if old_dish is not None and old_dish != item.dish and not old_dish.items.exists():
+        old_dish.delete()
     return item
+
+
+def rename_dish(meal: Meal, name: str, new_name: str) -> Dish:
+    key = normalise_name(name)
+    dishes = [d for d in meal.dishes.all() if d.key == key]
+    if not dishes:
+        names = ", ".join(d.name for d in meal.dishes.all()) or "none"
+        raise ValueError(f"{name} is not a dish in that meal. Its dishes: {names}.")
+    new_name = " ".join(new_name.split())
+    if not new_name:
+        raise ValueError("The new dish name is empty.")
+    dish = dishes[-1]
+    dish.name = new_name
+    dish.save(update_fields=["name"])
+    return dish
+
+
+def recent_amounts(today: date, food: str, *, days: int = 90, limit: int = 3) -> list[str]:
+    """Amounts of a food eaten before, newest first, e.g. "250 g Pasta (Tue 01 Dec)"."""
+    key = normalise_name(food)
+    items = (
+        MealItem.objects.filter(
+            food__key__contains=key,
+            meal__date__gte=today - timedelta(days=days - 1),
+            meal__date__lte=today,
+        )
+        .select_related("food", "meal")
+        .order_by("-meal__date", "-id")
+    )
+    lines, seen = [], set()
+    for item in items:
+        text = str(item)
+        if text not in seen:
+            seen.add(text)
+            lines.append(f"{text} ({item.meal.date:%a %d %b})")
+            if len(lines) == limit:
+                break
+    return lines
 
 
 def _item(meal: Meal, food_name: str, dish: str | None = None) -> MealItem:

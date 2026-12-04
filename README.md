@@ -193,6 +193,7 @@ How the current versions were reached:
 | | #23 | Ask what was in a mixed dish; refuse a weight the person never gave | 0.6.0 |
 | | #24 | Dishes: foods grouped under a name; recipes logged as a copied dish | 0.7.0 |
 | | #25 | Fix: raw items read "rice", and only saved raw foods take a cooked weight | 0.7.1 |
+| | #26 | Raw/dry foods marked; rename dishes and move foods between them; rules grouped | 0.8.0 |
 
 ## Layout
 

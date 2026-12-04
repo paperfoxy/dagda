@@ -530,7 +530,7 @@ def test_guidance_asks_for_meal_from_food_and_time():
 def test_raw_weight_keeps_raw_nutrition_and_stores_cooked_weight():
     services.save_food(
         "Penne",
-        FoodValues(kcal=350, protein_g=12, carbs_g=70, fat_g=1.5),
+        FoodValues(kcal=350, protein_g=12, carbs_g=70, fat_g=1.5, raw=True),
         estimate=False,
     )
     meal, _ = services.log_meal(
@@ -562,7 +562,9 @@ def test_dish_logged_as_ingredients_is_found_by_its_name():
 
 def test_raw_item_name_drops_uncooked_and_new_raw_foods_are_refused():
     services.save_food(
-        "Uncooked rice", FoodValues(kcal=360, protein_g=7, carbs_g=79, fat_g=1), estimate=False
+        "Uncooked rice",
+        FoodValues(kcal=360, protein_g=7, carbs_g=79, fat_g=1, raw=True),
+        estimate=False,
     )
     meal, _ = services.log_meal(
         day=DAY,

@@ -192,3 +192,19 @@ def test_find_meals_also_reports_a_saved_food_of_that_name():
     services.save_food("Rice bowl", FoodValues(kcal=150), estimate=True)
     result = _find_meals(ctx, FindMealsArgs(food="rice bowl", days=90))
     assert "It is a saved food" in result.message and result.data["saved_foods"]
+
+
+def test_meal_rules_are_grouped_and_cover_adding_and_saving_dishes():
+    guidance = MealsTracker().guidance_for("change")
+    for heading in (
+        "Names:",
+        "Amounts and asking:",
+        "Raw and cooked:",
+        "Dishes and recipes:",
+        "Meal and time:",
+        "Corrections:",
+    ):
+        assert heading in guidance
+    assert "Adding food is always log_meal" in guidance
+    assert "copy the dish's foods and amounts into save_recipe" in guidance
+    assert "Never call log_meal to change or remove something" in guidance

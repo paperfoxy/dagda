@@ -80,6 +80,11 @@ class Food(models.Model):
     is_estimate = models.BooleanField(
         default=False, help_text="Values were guessed by the model; correct them once here."
     )
+    is_raw = models.BooleanField(
+        default=False,
+        help_text="Values are for the raw or dry food (e.g. a packet of dry pasta). "
+        "Logged by raw weight with the cooked weight kept beside it.",
+    )
     is_recipe = models.BooleanField(default=False)
     recipe_servings = models.FloatField(
         null=True, blank=True, help_text="For recipes: how many servings the whole recipe makes."
@@ -277,7 +282,10 @@ class MealItem(models.Model):
         ordering = ["id"]
 
     def __str__(self) -> str:
-        return f"{self.amount_label()} {self.display_name}"
+        label = self.amount_label()
+        if self.display_name.lower() in label.lower():
+            return label  # "1 medium banana", not "1 medium banana Banana"
+        return f"{label} {self.display_name}"
 
     @property
     def display_name(self) -> str:
