@@ -131,3 +131,12 @@ def test_header_shows_the_dagda_wordmark(client, logged_in):
         html = page.content.decode()
         brand = html[html.index('class="brand"') :]
         assert '<svg class="wordmark"' in brand[:300] and 'aria-label="Dagda"' in brand[:300]
+
+
+def test_small_mark_and_icons_exist(logged_in):
+    from django.template.loader import render_to_string
+
+    assert 'aria-label="Dagda"' in render_to_string("brand/mark.svg")
+    for name in ("dagda-mark.svg", "dagda-mark-192.png", "dagda-mark-512.png"):
+        assert (STATIC / "brand" / name).is_file()
+    assert "brand/dagda-mark.svg" in logged_in.get(reverse("dashboard")).content.decode()
