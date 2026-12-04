@@ -38,21 +38,43 @@
         </div>
         <ul class="ring-key ex-key"><li><i class="sw sw-strength"></i>strength</li><li><i class="sw sw-cardio"></i>cardio</li><li><i class="sw sw-mixed"></i>mixed</li></ul>
       {% elif v == "b" %}
-        <div class="ex-deck ex-deck-b">
-          <div class="lcd heatmap" role="img" aria-label="Last 12 weeks">
-            <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
-            {% for col in heatmap %}
-              <div class="hm-col{% if col.start == week %} is-selected{% endif %}">{% for d in col.days %}<i class="hm hm-{{ d.kind|default:'none' }}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}" title="{{ d.date|date:'D j M' }}"></i>{% endfor %}</div>
-            {% endfor %}
+        <div class="ex-deck ex-deck-b gym-r{{ r }}">
+          <div class="hm-wrap">
+            <div class="lcd heatmap" role="img" aria-label="Workouts over the last 12 weeks">
+              <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
+              {% for col in heatmap %}
+                <a class="hm-col{% if col.selected %} is-selected{% endif %}" href="?week={{ col.start.isoformat }}&v={{ v }}&r={{ r }}" title="Week of {{ col.start|date:'j M' }}">{% for d in col.days %}<i class="hm{% if d.slots %} hm-{{ d.slots.0 }}{% endif %}{% if d.slots|length > 1 %} hm-split hm2-{{ d.slots.1 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}" title="{{ d.date|date:'D j M' }}"></i>{% endfor %}</a>
+              {% endfor %}
+            </div>
+            <ul class="ring-key ex-key">{% for c in categories %}<li><i class="sw sw-{{ c.slot }}"></i>{{ c.label }}</li>{% endfor %}<li><i class="sw sw-general"></i>general</li></ul>
           </div>
           {% include "exercise/_ogham.html" %}
-          <div class="ex-counters">
-            {% for c in counters %}
-              <div class="counter counter-{{ c.key }}">{% include "exercise/_digits.html" with digits=c.digits %}<span class="counter-label">{{ c.label }}</span></div>
-            {% endfor %}
+          <div class="gym" aria-label="Gym visits: {{ gym.visits }} of {{ gym.goal }} this week, {{ gym.total }} in the last 4 weeks">
+            {% if r == "2" %}
+              <div class="lcd gymlcd">
+                <span class="gym-title">gym this week</span>
+                <div class="gym-read">{% include "exercise/_digits.html" with digits=gym.visit_digits %}<span class="gym-of">/{{ gym.goal }}</span></div>
+                <div class="gym-segs g4">{% for lit in gym.lamps %}<i class="{% if lit %}lit{% endif %}{% if forloop.counter > gym.goal %} extra{% endif %}"></i>{% endfor %}</div>
+              </div>
+              <div class="lcd gymlcd">
+                <span class="gym-title">last 4 weeks</span>
+                <div class="gym-read">{% include "exercise/_digits.html" with digits=gym.total_digits %}<span class="gym-of">/{{ gym.target }}</span></div>
+                <div class="gym-segs g16">{% for s in gym.segments %}<i class="{% if s.lit %}lit{% endif %}"></i>{% endfor %}</div>
+              </div>
+            {% else %}
+              <span class="gym-title">gym · {{ gym.goal }} a week</span>
+              <div class="lamps">{% for lit in gym.lamps %}<i class="lamp{% if lit %} lit{% endif %}"></i>{% endfor %}</div>
+              <p class="gym-note">{% if gym.left %}{{ gym.left }} more to go{% else %}goal hit{% endif %}</p>
+              <span class="gym-title">last 4 weeks</span>
+              <div class="gym-total">{% include "exercise/_digits.html" with digits=gym.total_digits %}<span class="gym-of">/{{ gym.target }}</span></div>
+              <div class="lcd gymweeks">
+                {% for wk in gym.weeks %}
+                  <div class="gw{% if wk.hit %} hit{% endif %}{% if wk.selected %} is-selected{% endif %}"><span class="gw-l">{{ wk.start|date:"j M" }}</span><span class="gw-dots">{% for lit in wk.lamps %}<i class="{% if lit %}lit{% endif %}"></i>{% endfor %}</span></div>
+                {% endfor %}
+              </div>
+            {% endif %}
           </div>
         </div>
-        <ul class="ring-key ex-key"><li><i class="sw sw-strength"></i>strength</li><li><i class="sw sw-cardio"></i>cardio</li><li><i class="sw sw-mixed"></i>mixed</li></ul>
       {% else %}
         {% include "meals/_gauges.html" %}
         <p class="muted small ex-goal-note">Gauges measure against weekly goals (4 sessions, 150 min, 60 sets, 15 km), which would be set in Settings.</p>
@@ -67,7 +89,7 @@
       {% if v == "b" %}
         <div class="tapelist">
           {% for w in workouts %}
-            <section class="card wcard tape tape-{{ w.kind }} has-stretch">
+            <section class="card wcard tape tape-{{ w.kind }} cat-{{ w.cat.slot }} has-stretch">
               <div class="tape-date">
                 <span class="tape-wk">{{ w.local|date:"D" }}</span>
                 {% include "exercise/_digits.html" with digits=w.day_digits cls="tape-day" %}

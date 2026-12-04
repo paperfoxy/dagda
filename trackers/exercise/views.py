@@ -40,8 +40,11 @@ def workout_list(request):
         selected = P.week_start(today)
     weight = body_weight_kg(request.user)
     workouts = P.week_workouts(selected, weight)
+    cats = P.categories()
+    for w in workouts:
+        w.cat = P.category_of(w, cats)
     totals = P.totals(workouts)
-    v = request.GET.get("v", "a")
+    v = request.GET.get("v", "b")
     return render(
         request,
         "exercise/workout_list.html",
@@ -56,7 +59,10 @@ def workout_list(request):
             "totals": totals,
             "counters": P.counters(totals),
             "days": P.week_days(selected, workouts, today),
-            "heatmap": P.heatmap(today) if v == "b" else None,
+            "heatmap": P.heatmap(today, selected, cats),
+            "categories": [c for c in cats.values() if c["uses"]],
+            "gym": P.gym_tracker(selected),
+            "r": request.GET.get("r", "1"),
             "gauges": P.bar_gauges(totals) if v == "c" else None,
             "records": P.recent_records(),
             "exercises": P.top_exercises(),

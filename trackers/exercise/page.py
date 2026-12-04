@@ -15,10 +15,82 @@ from trackers.exercise.calories import annotate_workout, is_cardio
 from trackers.exercise.models import ExerciseType, Set, Workout
 from trackers.meals.views import GAUGE_SEGMENTS, seven_seg
 
+import re
+from collections import Counter
+
 WEEK_SIDE = 3  # weeks shown either side of the selected one on the drum
 HEATMAP_WEEKS = 12
 # Weekly goals for option C's gauges. These would move to Settings.
 GOALS = {"sessions": 4, "minutes": 150, "sets": 60, "km": 15}
+
+
+GYM_GOAL = 4  # gym visits a week (Ben's goal); would move to Settings
+STREAK_WEEKS = 4
+# Workout categories come from the workout's name. Push, pull and legs always have
+# a colour; any other name used more than 3 times gets the next spare colour, and
+# the rest show as a general workout.
+FIXED_CATEGORIES = {"push": "push", "pull": "pull", "leg": "legs", "legs": "legs"}
+SPARE_SLOTS = 3
+CATEGORY_MIN_USES = 4  # "more than 3 times"
+_FILLER = re.compile(r"\b(day|workout|session|morning|evening|afternoon|lunchtime|lunch|early|late|night|quick|the|a)\b")
+
+
+def category_key(name: str) -> str:
+    words = _FILLER.sub(" ", (name or "").lower())
+    words = " ".join(re.sub(r"[^a-z ]", " ", words).split())
+    for word in words.split():
+        if word in FIXED_CATEGORIES:
+            return FIXED_CATEGORIES[word]
+    return words
+
+
+def categories() -> dict[str, dict]:
+    """Every category key with its colour slot and label. Unlisted keys are general."""
+    counts = Counter(category_key(n) for n in Workout.objects.values_list("name", flat=True))
+    out = {k: {"key": k, "slot": k, "label": k} for k in ("push", "pull", "legs")}
+    spare = 1
+    for key, n in counts.most_common():
+        if key in out or not key or n < CATEGORY_MIN_USES or spare > SPARE_SLOTS:
+            continue
+        out[key] = {"key": key, "slot": f"x{spare}", "label": key}
+        spare += 1
+    for k, c in out.items():
+        c["uses"] = counts.get(k, 0)
+    return out
+
+
+def category_of(workout: Workout, cats: dict) -> dict:
+    return cats.get(category_key(workout.name), {"key": "general", "slot": "general", "label": "general"})
+
+
+def is_gym_visit(workout: Workout) -> bool:
+    """A gym visit is any workout with a lifted (weighted or rep-counted) exercise.
+    A run on its own isn't one."""
+    return any(not _is_cardio_block(we) for we in workout.exercises.all())
+
+
+def gym_tracker(selected: date) -> dict:
+    """The selected week's visits against the goal, and the 4 weeks ending with it."""
+    first = selected - timedelta(weeks=STREAK_WEEKS - 1)
+    lo, hi = _bounds(first, selected + timedelta(days=6))
+    days_by_week: dict[date, set] = {}
+    for w in Workout.objects.filter(started_at__gte=lo, started_at__lt=hi).prefetch_related("exercises__exercise", "exercises__sets"):
+        if is_gym_visit(w):
+            d = timezone.localtime(w.started_at).date()
+            days_by_week.setdefault(week_start(d), set()).add(d)
+    weeks = []
+    for i in range(STREAK_WEEKS):
+        s = first + timedelta(weeks=i)
+        n = len(days_by_week.get(s, ()))
+        weeks.append({"start": s, "visits": n, "hit": n >= GYM_GOAL,
+                      "lamps": [k < n for k in range(max(GYM_GOAL, n))], "selected": s == selected})
+    this = weeks[-1]["visits"]
+    total = sum(w["visits"] for w in weeks)
+    return {"goal": GYM_GOAL, "visits": this, "left": max(GYM_GOAL - this, 0),
+            "lamps": weeks[-1]["lamps"], "weeks": weeks, "total": total,
+            "target": GYM_GOAL * STREAK_WEEKS, "hit_weeks": sum(w["hit"] for w in weeks),
+            "visit_digits": seven_seg(this, 1), "total_digits": seven_seg(total, 2),
+            "segments": [{"lit": k < total} for k in range(GYM_GOAL * STREAK_WEEKS)]}
 
 
 def week_start(d: date) -> date:
@@ -143,22 +215,24 @@ def week_strip(selected: date, today: date) -> list[dict]:
     return out
 
 
-def heatmap(today: date) -> list[list[dict]]:
-    """Option B: the last 12 weeks, one column per week, Monday at the top."""
+def heatmap(today: date, selected: date, cats: dict) -> list[dict]:
+    """The last 12 weeks, one column per week, Monday at the top, each day coloured
+    by its workout's category (split when there were two)."""
     first = week_start(today) - timedelta(weeks=HEATMAP_WEEKS - 1)
     lo, hi = _bounds(first, week_start(today) + timedelta(days=6))
     by_day: dict[date, list] = {}
-    for w in Workout.objects.filter(started_at__gte=lo, started_at__lt=hi).prefetch_related("exercises__exercise", "exercises__sets"):
-        by_day.setdefault(timezone.localtime(w.started_at).date(), []).append(workout_kind(w))
+    for w in Workout.objects.filter(started_at__gte=lo, started_at__lt=hi).order_by("started_at"):
+        by_day.setdefault(timezone.localtime(w.started_at).date(), []).append(category_of(w, cats)["slot"])
     weeks = []
     for c in range(HEATMAP_WEEKS):
         col = []
         for r in range(7):
             d = first + timedelta(weeks=c, days=r)
-            kinds = by_day.get(d, [])
-            kind = kinds[0] if len(set(kinds)) == 1 else ("mixed" if kinds else "")
-            col.append({"date": d, "kind": kind, "future": d > today, "today": d == today})
-        weeks.append({"start": first + timedelta(weeks=c), "days": col})
+            slots = by_day.get(d, [])[:2]
+            col.append({"date": d, "slots": slots, "future": d > today, "today": d == today})
+        start = first + timedelta(weeks=c)
+        weeks.append({"start": start, "days": col, "selected": start == selected,
+                      "month": start.strftime("%b") if c == 0 or start.day <= 7 else ""})
     return weeks
 
 

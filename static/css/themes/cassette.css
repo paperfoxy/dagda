@@ -182,3 +182,15 @@ button.btn { color: var(--text); }
 .tape-date .sevenseg .cell { background: var(--lcd); }
 .wcard:hover, .tape:hover { box-shadow: 0 4px 0 #a8997a, 0 8px 14px rgba(60,40,20,.25); }
 .wcard h2 { color: var(--text); }
+/* Gym lamps: indicator lenses sunk into the panel that glow teal when lit. */
+.lamp { border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; background: radial-gradient(circle at 40% 35%, #4a5a48, #1d211b 70%); box-shadow: inset 0 2px 6px rgba(0,0,0,.7); }
+.lamp.lit { background: radial-gradient(circle at 40% 35%, #c9fff8, #2ff5e3 35%, #0f8f84 80%); box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 0 14px rgba(47,245,227,.7); }
+.gymweeks, .gymlcd { border: 6px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 3px; box-shadow: inset 0 3px 10px rgba(0,0,0,.75); }
+.gymweeks { border-width: 4px; }
+.gw-dots i.lit { background: var(--amber); box-shadow: 0 0 4px var(--amber); }
+.gw.hit .gw-dots i.lit, .gym-segs i.lit { background: var(--protein); box-shadow: 0 0 5px var(--protein); }
+.gym-segs i { background: rgba(47,245,227,.1); }
+.gym-read .sevenseg polygon.on { filter: drop-shadow(0 0 3px rgba(255,179,64,.9)); }
+.hm[class*="hm-"] { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) 70%, transparent); }
+.tape-date { color: #1d211b; }
+.gym-of { color: var(--muted); }

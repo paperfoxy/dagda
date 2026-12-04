@@ -613,3 +613,61 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .wgrid-3 .ws .sevenseg .cell { width: 14px; padding: 1px; }
 .wgrid-3 .ws-l { font-size: .58rem; }
 .wgrid-3 .meal-head { flex-wrap: wrap; }
+/* Workout categories (from the workout name): push, pull and legs always have a
+   colour; other names used more than 3 times take a spare one; the rest are general. */
+:root { --cat-push: var(--protein); --cat-pull: var(--fat); --cat-legs: var(--carbs); --cat-x1: var(--kcal, #f59e0b); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-general: #9a9384; }
+.hm-push, .sw-push, .cat-push { --cat: var(--cat-push); } .hm-pull, .sw-pull, .cat-pull { --cat: var(--cat-pull); } .hm-legs, .sw-legs, .cat-legs { --cat: var(--cat-legs); }
+.hm-x1, .sw-x1, .cat-x1 { --cat: var(--cat-x1); } .hm-x2, .sw-x2, .cat-x2 { --cat: var(--cat-x2); } .hm-x3, .sw-x3, .cat-x3 { --cat: var(--cat-x3); }
+.hm-general, .sw-general, .cat-general { --cat: var(--cat-general); }
+.hm2-push { --cat2: var(--cat-push); } .hm2-pull { --cat2: var(--cat-pull); } .hm2-legs { --cat2: var(--cat-legs); }
+.hm2-x1 { --cat2: var(--cat-x1); } .hm2-x2 { --cat2: var(--cat-x2); } .hm2-x3 { --cat2: var(--cat-x3); } .hm2-general { --cat2: var(--cat-general); }
+.sw[class*="sw-"] { background: var(--cat, currentColor); }
+.sw-strength { background: var(--strength); } .sw-cardio { background: var(--cardio); } .sw-mixed { background: var(--mixed); }
+.hm[class*="hm-"] { background: var(--cat); }
+.hm.hm-split { background: linear-gradient(135deg, var(--cat) 0 50%, var(--cat2) 50%); }
+.tape[class*="cat-"] { --kind: var(--cat); }
+.ex-deck-b { grid-template-columns: minmax(0, 1.7fr) 22px minmax(0, 1fr); }
+.hm-wrap { min-width: 0; display: flex; flex-direction: column; }
+.hm-wrap .heatmap { flex: 1; min-height: 190px; height: auto; }
+a.hm-col { text-decoration: none; cursor: pointer; }
+a.hm-col:hover { box-shadow: 0 0 0 1px var(--lcd-dim); }
+/* Gym tracker: lamps for the week's visits, and the last 4 weeks. */
+.gym { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.gym-title { text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; font-weight: 800; color: var(--muted); }
+.lamps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.lamps:has(.lamp:nth-child(5)) { grid-template-columns: repeat(5, 1fr); }
+.lamp { aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--ok) 18%, var(--card)); border: 3px solid var(--border); max-width: 56px; }
+.lamp.lit { background: var(--ok); }
+.gym-note { margin: 0; font-size: .8rem; color: var(--muted); }
+.gym-total, .gym-read { display: flex; align-items: flex-end; gap: 6px; }
+.gym-total .sevenseg, .gym-read .sevenseg { justify-content: flex-start; }
+.gym-total .sevenseg .cell { flex: 0 0 38px; max-width: 38px; }
+.gym-of { font-family: var(--mono); font-weight: 700; font-size: 1.1rem; color: var(--muted); }
+.gymweeks { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; }
+.gw { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--mono); font-size: .7rem; color: var(--lcd-dim); }
+.gw.is-selected { color: var(--lcd-fg); }
+.gw-dots { display: flex; gap: 4px; }
+.gw-dots i { width: 14px; height: 8px; border-radius: 1px; background: var(--seg-off); }
+.gw-dots i.lit { background: var(--lcd-fg); }
+.gw.hit .gw-dots i.lit { background: var(--ok); }
+/* Variant 2: two LCD readouts with segment bars. */
+.gymlcd { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; flex: 1; justify-content: center; }
+.gymlcd .gym-title { color: var(--lcd-dim); }
+.gym-read .sevenseg .cell { flex: 0 0 34px; max-width: 34px; background: transparent; border: 0; box-shadow: none; padding: 0; }
+.gym-read .gym-of { color: var(--lcd-dim); }
+.gym-segs { display: grid; gap: 3px; height: 14px; }
+.gym-segs.g4 { grid-template-columns: repeat(4, 1fr); } .gym-segs.g16 { grid-template-columns: repeat(16, 1fr); }
+.gym-segs.g4:has(.extra) { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.gym-segs i { background: color-mix(in srgb, var(--ok) 15%, transparent); border-radius: 1px; }
+.gym-segs i.lit { background: var(--ok); }
+.gym-segs.g16 i:nth-child(4n):not(:last-child) { margin-right: 4px; }
+@media (max-width: 640px) {
+  .ex-deck-b { grid-template-columns: minmax(0, 1fr); }
+  .gym-r1 .gym { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; align-items: start; }
+  .gym-r1 .gym > :nth-child(1) { grid-column: 1; grid-row: 1; } .gym-r1 .lamps { grid-column: 1; grid-row: 2; } .gym-r1 .gym-note { grid-column: 1; grid-row: 3; }
+  .gym-r1 .gym > :nth-child(4) { grid-column: 2; grid-row: 1; } .gym-r1 .gym-total { grid-column: 2; grid-row: 2; } .gym-r1 .gymweeks { grid-column: 2; grid-row: 3; }
+  .gym-r1 .gymweeks { display: none; }
+  .gym-r2 .gym { flex-direction: row; }
+}
+.ex-key { color: var(--muted); font-size: .75rem; font-family: inherit; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; flex-wrap: wrap; }
+.ex-key .sw { width: 10px; height: 10px; }
