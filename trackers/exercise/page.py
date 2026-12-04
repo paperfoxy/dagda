@@ -195,6 +195,19 @@ def gym_tracker(selected: date) -> dict:
     }
 
 
+def clock_digits(at: datetime) -> list[list[dict]]:
+    """HH:MM as four seven-segment cells, keeping the leading zero (07:15)."""
+    from trackers.meals.views import SEVEN_SEG_DIGITS, SEVEN_SEG_SHAPES
+
+    return [
+        [
+            {"points": pts, "on": name in SEVEN_SEG_DIGITS[ch]}
+            for name, pts in SEVEN_SEG_SHAPES.items()
+        ]
+        for ch in at.strftime("%H%M")
+    ]
+
+
 def _dashes(width: int) -> list[list[dict]]:
     from trackers.meals.views import SEVEN_SEG_SHAPES
 
@@ -234,7 +247,7 @@ def week_workouts(start: date, weight: float | None, cats: dict) -> list[Workout
         annotate_workout(w, weight)
         w.cat = category_of(w, cats)
         w.local = timezone.localtime(w.started_at)
-        w.clock_digits = seven_seg(int(w.local.strftime("%H%M")), 4)
+        w.clock_digits = clock_digits(w.local)
         blocks = list(w.exercises.all())
         cardio_only = bool(blocks) and all(is_cardio_block(we) for we in blocks)
         km = sum(s.distance_m or 0 for we in blocks for s in we.sets.all()) / 1000
