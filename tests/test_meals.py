@@ -405,7 +405,8 @@ def test_meal_edit_and_delete_pages(logged_in):
         "items-0-grams": "70",
         "items-0-servings": "",
     }
-    assert logged_in.post(url, data).status_code == 302
+    response = logged_in.post(url, data)
+    assert response.status_code == 302 and response.url == reverse("meals:meal", args=[meal.pk])
     assert MealItem.objects.get().grams == 70
     bad = dict(data, **{"items-0-servings": "1"})
     assert "not both" in logged_in.post(url, bad).content.decode()
@@ -511,7 +512,7 @@ def test_day_page_shows_each_snack(logged_in):
     _log_at(_at(15, 30), items=[{"food": "Egg"}])
     _log_at(_at(23), items=[{"food": "Egg"}])
     page = logged_in.get(reverse("meals:day", args=[DAY.isoformat()])).content.decode()
-    assert page.count('title="Edit snack">Snack</a></h2>') == 2
+    assert page.count('title="Open snack">Snack</a></h2>') == 2
 
 
 def test_early_dinner_keeps_the_entry_time():

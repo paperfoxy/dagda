@@ -64,33 +64,12 @@
       <p class="muted small">Add your body weight in Settings to see estimated calories. <a class="btn sm" href="{% url 'settings' %}"><i class="ph ph-gear-six" aria-hidden="true"></i> Settings</a></p>
     {% endif %}
 
-    {% if workouts %}
-      <div class="mealgrid wgrid">
-        {% for w in workouts %}
-          {# A cassette label: coloured band, numbered lines with set pips, three LCD meters. #}
-          <section class="card wcard labelcard cat-{{ w.cat.slot }} has-stretch">
-            <header class="lc-band">
-              <h2><a class="stretch" href="{{ w.get_absolute_url }}">{{ w.name|default:"Workout" }}</a></h2>
-              <span class="lc-when"><span class="lc-day">{{ w.local|date:"D j M" }}</span>{% include "exercise/_digits.html" with digits=w.clock_digits cls="lc-clock" %}</span>
-            </header>
-            <ul class="lc-lines">
-              {% for we in w.exercises.all %}
-                <li>
-                  <span class="lc-name">{{ we.exercise.name }}</span>
-                  <span class="lc-pips" title="{{ we.n }} working set{{ we.n|pluralize }}{% if we.warmups %}, {{ we.warmups }} warm-up{{ we.warmups|pluralize }}{% endif %}">{% if not we.cardio %}{% for i in we.warm_segs %}<i class="warm"></i>{% endfor %}{% for i in we.segs %}<i></i>{% endfor %}{% endif %}</span>
-                  <span class="lc-best">{% if we.best %}{{ we.best.summary }}{% endif %}</span>
-                  <span class="lc-pr">{% if we.prs %}<span class="pr" title="{{ we.prs|join:', ' }}">PR</span>{% endif %}</span>
-                </li>
-              {% endfor %}
-            </ul>
-            <div class="lc-meters">
-              {% for s in w.stats %}<div class="lcd lc-meter lc-{{ s.key }}"><span class="lc-v">{% if s.value is None %}–{% else %}{{ s.value|floatformat:"-1" }}{% endif %}</span><span class="lc-l">{{ s.label }}</span></div>{% endfor %}
-            </div>
-          </section>
-        {% endfor %}
-      </div>
-    {% else %}
+    {% if not workouts %}
       <section class="card"><p class="muted">No workouts {% if is_this_week %}yet this week{% else %}that week{% endif %}. Type one into the dashboard, or import from Strong in Settings.</p></section>
+    {% endif %}
+    {# The selected week, then every earlier workout, a page at a time as you scroll. #}
+    {% if history %}
+      <div class="mealgrid wgrid">{% include "exercise/_history.html" %}</div>
     {% endif %}
   </div>
 

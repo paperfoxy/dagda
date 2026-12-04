@@ -347,45 +347,32 @@ def common_foods(limit: int = 8) -> list[Food]:
     )
 
 
-MEAL_VIEW_OPTIONS = ("a", "b", "c")  # WIP: design options for Ben to pick from (?mv=)
-
-
 @require_GET
 def meal_view(request, pk: int):
-    """One meal in full: every food with its amount and macros, the macro ring, how
-    much of the day's targets it made up, and the entry it came from. Editing starts
-    from here."""
+    """One meal in full: every food with its amount, kcal and energy split, the macro
+    ring, its share of the day's targets, and the entry it came from. A drum turns
+    between the day's meals. Editing starts from here."""
     meal = get_object_or_404(Meal.objects.select_related("source_entry"), pk=pk)
     targets = nutrition_targets(request.user)
     totals = meal.nutrition()
     day = services.day_totals(meal.date)
-    for m in day.meals:
-        m.totals = m.nutrition()
     siblings = list(day.meals)
     index = next((i for i, m in enumerate(siblings) if m.pk == meal.pk), 0)
     groups = []
     for group in meal.groups():
-        rows = [
-            {"name": item.display_name, "amount": item.amount_label(), "n": item.nutrition()}
-            for item in group.items
-        ]
-        groups.append(
-            {
-                "dish": group.dish,
-                "rows": rows,
-                "n": group.nutrition(),
-                "big": max(rows, key=lambda r: r["n"].kcal) if rows else None,
-                "ring": ring(group.nutrition()),
-            }
-        )
-    for group in groups:
-        for row in group["rows"]:
-            row["bars"] = macro_bar(row["n"])
-    loose_total = Nutrition()
-    for group in groups:
-        if not group["dish"]:
-            loose_total = loose_total + group["n"]
-    option = request.GET.get("mv", "a")
+        rows = []
+        for item in group.items:
+            nutrition = item.nutrition()
+            rows.append(
+                {
+                    "name": item.display_name,
+                    "amount": item.amount_label(),
+                    "n": nutrition,
+                    "bars": macro_bar(nutrition),
+                }
+            )
+        groups.append({"dish": group.dish, "rows": rows, "n": group.nutrition()})
+    share = meal_share(totals, day.total, targets)
     return render(
         request,
         "meals/meal_view.html",
@@ -394,28 +381,26 @@ def meal_view(request, pk: int):
             "totals": totals,
             "ring": ring(totals),
             "groups": groups,
-            "loose": [g for g in groups if not g["dish"]],
-            "loose_total": loose_total,
-            "loose_ring": ring(loose_total),
-            "dishes": [g for g in groups if g["dish"]],
-            "gauges": meal_gauges(totals, day.total, targets),
-            "share": meal_share(totals, day.total, targets),
+            "share": share,
+            "kcal_share": share[0]["of_target"],
             "siblings": siblings,
             "prev": siblings[index - 1] if index > 0 else None,
             "next": siblings[index + 1] if index + 1 < len(siblings) else None,
             "digits": seven_seg(round(totals.kcal), 4),
-            "mv": option if option in MEAL_VIEW_OPTIONS else "a",
         },
     )
 
 
 def macro_bar(nutrition) -> list[dict]:
-    """A food's energy split as three widths (percent), for a thin stacked bar."""
-    return [{"name": n, "share": nutrition.split[n]} for n in RING_COLOURS]
+    """A food's energy split as three shares, for a thin stacked bar."""
+    split = nutrition.split
+    return [{"name": name, "share": split[name]} for name in RING_COLOURS]
 
 
 def meal_share(meal, day, targets: dict[str, int]) -> list[dict]:
-    """The meal's kcal and macros as a share of the day's target and of the day so far."""
+    """The meal's kcal and macros against the day: its share of the target, and bar
+    widths (percent of the longer of the day's total and the target) for the rest of
+    the day, this meal, and where the target falls."""
     out = []
     for key, attr in (("kcal", "kcal"), *MACROS):
         value, whole, target = getattr(meal, attr), getattr(day, attr), targets[key] or 1
@@ -424,33 +409,12 @@ def meal_share(meal, day, targets: dict[str, int]) -> list[dict]:
             {
                 "key": key,
                 "value": value,
-                "unit": "" if key == "kcal" else "g",
                 "of_target": round(value * 100 / target),
-                "of_day": round(value * 100 / whole) if whole else 0,
                 "rest_w": round((whole - value) * 100 / top, 1),
                 "meal_w": round(value * 100 / top, 1),
                 "target_at": round(target * 100 / top, 1),
             }
         )
-    return out
-
-
-def meal_gauges(meal, day, targets: dict[str, int]) -> list[dict]:
-    """The day page's four gauges, with this meal lit bright on top of the rest of
-    the day (dim). The digits show the meal's own totals."""
-    out = gauges(day, targets)
-    for g, (attr, width) in zip(
-        out, (("kcal", 4), ("carbs_g", 3), ("fat_g", 3), ("protein_g", 3)), strict=True
-    ):
-        value = max(0.0, float(getattr(meal, attr) or 0))
-        top = max(g["value"], g["target"] or 1)
-        rest = (g["value"] - value) / top * GAUGE_SEGMENTS
-        for i, seg in enumerate(g["segments"]):
-            n = GAUGE_SEGMENTS - 1 - i
-            seg["rest"] = round(min(1.0, max(0.0, rest - n)) * 100)
-        g["meal_value"] = value
-        g["meal_percent"] = round(value * 100 / (g["target"] or 1))
-        g["digits"] = seven_seg(round(value), width)
     return out
 
 
@@ -473,7 +437,7 @@ def meal_edit(request, pk: int):
                 messages.success(request, "Removed every food, so the meal was deleted.")
                 return redirect("meals:day", day.isoformat())
         messages.success(request, "Meal saved.")
-        return redirect(meal)
+        return redirect("meals:meal", meal.pk)
     return render(request, "meals/meal_edit.html", {"meal": meal, "form": form, "items": items})
 
 

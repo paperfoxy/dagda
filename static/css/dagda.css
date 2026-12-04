@@ -496,7 +496,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .meals-widget .gauges { --gauge-gap: 8px; }
 .meals-widget .housing { gap: 6px; }
 .meals-widget .gauge-lcd { padding: 8px 5px 22px; }
-.meals-widget .meter { height: 127px; gap: 5px; }
+.meals-widget .meter { height: 150px; gap: 5px; }
 .meals-widget .meter-scale { font-size: .55rem; }
 .meals-widget .meter-scale .tick:not(.goal) { display: none; }
 .meals-widget .meter-segs { width: 44%; gap: 2px; }
@@ -669,7 +669,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 /* Dashboard Exercise card: the page's heatmap, shrunk, over a row of gym lamps and
    the 4-week count, and a line of days since push, pull and legs. */
 .ex-widget { display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 1; pointer-events: none; }
-.ew-heatmap { flex: none; min-height: 0; height: 126px; gap: 3px; padding: 8px; }
+.ew-heatmap { flex: none; min-height: 0; height: 116px; gap: 3px; padding: 8px; }
 .ew-heatmap .hm-rows, .ew-heatmap .hm-col { gap: 3px; }
 .ew-heatmap .hm-rows { font-size: .5rem; }
 .ew-gym-row { display: flex; align-items: center; gap: 10px; }
@@ -679,29 +679,27 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .lamps-row .lamp { width: 26px; border-width: 2px; }
 .ew-gym-row .gym-total { flex: none; }
 .ew-gym-row .gym-total .sevenseg .cell { flex: 0 0 22px; max-width: 22px; padding: 2px; border-width: 1.5px; }
-.ew-since { display: flex; justify-content: space-between; margin: 0; font-family: var(--mono); font-size: .8rem; text-transform: uppercase; }
-.ew-since .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--cat); }
+.ew-since { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
-/* Meal view page (WIP options a, b, c). */
+/* Exercise page history: earlier weeks continue below the selected week, each
+   behind a divider, and the next page loads as the end comes into view. */
+.wgrid > .history-more { grid-column: 1 / -1; }
+.wgrid > .qdivider.week-head { grid-column: 1 / -1; width: auto; margin: 12px 0 0; transform: none; }
+.history-more { text-align: center; padding: 12px; }
+
+.dsb { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 6px 10px; border-radius: 6px;
+  background: color-mix(in srgb, var(--cat) 16%, transparent); border-left: 4px solid var(--cat); font-family: var(--mono); }
+.dsb-name { grid-column: 1 / -1; text-transform: uppercase; letter-spacing: .12em; font-size: .62rem; font-weight: 800; }
+.dsb-n { font-size: 1.6rem; font-weight: 800; line-height: 1; }
+.dsb-u { font-size: .62rem; color: var(--muted); text-align: right; }
+
+/* Meal view page: the meal drum, each food with a thin bar of its energy split, the
+   ring and kcal digits to the side, big keys at the foot; share of the day on the right. */
 .mv h1 { margin: 0; font-size: 1.5rem; }
-.mv-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
-.mv-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.mv-clock { font-size: 1.05rem; padding: 3px 10px; }
-.mv-keys { margin-left: auto; display: flex; gap: 10px; }
-.mv-body { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 18px; align-items: start; }
+.mv-body { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 18px; align-items: start; }
 .mv .mv-ring { padding: 14px 10px; }
 .mv .mv-ring .ring { width: 160px; height: 160px; }
 .mv .mv-ring .ring-key { font-size: .78rem; }
-.receipt { padding: 12px 14px; font-family: var(--mono, ui-monospace, monospace); font-size: .88rem; font-variant-numeric: tabular-nums; }
-.rc-row { display: grid; grid-template-columns: minmax(0, 1fr) 3.4em 2.6em 2.6em 2.6em; gap: 8px; padding: 4px 0; text-align: right; }
-.rc-row > span:first-child { text-align: left; }
-.rc-row small { color: var(--lcd-dim); font-size: .82em; }
-.rc-row .est { color: var(--warn, var(--accent)); text-transform: uppercase; letter-spacing: .08em; }
-.rc-head { color: var(--lcd-dim); text-transform: uppercase; font-size: .72rem; letter-spacing: .1em; border-bottom: 1px dashed currentColor; }
-.rc-head > span:nth-child(3) { color: var(--protein); } .rc-head > span:nth-child(4) { color: var(--carbs); } .rc-head > span:nth-child(5) { color: var(--fat); }
-.rc-dish { font-weight: 700; margin-top: 4px; }
-.rc-in > span:first-child { padding-left: 14px; }
-.rc-total { font-weight: 700; border-top: 1px dashed var(--lcd-dim); margin-top: 6px; padding-top: 8px; }
 .mv-foot { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .mv-notes { margin: 0; color: var(--muted); }
 .mv-entry { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: calc(var(--radius) * .6); color: var(--muted); text-decoration: none; font-style: italic; border: 1px solid var(--border); }
@@ -717,22 +715,11 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .share-val { text-align: right; color: var(--lcd-fg); }
 .share-val small { font-size: .7em; }
 .share-note { margin: 0; font-size: .7rem; color: var(--lcd-dim); }
-.mv-side > .card + .card { margin-top: 16px; }
-.mv-siblings { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-.btn.sib { justify-content: space-between; padding: 10px 14px; }
-.btn.sib small { font-weight: 500; opacity: .75; }
-.btn.sib.is-here { box-shadow: inset 0 0 0 2px var(--accent); }
-.mv-b .mv-gauges .seg { background: linear-gradient(to top, color-mix(in srgb, var(--seg-on) 30%, transparent) var(--r, 0%), var(--seg-on) var(--r, 0%) var(--f, 0%), var(--ghost) var(--f, 0%)); }
-.mv-legend { margin: 12px 0 0; }
-.mv-b .mv-groups { margin-top: 16px; }
-.mv-b > .card + .card, .mv-b > .card { margin-top: 16px; }
-.mv-b > .card:first-child { margin-top: 0; }
 .mealstrip .daykey.is-off { opacity: .4; cursor: default; }
 .mealstrip .drum .days > .day { flex-grow: 1 !important; }
 .mealstrip .drum .daykey.is-selected { flex-grow: 1.6 !important; }
 .mealstrip .daykey .dwk { font-size: .85rem; }
 .mealstrip .daykey .mtime { display: block; font-family: var(--mono, ui-monospace, monospace); font-size: .75rem; }
-.mv-c .mv-body { grid-template-columns: minmax(0, 1fr) 220px; }
 .mv-list { display: flex; flex-direction: column; }
 .mvl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 7px 0; }
 .mvl-dish { font-weight: 700; }
@@ -746,10 +733,15 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .mv-of { font-size: .8rem; color: var(--muted); }
 .mv-bigkeys { display: flex; gap: 12px; margin-top: 18px; }
 .mv-bigkeys .big { flex: 1; padding: 14px; font-size: 1.05rem; }
+@media (max-width: 1199px) { .mv { padding-bottom: 80px; } } /* the page scrolls clear of the info key */
 @media (max-width: 640px) {
-  .mv-body, .mv-c .mv-body { grid-template-columns: minmax(0, 1fr); }
+  .mv-body { grid-template-columns: minmax(0, 1fr); }
   .mv-readout { flex-direction: row; align-items: center; }
   .mv .mv-ring .ring { width: 120px; height: 120px; }
-  .mv-keys { margin-left: 0; width: 100%; } .mv-keys .btn { flex: 1; }
-  .rc-row { grid-template-columns: minmax(0, 1fr) 3em 2.2em 2.2em 2.2em; gap: 6px; font-size: .8rem; }
+  /* Narrow drum: the name over the time, smaller, so four meals fit. */
+  .mealstrip .drum .daykey.day { flex-direction: column; gap: 2px; padding: 0 2px; }
+  .mealstrip .daykey .dwk { font-size: .56rem; letter-spacing: 0; }
+  .mealstrip .daykey .mtime { font-size: .68rem; }
+  .mealstrip .daykey.day:not(.is-selected) .dwk { display: block; }
+  .mealstrip .daykey.day:not(.is-selected) .mtime { display: none; }
 }

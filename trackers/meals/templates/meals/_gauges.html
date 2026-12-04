@@ -17,7 +17,7 @@
             <div class="lcd gauge-lcd" aria-hidden="true">
               <div class="meter">
                 <div class="meter-scale">{% for t in g.ticks %}<span class="tick{% if forloop.last %} goal{% endif %}" style="bottom: {{ t.pos }}%">{{ t.label }}</span>{% endfor %}</div>
-                <div class="meter-segs">{% for s in g.segments %}<i class="seg{% if s.lit %} lit{% endif %}{% if s.over %} over{% endif %}" style="--f: {{ s.fill }}%; --r: {{ s.rest|default:0 }}%"></i>{% endfor %}</div>
+                <div class="meter-segs">{% for s in g.segments %}<i class="seg{% if s.lit %} lit{% endif %}{% if s.over %} over{% endif %}" style="--f: {{ s.fill }}%"></i>{% endfor %}</div>
               </div>
               <span class="lcd-label">{{ g.label }}</span>
             </div>

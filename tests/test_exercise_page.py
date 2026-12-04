@@ -148,3 +148,34 @@ def test_heatmap_and_strip():
     assert friday["today"] and len(friday["slots"]) == 2
     strip = page.week_strip(WEEK, TODAY)
     assert strip[3]["selected"] and strip[3]["filled"] and strip[3]["num"] == 49
+
+
+def test_history_starts_at_the_selected_week_and_pages_back(monkeypatch):
+    monkeypatch.setattr(page, "HISTORY_PAGE", 3)
+    _workout(WEEK + timedelta(days=7), "Next week")  # after the selected week: not shown
+    _workout(WEEK + timedelta(days=1), "Pull")
+    _workout(WEEK, "Push")
+    for n in range(1, 4):
+        _workout(WEEK - timedelta(days=7 * n), f"Old {n}")
+    cats = page.categories()
+    first, cursor = page.history_page(WEEK, 80, cats)
+    assert [w.name for w in first] == ["Pull", "Push", "Old 1"]
+    assert [w.week_head for w in first] == [None, None, WEEK - timedelta(days=7)]
+    rest, end = page.history_page(WEEK, 80, cats, cursor)
+    assert [w.name for w in rest] == ["Old 2", "Old 3"]
+    assert [w.week_head for w in rest] == [WEEK - timedelta(days=14), WEEK - timedelta(days=21)]
+    assert end is None
+
+
+def test_history_page_loads_through_htmx(client, django_user_model, monkeypatch):
+    monkeypatch.setattr(page, "HISTORY_PAGE", 1)
+    django_user_model.objects.create_user("ben", password="pass")
+    client.login(username="ben", password="pass")
+    _workout(WEEK, "Push")
+    _workout(WEEK - timedelta(days=7), "Older push")
+    html = client.get(f"/exercise/?week={WEEK}").content.decode()
+    assert "Push" in html and "Older push" not in html
+    more = html.split('hx-get="')[1].split('"')[0].replace("&amp;", "&")
+    html = client.get(more).content.decode()
+    assert "Older push" in html and "Week of 23 Nov" in html
+    assert client.get("/exercise/workouts/history/").status_code == 400
