@@ -62,15 +62,17 @@
                 <div class="gym-segs g16">{% for s in gym.segments %}<i class="{% if s.lit %}lit{% endif %}"></i>{% endfor %}</div>
               </div>
             {% else %}
-              <span class="gym-title">gym · {{ gym.goal }} a week</span>
-              <div class="lamps">{% for lit in gym.lamps %}<i class="lamp{% if lit %} lit{% endif %}"></i>{% endfor %}</div>
-              <p class="gym-note">{% if gym.left %}{{ gym.left }} more to go{% else %}goal hit{% endif %}</p>
-              <span class="gym-title">last 4 weeks</span>
-              <div class="gym-total">{% include "exercise/_digits.html" with digits=gym.total_digits %}<span class="gym-of">/{{ gym.target }}</span></div>
-              <div class="lcd gymweeks">
-                {% for wk in gym.weeks %}
-                  <div class="gw{% if wk.hit %} hit{% endif %}{% if wk.selected %} is-selected{% endif %}"><span class="gw-l">{{ wk.start|date:"j M" }}</span><span class="gw-dots">{% for lit in wk.lamps %}<i class="{% if lit %}lit{% endif %}"></i>{% endfor %}</span></div>
-                {% endfor %}
+              <div class="gym-pair">
+                <div class="gym-cell">
+                  <span class="gym-title">gym · {{ gym.goal }} a week</span>
+                  <div class="lamps">{% for lit in gym.lamps %}<i class="lamp{% if lit %} lit{% endif %}"></i>{% endfor %}</div>
+                  <p class="gym-note">{% if gym.left %}{{ gym.left }} more to go{% else %}goal hit{% endif %}</p>
+                </div>
+                <div class="gym-cell">
+                  <span class="gym-title">last 4 weeks</span>
+                  <div class="gym-total">{% include "exercise/_digits.html" with digits=gym.total_digits %}</div>
+                  <p class="gym-note">visits</p>
+                </div>
               </div>
             {% endif %}
           </div>
