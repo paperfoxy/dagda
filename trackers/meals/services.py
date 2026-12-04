@@ -279,6 +279,8 @@ def log_meal(
             cooked_grams=item.cooked_grams,
             source_entry=source_entry,
         )
+    for dish in dishes.values():
+        adopt_recipe(dish)
     return meal, created
 
 
@@ -643,3 +645,68 @@ def dish_differences(dish: Dish) -> list[dict]:
 def dish_times(recipe: Food) -> list[Dish]:
     """Every time a recipe was eaten, newest first."""
     return list(recipe.dishes.select_related("meal").order_by("-meal__date", "-meal__time", "-id"))
+
+
+@transaction.atomic
+def adopt_recipe(dish: Dish) -> Food | None:
+    """Every dish is a version of a recipe. A dish logged by name (not from a
+    recipe) joins the saved recipe of that name. With none saved, the second time
+    a dish of that name is logged it becomes one: a recipe is made from this
+    time's ingredients and both dishes join it. A one-off dish stays loose. A dish
+    logged by name counts as one whole recipe (one serving): how it differs, a
+    bigger bowl say, shows against the recipe."""
+    if dish.recipe_id:
+        return dish.recipe
+    recipe = Food.objects.filter(key=dish.key).first()
+    if recipe is not None and not recipe.is_recipe:
+        return None  # a plain food already has the name
+    if recipe is None:
+        earlier = [
+            d
+            for d in Dish.objects.filter(recipe__isnull=True).exclude(pk=dish.pk)
+            if d.key == dish.key
+        ]
+        if not earlier:
+            return None
+        recipe = Food.objects.create(name=dish.name, is_recipe=True, recipe_servings=1)
+        for item in dish.items.all():
+            RecipeItem.objects.create(
+                recipe=recipe, food=item.food, grams=item.grams, servings=item.servings
+            )
+        recompute_recipe(recipe)
+        for d in earlier:
+            d.recipe, d.portion = recipe, 1.0
+            d.save(update_fields=["recipe", "portion"])
+    dish.recipe, dish.portion = recipe, 1.0
+    dish.save(update_fields=["recipe", "portion"])
+    return recipe
+
+
+@transaction.atomic
+def match_recipe_to_dish(dish: Dish) -> Food:
+    """Make a dish's recipe match what went into this dish, scaled back up from
+    the portion eaten. Past meals keep their own copies."""
+    recipe = dish.recipe
+    if recipe is None:
+        raise ValueError("This dish has no recipe.")
+    share = dish.portion or 1
+    recipe.ingredients.all().delete()
+    combined: dict[int, list] = {}
+    for item in dish.items.select_related("food"):
+        row = combined.setdefault(item.food_id, [item.food, None, None])
+        if item.grams is not None:
+            row[1] = (row[1] or 0) + item.grams / share
+        elif item.servings is not None:
+            row[2] = (row[2] or 0) + item.servings / share
+    for food, grams, servings in combined.values():
+        if food.pk == recipe.pk:
+            continue
+        RecipeItem.objects.create(
+            recipe=recipe,
+            food=food,
+            grams=round(grams, 1) if grams is not None else None,
+            servings=round(servings, 2) if servings is not None and grams is None else None,
+        )
+    recompute_recipe(recipe)
+    refresh_recipes_using(recipe)
+    return recipe

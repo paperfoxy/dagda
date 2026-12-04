@@ -823,3 +823,75 @@ def recipe_edit(request, pk: int):
             "times": len(services.dish_times(recipe)),
         },
     )
+
+
+@require_http_methods(["POST"])
+def dish_to_recipe(request, pk: int):
+    """Make the dish's recipe match this time's version of it."""
+    dish = get_object_or_404(Dish.objects.select_related("recipe", "meal"), pk=pk)
+    try:
+        recipe = services.match_recipe_to_dish(dish)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, f"Updated the {recipe.name} recipe to match.")
+    return redirect("meals:meal", dish.meal_id)
+
+
+@require_http_methods(["POST"])
+def recipe_add_food(request, pk: int):
+    """Create a new food from the recipe edit dialog and add it to the recipe:
+    with values typed in (checked), or blank and marked to check while brigit
+    estimates it in the background."""
+    from journal.queue import enqueue_entry
+
+    recipe = get_object_or_404(Food, pk=pk, is_recipe=True)
+    name = " ".join((request.POST.get("name") or "").split())
+    back = redirect("meals:recipe_edit", recipe.pk)
+
+    def number(key, required=True):
+        raw = (request.POST.get(key) or "").strip()
+        if not raw:
+            return None if not required else 0.0
+        try:
+            return max(float(raw), 0.0)
+        except ValueError:
+            return None
+
+    amount = number("nf_amount", required=False)
+    if not name or not amount:
+        messages.error(request, "Give the new food a name and an amount in this recipe.")
+        return back
+    if services.find_food(name) is not None:
+        messages.error(request, f"{name} is already saved; pick it from the list.")
+        return back
+    per_serving = request.POST.get("nf_basis") == "serving"
+    estimate = request.POST.get("how") == "estimate"
+    with transaction.atomic():
+        food = Food(
+            name=name,
+            basis=Food.Basis.PER_SERVING if per_serving else Food.Basis.PER_100G,
+            is_estimate=estimate,
+        )
+        if not estimate:
+            for field in ("kcal", "carbs_g", "fat_g", "protein_g"):
+                setattr(food, field, number(field) or 0.0)
+        food.save()
+        recipe.ingredients.create(
+            food=food,
+            grams=None if per_serving else amount,
+            servings=amount if per_serving else None,
+        )
+        services.recompute_recipe(recipe)
+        services.refresh_recipes_using(recipe)
+    if estimate:
+        basis = "per serving" if per_serving else "per 100 g"
+        enqueue_entry(
+            f"Estimate the nutrition of {name} ({basis}) and save it as a food. "
+            "It is already saved with blank values, so replace them.",
+            user=request.user,
+        )
+        messages.success(request, f"Added {name}. brigit is estimating its values.")
+    else:
+        messages.success(request, f"Added {name}.")
+    return back

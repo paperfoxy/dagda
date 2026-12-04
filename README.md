@@ -144,8 +144,15 @@ ingredients are listed under its name with a subtotal, while food eaten on its o
 banana) sits directly in the meal. Homemade dishes can be saved as **recipes** from their
 ingredients and then logged by name. Logging a recipe makes a dish with a copy of its
 ingredients scaled to the portion, so you can change that occasion ("extra berries")
-without touching the recipe, and changing the recipe never rewrites past meals. Meal
-planning, cooking mode and the food cupboard will build on dishes and recipes.
+without touching the recipe, and changing the recipe never rewrites past meals.
+
+Every dish is a version of a recipe. A dish logged by name joins the saved recipe of that
+name; the second time a dish of a new name is logged, Dagda makes a recipe from it and
+both join it (a one-off stays loose). The meal view shows when this time differs from
+the recipe, with a key to update the recipe to match. Recipes have their own page, list
+and edit page (ingredient amounts, servings, cooked weight, or a new food typed in or
+left for brigit to estimate). Meal planning, cooking mode and the food cupboard will
+build on dishes and recipes.
 
 ## Icons
 
@@ -296,6 +303,8 @@ How the current versions were reached:
 | | #33 | Back links, buttons and clickable cards | 0.10.2 |
 | | #34 | New day page: day strip, target gauges, meal cards with macro rings | 0.11.0 |
 | | #35 | Dashboard card shows the day page gauges and comes first | 0.12.0 |
+| | #44 | Food page, Foods list and food edit in the new look | 0.15.0 |
+| | #45 | Every dish a version of a recipe: recipe pages, list, edit, update to match | 0.16.0 |
 
 ## Layout
 

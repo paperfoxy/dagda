@@ -36,7 +36,7 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
                 <p><i class="ph ph-git-diff" aria-hidden="true"></i> <b>Differs from the recipe</b> (scaled to this portion):
                   {% for d in g.diffs %}<span class="dd dd-{{ d.kind }}">{% if d.kind == "changed" %}{{ d.food.name|lower }} {{ d.dish|floatformat:0 }}{% if d.unit == "grams" %} g{% else %}×{% endif %} <s>{{ d.recipe|floatformat:0 }}</s>{% elif d.kind == "missing" %}no {{ d.food.name|lower }}{% else %}+ {{ d.food.name|lower }}{% endif %}</span>{% endfor %}
                 </p>
-                <form method="post" action="#" class="dish-update">{% csrf_token %}<button type="button" class="btn small" title="Mock: not wired up yet"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Update recipe to match</button></form>
+                <form method="post" action="{% url 'meals:dish_to_recipe' g.dish.pk %}" class="dish-update">{% csrf_token %}<button type="submit" class="btn small" title="Change the {{ g.dish.recipe.name }} recipe to this version; past meals keep theirs"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Update recipe to match</button></form>
               </div>
             {% endif %}
           {% endif %}

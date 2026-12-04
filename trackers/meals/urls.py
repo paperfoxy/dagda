@@ -15,4 +15,6 @@ urlpatterns = [
     path("foods/<int:pk>/edit/", views.food_edit, name="food_edit"),
     path("recipes/", views.recipe_list, name="recipe_list"),
     path("recipes/<int:pk>/edit/", views.recipe_edit, name="recipe_edit"),
+    path("recipes/<int:pk>/add-food/", views.recipe_add_food, name="recipe_add_food"),
+    path("dishes/<int:pk>/to-recipe/", views.dish_to_recipe, name="dish_to_recipe"),
 ]

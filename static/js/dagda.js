@@ -350,4 +350,4 @@ document.addEventListener("change", (e) => {
   const sel = e.target.closest("select[data-new-food]");
   if (sel && sel.value === "new") { document.getElementById("new-food")?.showModal(); sel.value = ""; }
 });
-document.addEventListener("DOMContentLoaded", () => { const d = document.querySelector("dialog[data-open]"); if (d) d.showModal(); });
+document.addEventListener("click", (e) => { if (e.target.closest("[data-dialog-close]")) e.target.closest("dialog")?.close(); });
