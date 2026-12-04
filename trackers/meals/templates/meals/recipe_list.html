@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Recipes · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'meals:today' as u %}{% include "includes/back.html" with url=u label="Meals" %}{% endblock %}
+{% block content %}
+{# Every recipe in one LCD table, most had first. Each opens its recipe page. #}
+<div class="mv fl rl">
+  <section class="card mealcard-full"><div class="panel">
+    <h1 class="day-title">Recipes <span class="muted small">{{ recipes|length }} saved</span></h1>
+    <div class="fl-tools">
+      <label class="fl-search lcd"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Find a recipe" data-filter-input aria-label="Find a recipe"></label>
+    </div>
+    {% if recipes %}
+      <div class="lcd exl-table-wrap">
+        <table class="wd-table fl-table rl-table">
+          <thead><tr><th>recipe</th><th>serves</th><th><span class="th-long">kcal / serving</span><span class="th-short" aria-hidden="true">kcal</span></th><th>split</th><th><span class="th-long">12 wk</span><span class="th-short" aria-hidden="true">#</span></th><th>last</th></tr></thead>
+          <tbody>
+            {% for r in recipes %}
+              <tr class="has-stretch" data-filter-item="{{ r.name|lower }}">
+                <td><a class="stretch" href="{% url 'meals:food' r.pk %}">{{ r.name }}</a>{% if r.is_estimate %}<span class="fl-est" title="Some ingredients are estimates">~</span>{% endif %}<span class="fl-basis">{{ r.n_ingredients }} ingredient{{ r.n_ingredients|pluralize }}{% if r.cooked_grams %} · cooks to {{ r.cooked_grams|floatformat:0 }} g{% endif %}</span></td>
+                <td>{{ r.recipe_servings|default:1|floatformat:"-1" }}</td>
+                <td>{{ r.per_serving.kcal|floatformat:0 }}</td>
+                <td><span class="mvl-bar fl-bar">{% for b in r.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span></td>
+                <td>{% if r.times_12w %}{{ r.times_12w }}{% else %}–{% endif %}</td>
+                <td>{% if r.last_had %}{{ r.last_had|date:"j M" }}{% else %}–{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small rl-note">New dishes will save themselves as draft recipes; a draft shows here once you've had it twice.</p>
+    {% else %}
+      <p class="muted">No recipes yet. Describe one on the dashboard, e.g. "save my chilli recipe: ...".</p>
+    {% endif %}
+  </div></section>
+</div>
+{% endblock %}

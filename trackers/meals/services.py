@@ -597,3 +597,49 @@ def undo_entry(entry) -> int:
     Dish.objects.filter(meal_id__in=meals, items__isnull=True).delete()
     Meal.objects.filter(id__in=meals, items__isnull=True).delete()
     return removed
+
+
+DIFF_TOLERANCE = 0.1  # amounts within 10% of the recipe's count as the same
+
+
+def dish_differences(dish: Dish) -> list[dict]:
+    """How this time's dish differs from its recipe, scaled to the portion eaten:
+    each ingredient whose amount changed, was added, or was left out. Empty when
+    the dish has no recipe or matches it."""
+    recipe = dish.recipe
+    if recipe is None or not recipe.is_recipe:
+        return []
+    share = dish.portion or 1
+    expected: dict[int, dict] = {}
+    for ri in recipe.ingredients.select_related("food"):
+        g = ri.grams * share if ri.grams is not None else None
+        s = ri.servings * share if ri.servings is not None else None
+        expected[ri.food_id] = {"food": ri.food, "grams": g, "servings": s}
+    had: dict[int, dict] = {}
+    for item in dish.items.select_related("food"):
+        row = had.setdefault(item.food_id, {"food": item.food, "grams": None, "servings": None})
+        for unit in ("grams", "servings"):
+            value = getattr(item, unit)
+            if value is not None:
+                row[unit] = (row[unit] or 0) + value
+    out = []
+    for food_id, e in expected.items():
+        h = had.get(food_id)
+        if h is None:
+            out.append({"kind": "missing", "food": e["food"], "recipe": e, "dish": None})
+            continue
+        unit = "grams" if e["grams"] is not None and h["grams"] is not None else "servings"
+        want, got = e[unit], h[unit]
+        if want and got is not None and abs(got - want) / want > DIFF_TOLERANCE:
+            out.append(
+                {"kind": "changed", "food": e["food"], "unit": unit, "recipe": want, "dish": got}
+            )
+    for food_id, h in had.items():
+        if food_id not in expected:
+            out.append({"kind": "added", "food": h["food"], "recipe": None, "dish": h})
+    return out
+
+
+def dish_times(recipe: Food) -> list[Dish]:
+    """Every time a recipe was eaten, newest first."""
+    return list(recipe.dishes.select_related("meal").order_by("-meal__date", "-meal__time", "-id"))

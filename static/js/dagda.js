@@ -322,3 +322,25 @@ document.addEventListener("input", (e) => {
   document.addEventListener("input", (e) => { const f = e.target.closest("form[data-live-ring]"); if (f) update(f); });
   document.addEventListener("DOMContentLoaded", all);
 })();
+
+/* Recipe edit: each row's kcal, the ring and the whole-recipe line follow the amounts. */
+document.addEventListener("input", (e) => {
+  const form = e.target.closest("form[data-recipe-form]");
+  if (!form) return;
+  let p = 0, c = 0, f = 0, k = 0;
+  form.querySelectorAll(".re-row[data-amount]").forEach((row) => {
+    const was = parseFloat(row.dataset.amount) || 0;
+    const now = parseFloat(row.querySelector("input[type=number]").value) || 0;
+    const off = row.querySelector(".re-remove input")?.checked;
+    const scale = off || !was ? 0 : now / was;
+    const kcal = (parseFloat(row.dataset.kcalPer) || 0) * (row.dataset.kcalPer && was ? now : 0);
+    row.querySelector(".re-kcal").textContent = Math.round(scale ? kcal : 0);
+    k += scale ? kcal : 0; p += (parseFloat(row.dataset.p) || 0) * scale; c += (parseFloat(row.dataset.c) || 0) * scale; f += (parseFloat(row.dataset.f) || 0) * scale;
+  });
+  const t = form.querySelector(".ring-kcal"); if (t) t.textContent = Math.round(k);
+  const key = form.querySelectorAll(".ring-key li");
+  if (key.length === 3) { key[0].lastChild.textContent = `P ${Math.round(p)}g`; key[1].lastChild.textContent = `C ${Math.round(c)}g`; key[2].lastChild.textContent = `F ${Math.round(f)}g`; }
+  const s = parseFloat(form.querySelector("[data-servings]")?.value) || 1;
+  const per = form.querySelector("[data-per-serving]");
+  if (per) per.textContent = `Whole recipe ${Math.round(k)} kcal · ${Math.round(k / s)} kcal a serving (${s} serving${s === 1 ? "" : "s"}).`;
+});
