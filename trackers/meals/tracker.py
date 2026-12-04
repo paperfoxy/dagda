@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import re
-from datetime import time
+from datetime import date, time
 from typing import Literal
 
+from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from agent.contract import Tool, ToolContext, ToolResult, Tracker
+from agent.contract import Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, ESTIMATE, TIME_WORDS
 from trackers.meals import services
@@ -395,7 +396,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.8.0"
+    version = "0.9.0"
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
@@ -564,3 +565,13 @@ remove_dish or delete_meal. Never call log_meal to change or remove something.""
             )
             lines.append(f"Most used foods (find_foods finds others): {names}")
         return "\n".join(lines)
+
+    def dashboard_widget(self, request, today: date) -> Widget:
+        totals = services.day_totals(today)
+        meals = [(meal, meal.nutrition()) for meal in totals.meals]
+        return Widget(
+            template="meals/_widget.html",
+            url=reverse("meals:today"),
+            period="Today",
+            context={"total": totals.total, "meals": meals},
+        )

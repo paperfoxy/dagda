@@ -1,0 +1,16 @@
+<div class="totals compact">
+  <div><strong>{{ w.week|length }}</strong><span class="muted small">session{{ w.week|length|pluralize }}</span></div>
+  {% if w.minutes %}<div><strong>{{ w.minutes }}</strong><span class="muted small">min</span></div>{% endif %}
+  {% if w.kcal %}<div><strong>~{{ w.kcal|floatformat:0 }}</strong><span class="muted small">kcal</span></div>{% endif %}
+</div>
+{% if w.week %}
+  <ul class="widget-list">
+    {% for workout in w.week %}
+      <li><a href="{{ workout.get_absolute_url }}">{{ workout.name|default:"Workout" }}</a><span class="muted small">{{ workout.started_at|date:"D H:i" }}</span></li>
+    {% endfor %}
+  </ul>
+{% elif w.last %}
+  <p class="small">Last: <a href="{{ w.last.get_absolute_url }}">{{ w.last.name|default:"Workout" }}</a> <span class="muted">{{ w.last.started_at|date:"D j M" }}</span></p>
+{% else %}
+  <p class="muted small">No workouts yet.</p>
+{% endif %}

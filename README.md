@@ -182,6 +182,7 @@ How the current versions were reached:
 | | #18 | No time given: the workout just finished | 0.6.0 |
 | | #20 | Fix: ask for missing workout numbers | 0.6.1 |
 | | #22 | Question choices from earlier workouts | 0.7.0 |
+| | #27 | Dashboard card: this week's sessions | 0.8.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -194,6 +195,7 @@ How the current versions were reached:
 | | #24 | Dishes: foods grouped under a name; recipes logged as a copied dish | 0.7.0 |
 | | #25 | Fix: raw items read "rice", and only saved raw foods take a cooked weight | 0.7.1 |
 | | #26 | Raw/dry foods marked; rename dishes and move foods between them; rules grouped | 0.8.0 |
+| | #27 | Dashboard card: today's totals and meals | 0.9.0 |
 
 ## Layout
 
@@ -213,8 +215,8 @@ tests/      pytest suite
 1. Core pipeline: entries, a job queue and worker, the LLM client, the tracker contract,
    exercise with Strong CSV import
 2. Meals rebuild
-3. Clarifying questions that pause and resume a job (this phase)
-4. Interface: one dashboard, entry history with undo
+3. Clarifying questions that pause and resume a job
+4. Interface: one dashboard, entry history with undo (this phase)
 5. Steps and calendar (CalDAV sync)
 6. Inventory and shopping list
 7. Meal planning
@@ -229,3 +231,7 @@ Create a Django app under `trackers/`, define a `Tracker` subclass (see
 models, register it in the app's `AppConfig.ready()`, add the app to `INSTALLED_APPS`, and
 switch it on in `DAGDA_TRACKERS`. The registry refuses duplicate or badly named tools at
 start-up.
+
+To give the tracker a card on the dashboard, override `dashboard_widget(request, today)`
+and return a `Widget` with a template, a link and the template's data (the template sees
+it as `w`). A card that raises is logged and left off, so it can't break the dashboard.

@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING, Any, Literal
 from pydantic import BaseModel
 
 if TYPE_CHECKING:
+    from django.http import HttpRequest
+
     from journal.models import Entry, Job
 
 ToolKind = Literal["write", "read"]
@@ -66,6 +68,16 @@ class Tool:
     kind: ToolKind = "write"
 
 
+@dataclass
+class Widget:
+    """A tracker's card on the dashboard: a template and what it needs."""
+
+    template: str  # e.g. "meals/_widget.html"
+    url: str  # where the card's title links to
+    period: str = ""  # what the card covers, shown beside the title ("Today")
+    context: dict[str, Any] = field(default_factory=dict)  # the template sees it as `w`
+
+
 class Tracker(ABC):
     slug: str = ""  # "exercise"
     name: str = ""  # "Exercise"
@@ -86,3 +98,7 @@ class Tracker(ABC):
     def context(self, ctx: ToolContext) -> str:
         """Short, current facts for the model (known names, today's totals...)."""
         return ""
+
+    def dashboard_widget(self, request: HttpRequest, today: date) -> Widget | None:
+        """This tracker's card on the dashboard, or None for no card."""
+        return None

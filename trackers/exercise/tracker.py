@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
+from django.urls import reverse
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from agent.contract import Tool, ToolContext, ToolResult, Tracker
+from agent.contract import Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
 from trackers.exercise import services
@@ -223,7 +224,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    version = "0.7.0"
+    version = "0.8.0"
     description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
     analyse_hint = "one task per workout session, with all its exercises, not one per exercise."
     guidance = """Exercise rules:
@@ -305,3 +306,34 @@ automatically. Set new_session only when the person says it was a separate worko
         if last:
             lines.append("Last workout: " + services.describe_workout(last[0]))
         return "\n".join(lines)
+
+    def dashboard_widget(self, request, today: date) -> Widget:
+        from journal.models import body_weight_kg
+        from trackers.exercise.calories import annotate_workout
+
+        week_start = today - timedelta(days=today.weekday())
+        start = datetime.combine(week_start, time.min, timezone.get_current_timezone())
+        week = list(
+            Workout.objects.filter(started_at__gte=start).prefetch_related(
+                "exercises__exercise", "exercises__sets"
+            )
+        )
+        last = week[0] if week else Workout.objects.first()
+        weight = body_weight_kg(request.user)
+        minutes = 0
+        kcal = 0.0
+        for workout in week:
+            annotate_workout(workout, weight)
+            minutes += (workout.duration_seconds or 0) // 60
+            kcal += workout.kcal or 0
+        return Widget(
+            template="exercise/_widget.html",
+            url=reverse("exercise:workout_list"),
+            period="This week",
+            context={
+                "week": week,
+                "minutes": minutes,
+                "kcal": kcal if weight else None,
+                "last": last,
+            },
+        )
