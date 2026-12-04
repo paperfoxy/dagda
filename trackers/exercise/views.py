@@ -64,6 +64,7 @@ def workout_list(request):
             "gym": P.gym_tracker(selected),
             "since": P.days_since(today, cats),
             "r": request.GET.get("r", "1"),
+            "c": request.GET.get("c", "1"),
             "gauges": P.bar_gauges(totals) if v == "c" else None,
             "records": P.recent_records(),
             "exercises": P.top_exercises(),

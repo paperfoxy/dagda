@@ -160,6 +160,7 @@ def week_workouts(start: date, weight) -> list[Workout]:
         .prefetch_related("exercises__exercise", "exercises__sets")
         .order_by("-started_at")
     )
+    pr_cache: dict[int, dict] = {}
     for w in workouts:
         annotate_workout(w, weight)
         w.kind = workout_kind(w)
@@ -167,6 +168,7 @@ def week_workouts(start: date, weight) -> list[Workout]:
         w.km = km(w)
         w.sets_n = working_sets(w)
         w.local = timezone.localtime(w.started_at)
+        w.pr_count = 0
         w.clock_digits = seven_seg(int(w.local.strftime("%H%M")), 4)
         w.day_digits = seven_seg(w.local.day, 2)
         w.stats = [
@@ -178,9 +180,15 @@ def week_workouts(start: date, weight) -> list[Workout]:
         ]
         # Per exercise: working sets as segments, for option C's mini bars.
         for we in w.exercises.all():
+            if we.exercise_id not in pr_cache:
+                pr_cache[we.exercise_id] = {x.workout.pk: x.records for x in records.history(we.exercise)}
+            we.prs = pr_cache[we.exercise_id].get(w.pk, [])
+            we.warmups = sum(1 for s in we.sets.all() if s.kind == Set.Kind.WARMUP)
+            we.warm_segs = range(min(we.warmups, 3))
             we.best = we.best_set()
             we.n = we.set_count()
             we.segs = range(min(we.n, 8))
+            w.pr_count += 1 if we.prs else 0
     return workouts
 
 

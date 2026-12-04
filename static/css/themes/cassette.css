@@ -196,3 +196,14 @@ button.btn { color: var(--text); }
 .gym-of { color: var(--muted); }
 .since-label::before { box-shadow: 0 0 6px var(--cat), inset 0 -1px 1px rgba(0,0,0,.3); }
 .groove { border-top-color: #a3957a; border-bottom-color: #fbf6e9; }
+.pr { background: var(--lcd); color: var(--amber); border: 1px solid #8f8164; text-shadow: 0 0 5px rgba(255,179,64,.8); box-shadow: 0 0 6px rgba(255,179,64,.35); }
+.lc-band { background: linear-gradient(color-mix(in srgb, var(--kind) 85%, #fff), color-mix(in srgb, var(--kind) 80%, #000)); border-bottom: 2px solid rgba(0,0,0,.3);
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,.35), 0 1px 0 rgba(255,255,255,.6); }
+.lc-clock { background: var(--lcd); border: 2px solid; border-color: rgba(0,0,0,.45) rgba(255,255,255,.4) rgba(255,255,255,.4) rgba(0,0,0,.45); box-shadow: inset 0 2px 5px rgba(0,0,0,.8); }
+.lc-clock polygon.on { fill: var(--amber); filter: drop-shadow(0 0 2px rgba(255,179,64,.9)); }
+.lc-lines li { border-bottom: 1px solid rgba(120,100,70,.18); box-shadow: 0 1px 0 rgba(255,255,255,.6); }
+.lc-lines li:last-child { border-bottom: 0; box-shadow: none; }
+.lc-pips i:not(.warm) { box-shadow: 0 0 4px var(--kind); border: 1px solid rgba(0,0,0,.25); }
+.lc-meter { border: 4px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 3px; box-shadow: inset 0 3px 8px rgba(0,0,0,.75); }
+.lc-v { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); }
+.lc-l { text-shadow: 0 0 5px currentColor; }

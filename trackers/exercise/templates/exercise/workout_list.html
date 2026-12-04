@@ -100,10 +100,10 @@
     {% endif %}
 
     {% if workouts %}
-      {% if v == "b" %}
+      {% if c == "1" %}
         <div class="tapelist">
           {% for w in workouts %}
-            <section class="card wcard tape tape-{{ w.kind }} cat-{{ w.cat.slot }} has-stretch">
+            <section class="card wcard tape cat-{{ w.cat.slot }} has-stretch">
               <div class="tape-date">
                 <span class="tape-wk">{{ w.local|date:"D" }}</span>
                 {% include "exercise/_digits.html" with digits=w.day_digits cls="tape-day" %}
@@ -112,7 +112,7 @@
               <div class="tape-body">
                 <header class="meal-head"><h2><a class="stretch" href="{{ w.get_absolute_url }}">{{ w.name|default:"Workout" }}</a></h2><span class="meal-clock">{{ w.local|time:"H:i" }}</span></header>
                 <ul class="meal-foods ex-lines">
-                  {% for we in w.exercises.all %}<li><span>{% if w.kind != "cardio" %}<span class="setn">{{ we.n }}×</span> {% endif %}{{ we.exercise.name }}</span><span>{% if we.best %}{{ we.best.summary }}{% endif %}</span></li>{% endfor %}
+                  {% for we in w.exercises.all %}<li><span>{% if we.best.weight_kg or we.best.reps %}<span class="setn">{{ we.n }}×</span> {% endif %}{{ we.exercise.name }}{% if we.prs %} <span class="pr" title="{{ we.prs|join:', ' }}">PR</span>{% endif %}</span><span>{% if we.best %}{{ we.best.summary }}{% endif %}</span></li>{% endfor %}
                 </ul>
               </div>
               <div class="lcd tape-stats">
@@ -121,29 +121,45 @@
             </section>
           {% endfor %}
         </div>
-      {% else %}
-        <div class="mealgrid wgrid{% if v == 'c' %} wgrid-3{% endif %}">
+      {% elif c == "2" %}
+        <div class="mealgrid wgrid">
           {% for w in workouts %}
-            <section class="card mealcard wcard wcard-{{ w.kind }} has-stretch">
+            <section class="card mealcard wcard cat-{{ w.cat.slot }} has-stretch">
               <div class="wlabel">
                 <header class="meal-head">
                   <h2><a class="stretch" href="{{ w.get_absolute_url }}">{{ w.name|default:"Workout" }}</a></h2>
                   <span class="meal-clock">{{ w.local|date:"D j" }} · {{ w.local|time:"H:i" }}</span>
                 </header>
-                {% if v == "c" %}
-                  <ul class="minibars">
-                    {% for we in w.exercises.all %}
-                      <li><span class="mb-name">{{ we.exercise.name }}</span><span class="mb-segs">{% if w.kind == "cardio" %}<b>{{ we.best.summary }}</b>{% else %}{% for i in we.segs %}<i></i>{% endfor %}{% endif %}</span></li>
-                    {% endfor %}
-                  </ul>
-                {% else %}
-                  <ul class="meal-foods ex-lines">
-                    {% for we in w.exercises.all %}<li><span>{% if w.kind != "cardio" %}<span class="setn">{{ we.n }}×</span> {% endif %}{{ we.exercise.name }}</span><span>{% if we.best %}{{ we.best.summary }}{% endif %}</span></li>{% endfor %}
-                  </ul>
-                {% endif %}
+                <ul class="meal-foods ex-lines">
+                  {% for we in w.exercises.all %}<li><span>{% if we.best.weight_kg or we.best.reps %}<span class="setn">{{ we.n }}×</span> {% endif %}{{ we.exercise.name }}{% if we.prs %} <span class="pr" title="{{ we.prs|join:', ' }}">PR</span>{% endif %}</span><span>{% if we.best %}{{ we.best.summary }}{% endif %}</span></li>{% endfor %}
+                </ul>
               </div>
               <div class="lcd wstrip">
                 {% for s in w.stats %}<div class="ws ws-{{ s.key }}">{% include "exercise/_digits.html" with digits=s.digits %}<span class="ws-l">{{ s.label }}</span></div>{% endfor %}
+              </div>
+            </section>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="mealgrid wgrid">
+          {% for w in workouts %}
+            <section class="card wcard labelcard cat-{{ w.cat.slot }} has-stretch">
+              <header class="lc-band">
+                <h2><a class="stretch" href="{{ w.get_absolute_url }}">{{ w.name|default:"Workout" }}</a></h2>
+                <span class="lc-when"><span class="lc-day">{{ w.local|date:"D j M" }}</span>{% include "exercise/_digits.html" with digits=w.clock_digits cls="lc-clock" %}</span>
+              </header>
+              <ul class="lc-lines">
+                {% for we in w.exercises.all %}
+                  <li>
+                    <span class="lc-name">{{ we.exercise.name }}</span>
+                    <span class="lc-pips">{% if we.best.weight_kg or we.best.reps %}{% for i in we.warm_segs %}<i class="warm"></i>{% endfor %}{% for i in we.segs %}<i></i>{% endfor %}{% endif %}</span>
+                    <span class="lc-best">{% if we.best %}{{ we.best.summary }}{% endif %}</span>
+                    <span class="lc-pr">{% if we.prs %}<span class="pr" title="{{ we.prs|join:', ' }}">PR</span>{% endif %}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+              <div class="lc-meters">
+                {% for s in w.stats %}<div class="lcd lc-meter lc-{{ s.key }}"><span class="lc-v">{{ s.value|floatformat:"-1" }}</span><span class="lc-l">{{ s.label }}</span></div>{% endfor %}
               </div>
             </section>
           {% endfor %}
