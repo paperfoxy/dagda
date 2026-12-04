@@ -1,0 +1,60 @@
+from pathlib import Path
+
+import pytest
+from django.conf import settings
+from django.urls import reverse
+
+from dagda import themes
+from journal.models import Profile
+
+pytestmark = pytest.mark.django_db
+STATIC = Path(settings.BASE_DIR) / "static"
+
+
+def test_every_theme_has_its_stylesheet():
+    slugs = [t.slug for t in themes.THEMES]
+    assert len(slugs) == len(set(slugs))
+    for theme in themes.THEMES:
+        if theme.css:
+            assert (STATIC / theme.css).is_file(), theme.slug
+        assert theme.scheme in ("light", "dark", "light dark")
+        assert theme.swatches
+
+
+def test_cassette_is_the_default():
+    assert themes.get(None).slug == "cassette"
+    assert themes.get("no-such-theme").slug == "cassette"
+
+
+def test_pages_load_the_default_theme(logged_in):
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert 'data-theme="cassette"' in page and "css/themes/cassette.css" in page
+
+
+def test_choosing_a_theme_in_settings(logged_in, user, client):
+    page = logged_in.get(reverse("settings")).content.decode()
+    for theme in themes.THEMES:
+        assert theme.name in page
+    response = logged_in.post(reverse("settings"), {"theme": "terminal"})
+    assert response.status_code == 302
+    assert Profile.objects.get(user=user).theme == "terminal"
+    assert response.cookies[themes.COOKIE].value == "terminal"
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert "css/themes/terminal.css" in page and 'content="dark"' in page
+
+
+def test_plain_loads_no_extra_stylesheet(logged_in):
+    logged_in.post(reverse("settings"), {"theme": "plain"})
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert "css/themes/" not in page and 'data-theme="plain"' in page
+
+
+def test_unknown_theme_is_refused(logged_in, user):
+    response = logged_in.post(reverse("settings"), {"theme": "comic-sans"})
+    assert response.status_code == 200
+    assert Profile.objects.filter(user=user, theme="comic-sans").count() == 0
+
+
+def test_login_page_uses_the_remembered_theme(client):
+    client.cookies[themes.COOKIE] = "frosted"
+    assert "css/themes/frosted.css" in client.get(reverse("login")).content.decode()
