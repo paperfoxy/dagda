@@ -273,3 +273,52 @@ document.addEventListener("input", (e) => {
   const q = e.target.value.trim().toLowerCase();
   document.querySelectorAll("[data-filter-item]").forEach((el) => { el.hidden = q !== "" && !el.dataset.filterItem.includes(q); });
 });
+
+/* Food edit: the ring, the split bar and the energy check follow the numbers as you type.
+   Same arcs as views.ring: protein, carbs, fat on a circle of 100 with small breaks. */
+(() => {
+  const ORDER = ["protein", "carbs", "fat"], GAP = 1.6;
+  const update = (form) => {
+    const v = (n) => parseFloat(form.querySelector(`[name=${n}]`)?.value) || 0;
+    const kcal = v("kcal"), energy = { protein: v("protein_g") * 4, carbs: v("carbs_g") * 4, fat: v("fat_g") * 9 };
+    const total = energy.protein + energy.carbs + energy.fat;
+    const split = Object.fromEntries(ORDER.map((n) => [n, total ? Math.round(energy[n] * 100 / total) : 0]));
+    const gap = ORDER.filter((n) => split[n]).length > 1 ? GAP : 0;
+    const svg = form.querySelector(".ring");
+    if (svg) {
+      svg.querySelectorAll(".ring-arc").forEach((c) => c.remove());
+      let start = 0;
+      for (const n of ORDER) {
+        const share = split[n];
+        if (share) {
+          const dash = Math.max(share - gap, 0);
+          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("class", `ring-arc ring-${n}`);
+          for (const [k, val] of [["cx", 21], ["cy", 21], ["r", 15.9155]]) c.setAttribute(k, val);
+          c.setAttribute("stroke-dasharray", `${dash} ${100 - dash}`);
+          c.setAttribute("stroke-dashoffset", (((25 - start - gap / 2) % 100) + 100) % 100);
+          svg.insertBefore(c, svg.querySelector("text"));
+        }
+        start += share;
+      }
+      const t = svg.querySelector(".ring-kcal"); if (t) t.textContent = Math.round(kcal);
+    }
+    const key = form.querySelectorAll(".ring-key li");
+    if (key.length === 3) {
+      key[0].lastChild.textContent = `P ${Math.round(v("protein_g"))}g`;
+      key[1].lastChild.textContent = `C ${Math.round(v("carbs_g"))}g`;
+      key[2].lastChild.textContent = `F ${Math.round(v("fat_g"))}g`;
+    }
+    form.querySelectorAll(".fe-split i").forEach((i) => { const n = i.className.replace("bar-", ""); i.style.flexGrow = split[n] || 0; });
+    const check = form.querySelector("[data-energy-check]");
+    if (check) {
+      const off = kcal ? Math.abs(total - kcal) / kcal : 0;
+      check.textContent = total ? `The macros add up to about ${Math.round(total)} kcal.` : "";
+      check.classList.toggle("is-off", off > 0.15);
+      if (off > 0.15) check.textContent += " That's quite far from the kcal: worth a second look.";
+    }
+  };
+  const all = () => document.querySelectorAll("form[data-live-ring]").forEach(update);
+  document.addEventListener("input", (e) => { const f = e.target.closest("form[data-live-ring]"); if (f) update(f); });
+  document.addEventListener("DOMContentLoaded", all);
+})();

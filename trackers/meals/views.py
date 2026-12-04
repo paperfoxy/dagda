@@ -514,7 +514,21 @@ def food_edit(request, pk: int):
             services.refresh_recipes_using(food)
         messages.success(request, f"Saved {food.name}.")
         return redirect("meals:food", food.pk)
-    return render(request, "meals/food_edit.html", {"food": food, "form": form})
+    saved = Food.objects.get(pk=food.pk)  # the values before this edit, for the side LCD
+    return render(
+        request,
+        "meals/food_edit.html",
+        {
+            "food": food,
+            "saved": saved,
+            "form": form,
+            "ring": ring(saved.values),
+            "split": saved.values.split,
+            "meal_count": saved.meal_items.values("meal").distinct().count(),
+            "recipe_count": saved.used_in.count(),
+            "num_fields": ["kcal", "protein_g", "carbs_g", "fat_g", "fibre_g"],
+        },
+    )
 
 
 FOOD_PORTIONS = 3  # usual amounts offered as keys on the food page
