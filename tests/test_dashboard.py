@@ -87,3 +87,9 @@ def test_default_widget_is_none():
 
     assert Bare().dashboard_widget(None, timezone.localdate()) is None
     assert Widget("t.html", "/").context == {}
+
+
+def test_meals_card_shows_gauges_and_comes_first(logged_in):
+    page = _page(logged_in)
+    assert 'class="meals-widget"' in page and "gauge-kcal" in page
+    assert page.index("widget-meals") < page.index("widget-exercise")
