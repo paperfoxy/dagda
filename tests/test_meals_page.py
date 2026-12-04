@@ -315,3 +315,13 @@ def test_food_list_sorts_filters_and_shows_use(logged_in):
     check = logged_in.get(url + "?f=check").content.decode()
     assert check.count("data-filter-item") == 1 and 'data-filter-item="apple"' in check
     assert reverse("meals:food", args=[Food.objects.get(name="Apple").pk]) in page
+
+
+def test_food_edit_page_shows_lcd_boxes_and_what_saving_changes(logged_in):
+    _meal(timezone.localdate())
+    food = Food.objects.get()
+    page = logged_in.get(reverse("meals:food_edit", args=[food.pk])).content.decode()
+    assert "data-live-ring" in page and page.count('class="lcd fe-box fe-num') == 5
+    assert 'value="380"' in page  # whole numbers without a trailing .0
+    assert "As saved" in page and "meals that used it" in page
+    assert "Save" in page and reverse("meals:food", args=[food.pk]) in page
