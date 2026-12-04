@@ -232,6 +232,17 @@ def _food_line(food: Food) -> str:
     return f"{food.name}: {label} {food.basis_label()}{raw}{serving}{flag}"
 
 
+def _recipe_line(recipe: Food) -> str:
+    """A recipe as written, for a question's choices, e.g.
+    "Rice bowl (makes 1 serving): 200 g rice, 150 g chicken"."""
+    parts = []
+    for item in recipe.ingredients.select_related("food"):
+        amount = f"{item.grams:g} g" if item.grams is not None else f"{item.servings:g} x"
+        parts.append(f"{amount} {item.food.name.lower()}")
+    makes = recipe.recipe_servings or 1
+    return f"{recipe.name} (makes {makes:g} serving{'s' if makes != 1 else ''}): {', '.join(parts)}"
+
+
 def _person_gave_amounts(ctx: ToolContext) -> bool:
     """Whether the person gave any number, in the entry or in an answer to a
     question, or asked for an estimate. Without that, a weight is only a guess."""
@@ -306,6 +317,9 @@ def _find_meals(ctx: ToolContext, args: FindMealsArgs) -> ToolResult:
     # answers "is this known, and how much did I have before?".
     saved = _matching_foods(args.food) if args.food else []
     data = {"saved_foods": [_food_line(f) for f in saved]} if saved else {}
+    recipes = [_recipe_line(f) for f in saved if f.is_recipe]
+    if recipes:
+        data["saved_recipes"] = recipes
     if args.food:
         earlier = services.recent_dishes(ctx.today, args.food, days=args.days)
         if earlier:
@@ -476,6 +490,14 @@ estimated amounts and the dish name, never one food named after the dish.
 - A saved recipe is logged like any food, by its name: servings for a portion of it, \
 or grams if you know the weight. It becomes a dish with its ingredients copied in, so \
 a change for this time ("extra berries") is made to that dish, never to the recipe.
+- When the person names a dish that is a saved recipe but does not say it was the usual \
+or give amounts ("had a rice bowl"), still ask: call find_meals with the dish name and \
+days 90, then ask_user whether it was the recipe or different, e.g. "Was the rice bowl \
+your usual (200 g rice, 150 g chicken), or different?". Choices: the recipe as written \
+from saved_recipes (its ingredients and amounts), then up to 2 earlier_dishes that \
+differ from it. If they pick the recipe, log the recipe by name with servings 1 (or the \
+portion they said). If they pick an earlier version or describe what was in it, log \
+each ingredient with dish set to the recipe's name.
 - When the person gives exact nutrition (from a label or an app), call save_food with \
 from_person true. To save a homemade dish for reuse, call save_recipe with its \
 ingredients as weighed. To save a dish already logged ("save tonight's rice bowl as a \

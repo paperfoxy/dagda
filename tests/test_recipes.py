@@ -169,3 +169,23 @@ def test_new_food_from_recipe_edit(logged_in, foods):
     logged_in.post(url, {"name": "rice", "nf_amount": "5", "how": "save"})
     assert Food.objects.filter(key="rice").count() == 1
     assert Meal.objects.count() == 2
+
+
+def test_find_meals_lists_a_saved_recipe_for_the_question(foods):
+    from datetime import datetime
+
+    from django.utils import timezone
+
+    from agent.contract import ToolContext
+    from trackers.meals.tracker import FindMealsArgs, MealsTracker, _find_meals
+
+    _bowl(DAY - timedelta(days=2))
+    _bowl(DAY - timedelta(days=1), rice=300)
+    ctx = ToolContext(now=timezone.make_aware(datetime(2026, 12, 4, 9, 0)))
+    result = _find_meals(ctx, FindMealsArgs(food="rice bowl", days=90))
+    assert result.data["saved_recipes"] == [
+        "Rice bowl (makes 1 serving): 300 g rice, 150 g chicken"
+    ]
+    assert len(result.data["earlier_dishes"]) == 2
+    # The prompt tells brigit to still ask, offering the recipe as written.
+    assert "your usual" in MealsTracker.change_guidance
