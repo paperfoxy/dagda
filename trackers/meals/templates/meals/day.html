@@ -10,7 +10,8 @@
       <h1 class="day-title">{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}{% if is_today %} <span class="muted small">{{ day|date:"l j F" }}</span>{% endif %}</h1>
       <div class="gauges">
         {% for g in gauges %}
-          <div class="gauge gauge-{{ g.key }}{% if g.percent > 100 %} is-over{% endif %}" role="meter" aria-label="{{ g.label }}: {{ g.value|floatformat:0 }}{{ g.unit }} of {{ g.target }}{{ g.unit }}" aria-valuemin="0" aria-valuemax="{{ g.target }}" aria-valuenow="{{ g.value|floatformat:0 }}">
+          <div class="gauge gauge-{{ g.key }}{% if forloop.counter > 2 %} flip{% endif %}{% if g.percent > 100 %} is-over{% endif %}" role="meter" aria-label="{{ g.label }}: {{ g.value|floatformat:0 }}{{ g.unit }} of {{ g.target }}{{ g.unit }}" aria-valuemin="0" aria-valuemax="{{ g.target }}" aria-valuenow="{{ g.value|floatformat:0 }}">
+            <div class="housing">
             <div class="lcd gauge-lcd" aria-hidden="true">
               <div class="meter">
                 <div class="meter-scale">{% for t in g.ticks %}<span class="tick{% if forloop.last %} goal{% endif %}" style="bottom: {{ t.pos }}%">{{ t.label }}</span>{% endfor %}</div>
@@ -19,6 +20,7 @@
               <span class="lcd-label">{{ g.label }}</span>
             </div>
             <div class="sevenseg" aria-hidden="true">{% for digit in g.digits %}<span class="cell"><svg viewBox="0 0 24 44">{% for seg in digit %}<polygon points="{{ seg.points }}"{% if seg.on %} class="on"{% endif %}/>{% endfor %}</svg></span>{% endfor %}</div>
+            </div>
           </div>
         {% endfor %}
       </div>

@@ -37,7 +37,7 @@ def test_gauges_fill_towards_the_targets_and_show_going_over():
     lit = {k: sum(s["lit"] for s in g["segments"]) for k, g in rows.items()}
     assert lit == {"kcal": 6, "carbs": 12, "fat": 0, "protein": 12}
     # under the target the scale runs 0 to target and nothing is red
-    assert rows["kcal"]["ticks"][-1] == {"label": 2000, "pos": 100}
+    assert rows["kcal"]["ticks"] == [{"label": 1000, "pos": 50}, {"label": 2000, "pos": 100}]
     assert not any(s["over"] for s in rows["protein"]["segments"])
     # 150% of target: the goal tick moves down to two thirds, the top third turns red
     assert rows["carbs"]["percent"] == 150

@@ -88,6 +88,8 @@ button.btn { color: var(--text); }
 .lcd { border: 3px solid #a8997a; border-radius: 6px; box-shadow: inset 0 3px 10px rgba(0,0,0,.7); }
 .lcd strong { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); font-family: "JetBrains Mono", monospace; }
 .seg { box-shadow: none; }
+.gauge { filter: drop-shadow(0 5px 3px rgba(60,40,20,.35)); }
+.housing { background: linear-gradient(160deg, #e7dcc0, #cfc2a1); box-shadow: inset 0 2px 0 rgba(255,255,255,.6); }
 .seg.lit { filter: drop-shadow(0 0 5px var(--seg-on)) drop-shadow(0 0 2px var(--seg-on)); }
 .meter-scale, .gauge-lcd .lcd-label { font-family: "JetBrains Mono", monospace; text-shadow: 0 0 6px rgba(255,179,64,.55); }
 .sevenseg .cell { border: 3px solid #a8997a; border-radius: 5px; box-shadow: inset 0 3px 8px rgba(0,0,0,.75); padding: 6px 5px; }

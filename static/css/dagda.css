@@ -290,29 +290,45 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .daykey:active { transform: translateY(1px); }
 .day-title { margin: 14px 0 10px; }
 
-/* Gauges: four LCDs, each a bar of segments running top to bottom with a scale
-   from 0 to the target and the title bottom left. Over the target the scale
-   stretches, the goal tick moves down and the segments above it turn red. The top
-   lit segment fills part way. Totals sit underneath in seven-segment cutouts. */
-.gauges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.gauge { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.gauge-lcd { position: relative; padding: 12px 12px 10px; }
+/* Gauges: four LCDs, each in its own chamfered housing, a bar of segments running
+   top to bottom with a scale from the target down, and a big title in the spare
+   corner. Over the target the scale stretches, the goal tick moves down and the
+   segments above it turn red. The top lit segment fills part way. The second pair
+   is mirrored (bar on the left) with a double gap between the pairs. Totals sit
+   underneath in seven-segment cutouts. */
+.gauges { --gauge-gap: 26px; display: grid; gap: var(--gauge-gap);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--gauge-gap) minmax(0, 1fr) minmax(0, 1fr); }
+.gauge:nth-child(3) { grid-column: 4; }
+.gauge { min-width: 0; filter: drop-shadow(0 4px 4px rgba(0,0,0,.25)); }
+.housing { --chamfer: 14px; display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 10px;
+  background: color-mix(in srgb, var(--muted) 14%, var(--card));
+  clip-path: polygon(var(--chamfer) 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer), 100% calc(100% - var(--chamfer)),
+    calc(100% - var(--chamfer)) 100%, var(--chamfer) 100%, 0 calc(100% - var(--chamfer)), 0 var(--chamfer)); }
+.gauge-lcd { position: relative; padding: 12px 10px 10px; container-type: inline-size; }
 .meter { position: relative; display: flex; justify-content: flex-end; gap: 8px; height: 170px; }
+.flip .meter { flex-direction: row-reverse; }
 .meter-scale { position: relative; flex: 1; font-family: var(--mono, ui-monospace, monospace); font-size: .62rem;
   color: var(--lcd-fg); font-variant-numeric: tabular-nums; }
 .meter-scale .tick { position: absolute; right: 0; transform: translateY(50%); padding-right: 9px; line-height: 1; white-space: nowrap; opacity: .85; }
 .meter-scale .tick::after { content: ""; position: absolute; right: 0; top: 50%; width: 6px; border-top: 1px solid currentColor; }
+.flip .meter-scale .tick { right: auto; left: 0; padding: 0 0 0 9px; }
+.flip .meter-scale .tick::after { right: auto; left: 0; }
 .meter-scale .tick.goal { font-weight: 700; opacity: 1; }
 .meter-scale .tick.goal::after { width: 14px; right: -8px; border-top-width: 2px; }
+.flip .meter-scale .tick.goal::after { right: auto; left: -8px; }
 .meter-segs { display: flex; flex-direction: column; gap: 3px; width: 46%; max-width: 64px; }
 .seg { --ghost: color-mix(in srgb, var(--seg-on) 9%, transparent); flex: 1;
   background: linear-gradient(to top, var(--seg-on) var(--f, 0%), var(--ghost) var(--f, 0%)); }
 .seg.over { --seg-on: var(--over, var(--error)); }
-.gauge-lcd .lcd-label { position: absolute; left: 12px; bottom: 10px; color: var(--lcd-fg); line-height: 1; }
+/* The title fills the space beside the bar. All four share one size, set by the
+   longest title (protein, 7 letters) and the LCD's width. */
+.gauge-lcd .lcd-label { position: absolute; left: 10px; bottom: 8px; color: var(--lcd-fg); line-height: 1; letter-spacing: .04em;
+  font-family: var(--mono, ui-monospace, monospace); font-weight: 700; font-size: min(1.6rem, calc(46cqw / (7 * .64))); }
+.flip .gauge-lcd .lcd-label { left: auto; right: 10px; }
 .gauge-kcal { --seg-on: var(--kcal, var(--lcd-fg)); } .gauge-carbs { --seg-on: var(--carbs); }
 .gauge-fat { --seg-on: var(--fat); } .gauge-protein { --seg-on: var(--protein); }
 .sevenseg { display: flex; justify-content: center; gap: 4px; }
-.sevenseg .cell { flex: 1 1 0; max-width: 34px; min-width: 0; background: var(--lcd-bg); border: 1px solid var(--border); border-radius: 4px; padding: 5px 4px; }
+.sevenseg .cell { flex: 0 0 calc((100% - 12px) / 4); max-width: 34px; min-width: 0; background: var(--lcd-bg); border: 1px solid var(--border); border-radius: 4px; padding: 5px 4px; }
 .sevenseg svg { display: block; width: 100%; height: auto; transform: skewX(-6deg); }
 .sevenseg polygon { fill: color-mix(in srgb, var(--lcd-fg) 9%, transparent); }
 .sevenseg polygon.on { fill: var(--lcd-fg); }
@@ -372,16 +388,16 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .menu-button .muted { margin-left: auto; }
 .meal-foods .amount { white-space: nowrap; }
 @media (max-width: 640px) {
-  .gauges { gap: 6px; }
-  .gauge-lcd { padding: 8px 6px 24px; }
-  .meter { height: 130px; }
+  .gauges { --gauge-gap: 8px; }
+  .housing { --chamfer: 8px; padding: 5px; gap: 5px; }
+  .gauge-lcd { padding: 8px 5px 24px; }
+  .meter { height: 130px; gap: 5px; }
   .meter-scale { font-size: .55rem; }
   .meter-scale .tick:not(.goal) { display: none; }
-  .meter-segs { width: 48%; }
-  .gauge-lcd .lcd-label { left: 6px; bottom: 7px; font-size: .58rem; letter-spacing: .06em; }
+  .meter-segs { width: 44%; }
+  .gauge-lcd .lcd-label, .flip .gauge-lcd .lcd-label { left: 0; right: 0; bottom: 6px; text-align: center; letter-spacing: 0; font-size: calc(90cqw / (7 * .64)); }
   .sevenseg { gap: 2px; }
-  .sevenseg .cell { flex: 0 0 calc((100% - 6px) / 4); padding: 3px 2px; border-radius: 3px; }
-}
+  .sevenseg .cell { flex-basis: calc((100% - 6px) / 4); padding: 3px 2px; border-radius: 3px; }
 }
 @media (max-width: 520px) {
   .daystrip, .daystrip .days { gap: 4px; }

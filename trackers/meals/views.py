@@ -113,7 +113,6 @@ def gauges(total, targets: dict[str, int]) -> list[dict]:
                 "percent": round(value * 100 / target),
                 "segments": segments,
                 "ticks": [
-                    {"label": 0, "pos": 0},
                     {"label": round(targets[key] / 2), "pos": round(mark * 50, 2)},
                     {"label": targets[key], "pos": round(mark * 100, 2)},
                 ],
