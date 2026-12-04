@@ -62,13 +62,26 @@ def test_settings_page_and_pages_show_kcal(logged_in, user):
         exercises=[("Bench Press", [services.SetData(reps=8, weight_kg=60)])],
         now=_now(),
     )
-    html = logged_in.get(reverse("exercise:workout_list")).content.decode()
+    html = logged_in.get(reverse("exercise:workout_list") + "?week=2026-12-02").content.decode()
     assert "Add your body weight" in html
     response = logged_in.post(reverse("settings"), {"body_weight_kg": "82.5"})
     assert response.status_code == 302
     assert Profile.objects.get(user=user).body_weight_kg == 82.5
     assert body_weight_kg() == 82.5
-    html = logged_in.get(reverse("exercise:workout_list")).content.decode()
+    html = logged_in.get(reverse("exercise:workout_list") + "?week=2026-12-02").content.decode()
     assert "kcal" in html
     detail = logged_in.get(Workout.objects.get().get_absolute_url()).content.decode()
     assert detail.count("kcal") >= 3
+
+
+@pytest.mark.parametrize(
+    ("name", "cardio"),
+    [
+        ("Seated Row (Cable)", False),
+        ("Bent Over Row (Barbell)", False),
+        ("Rowing (Machine)", True),
+        ("Running (Outdoor)", True),
+    ],
+)
+def test_rows_are_lifts_but_rowing_is_cardio(name, cardio):
+    assert calories.is_cardio(ExerciseType(name=name, key=name.lower())) is cardio

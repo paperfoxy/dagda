@@ -1,0 +1,150 @@
+from datetime import date, datetime, timedelta
+
+import pytest
+from django.utils import timezone
+
+from trackers.exercise import page
+from trackers.exercise.models import ExerciseType, Set, Workout, WorkoutExercise
+
+pytestmark = pytest.mark.django_db
+
+TODAY = date(2026, 12, 4)  # a Friday
+WEEK = date(2026, 11, 30)
+
+
+def _at(d: date, hour: int = 18) -> datetime:
+    return timezone.make_aware(datetime(d.year, d.month, d.day, hour, 0))
+
+
+def _workout(d: date, name: str, lifts=(("Bench Press (Barbell)", 60, 8, 3),), run_km=None):
+    w = Workout.objects.create(name=name, started_at=_at(d), duration_seconds=3600)
+    order = 1
+    for ex_name, kg, reps, sets in lifts:
+        ex, _ = ExerciseType.objects.get_or_create(key=ex_name.lower(), defaults={"name": ex_name})
+        we = WorkoutExercise.objects.create(workout=w, exercise=ex, order=order)
+        Set.objects.create(
+            workout_exercise=we, order=1, kind=Set.Kind.WARMUP, weight_kg=kg / 2, reps=10
+        )
+        for n in range(sets):
+            Set.objects.create(workout_exercise=we, order=n + 2, weight_kg=kg, reps=reps)
+        order += 1
+    if run_km:
+        ex, _ = ExerciseType.objects.get_or_create(key="running", defaults={"name": "Running"})
+        we = WorkoutExercise.objects.create(workout=w, exercise=ex, order=order)
+        Set.objects.create(workout_exercise=we, distance_m=run_km * 1000, duration_s=run_km * 330)
+    return w
+
+
+def _run(d: date, name="Morning run"):
+    return _workout(d, name, lifts=(), run_km=5)
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [
+        ("Push day", "push"),
+        ("PULL", "pull"),
+        ("Leg day", "legs"),
+        ("Legs", "legs"),
+        ("Morning run", "run"),
+        ("Evening run", "run"),
+        ("Arms and treadmill", "arms and treadmill"),
+        ("", ""),
+    ],
+)
+def test_category_key(name, key):
+    assert page.category_key(name) == key
+
+
+def test_names_used_more_than_three_times_get_a_colour():
+    for i in range(4):
+        _run(TODAY - timedelta(days=i))
+    for i in range(3):
+        _workout(TODAY - timedelta(days=i), "Arms")
+    cats = page.categories()
+    assert cats["run"]["slot"] == "x1"
+    assert "arms" not in cats
+    assert page.category_of(Workout.objects.filter(name="Arms").first(), cats)["slot"] == "general"
+    assert cats["push"]["slot"] == "push"  # always coloured, even unused
+
+
+def test_gym_tracker_counts_lifting_days_not_runs():
+    _workout(WEEK, "Push")
+    _workout(WEEK, "Pull")  # same day: one visit
+    _workout(WEEK + timedelta(days=2), "Legs")
+    _run(WEEK + timedelta(days=3))
+    _workout(WEEK - timedelta(days=7), "Push")
+    _workout(WEEK - timedelta(days=28), "Push")  # outside the 4 weeks
+    gym = page.gym_tracker(WEEK)
+    assert gym["visits"] == 2
+    assert gym["left"] == 2
+    assert gym["lamps"] == [True, True, False, False]
+    assert gym["total"] == 3
+
+
+def test_days_since_each_split(monkeypatch):
+    _workout(TODAY - timedelta(days=5), "Push day")
+    _workout(TODAY - timedelta(days=2), "Pull day")
+    _workout(TODAY + timedelta(days=1), "Legs")  # in the future: ignored
+    since = {d["key"]: d["days"] for d in page.days_since(TODAY)}
+    assert since == {"push": 5, "pull": 2, "legs": None}
+
+
+def test_week_cards_and_volume():
+    _workout(
+        WEEK,
+        "Push",
+        lifts=(("Bench Press (Barbell)", 60, 8, 3), ("Triceps Pushdown (Cable)", 25, 12, 3)),
+    )
+    _workout(WEEK + timedelta(days=1), "Pull", lifts=(("Seated Row (Cable)", 50, 10, 4),))
+    _run(WEEK + timedelta(days=2))
+    workouts = page.week_workouts(WEEK, 80, page.categories())
+    assert [w.name for w in workouts] == ["Morning run", "Pull", "Push"]
+    run = workouts[0]
+    assert run.stats[2] == {"key": "sets", "label": "km", "value": 5.0}
+    push = workouts[2]
+    assert push.cat["slot"] == "push"
+    bench = push.exercises.all()[0]
+    assert (bench.n, bench.warmups, bench.cardio) == (3, 1, False)
+    volume = {v["muscle"]: v["sets"] for v in page.week_volume(workouts)}
+    assert volume["chest"] == 3
+    assert volume["triceps"] == 3
+    assert volume["back"] == 4  # a seated row is a lift, not rowing
+    assert volume["quads"] == 0
+
+
+def test_records_need_more_than_three_sessions():
+    now = timezone.localdate()
+    for i, kg in enumerate([60, 62.5, 65, 67.5]):
+        _workout(
+            now - timedelta(days=20 - i * 5), "Push", lifts=(("Bench Press (Barbell)", kg, 8, 3),)
+        )
+    for i, kg in enumerate([10, 12]):
+        _workout(now - timedelta(days=10 - i * 5), "Arms", lifts=(("Bicep Curl", kg, 10, 3),))
+    names = {r["exercise"].name for r in page.recent_records()}
+    assert names == {"Bench Press (Barbell)"}
+
+
+def test_lift_progress_puts_main_lifts_first():
+    now = timezone.localdate()
+    for i in range(3):
+        _workout(
+            now - timedelta(weeks=i),
+            "Push",
+            lifts=(("Bicep Curl", 12, 10, 6), ("Bench Press (Barbell)", 60 + i, 8, 3)),
+        )
+    progress = page.lift_progress(now)
+    assert [p["exercise"].name for p in progress][:2] == ["Bench Press (Barbell)", "Bicep Curl"]
+    assert progress[0]["slot"] == "push"
+
+
+def test_heatmap_and_strip():
+    _workout(TODAY, "Push")
+    _run(TODAY)
+    weeks = page.heatmap(TODAY, WEEK, page.categories())
+    assert len(weeks) == 12
+    assert weeks[-1]["selected"]
+    friday = weeks[-1]["days"][4]
+    assert friday["today"] and len(friday["slots"]) == 2
+    strip = page.week_strip(WEEK, TODAY)
+    assert strip[3]["selected"] and strip[3]["filled"] and strip[3]["num"] == 49

@@ -24,7 +24,7 @@ CARDIO = [
     (("run", "jog", "treadmill"), 9.8, RUN),
     (("walk", "hike"), 3.5, WALK),
     (("cycl", "bike", "ride", "spin"), 7.5, CYCLE),
-    (("row",), 7.0, None),
+    (("rowing", "rower", "row machine", "ergometer"), 7.0, None),  # not "seated row"
     (("ellipt", "cross trainer"), 5.0, None),
     (("swim",), 6.0, None),
     (("stair", "step mill", "stepmill"), 9.0, None),

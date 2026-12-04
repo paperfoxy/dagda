@@ -512,248 +512,108 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .mw-kcal { min-width: 5.5em; text-align: right; white-space: nowrap; font-family: var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
 .mw-kcal small { font-size: .7rem; color: var(--muted); }
 
-/* Exercise page (WIP mock, options A to C via ?v=): the week on a drum, readouts in
-   sunk LCDs, workout cards like the meal cards. Colours: strength cyan, cardio lime,
-   mixed pink. */
-:root { --strength: var(--protein); --cardio: var(--carbs); --mixed: var(--fat); }
+/* Exercise page: the week on a drum, a 12-week heatmap and the gym tracker on one
+   panel, cassette-label workout cards, and a side third of records, volume and lift
+   progress (a drawer on the Fold and phone).
+   Workout categories come from the workout name: push, pull and legs always have a
+   colour, other names used more than 3 times take a spare one, the rest are general. */
+:root { --cat-push: var(--protein); --cat-pull: var(--fat); --cat-legs: var(--carbs);
+  --cat-x1: var(--kcal, #f59e0b); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-general: #6f8cff; }
+.hm-push, .sw-push, .cat-push { --cat: var(--cat-push); } .hm-pull, .sw-pull, .cat-pull { --cat: var(--cat-pull); }
+.hm-legs, .sw-legs, .cat-legs { --cat: var(--cat-legs); } .hm-general, .sw-general, .cat-general { --cat: var(--cat-general); }
+.hm-x1, .sw-x1, .cat-x1 { --cat: var(--cat-x1); } .hm-x2, .sw-x2, .cat-x2 { --cat: var(--cat-x2); } .hm-x3, .sw-x3, .cat-x3 { --cat: var(--cat-x3); }
+.hm2-push { --cat2: var(--cat-push); } .hm2-pull { --cat2: var(--cat-pull); } .hm2-legs { --cat2: var(--cat-legs); } .hm2-general { --cat2: var(--cat-general); }
+.hm2-x1 { --cat2: var(--cat-x1); } .hm2-x2 { --cat2: var(--cat-x2); } .hm2-x3 { --cat2: var(--cat-x3); }
+.ex-key .sw { width: 10px; height: 10px; background: var(--cat); }
+
+/* Top panel: heatmap, ogham, then the gym tracker over days since each split. */
 .weekstrip .drum .daykey .dnum { font-variant-numeric: tabular-nums; }
 .ex-deck { display: grid; grid-template-columns: minmax(0, 1.5fr) 22px minmax(0, 1fr); gap: 22px; align-items: stretch; }
 .ex-deck .gauge-ogham { grid-column: 2; grid-row: 1; }
-.weekbars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 190px; padding: 12px 12px 6px; }
-.wb-day { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.wb-stack { flex: 1; display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; justify-content: flex-start; }
-.wb { display: block; width: 60%; max-width: 26px; min-height: 3px; border-radius: 1px; background: var(--c);
-  background-image: repeating-linear-gradient(to top, transparent 0 7px, var(--lcd-bg) 7px 9px); }
-.wb-strength { --c: var(--strength); } .wb-cardio { --c: var(--cardio); } .wb-mixed { --c: var(--mixed); }
-.wb-label { text-align: center; font-family: var(--mono); font-size: .75rem; color: var(--lcd-dim); }
-.wb-day.is-today .wb-label { color: var(--lcd-fg); font-weight: 700; }
-.ex-counters { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; align-content: space-between; }
-.counter { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
-.counter .sevenseg .cell { flex: 1 1 0; max-width: 34px; }
-.counter-label { text-align: center; text-transform: uppercase; letter-spacing: .12em; font-size: .7rem; font-weight: 800; color: var(--muted); }
-.counter-label::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: var(--led, var(--muted)); }
-.counter-sessions { --led: var(--accent); } .counter-minutes { --led: var(--cardio); } .counter-kcal { --led: var(--kcal, var(--accent)); } .counter-sets { --led: var(--strength); }
-.ex-key { margin-top: 10px; color: var(--muted); }
-.sw-strength { background: var(--strength); } .sw-cardio { background: var(--cardio); } .sw-mixed { background: var(--mixed); }
-.ex-goal-note { margin: 10px 0 0; }
-.ex-vc .gauge-sessions { grid-column: 1; --seg-on: var(--accent); } .ex-vc .gauge-minutes { grid-column: 2; --seg-on: var(--cardio); }
-.ex-vc .gauge-sets { grid-column: 4; --seg-on: var(--strength); } .ex-vc .gauge-km { grid-column: 5; --seg-on: var(--mixed); }
-.ex-vc .gauge-lcd .lcd-label { font-size: min(1.6rem, calc(46cqw / (8 * .64))); }
-/* B: twelve weeks of days, Monday at the top. */
-.heatmap { display: grid; grid-template-columns: auto repeat(12, 1fr); gap: 4px; padding: 12px; height: 190px; }
+.hm-wrap { min-width: 0; display: flex; flex-direction: column; }
+.heatmap { flex: 1 1 auto; min-height: 190px; display: grid; grid-template-columns: auto repeat(12, 1fr); gap: 4px; padding: 12px; }
 .hm-rows { display: grid; grid-template-rows: repeat(7, 1fr); gap: 4px; font-family: var(--mono); font-size: .62rem; color: var(--lcd-dim); line-height: 1; align-items: center; padding-right: 4px; }
-.hm-col { display: grid; grid-template-rows: repeat(7, 1fr); gap: 4px; padding: 0 1px; border-radius: 2px; }
+.hm-col { display: grid; grid-template-rows: repeat(7, 1fr); gap: 4px; padding: 0 1px; border-radius: 2px; text-decoration: none; }
+.hm-col:hover { box-shadow: 0 0 0 1px var(--lcd-dim); }
 .hm-col.is-selected { box-shadow: 0 0 0 1px var(--lcd-fg); }
 .hm { display: block; border-radius: 2px; background: var(--seg-off); }
-.hm-strength { background: var(--strength); } .hm-cardio { background: var(--cardio); } .hm-mixed { background: var(--mixed); }
-.hm.is-future { opacity: .25; }
-.hm.is-today { outline: 1px solid var(--lcd-fg); outline-offset: 1px; }
-/* Workout cards */
-.wgrid { grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); }
-.wcard { grid-template-columns: minmax(0, 1fr); gap: 12px; border-left-width: 2px; }
-.wcard .wlabel { position: relative; padding-left: 12px; }
-.wcard .wlabel::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; background: var(--kind); }
-.wcard-strength, .tape-strength { --kind: var(--strength); } .wcard-cardio, .tape-cardio { --kind: var(--cardio); } .wcard-mixed, .tape-mixed { --kind: var(--mixed); }
-.ex-lines .setn { font-family: var(--mono); color: var(--muted); font-size: .85em; }
-.wstrip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 8px 12px; align-self: end; }
-.ws { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ws .sevenseg { flex: 1; justify-content: flex-start; gap: 3px; }
-.ws .sevenseg .cell { flex: 0 0 auto; width: 20px; padding: 2px 2px; }
-.ws-l { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; color: var(--lcd-dim); }
-.ws-min .ws-l { color: var(--cardio); } .ws-kcal .ws-l { color: var(--kcal, var(--accent)); } .ws-sets .ws-l { color: var(--kind); }
-/* C: three across, set counts as little segment bars. */
-.wgrid-3 { grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); }
-.minibars { list-style: none; margin: 0; padding: 0; font-size: .85rem; }
-.minibars li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; }
-.mb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mb-segs { display: flex; gap: 2px; flex: none; }
-.mb-segs i { width: 9px; height: 14px; border-radius: 1px; background: var(--kind); }
-.mb-segs b { font-family: var(--mono); font-weight: 600; font-size: .8rem; }
-/* B: tape rows with a date block, the lines, and a stats column. */
-.tapelist > .card + .card { margin-top: 14px; }
-.tape { display: grid; grid-template-columns: 84px minmax(0, 1fr) 120px; gap: 16px; align-items: stretch; }
-.tape-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 6px; padding: 8px 4px;
-  background: var(--kind); color: #1d211b; text-transform: uppercase; font-weight: 800; letter-spacing: .1em; font-size: .72rem; }
-.tape-date .sevenseg { width: 100%; justify-content: center; }
-.tape-date .sevenseg .cell { flex: 0 0 26px; max-width: 26px; }
-.tape-body .meal-head { margin-bottom: 6px; }
-.tape-stats { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 8px 12px; }
-.ts { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--mono); }
-.ts-v { font-size: 1.15rem; font-weight: 700; }
-.ts-l { font-size: .68rem; text-transform: uppercase; color: var(--lcd-dim); }
-/* Side third */
-.reclcd { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
-.rec-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 6px 8px; border-radius: 3px; text-decoration: none; color: var(--lcd-fg); font-family: var(--mono); }
-.rec-row:hover { background: color-mix(in srgb, var(--lcd-fg) 10%, transparent); }
-.rec-name { font-weight: 700; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rec-val { font-size: .85rem; text-align: right; }
-.rec-meta { grid-column: 1 / -1; font-size: .68rem; color: var(--lcd-dim); text-transform: uppercase; letter-spacing: .06em; }
-.exgrid .foodcard { text-decoration: none; color: inherit; }
-@media (max-width: 640px) {
-  .ex-deck { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .ex-deck .gauge-ogham { display: none; }
-  .weekbars, .heatmap { height: 140px; }
-  .ex-counters { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .counter .sevenseg { gap: 2px; }
-  .counter .sevenseg .cell { padding: 2px 1px; }
-  .counter-label { font-size: .6rem; letter-spacing: .04em; }
-  .tape { grid-template-columns: 64px minmax(0, 1fr); }
-  .tape-stats { grid-column: 1 / -1; flex-direction: row; justify-content: space-around; }
-}
-.wcard .meal-clock { white-space: nowrap; }
-@media (max-width: 520px) {
-  .weekstrip .drum .daykey.day:not(.is-selected) .dwk { display: none; }
-  .weekstrip .drum .daykey .dmon { display: none; }
-  .ws .sevenseg .cell { width: 16px; }
-  .wstrip { gap: 4px; padding: 6px 8px; }
-}
-.wgrid-3 .wstrip { gap: 4px; padding: 6px 8px; }
-.wgrid-3 .ws { gap: 3px; }
-.wgrid-3 .ws .sevenseg { gap: 2px; }
-.wgrid-3 .ws .sevenseg .cell { width: 14px; padding: 1px; }
-.wgrid-3 .ws-l { font-size: .58rem; }
-.wgrid-3 .meal-head { flex-wrap: wrap; }
-/* Workout categories (from the workout name): push, pull and legs always have a
-   colour; other names used more than 3 times take a spare one; the rest are general. */
-:root { --cat-push: var(--protein); --cat-pull: var(--fat); --cat-legs: var(--carbs); --cat-x1: var(--kcal, #f59e0b); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-general: #9a9384; }
-.hm-push, .sw-push, .cat-push { --cat: var(--cat-push); } .hm-pull, .sw-pull, .cat-pull { --cat: var(--cat-pull); } .hm-legs, .sw-legs, .cat-legs { --cat: var(--cat-legs); }
-.hm-x1, .sw-x1, .cat-x1 { --cat: var(--cat-x1); } .hm-x2, .sw-x2, .cat-x2 { --cat: var(--cat-x2); } .hm-x3, .sw-x3, .cat-x3 { --cat: var(--cat-x3); }
-.hm-general, .sw-general, .cat-general { --cat: var(--cat-general); }
-.hm2-push { --cat2: var(--cat-push); } .hm2-pull { --cat2: var(--cat-pull); } .hm2-legs { --cat2: var(--cat-legs); }
-.hm2-x1 { --cat2: var(--cat-x1); } .hm2-x2 { --cat2: var(--cat-x2); } .hm2-x3 { --cat2: var(--cat-x3); } .hm2-general { --cat2: var(--cat-general); }
-.sw[class*="sw-"] { background: var(--cat, currentColor); }
-.sw-strength { background: var(--strength); } .sw-cardio { background: var(--cardio); } .sw-mixed { background: var(--mixed); }
 .hm[class*="hm-"] { background: var(--cat); }
 .hm.hm-split { background: linear-gradient(135deg, var(--cat) 0 50%, var(--cat2) 50%); }
-.tape[class*="cat-"] { --kind: var(--cat); }
-.ex-deck-b { grid-template-columns: minmax(0, 1.7fr) 22px minmax(0, 1fr); }
-.hm-wrap { min-width: 0; display: flex; flex-direction: column; }
-.hm-wrap .heatmap { flex: 1; min-height: 190px; height: auto; }
-a.hm-col { text-decoration: none; cursor: pointer; }
-a.hm-col:hover { box-shadow: 0 0 0 1px var(--lcd-dim); }
-/* Gym tracker: lamps for the week's visits, and the last 4 weeks. */
-.gym { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hm.is-future { opacity: .25; }
+.hm.is-today { outline: 1px solid var(--lcd-fg); outline-offset: 1px; }
+.ex-key { margin-top: 10px; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; flex-wrap: wrap; }
+.gym { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; }
+.gym-pair { width: 100%; display: grid; grid-template-columns: auto auto; justify-content: space-evenly; align-items: stretch; gap: 16px; }
+.gym-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .gym-title { text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; font-weight: 800; color: var(--muted); }
-.lamps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.lamps:has(.lamp:nth-child(5)) { grid-template-columns: repeat(5, 1fr); }
-.lamp { aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--ok) 18%, var(--card)); border: 3px solid var(--border); max-width: 56px; }
-.lamp.lit { background: var(--ok); }
 .gym-note { margin: 0; font-size: .8rem; color: var(--muted); }
-.gym-total, .gym-read { display: flex; align-items: flex-end; gap: 6px; }
-.gym-total .sevenseg, .gym-read .sevenseg { justify-content: flex-start; }
-.gym-total .sevenseg .cell { flex: 0 0 38px; max-width: 38px; }
-.gym-of { font-family: var(--mono); font-weight: 700; font-size: 1.1rem; color: var(--muted); }
-.gymweeks { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; }
-.gw { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--mono); font-size: .7rem; color: var(--lcd-dim); }
-.gw.is-selected { color: var(--lcd-fg); }
-.gw-dots { display: flex; gap: 4px; }
-.gw-dots i { width: 14px; height: 8px; border-radius: 1px; background: var(--seg-off); }
-.gw-dots i.lit { background: var(--lcd-fg); }
-.gw.hit .gw-dots i.lit { background: var(--ok); }
-/* Variant 2: two LCD readouts with segment bars. */
-.gymlcd { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; flex: 1; justify-content: center; }
-.gymlcd .gym-title { color: var(--lcd-dim); }
-.gym-read .sevenseg .cell { flex: 0 0 34px; max-width: 34px; background: transparent; border: 0; box-shadow: none; padding: 0; }
-.gym-read .gym-of { color: var(--lcd-dim); }
-.gym-segs { display: grid; gap: 3px; height: 14px; }
-.gym-segs.g4 { grid-template-columns: repeat(4, 1fr); } .gym-segs.g16 { grid-template-columns: repeat(16, 1fr); }
-.gym-segs.g4:has(.extra) { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
-.gym-segs i { background: color-mix(in srgb, var(--ok) 15%, transparent); border-radius: 1px; }
-.gym-segs i.lit { background: var(--ok); }
-.gym-segs.g16 i:nth-child(4n):not(:last-child) { margin-right: 4px; }
-@media (max-width: 640px) {
-  .ex-deck-b { grid-template-columns: minmax(0, 1fr); }
-  .gym-r1 .gym { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; align-items: start; }
-  .gym-r1 .gym > :nth-child(1) { grid-column: 1; grid-row: 1; } .gym-r1 .lamps { grid-column: 1; grid-row: 2; } .gym-r1 .gym-note { grid-column: 1; grid-row: 3; }
-  .gym-r1 .gym > :nth-child(4) { grid-column: 2; grid-row: 1; } .gym-r1 .gym-total { grid-column: 2; grid-row: 2; } .gym-r1 .gymweeks { grid-column: 2; grid-row: 3; }
-  .gym-r1 .gymweeks { display: none; }
-  .gym-r2 .gym { flex-direction: row; }
-}
-.ex-key { color: var(--muted); font-size: .75rem; font-family: inherit; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; flex-wrap: wrap; }
-.ex-key .sw { width: 10px; height: 10px; }
-/* Ben, 4 Dec: the squashed heatmap from the first mock; lamps 2x2 with the 4-week count beside them. */
-.ex-deck-b { grid-template-columns: minmax(0, 1.5fr) 22px minmax(0, 1fr); }
-.hm-wrap .heatmap { flex: none; height: 190px; min-height: 0; }
-.gym-r1 .gym { justify-content: center; }
-.gym-pair { display: grid; grid-template-columns: auto auto; justify-content: space-evenly; align-items: stretch; gap: 16px; }
-.gym-cell { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.gym-cell .lamps { grid-template-columns: repeat(2, 64px); gap: 10px; flex: 1; align-content: center; }
-.gym-cell .lamps:has(.lamp:nth-child(5)) { grid-template-columns: repeat(3, 64px); }
-.gym-cell .lamp { max-width: none; width: 64px; }
-.gym-cell .gym-total { flex: 1; align-items: center; }
-.gym-cell .gym-total .sevenseg .cell { flex: 0 0 54px; max-width: 54px; padding: 6px 5px; }
-.gym-cell .gym-note { margin: 0; }
-@media (max-width: 640px) {
-  .gym-r1 .gym { display: flex; }
-  .gym-cell .lamps { grid-template-columns: repeat(2, 48px); }
-  .gym-cell .lamp { width: 48px; }
-  .gym-cell .gym-total .sevenseg .cell { flex-basis: 42px; max-width: 42px; }
-}
-@media (max-width: 640px) {
-  .ex-deck-b { grid-template-columns: minmax(0, 1fr); }
-  .hm-wrap .heatmap { height: 150px; }
-}
-.gym-pair { width: 100%; }
-/* Ben, 4 Dec: a groove across the right side, days since push, pull and legs below it. */
-.gym-r1 .gym { justify-content: space-between; gap: 10px; }
-.gym-cell .lamps { grid-template-columns: repeat(2, 40px); gap: 8px; }
-.gym-cell .lamp { width: 40px; }
-.gym-cell .gym-total .sevenseg .cell { flex: 0 0 40px; max-width: 40px; padding: 4px 3px; }
-.gym-cell { gap: 6px; }
+.lamps { flex: 1; display: grid; grid-template-columns: repeat(2, 40px); gap: 8px; align-content: center; }
+.lamps:has(.lamp:nth-child(5)) { grid-template-columns: repeat(3, 40px); }
+.lamp { width: 40px; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--border); background: color-mix(in srgb, var(--ok) 18%, var(--card)); }
+.lamp.lit { background: var(--ok); }
+.gym-total { flex: 1; display: flex; align-items: center; }
+.gym-total .sevenseg .cell { flex: 0 0 40px; max-width: 40px; padding: 4px 3px; }
 .groove { width: 100%; height: 0; margin: 2px 0; border: 0; border-top: 2px solid color-mix(in srgb, #000 22%, var(--card)); border-bottom: 2px solid color-mix(in srgb, #fff 55%, var(--card)); }
-.since { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.since-row { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-evenly; width: 100%; gap: 12px; }
+.since { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.since-row { width: 100%; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-evenly; gap: 12px; }
 .since-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .since-cell .sevenseg .cell { flex: 0 0 26px; max-width: 26px; padding: 3px 2px; }
 .since-label { text-transform: uppercase; letter-spacing: .12em; font-size: .68rem; font-weight: 800; color: var(--muted); }
 .since-label::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: var(--cat); }
-.hm-wrap .heatmap { height: 100%; min-height: 190px; max-height: 240px; }
 @media (max-width: 640px) {
-  .hm-wrap .heatmap { height: 150px; min-height: 0; }
-  .since { width: 100%; }
+  .ex-deck { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ex-deck .gauge-ogham { display: none; }
+  .heatmap { flex: none; height: 150px; min-height: 0; }
 }
-/* Workout cards take their category colour. */
-.wcard[class*="cat-"] { --kind: var(--cat); }
-.ws-sets .ws-l { color: var(--kind); }
-.pr { display: inline-block; padding: 0 5px; border-radius: 3px; font-family: var(--mono); font-size: .62rem; font-weight: 800; letter-spacing: .06em; line-height: 1.5;
-  vertical-align: 1px; background: var(--lcd-bg); color: var(--lcd-fg); border: 1px solid var(--border); }
-/* Card 3: a cassette label. A coloured band with the name and a seven-segment
-   clock, numbered lines with set pips, and three small LCD meters. */
+
+/* Workout cards: a cassette label. A band in the category colour with the name and a
+   seven-segment clock, numbered lines with set pips (warm-ups hollow) and PR tags,
+   three small LCD meters. */
+.wgrid { grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); }
+.wgrid > .card + .card { margin-top: 0; }
+.wcard { --kind: var(--cat, var(--accent)); cursor: pointer; transition: transform .08s; }
+.wcard:active { transform: translateY(2px); }
 .labelcard { display: flex; flex-direction: column; gap: 12px; padding-top: 0; overflow: hidden; }
-.lc-band { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -16px; padding: 10px 16px;
-  background: var(--kind); color: #1d211b; }
+.lc-band { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -16px; padding: 10px 16px; background: var(--kind); color: #1d211b; }
 .lc-band h2 { margin: 0; color: inherit; font-size: 1.05rem; letter-spacing: .14em; }
 .lc-band h2 a { color: inherit; text-decoration: none; }
 .lc-when { display: flex; align-items: center; gap: 8px; flex: none; }
-.lc-day { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+.lc-day { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; white-space: nowrap; }
 .lc-clock { gap: 2px; background: var(--lcd-bg); padding: 3px 4px; border-radius: 3px; }
 .lc-clock .cell { flex: 0 0 15px; max-width: 15px; padding: 1px; border: 0; box-shadow: none; background: transparent; }
 .lc-clock .cell:nth-child(2) { margin-right: 5px; }
 .lc-lines { list-style: none; margin: 0; padding: 0; font-size: .9rem; counter-reset: ln; }
-.lc-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto 104px 26px; align-items: center; gap: 10px; padding: 4px 0; counter-increment: ln; }
+.lc-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 26px; align-items: center; gap: 10px; padding: 4px 0; counter-increment: ln; }
 .lc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-name::before { content: counter(ln, decimal-leading-zero); font-family: var(--mono); font-size: .72rem; color: var(--muted); margin-right: 8px; }
 .lc-pips { display: flex; gap: 3px; }
 .lc-pips i { width: 7px; height: 12px; border-radius: 1px; background: var(--kind); }
 .lc-pips i.warm { background: transparent; box-shadow: inset 0 0 0 1.5px var(--kind); opacity: .7; }
 .lc-best { font-family: var(--mono); font-size: .82rem; text-align: right; white-space: nowrap; }
+.pr { display: inline-block; padding: 0 5px; border-radius: 3px; font-family: var(--mono); font-size: .62rem; font-weight: 800; letter-spacing: .06em; line-height: 1.5;
+  background: var(--lcd-bg); color: var(--lcd-fg); border: 1px solid var(--border); }
 .lc-meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: auto; }
 .lc-meter { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 10px; font-family: var(--mono); }
 .lc-v { font-size: 1.2rem; font-weight: 700; }
 .lc-l { font-size: .66rem; text-transform: uppercase; color: var(--lcd-dim); }
-.lc-min .lc-l { color: var(--cardio); } .lc-kcal .lc-l { color: var(--kcal, var(--accent)); } .lc-sets .lc-l { color: var(--kind); }
+.lc-min .lc-l { color: var(--carbs); } .lc-kcal .lc-l { color: var(--kcal, var(--accent)); } .lc-sets .lc-l { color: var(--kind); }
 @media (max-width: 520px) {
-  .lc-lines li { grid-template-columns: minmax(0, 1fr) auto 22px; }
+  .lc-lines li { grid-template-columns: minmax(0, 1fr) auto 26px; }
   .lc-pips { display: none; }
   .lc-band { flex-wrap: wrap; }
   .lc-meters { gap: 6px; } .lc-meter { padding: 4px 8px; } .lc-v { font-size: 1rem; }
 }
-:root { --cat-general: #6f8cff; } /* Ben: general is not grey; a neon blue */
 
-/* Exercise side third: records ticker, the week's volume, lift progress. */
-@media (min-width: 1200px) { .ex-page .split-side { height: auto; min-height: 0; position: sticky; } }
-.reclcd { padding: 6px 8px; }
-.reclcd.is-ticker { --row-h: 46px; height: calc(var(--row-h) * 3 + 12px); overflow: hidden; display: block; }
+/* Side third: a records ticker, the week's volume per muscle, lift progress. */
+@media (min-width: 1200px) { .ex-page .split-side { height: auto; min-height: 0; } }
+.reclcd { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; }
+.rec-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 6px 8px; border-radius: 3px; text-decoration: none; color: var(--lcd-fg); font-family: var(--mono); }
+.rec-row:hover { background: color-mix(in srgb, var(--lcd-fg) 10%, transparent); }
+.rec-name { font-weight: 700; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-val { font-size: .85rem; text-align: right; }
+.rec-meta { grid-column: 1 / -1; font-size: .68rem; color: var(--lcd-dim); text-transform: uppercase; letter-spacing: .06em; }
+/* With more than 3 records the list runs twice and scrolls up forever, pausing under the pointer. */
+.reclcd.is-ticker { --row-h: 46px; display: block; height: calc(var(--row-h) * 3 + 12px); overflow: hidden; }
 .reclcd.is-ticker .rec-row { height: var(--row-h); align-content: center; }
 .rec-track { display: flex; flex-direction: column; }
 .rec-copy { display: contents; }
@@ -781,54 +641,34 @@ a.hm-col:hover { box-shadow: 0 0 0 1px var(--lcd-dim); }
 .prog-now small { font-size: .65em; margin-left: 2px; color: var(--lcd-dim); }
 .prog-change { align-self: end; font-size: .72rem; color: var(--cat-legs); }
 .prog-change.is-down { color: var(--over, var(--error)); }
-.ex-narrow-keys { display: none; }
-@media (max-width: 1199px) { .ex-narrow-keys { display: flex; } }
 /* A panel title that opens a page: the heading itself is the key. */
 .panel-key { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
 .panel-key .ph { font-size: .9em; transition: transform .15s; }
 .panel-key:hover, .panel-key:focus-visible { color: var(--accent); }
 .panel-key:hover .ph { transform: translateX(3px); }
-.hm-wrap .heatmap { height: auto; flex: 1 1 auto; min-height: 190px; max-height: none; }
-.lc-lines li { grid-template-columns: minmax(0, 1fr) auto auto 26px; }
-@media (max-width: 640px) { .hm-wrap .heatmap { flex: none; height: 150px; min-height: 0; } }
-@media (max-width: 520px) { .lc-lines li { grid-template-columns: minmax(0, 1fr) auto 26px; } }
 
-/* Pop-out side third (Fold and phone): a floating info key in the bottom corner
-   slides the side panels up as a sheet over the page. */
-.side-fab, .side-backdrop, .side-close { display: none; }
+/* Fold and phone: the side third is a drawer from the right edge, opened by a
+   floating key in the bottom corner. The drawer runs on past the screen edge
+   (--overhang) so a springy open never shows the page behind it. */
+.side-fab, .side-backdrop, .side-close, .tkey { display: none; }
 @media (max-width: 1199px) {
   .side-fab { display: inline-grid; place-items: center; position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 40;
-    width: 56px; height: 56px; border-radius: 50%; padding: 0; font-size: 1.6rem; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; }
-  .split-layout .split-side { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain;
-    padding: 46px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--bg); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.35);
-    transform: translateY(105%); visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
+    width: 56px; height: 56px; padding: 0; border-radius: 50%; font-size: 1.6rem; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; }
+  .split-layout .split-side { --overhang: 64px; display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; right: calc(var(--overhang) * -1); z-index: 50;
+    width: calc(min(440px, 90vw) + var(--overhang)); height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding: 72px calc(14px + var(--overhang)) calc(16px + env(safe-area-inset-bottom)) 14px;
+    background: var(--bg); border-radius: 16px 0 0 16px; box-shadow: -12px 0 30px rgba(0,0,0,.35);
+    transform: translateX(calc(105% + var(--overhang))); visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
   body.side-open .split-layout .split-side { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  body.side-open { overflow: hidden; }
+  body.side-open .side-fab { opacity: 0; pointer-events: none; }
   .side-backdrop { display: block; position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .25s; }
   body.side-open .side-backdrop { opacity: 1; pointer-events: auto; }
-  body.side-open .side-fab { opacity: 0; pointer-events: none; }
-  .side-close { display: inline-grid; position: absolute; top: 8px; right: 12px; width: 34px; height: 34px; font-size: 1rem; }
-  .split-side .proggrid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
-  body.side-open { overflow: hidden; }
+  .side-close { display: inline-grid; place-items: center; position: absolute; top: 14px; right: calc(var(--overhang) + 14px); width: 38px; height: 38px;
+    padding: 0; font-size: 1.1rem; line-height: 1; z-index: 2; }
 }
-
-/* Ben, 4 Dec: the pop-out is a drawer from the right edge, not a bottom sheet. */
-.tkey { display: none; }
-@media (max-width: 1199px) {
-  .split-layout .split-side, .split-layout .split-side { left: auto; right: 0; top: 0; bottom: 0; width: min(440px, 90vw); max-height: none; height: 100dvh;
-    display: flex; flex-direction: column; grid-template-columns: none; border-radius: 16px 0 0 16px; padding: 52px 14px calc(16px + env(safe-area-inset-bottom));
-    box-shadow: -12px 0 30px rgba(0,0,0,.35); transform: translateX(105%); }
-  .split-side .progpanel, .split-side .side-close { grid-column: auto; }
-  .split-side .proggrid { grid-template-columns: 1fr 1fr; }
-  .side-close { position: absolute; top: 10px; right: 12px; }
+@media (max-width: 1199px) and (prefers-reduced-motion: reduce) {
+  .split-layout .split-side, body.side-open .split-layout .split-side { transition: none; }
 }
-/* The drawer runs on past the screen's right edge, so the spring's overshoot shows
-   more drawer instead of the page behind it. */
-@media (max-width: 1199px) {
-  .split-layout .split-side { --overhang: 64px; right: calc(var(--overhang) * -1); width: calc(min(440px, 90vw) + var(--overhang));
-    padding-right: calc(14px + var(--overhang)); transform: translateX(calc(105% + var(--overhang))); }
-  .side-close { position: absolute; top: 10px; right: calc(var(--overhang) + 14px); left: auto; width: 38px; height: 38px;
-    display: inline-grid; place-items: center; padding: 0; font-size: 1.1rem; line-height: 1; z-index: 2; }
-  .side-close .ph { display: block; }
-}
-@media (max-width: 1199px) { .split-layout .split-side { padding-top: 62px; } .side-close { top: 12px; } }
-@media (max-width: 1199px) { .split-layout .split-side { padding-top: 72px; } .side-close { top: 14px; } }
+/* Plain: spare and general colours chosen to stay clear of its push blue, pull red and legs gold. */
+:root { --cat-x1: #7c3aed; --cat-x2: #db2777; --cat-x3: #65a30d; --cat-general: #0f766e; }

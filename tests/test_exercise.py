@@ -172,8 +172,9 @@ def test_strong_import_page_shows_bad_file_error(logged_in):
 
 def test_workout_pages(logged_in):
     import_strong(STRONG_CSV)
-    response = logged_in.get(reverse("exercise:workout_list"))
+    response = logged_in.get(reverse("exercise:workout_list") + "?week=2026-11-30")
     assert b"Push" in response.content
+    assert b"Overhead Press (Barbell)" in response.content
     workout = Workout.objects.get(name="Push")
     response = logged_in.get(workout.get_absolute_url())
     assert b"Overhead Press (Barbell)" in response.content
@@ -238,9 +239,14 @@ def test_merge_workouts_keeps_all_sets():
         services.merge_workouts([target])
 
 
-def test_workout_list_groups_by_month(logged_in):
+def test_workout_list_shows_the_week(logged_in):
     services.log_workout(day=date(2026, 12, 2), exercises=_bench(), name="Push", now=_now())
-    html = logged_in.get(reverse("exercise:workout_list")).content.decode()
-    assert "December 2026" in html
-    assert "1 × Bench Press" in html
+    url = reverse("exercise:workout_list") + "?week=2026-12-02"
+    html = logged_in.get(url).content.decode()
+    assert "30 Nov – 6 Dec" in html
+    assert "Bench Press" in html
     assert "60 kg × 8" in html
+    assert "cat-push" in html  # the card takes the push colour
+    other = logged_in.get(reverse("exercise:workout_list") + "?week=2026-11-16").content.decode()
+    assert "No workouts that week" in other
+    assert logged_in.get(reverse("exercise:workout_list") + "?week=nonsense").status_code == 200
