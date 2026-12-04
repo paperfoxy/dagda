@@ -366,6 +366,7 @@ def meal_view(request, pk: int):
             rows.append(
                 {
                     "name": item.display_name,
+                    "food": item.food,
                     "amount": item.amount_label(),
                     "n": nutrition,
                     "bars": macro_bar(nutrition),
@@ -471,5 +472,122 @@ def food_edit(request, pk: int):
             food.save()
             services.refresh_recipes_using(food)
         messages.success(request, f"Saved {food.name}.")
-        return redirect("meals:food_list")
+        return redirect("meals:food", food.pk)
     return render(request, "meals/food_edit.html", {"food": food, "form": form})
+
+
+FOOD_PORTIONS = 3  # usual amounts offered as keys on the food page
+FOOD_WEEKS = 12  # weeks in the food page's how-often chart
+FOOD_HISTORY = 12  # rows in the food page's history sheet
+
+
+def food_portions(food: Food, items) -> list[dict]:
+    """The food's basis (100 g or one serving) then its most-used amounts from past
+    meals, as keys that change the page's readouts. Grams round to 5 g."""
+    basis = {"label": "100 g", "grams": 100.0, "servings": None, "uses": 0}
+    if food.basis == Food.Basis.PER_SERVING:
+        basis = {"label": food.serving_label or "1 serving", "grams": None, "servings": 1.0, "uses": 0}
+    counts: dict[tuple, dict] = {}
+    for item in items:
+        if item.grams is not None:
+            g = max(5.0, round(item.grams / 5) * 5)
+            key, p = ("g", g), {"label": f"{g:g} g", "grams": g, "servings": None}
+        elif item.servings is not None:
+            s = round(item.servings * 2) / 2 or 0.5
+            label = f"{s:g} × {food.serving_label or 'serving'}"
+            if s == 1 and food.serving_label:
+                label = food.serving_label
+            key, p = ("s", s), {"label": label, "grams": None, "servings": s}
+        else:
+            continue
+        counts.setdefault(key, {**p, "uses": 0})["uses"] += 1
+    usual = sorted(counts.values(), key=lambda p: -p["uses"])[:FOOD_PORTIONS]
+    if food.basis == Food.Basis.PER_100G and food.serving_grams:
+        g = food.serving_grams
+        usual = [{"label": f"1 {food.serving_label or 'serving'}", "grams": g, "servings": None,
+                  "uses": counts.get(("g", max(5.0, round(g / 5) * 5)), {}).get("uses", 0)}] + usual[: FOOD_PORTIONS - 1]
+    portions = [basis] + [
+        p for p in usual if (p["grams"], p["servings"]) != (basis["grams"], basis["servings"])
+    ]
+    for p in portions:
+        try:
+            p["n"] = food.nutrition_for(grams=p["grams"], servings=p["servings"])
+        except ValueError:
+            p["n"] = None
+    return [p for p in portions if p["n"] is not None]
+
+
+@require_GET
+def food_view(request, pk: int):
+    """One food: its values for a chosen portion (the basis or one of your usual
+    amounts), how often you've had it, each time you had it, and for a recipe its
+    ingredients. Editing and the all-foods list start from the side third."""
+    food = get_object_or_404(Food, pk=pk)
+    items = list(
+        food.meal_items.select_related("meal", "dish").order_by("-meal__date", "-meal__time", "-id")
+    )
+    portions = food_portions(food, items)
+    try:
+        chosen = min(max(int(request.GET.get("p", 0)), 0), len(portions) - 1)
+    except ValueError:
+        chosen = 0
+    portion = portions[chosen]
+    n = portion["n"]
+    targets = nutrition_targets(request.user)
+
+    today = timezone.localdate()
+    start = today - timedelta(days=today.weekday()) - timedelta(weeks=FOOD_WEEKS - 1)
+    weeks = [{"start": start + timedelta(weeks=i), "times": 0} for i in range(FOOD_WEEKS)]
+    for item in items:
+        if item.meal.date >= start:
+            weeks[(item.meal.date - start).days // 7]["times"] += 1
+    peak = max([w["times"] for w in weeks] + [1])
+    for w in weeks:
+        w["height"] = round(w["times"] * 82 / peak)  # headroom for the count above the bar
+
+    history = []
+    for item in items[:FOOD_HISTORY]:
+        history.append({"item": item, "meal": item.meal, "amount": item.amount_label(), "n": item.nutrition()})
+
+    ingredients = []
+    if food.is_recipe:
+        for ri in food.ingredients.select_related("food"):
+            try:
+                rn = ri.food.nutrition_for(grams=ri.grams, servings=ri.servings)
+            except ValueError:
+                continue
+            amount = f"{ri.grams:g} g" if ri.grams is not None else f"{ri.servings:g} ×"
+            ingredients.append({"food": ri.food, "amount": amount, "n": rn, "bars": macro_bar(rn)})
+
+    variant = request.GET.get("v", "a") if request.GET.get("v") in ("a", "b") else "a"
+    return render(
+        request,
+        "meals/food_view.html",
+        {
+            "food": food,
+            "v": variant,
+            "portions": portions,
+            "chosen": chosen,
+            "portion": portion,
+            "n": n,
+            "ring": ring(n),
+            "digits": seven_seg(round(n.kcal), 4),
+            "meters": [
+                {"key": "carbs", "label": "carbs", "value": n.carbs_g, "digits": seven_seg(round(n.carbs_g), 3)},
+                {"key": "fat", "label": "fat", "value": n.fat_g, "digits": seven_seg(round(n.fat_g), 3)},
+                {"key": "protein", "label": "protein", "value": n.protein_g, "digits": seven_seg(round(n.protein_g), 3)},
+            ],
+            "gauges": gauges(n, targets),
+            "share": [
+                {"key": key, "value": value, "unit": unit, "pct": round(value * 100 / (targets[key] or 1)),
+                 "w": min(100, round(value * 100 / (targets[key] or 1)))}
+                for key, value, unit in (("kcal", n.kcal, ""), ("carbs", n.carbs_g, "g"), ("fat", n.fat_g, "g"), ("protein", n.protein_g, "g"))
+            ],
+            "kcal_share": round(n.kcal * 100 / (targets["kcal"] or 1)),
+            "weeks": weeks,
+            "times_total": len(items),
+            "times_12w": sum(w["times"] for w in weeks),
+            "history": history,
+            "ingredients": ingredients,
+        },
+    )

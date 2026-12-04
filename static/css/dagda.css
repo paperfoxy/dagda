@@ -834,3 +834,54 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
   .exl-table { font-size: .78rem; } .exl-table td, .exl-table th { padding: 4px 3px; }
   .exl-table .th-long { display: none; } .exl-table .th-short { display: inline; }
 }
+
+/* Food page (mock ?v=a drum + meters, ?v=b keys + gauges). Shares the meal view's panel. */
+.mvl-row.has-stretch .stretch { color: inherit; text-decoration: none; }
+.mvl-row.has-stretch:hover .mvl-name > a { color: var(--accent); }
+.fv-tags { display: inline-flex; gap: 6px; vertical-align: middle; margin-left: 8px; }
+.fv-tag { font-size: .66rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.fv-tag.is-est { color: var(--warn, #c2410c); border-color: currentColor; }
+.fv-tag.is-ok { color: var(--ok, #15803d); border-color: currentColor; }
+.fv-drum .daykey .dwk { white-space: nowrap; }
+.fv-body { margin-top: 6px; }
+.fv-meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-content: start; }
+.fv-meter { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; }
+.fv-meter .sevenseg .cell { flex-basis: calc((100% - 8px) / 3); }
+.fv-meter .lcd-label { font-size: .8rem; }
+.fv-carbs .lcd-label { color: var(--carbs); } .fv-fat .lcd-label { color: var(--fat); } .fv-protein .lcd-label { color: var(--protein); }
+.fv-carbs .sevenseg polygon.on { fill: var(--carbs); } .fv-fat .sevenseg polygon.on { fill: var(--fat); } .fv-protein .sevenseg polygon.on { fill: var(--protein); }
+.fv-unit { align-self: flex-end; font-family: var(--mono); font-size: .75rem; color: var(--lcd-dim); margin-top: -6px; }
+.fv-per { grid-column: 1 / -1; margin: 2px 0 0; }
+.fv-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 4px 0 16px; }
+.fv-keys .key { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; }
+.fv-keys .key small { font-weight: 400; font-size: .7rem; color: var(--muted); }
+.fv-keys .key.is-down { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.3); background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
+.fv-b .fv-per { margin-top: 10px; text-align: center; }
+.fv .split-main > .card + .card { margin-top: 16px; }
+.fv-weeks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 110px; padding: 12px 12px 8px; margin-bottom: 12px; }
+.fv-week { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  background: color-mix(in srgb, var(--lcd-fg) 7%, transparent); border-radius: 2px; }
+.fv-week i { display: block; width: 100%; background: var(--kcal, var(--accent)); border-radius: 2px; min-height: 0; box-shadow: 0 0 6px color-mix(in srgb, var(--kcal, var(--accent)) 60%, transparent); }
+.fv-week b { position: absolute; top: -2px; font-family: var(--mono); font-size: .62rem; color: var(--lcd-fg); }
+.fv-week.is-now { outline: 1px dashed color-mix(in srgb, var(--lcd-fg) 35%, transparent); outline-offset: 2px; }
+.fv-table th:first-child, .fv-table td:first-child { width: 5em; color: var(--kcal, var(--accent)); }
+.fv-table th:nth-child(2), .fv-table td:nth-child(2) { text-align: left; }
+.fv-source { padding: 12px 14px; font-family: var(--mono); font-size: .85rem; }
+.fv-source p { margin: 0 0 6px; } .fv-source .fv-dim { color: var(--lcd-dim); margin: 0; }
+@media (max-width: 700px) {
+  .fv .mv-body { grid-template-columns: minmax(0, 1fr); }
+  .fv-meters { gap: 8px; } .fv-meter { padding: 8px 6px; }
+  .fv-tags { display: flex; margin: 6px 0 0; }
+  .fv-weeks { gap: 3px; height: 90px; }
+}
+.fv-share { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 9px; padding: 12px 14px; }
+.fv-srow { display: grid; grid-template-columns: 64px minmax(0, 1fr) 52px; align-items: center; gap: 10px; font-family: var(--mono); font-size: .8rem; }
+.fv-sl { text-transform: uppercase; letter-spacing: .08em; font-size: .68rem; }
+.fv-sbar { height: 10px; background: color-mix(in srgb, var(--lcd-fg) 9%, transparent); border-radius: 2px; overflow: hidden; }
+.fv-sbar i { display: block; height: 100%; }
+.fv-sv { text-align: right; color: var(--lcd-fg); }
+.fv-s-kcal .fv-sl { color: var(--kcal, var(--accent)); } .fv-s-kcal i { background: var(--kcal, var(--accent)); }
+.fv-s-carbs .fv-sl { color: var(--carbs); } .fv-s-carbs i { background: var(--carbs); }
+.fv-s-fat .fv-sl { color: var(--fat); } .fv-s-fat i { background: var(--fat); }
+.fv-s-protein .fv-sl { color: var(--protein); } .fv-s-protein i { background: var(--protein); }
+.fv-snote { margin: 0; font-size: .68rem; color: var(--lcd-dim); }

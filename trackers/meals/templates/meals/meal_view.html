@@ -28,8 +28,8 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
         {% for g in groups %}
           {% if g.dish %}<div class="mvl-row mvl-dish"><span class="mvl-name">{{ g.dish.name }}</span><span class="mvl-kcal">{{ g.n.kcal|floatformat:0 }}</span></div>{% endif %}
           {% for r in g.rows %}
-            <div class="mvl-row{% if g.dish %} mvl-in{% endif %}">
-              <span class="mvl-name">{{ r.name }} <span class="muted small">{{ r.amount }}</span></span>
+            <div class="mvl-row has-stretch{% if g.dish %} mvl-in{% endif %}">
+              <span class="mvl-name"><a class="stretch" href="{% url 'meals:food' r.food.pk %}" title="Open {{ r.food.name }}">{{ r.name }}</a> <span class="muted small">{{ r.amount }}</span></span>
               <span class="mvl-kcal">{% if r.n.estimated %}~{% endif %}{{ r.n.kcal|floatformat:0 }}</span>
               <span class="mvl-bar" title="P {{ r.n.protein_g|floatformat:0 }}g · C {{ r.n.carbs_g|floatformat:0 }}g · F {{ r.n.fat_g|floatformat:0 }}g">{% for b in r.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span>
             </div>

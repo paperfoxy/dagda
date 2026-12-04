@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ food.name }} · Dagda{% endblock %}
-{% block back %}{% url 'meals:food_list' as u %}{% include "includes/back.html" with url=u label="Foods" %}{% endblock %}
+{% block back %}{% url 'meals:food' food.pk as u %}{% include "includes/back.html" with url=u label=food.name %}{% endblock %}
 {% block content %}
 <section class="card edit-workout">
   <h1>{{ food.name }}</h1>

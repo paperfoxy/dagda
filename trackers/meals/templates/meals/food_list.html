@@ -11,7 +11,7 @@
     <tbody>
       {% for food in foods %}
         <tr class="has-stretch">
-          <td><a class="stretch" href="{% url 'meals:food_edit' food.pk %}">{{ food.name }}</a>{% if food.is_estimate %} <span class="muted">~</span>{% endif %}{% if food.is_recipe %} <span class="muted small">recipe</span>{% endif %} <span class="muted small">{{ food.basis_label }}</span></td>
+          <td><a class="stretch" href="{% url 'meals:food' food.pk %}">{{ food.name }}</a>{% if food.is_estimate %} <span class="muted">~</span>{% endif %}{% if food.is_recipe %} <span class="muted small">recipe</span>{% endif %} <span class="muted small">{{ food.basis_label }}</span></td>
           <td>{{ food.kcal|floatformat:0 }}</td>
           <td>{{ food.protein_g|floatformat:0 }} / {{ food.carbs_g|floatformat:0 }} / {{ food.fat_g|floatformat:0 }}</td>
         </tr>
