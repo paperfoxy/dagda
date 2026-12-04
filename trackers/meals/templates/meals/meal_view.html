@@ -5,8 +5,8 @@
 {% block content %}
 {% comment %}
 The meal in full. A drum turns between the day's meals; each food has a thin bar of its
-   energy split; the ring and the kcal digits sit to the side; editing starts from the keys at
-   the foot. The right third (a drawer on Fold and phone) shows the meal's share of the day.
+   energy split; the ring and the kcal digits sit to the side; the right third (a drawer on
+   Fold and phone) shows the meal's share of the day, with the edit and delete keys below it.
 {% endcomment %}
 <div class="split-layout mv mv-c">
   <div class="split-main">
@@ -50,17 +50,13 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
         {% if meal.source_entry %}<a class="mv-entry" href="{% url 'entry_detail' meal.source_entry.pk %}"><i class="ph ph-quotes" aria-hidden="true"></i> <span>“{{ meal.source_entry.text }}”</span></a>{% endif %}
       </div>
     {% endif %}
-    <div class="mv-bigkeys">
-      <a class="btn primary mv-key big" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit meal</a>
-      <a class="btn danger mv-key" href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a>
-    </div>
   </div></section>
   </div>
 
   {# Fold and phone: the side third slides in as a drawer from the info key, as on the exercise page. #}
-  <button type="button" class="fab side-fab" data-side-toggle aria-controls="mv-side" aria-expanded="false" aria-label="Share of the day"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="mv-side" aria-expanded="false" aria-label="Share of the day, edit and delete"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
-  <aside class="split-side mv-side" id="mv-side" aria-label="Share of the day">
+  <aside class="split-side mv-side" id="mv-side" aria-label="Share of the day, edit and delete">
     <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
     <section class="card sidepanel">
       <h2>Share of the day</h2>
@@ -73,6 +69,13 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
           </div>
         {% endfor %}
         <p class="share-note">Bright: this meal. Dim: the rest of the day. Line: target.</p>
+      </div>
+    </section>
+    <section class="card sidepanel mv-actions">
+      <h2>Change this meal</h2>
+      <div class="mv-bigkeys">
+        <a class="btn primary mv-key big" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit meal</a>
+        <a class="btn danger mv-key" href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a>
       </div>
     </section>
   </aside>

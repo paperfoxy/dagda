@@ -754,8 +754,10 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .mv-digits { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .mv-digits .sevenseg { width: 100%; }
 .mv-of { font-size: .8rem; color: var(--muted); }
-.mv-bigkeys { display: flex; gap: 12px; margin-top: 18px; }
-.mv-bigkeys .big { flex: 1; padding: 14px; font-size: 1.05rem; }
+.mv-side > .card + .card { margin-top: 16px; }
+.mv-bigkeys { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.mv-bigkeys .mv-key { min-width: 0; }
+.mv-bigkeys .big { flex: 1 1 auto; padding: 14px; font-size: 1.05rem; }
 @media (max-width: 1199px) { .mv { padding-bottom: 80px; } } /* the page scrolls clear of the info key */
 @media (max-width: 640px) {
   .mv-body { grid-template-columns: minmax(0, 1fr); }
