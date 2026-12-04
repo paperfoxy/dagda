@@ -1,13 +1,15 @@
+from datetime import date, timedelta
+
 from django import forms
 from django.contrib import messages
-from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from journal.models import body_weight_kg
-from trackers.exercise import records
+from trackers.exercise import page, records
 from trackers.exercise.calories import annotate_workout, is_cardio
 from trackers.exercise.forms import SetFormSet, WorkoutForm
 from trackers.exercise.models import ExerciseType, Set, Workout, WorkoutExercise
@@ -27,47 +29,30 @@ class StrongImportForm(forms.Form):
 
 @require_GET
 def workout_list(request):
-    from datetime import date
-
-    from django.utils import timezone
-
-    from trackers.exercise import page as P
-
+    """The exercise page: one week at a time (this week unless ?week= names another)."""
     today = timezone.localdate()
     try:
-        selected = P.week_start(date.fromisoformat(request.GET.get("week", "")))
+        selected = page.week_start(date.fromisoformat(request.GET.get("week", "")))
     except ValueError:
-        selected = P.week_start(today)
+        selected = page.week_start(today)
     weight = body_weight_kg(request.user)
-    workouts = P.week_workouts(selected, weight)
-    cats = P.categories()
-    for w in workouts:
-        w.cat = P.category_of(w, cats)
-    totals = P.totals(workouts)
-    v = request.GET.get("v", "b")
+    cats = page.categories()
     return render(
         request,
         "exercise/workout_list.html",
         {
-            "v": v,
             "weight": weight,
             "week": selected,
-            "week_end": selected + P.timedelta(days=6),
-            "is_this_week": selected == P.week_start(today),
-            "strip": P.week_strip(selected, today),
-            "workouts": workouts,
-            "totals": totals,
-            "counters": P.counters(totals),
-            "days": P.week_days(selected, workouts, today),
-            "heatmap": P.heatmap(today, selected, cats),
+            "week_end": selected + timedelta(days=6),
+            "is_this_week": selected == page.week_start(today),
+            "strip": page.week_strip(selected, today),
+            "heatmap": page.heatmap(today, selected, cats),
             "categories": [c for c in cats.values() if c["uses"]],
-            "gym": P.gym_tracker(selected),
-            "since": P.days_since(today, cats),
-            "r": request.GET.get("r", "1"),
-            "c": request.GET.get("c", "1"),
-            "gauges": P.bar_gauges(totals) if v == "c" else None,
-            "records": P.recent_records(),
-            "exercises": P.top_exercises(),
+            "gym": page.gym_tracker(selected),
+            "since": page.days_since(today),
+            "workouts": page.week_workouts(selected, weight, cats),
+            "records": page.recent_records(),
+            "exercises": page.recent_exercises(),
         },
     )
 
