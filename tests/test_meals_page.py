@@ -200,3 +200,52 @@ def test_week_glance_has_the_strip_days_with_bars():
     assert len(days) == 7 and days[3]["selected"] and days[3]["date"] == today
     assert [b["key"] for b in days[3]["bars"]] == ["kcal", "carbs", "fat", "protein"]
     assert days[3]["bars"][0]["height"] > 0 and days[0]["bars"][0]["height"] == 0
+
+
+def test_meal_card_opens_the_view_page(logged_in):
+    meal = _meal(timezone.localdate())
+    page = logged_in.get(reverse("meals:today")).content.decode()
+    assert f'href="{reverse("meals:meal", args=[meal.pk])}"' in page
+    assert reverse("meals:meal_edit", args=[meal.pk]) not in page
+
+
+def test_meal_view_page(logged_in):
+    day = date(2026, 12, 3)
+    breakfast = _meal(day)
+    lunch = Meal.objects.create(date=day, meal_type=Meal.Type.LUNCH, notes="At my desk")
+    MealItem.objects.create(meal=lunch, food=Food.objects.get(), grams=200)
+    page = logged_in.get(reverse("meals:meal", args=[breakfast.pk])).content.decode()
+    assert "Oats" in page and "100 g" in page and 'class="ring"' in page
+    assert page.count('class="mvl-bar"') == 1
+    assert "Share of the day" in page and page.count('class="share-row') == 4
+    assert reverse("meals:meal_edit", args=[breakfast.pk]) in page
+    assert reverse("meals:meal_delete", args=[breakfast.pk]) in page
+    # The drum shows both of the day's meals and turns on to lunch.
+    assert page.count('class="daykey day') == 2
+    assert f'href="{reverse("meals:meal", args=[lunch.pk])}" aria-label="Next meal"' in page
+    # Breakfast is 380 of the 2000 kcal default target.
+    assert "19% of the day" in page
+    lunch_page = logged_in.get(reverse("meals:meal", args=[lunch.pk])).content.decode()
+    assert "At my desk" in lunch_page and 'aria-label="Previous meal"' in lunch_page
+    assert logged_in.get(reverse("meals:meal", args=[9999])).status_code == 404
+
+
+def test_meal_share_splits_the_day():
+    from trackers.meals.views import meal_share
+
+    meal = Nutrition(kcal=500, protein_g=40, carbs_g=50, fat_g=10)
+    day = Nutrition(kcal=2500, protein_g=100, carbs_g=200, fat_g=50)
+    targets = {"kcal": 2000, "protein": 150, "carbs": 250, "fat": 70}
+    kcal, carbs, fat, protein = meal_share(meal, day, targets)
+    assert kcal["of_target"] == 25
+    # Over target: the bar runs to the day's total and the target line sits short of the end.
+    assert kcal["meal_w"] == 20 and kcal["rest_w"] == 80 and kcal["target_at"] == 80
+    # Under target: the bar runs to the target.
+    assert protein["meal_w"] == 26.7 and protein["target_at"] == 100
+
+
+def test_raw_name_drops_empty_brackets():
+    rice = Food.objects.create(name="Basmati rice (dry)", kcal=350, is_raw=True)
+    meal = Meal.objects.create(date=date(2026, 12, 3), meal_type=Meal.Type.DINNER)
+    item = MealItem.objects.create(meal=meal, food=rice, grams=80, cooked_grams=210)
+    assert item.display_name == "Basmati rice"

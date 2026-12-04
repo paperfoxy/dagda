@@ -7,6 +7,7 @@ app_name = "meals"
 urlpatterns = [
     path("", views.day_view, name="today"),
     path("day/<str:day>/", views.day_view, name="day"),
+    path("meals/<int:pk>/", views.meal_view, name="meal"),
     path("meals/<int:pk>/edit/", views.meal_edit, name="meal_edit"),
     path("meals/<int:pk>/delete/", views.meal_delete, name="meal_delete"),
     path("foods/", views.food_list, name="food_list"),
