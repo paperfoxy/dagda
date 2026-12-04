@@ -161,8 +161,7 @@ button.btn { color: var(--text); }
 
 @media (max-width: 640px) { .drum, .gauge-lcd.lcd { border-width: 4px; } }
 
-/* Dashboard Meals card: the clocks sit in shallower bevels to suit the smaller rows. */
-.mw-meals .meal-clock { border-width: 3px; box-shadow: inset 0 2px 6px rgba(0,0,0,.7); }
+/* Dashboard Meals card: shallower bevels to suit the shrunk gauges. */
 .meals-widget .gauge-lcd.lcd { border-width: 4px; }
 
 /* Exercise page: the same brushed panels and sunk LCDs as meals. */
@@ -222,3 +221,6 @@ button.btn { color: var(--text); }
 }
 @media (max-width: 1199px) and (prefers-reduced-motion: reduce) { body.side-open .split-layout .split-side, .tkey-cap { transition: none; } }
 :root { --cat-x1: var(--kcal); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-general: #6f8cff; }
+.card.widget-exercise { background: repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px), linear-gradient(#faf5e8, #ece3cc); }
+.ew-heatmap { border-width: 4px; }
+.ew-since .sw { box-shadow: 0 0 5px var(--cat); }

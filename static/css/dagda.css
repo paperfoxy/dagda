@@ -120,7 +120,7 @@ label.inline input { width: auto; }
 .topbar a.badge { color: var(--on-accent); background: var(--warn); border-radius: 999px; padding: 1px 8px; font-size: 0.8rem; text-decoration: none; white-space: nowrap; }
 /* Tracker cards break out of the centred column: each keeps a fixed width and
    the row wraps and stays centred, so adding a tracker never shrinks the others. */
-.widgets { --widget-width: 380px; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 16px;
+.widgets { --widget-width: 380px; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 16px;
   width: var(--page-width); margin: 16px 0 0 50%; transform: translateX(-50%); }
 .widgets > .widget { flex: 0 0 var(--widget-width); max-width: 100%; }
 .widgets + .card { margin-top: 16px; }
@@ -496,7 +496,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .meals-widget .gauges { --gauge-gap: 8px; }
 .meals-widget .housing { gap: 6px; }
 .meals-widget .gauge-lcd { padding: 8px 5px 22px; }
-.meals-widget .meter { height: 96px; gap: 5px; }
+.meals-widget .meter { height: 127px; gap: 5px; }
 .meals-widget .meter-scale { font-size: .55rem; }
 .meals-widget .meter-scale .tick:not(.goal) { display: none; }
 .meals-widget .meter-segs { width: 44%; gap: 2px; }
@@ -504,13 +504,6 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .meals-widget .gauge-lcd .lcd-label, .meals-widget .flip .gauge-lcd .lcd-label { left: 0; right: 0; bottom: 5px; text-align: center; letter-spacing: 0; font-size: calc(90cqw / (7 * .64)); }
 .meals-widget .sevenseg { gap: 2px; }
 .meals-widget .sevenseg .cell { flex-basis: calc((100% - 6px) / 4); padding: 2px 1px; border-width: 1.5px; }
-.mw-meals { list-style: none; padding: 0; margin: 0; }
-.mw-meals li { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--border); }
-.mw-meals li:first-child { border-top: 0; }
-.mw-name { flex: 1; font-weight: 700; }
-.mw-meals .meal-clock { font-size: .8rem; padding: 1px 6px; }
-.mw-kcal { min-width: 5.5em; text-align: right; white-space: nowrap; font-family: var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
-.mw-kcal small { font-size: .7rem; color: var(--muted); }
 
 /* Exercise page: the week on a drum, a 12-week heatmap and the gym tracker on one
    panel, cassette-label workout cards, and a side third of records, volume and lift
@@ -672,3 +665,19 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 }
 /* Plain: spare and general colours chosen to stay clear of its push blue, pull red and legs gold. */
 :root { --cat-x1: #7c3aed; --cat-x2: #db2777; --cat-x3: #65a30d; --cat-general: #0f766e; }
+
+/* Dashboard Exercise card: the page's heatmap, shrunk, over a row of gym lamps and
+   the 4-week count, and a line of days since push, pull and legs. */
+.ex-widget { display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 1; pointer-events: none; }
+.ew-heatmap { flex: none; min-height: 0; height: 126px; gap: 3px; padding: 8px; }
+.ew-heatmap .hm-rows, .ew-heatmap .hm-col { gap: 3px; }
+.ew-heatmap .hm-rows { font-size: .5rem; }
+.ew-gym-row { display: flex; align-items: center; gap: 10px; }
+.ew-gym-row .gym-title { font-size: .6rem; }
+.ew-gym-row .ew-4wk { margin-left: auto; }
+.lamps-row { display: flex; gap: 6px; flex: none; }
+.lamps-row .lamp { width: 26px; border-width: 2px; }
+.ew-gym-row .gym-total { flex: none; }
+.ew-gym-row .gym-total .sevenseg .cell { flex: 0 0 22px; max-width: 22px; padding: 2px; border-width: 1.5px; }
+.ew-since { display: flex; justify-content: space-between; margin: 0; font-family: var(--mono); font-size: .8rem; text-transform: uppercase; }
+.ew-since .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--cat); }

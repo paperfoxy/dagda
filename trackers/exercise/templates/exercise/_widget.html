@@ -1,16 +1,14 @@
-<div class="totals compact">
-  <div><strong>{{ w.week|length }}</strong><span class="muted small">session{{ w.week|length|pluralize }}</span></div>
-  {% if w.minutes %}<div><strong>{{ w.minutes }}</strong><span class="muted small">min</span></div>{% endif %}
-  {% if w.kcal %}<div><strong>~{{ w.kcal|floatformat:0 }}</strong><span class="muted small">kcal</span></div>{% endif %}
+{# Exercise page heatmap, shrunk, with gym lamps, 4-week count and days since each split. #}
+<div class="ex-widget">
+  <div class="lcd heatmap ew-heatmap" aria-label="Workouts over the last 12 weeks" role="img">
+    <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
+    {% for col in w.heatmap %}<div class="hm-col{% if col.selected %} is-selected{% endif %}">{% for d in col.days %}<i class="hm{% if d.slots %} hm-{{ d.slots.0 }}{% endif %}{% if d.slots|length > 1 %} hm-split hm2-{{ d.slots.1 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</div>{% endfor %}
+  </div>
+  <div class="ew-gym-row" aria-label="Gym visits: {{ w.gym.visits }} of {{ w.gym.goal }} this week, {{ w.gym.total }} in the last 4 weeks">
+    <span class="gym-title">gym</span>
+    <div class="lamps lamps-row">{% for lit in w.gym.lamps %}<i class="lamp{% if lit %} lit{% endif %}"></i>{% endfor %}</div>
+    <span class="gym-title ew-4wk">4 wks</span>
+    <div class="gym-total">{% include "exercise/_digits.html" with digits=w.gym.total_digits %}</div>
+  </div>
+  <p class="ew-since">{% for d in w.since %}<span class="cat-{{ d.key }}"><i class="sw"></i>{{ d.key }} {% if d.days is None %}–{% else %}{{ d.days }}d{% endif %}</span>{% endfor %}</p>
 </div>
-{% if w.week %}
-  <ul class="widget-list">
-    {% for workout in w.week %}
-      <li><a class="wl-link" href="{{ workout.get_absolute_url }}?from=dashboard"><span>{{ workout.name|default:"Workout" }}</span><span class="muted small">{{ workout.started_at|date:"D H:i" }}</span></a></li>
-    {% endfor %}
-  </ul>
-{% elif w.last %}
-  <ul class="widget-list"><li><a class="wl-link" href="{{ w.last.get_absolute_url }}?from=dashboard"><span><span class="muted">Last:</span> {{ w.last.name|default:"Workout" }}</span><span class="muted small">{{ w.last.started_at|date:"D j M" }}</span></a></li></ul>
-{% else %}
-  <p class="muted small">No workouts yet.</p>
-{% endif %}

@@ -22,8 +22,7 @@ def test_every_tracker_has_a_card_with_the_log_box(logged_in):
     assert "What happened?" in page
     for tracker in registry.enabled():
         assert f"widget-{tracker.slug}" in page
-    assert "Nothing logged yet today." in page
-    assert "No workouts yet." in page
+    assert "Gym visits: 0 of 4 this week" in page
 
 
 def test_meals_card_shows_todays_totals(logged_in):
@@ -35,10 +34,10 @@ def test_meals_card_shows_todays_totals(logged_in):
         items=[ItemData(food="Oats", grams=50)],
     )
     page = _page(logged_in)
-    assert "190" in page and "Breakfast" in page
+    assert "kcal: 190" in page  # the gauge reads the day's total
 
 
-def test_exercise_card_counts_this_weeks_sessions(logged_in):
+def test_exercise_card_lights_a_lamp_per_gym_visit(logged_in):
     today = timezone.localdate()
     exercise.log_workout(
         day=today,
@@ -47,12 +46,13 @@ def test_exercise_card_counts_this_weeks_sessions(logged_in):
         duration_seconds=45 * 60,
     )
     page = _page(logged_in)
-    assert "Push" in page
-    assert '1</strong><span class="muted small">session</span>' in page
-    assert "45</strong>" in page
+    assert "Gym visits: 1 of 4 this week" in page
+    assert page.count('class="lamp lit"') == 1
+    assert "push 0d" in page and "pull –" in page
+    assert "hm-push" in page  # today's heatmap cell takes the push colour
 
 
-def test_last_workout_before_this_week(logged_in):
+def test_exercise_card_counts_days_since_an_older_workout(logged_in):
     today = timezone.localdate()
     exercise.log_workout(
         day=today - timedelta(days=today.weekday() + 3),
@@ -60,7 +60,8 @@ def test_last_workout_before_this_week(logged_in):
         exercises=[("Squat", [exercise.SetData(reps=5, weight_kg=80)])],
     )
     page = _page(logged_in)
-    assert "Last:</span> Legs" in page and "?from=dashboard" in page
+    assert f"legs {today.weekday() + 3}d" in page
+    assert "Gym visits: 0 of 4 this week, 1 in the last 4 weeks" in page
 
 
 def test_a_broken_card_does_not_break_the_dashboard(logged_in, monkeypatch):
@@ -93,3 +94,7 @@ def test_meals_card_shows_gauges_and_comes_first(logged_in):
     page = _page(logged_in)
     assert 'class="meals-widget"' in page and "gauge-kcal" in page
     assert page.index("widget-meals") < page.index("widget-exercise")
+
+
+def test_dashboard_cards_leak_no_template_comments(logged_in):
+    assert "{#" not in logged_in.get("/").content.decode()

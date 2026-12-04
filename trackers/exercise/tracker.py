@@ -226,7 +226,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    version = "0.10.0"
+    version = "0.11.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
@@ -312,33 +312,17 @@ automatically. Set new_session only when the person says it was a separate worko
         return "\n".join(lines)
 
     def dashboard_widget(self, request, today: date) -> Widget:
-        from journal.models import body_weight_kg
-        from trackers.exercise.calories import annotate_workout
+        from trackers.exercise import page
 
-        week_start = today - timedelta(days=today.weekday())
-        start = datetime.combine(week_start, time.min, timezone.get_current_timezone())
-        week = list(
-            Workout.objects.filter(started_at__gte=start).prefetch_related(
-                "exercises__exercise", "exercises__sets"
-            )
-        )
-        last = week[0] if week else Workout.objects.first()
-        weight = body_weight_kg(request.user)
-        minutes = 0
-        kcal = 0.0
-        for workout in week:
-            annotate_workout(workout, weight)
-            minutes += (workout.duration_seconds or 0) // 60
-            kcal += workout.kcal or 0
+        week = page.week_start(today)
         return Widget(
             template="exercise/_widget.html",
             url=reverse("exercise:workout_list"),
             period="This week",
             context={
-                "week": week,
-                "minutes": minutes,
-                "kcal": kcal if weight else None,
-                "last": last,
+                "heatmap": page.heatmap(today, week, page.categories()),
+                "gym": page.gym_tracker(week),
+                "since": page.days_since(today),
             },
         )
 
