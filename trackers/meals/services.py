@@ -230,6 +230,13 @@ def log_meal(
         raise ValueError("meal must be breakfast, lunch, dinner or snack.")
     if not items:
         raise ValueError("A meal needs at least one item.")
+    for item in items:
+        # Raw nutrition is only used when it was already saved (e.g. from a packet).
+        if item.cooked_grams and find_food(item.food) is None:
+            raise ValueError(
+                f"{item.food} is not saved, so log the cooked food instead: a cooked one at "
+                f"{item.cooked_grams:g} g, with no cooked_grams."
+            )
     resolved = _resolve_items(items)
     meal = find_open_meal(day, meal_type, user, at=at, source_entry=source_entry)
     created = meal is None

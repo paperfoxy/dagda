@@ -42,7 +42,7 @@
           {% for item in group.items %}
             {% with v=item.nutrition %}
             <tr{% if group.dish %} class="dish-item"{% endif %}>
-              <td>{{ item.food.name }}{% if item.food.is_estimate %} <span class="muted" title="Estimated values">~</span>{% endif %} <span class="muted small">{{ item.amount_label }}</span></td>
+              <td>{{ item.display_name }}{% if item.food.is_estimate %} <span class="muted" title="Estimated values">~</span>{% endif %} <span class="muted small">{{ item.amount_label }}</span></td>
               <td>{{ v.kcal|floatformat:0 }} kcal</td>
             </tr>
             {% endwith %}
