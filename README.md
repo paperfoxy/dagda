@@ -150,6 +150,20 @@ least 1 km) and every session, with a PR mark where one was set. Warm-up sets ne
 count. The one-rep max is an estimate (Epley: weight × (1 + reps / 30)) from sets of up
 to 12 reps.
 
+## Themes
+
+Pick how Dagda looks under Settings → Theme: **Cassette futurism** (the default),
+**Plain**, **Retro terminal** or **Frosted glass**. The choice is saved on your profile,
+and your browser remembers it for the login page.
+
+Every page loads `static/css/dagda.css` (the layout and the Plain colours), then the
+theme's stylesheet from `static/css/themes/`. Most of a theme is the colour and shape
+variables at the top of dagda.css (`--bg`, `--card`, `--text`, `--accent`, `--ok`,
+`--warn`, `--radius`, `--font` and so on), but it can restyle anything. To add a theme,
+write `static/css/themes/<slug>.css` and add a `Theme` to `THEMES` in `dagda/themes.py`
+(name, one-line description and a few swatch colours); it appears in Settings straight
+away.
+
 ## Calorie estimates
 
 Add your body weight under **Settings** and the exercise pages show estimated calories per

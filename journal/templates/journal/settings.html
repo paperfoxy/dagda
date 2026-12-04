@@ -9,6 +9,20 @@
     {{ form.body_weight_kg }}
     {% for error in form.body_weight_kg.errors %}<p class="message error">{{ error }}</p>{% endfor %}
     <p class="muted small">Used to estimate calories burned. Leave blank to hide the estimates.</p>
+    <label>Theme</label>
+    <div class="themes">
+      {% for t in themes %}
+        <label class="theme-option">
+          <input type="radio" name="theme" value="{{ t.slug }}"{% if form.theme.value == t.slug %} checked{% endif %}>
+          <span>
+            <strong>{{ t.name }}</strong>
+            <span class="swatches">{% for colour in t.swatches %}<span style="background: {{ colour }}"></span>{% endfor %}</span>
+            <span class="muted small">{{ t.description }}</span>
+          </span>
+        </label>
+      {% endfor %}
+    </div>
+    {% for error in form.theme.errors %}<p class="message error">{{ error }}</p>{% endfor %}
     <button type="submit">Save</button>
   </form>
 </section>

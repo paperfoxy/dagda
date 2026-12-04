@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from agent.contract import Tracker, Widget
 from agent.registry import registry
+from dagda import themes
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
 from journal.models import Clarification, Entry, Profile
@@ -169,16 +170,32 @@ def entry_action(request: HttpRequest, pk: int, action: str) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 def profile_settings(request: HttpRequest) -> HttpResponse:
     profile, _ = Profile.objects.get_or_create(user=request.user)
-    form = ProfileForm(request.POST or None, initial={"body_weight_kg": profile.body_weight_kg})
+    form = ProfileForm(
+        request.POST or None,
+        initial={
+            "body_weight_kg": profile.body_weight_kg,
+            "theme": themes.get(profile.theme).slug,
+        },
+    )
     if request.method == "POST" and form.is_valid():
         profile.body_weight_kg = form.cleaned_data["body_weight_kg"]
+        profile.theme = form.cleaned_data["theme"] or profile.theme
         profile.save()
         messages.success(request, "Settings saved.")
-        return redirect("settings")
+        response = redirect("settings")
+        response.set_cookie(
+            themes.COOKIE, themes.get(profile.theme).slug, max_age=365 * 24 * 3600, samesite="Lax"
+        )
+        return response
     return render(
         request,
         "journal/settings.html",
-        {"form": form, "trackers": registry.all(), "enabled": registry.enabled()},
+        {
+            "form": form,
+            "themes": themes.THEMES,
+            "trackers": registry.all(),
+            "enabled": registry.enabled(),
+        },
     )
 
 
