@@ -289,6 +289,17 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .daykey:hover { border-color: var(--accent); }
 .daykey:active { transform: translateY(1px); }
 .day-title { margin: 14px 0 10px; }
+/* The days sit on a drum behind a sunk window: days towards the ends narrow as
+   they turn away, and shading darkens the curve. Turning keeps the slide animation. */
+.drum { position: relative; flex: 1; min-width: 0; overflow: hidden; border-width: 6px; border-radius: 3px; background: var(--card); }
+.drum .days { gap: 0; height: 100%; }
+.drum::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to right, rgba(0,0,0,.5), rgba(0,0,0,0) 32%, rgba(0,0,0,0) 68%, rgba(0,0,0,.5)),
+    linear-gradient(to bottom, rgba(0,0,0,.28), rgba(255,255,255,.14) 30%, rgba(0,0,0,0) 62%, rgba(0,0,0,.32)); }
+.drum .daykey.day { border: 0; border-right: 1px solid rgba(0,0,0,.22); border-radius: 0; box-shadow: none; transform: none; min-height: 62px; }
+.drum .days > .day:nth-child(1), .drum .days > .day:nth-child(7) { flex-grow: .55; }
+.drum .days > .day:nth-child(2), .drum .days > .day:nth-child(6) { flex-grow: .8; }
+.drum .daykey.is-selected { box-shadow: inset 0 0 0 2px var(--text); }
 
 /* Gauges: four LCDs, each in its own chamfered housing, a bar of segments running
    top to bottom with a scale from the target down, and a big title in the spare
@@ -299,15 +310,15 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .gauges { --gauge-gap: 26px; display: grid; gap: var(--gauge-gap);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--gauge-gap) minmax(0, 1fr) minmax(0, 1fr); }
 .gauge:nth-child(3) { grid-column: 4; }
-/* One moulded plastic fascia with chamfered corners; the LCDs and digit windows are
-   sunk into it behind bevelled (chamfered) edges. */
+/* The day card is one moulded plastic panel with chamfered corners: the day drum,
+   the LCDs and the digit windows are sunk into it behind bevelled edges. */
 .fascia { filter: drop-shadow(0 4px 4px rgba(0,0,0,.25)); }
-.fascia .gauges { --chamfer: 16px; padding: 18px; background: color-mix(in srgb, var(--muted) 14%, var(--card));
+.fascia .panel { --chamfer: 18px; padding: 20px; background: color-mix(in srgb, var(--muted) 14%, var(--card));
   clip-path: polygon(var(--chamfer) 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer), 100% calc(100% - var(--chamfer)),
     calc(100% - var(--chamfer)) 100%, var(--chamfer) 100%, 0 calc(100% - var(--chamfer)), 0 var(--chamfer)); }
 .gauge { min-width: 0; }
 .housing { display: flex; flex-direction: column; gap: 10px; height: 100%; }
-.gauge-lcd, .sevenseg .cell { --bevel-dark: color-mix(in srgb, #000 28%, var(--card)); --bevel-light: color-mix(in srgb, #fff 45%, var(--card));
+.gauge-lcd, .sevenseg .cell, .drum { --bevel-dark: color-mix(in srgb, #000 28%, var(--card)); --bevel-light: color-mix(in srgb, #fff 45%, var(--card));
   border-style: solid; border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark);
   box-shadow: inset 0 3px 10px rgba(0,0,0,.6); }
 .gauge-lcd { border-width: 7px; border-radius: 3px; }
@@ -396,7 +407,8 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .meal-foods .amount { white-space: nowrap; }
 @media (max-width: 640px) {
   .gauges { --gauge-gap: 8px; }
-  .fascia .gauges { --chamfer: 10px; padding: 8px; }
+  .fascia .panel { --chamfer: 12px; padding: 12px 10px; }
+  .drum { border-width: 4px; }
   .housing { gap: 6px; }
   .gauge-lcd { border-width: 4px; }
   .sevenseg .cell { border-width: 3px; }

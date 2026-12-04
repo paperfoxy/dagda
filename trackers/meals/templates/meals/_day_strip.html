@@ -1,7 +1,7 @@
-{# The days around the selected one. Arrows move a day; the strip slides (static/js/dagda.js). #}
+{# The days around the selected one. Arrows at each end turn the drum a day; it slides (static/js/dagda.js). #}
 <nav class="daystrip" aria-label="Choose a day">
   <a class="daykey arrow" href="{% url 'meals:day' strip.2.date.isoformat %}" hx-get="{% url 'meals:day' strip.2.date.isoformat %}" hx-target="#meals-main" hx-select="#meals-main" hx-swap="outerHTML" hx-push-url="true" aria-label="Previous day"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
-  <div class="days">
+  <div class="drum"><div class="days">
     {% for d in strip %}
       <a class="daykey day{% if d.today %} is-today{% endif %}{% if d.filled %} is-filled{% endif %}{% if d.selected %} is-selected{% endif %}" data-day="{{ d.date.isoformat }}" href="{{ d.url }}" hx-get="{{ d.url }}" hx-target="#meals-main" hx-select="#meals-main" hx-swap="outerHTML" hx-push-url="true"{% if d.selected %} aria-current="date"{% endif %} title="{{ d.date|date:'l j F' }}{% if d.today %} (today){% endif %}{% if d.filled %}, meals logged{% endif %}">
         <span class="dwk">{{ d.date|date:"D" }}</span>
@@ -9,6 +9,6 @@
         <span class="dmon">{{ d.date|date:"M" }}</span>
       </a>
     {% endfor %}
-  </div>
+  </div></div>
   <a class="daykey arrow" href="{% url 'meals:day' strip.4.date.isoformat %}" hx-get="{% url 'meals:day' strip.4.date.isoformat %}" hx-target="#meals-main" hx-select="#meals-main" hx-swap="outerHTML" hx-push-url="true" aria-label="Next day"><i class="ph ph-caret-right" aria-hidden="true"></i></a>
 </nav>

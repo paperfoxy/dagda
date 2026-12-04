@@ -5,10 +5,10 @@
 {% block content %}
 <div class="split-layout">
   <div class="split-main" id="meals-main">
-    <section class="card daycard">
+    <section class="daycard fascia"><div class="panel">
       {% include "meals/_day_strip.html" %}
       <h1 class="day-title">{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}{% if is_today %} <span class="muted small">{{ day|date:"l j F" }}</span>{% endif %}</h1>
-      <div class="fascia"><div class="gauges">
+      <div class="gauges">
         {% for g in gauges %}
           <div class="gauge gauge-{{ g.key }}{% if forloop.counter > 2 %} flip{% endif %}{% if g.percent > 100 %} is-over{% endif %}" role="meter" aria-label="{{ g.label }}: {{ g.value|floatformat:0 }}{{ g.unit }} of {{ g.target }}{{ g.unit }}" aria-valuemin="0" aria-valuemax="{{ g.target }}" aria-valuenow="{{ g.value|floatformat:0 }}">
             <div class="housing">
@@ -23,8 +23,8 @@
             </div>
           </div>
         {% endfor %}
-      </div></div>
-    </section>
+      </div>
+    </div></section>
 
     {% if meals %}
       <div class="mealgrid">
