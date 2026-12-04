@@ -27,12 +27,41 @@ class StrongImportForm(forms.Form):
 
 @require_GET
 def workout_list(request):
-    workouts = Workout.objects.prefetch_related("exercises__exercise", "exercises__sets")
-    page = Paginator(workouts, 25).get_page(request.GET.get("page"))
+    from datetime import date
+
+    from django.utils import timezone
+
+    from trackers.exercise import page as P
+
+    today = timezone.localdate()
+    try:
+        selected = P.week_start(date.fromisoformat(request.GET.get("week", "")))
+    except ValueError:
+        selected = P.week_start(today)
     weight = body_weight_kg(request.user)
-    for workout in page.object_list:
-        annotate_workout(workout, weight)
-    return render(request, "exercise/workout_list.html", {"page": page, "weight": weight})
+    workouts = P.week_workouts(selected, weight)
+    totals = P.totals(workouts)
+    v = request.GET.get("v", "a")
+    return render(
+        request,
+        "exercise/workout_list.html",
+        {
+            "v": v,
+            "weight": weight,
+            "week": selected,
+            "week_end": selected + P.timedelta(days=6),
+            "is_this_week": selected == P.week_start(today),
+            "strip": P.week_strip(selected, today),
+            "workouts": workouts,
+            "totals": totals,
+            "counters": P.counters(totals),
+            "days": P.week_days(selected, workouts, today),
+            "heatmap": P.heatmap(today) if v == "b" else None,
+            "gauges": P.bar_gauges(totals) if v == "c" else None,
+            "records": P.recent_records(),
+            "exercises": P.top_exercises(),
+        },
+    )
 
 
 @require_GET

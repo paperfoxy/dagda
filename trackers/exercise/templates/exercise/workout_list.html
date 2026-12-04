@@ -1,47 +1,147 @@
 {% extends "base.html" %}
 {% block title %}Exercise · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>Workouts</h1>
-  <p class="btns"><a class="btn" href="{% url 'exercise:exercise_list' %}"><i class="ph ph-trophy" aria-hidden="true"></i> Exercises and records</a><a class="btn" href="{% url 'exercise:strong_import' %}"><i class="ph ph-upload-simple" aria-hidden="true"></i> Import from Strong</a></p>
-  {% if not weight and page.object_list %}
-    <p class="muted small">Add your body weight in Settings to see estimated calories. <a class="btn sm" href="{% url 'settings' %}"><i class="ph ph-gear-six" aria-hidden="true"></i> Settings</a></p>
-  {% endif %}
-  {% if not page.object_list %}
-    <p class="muted">No workouts yet. Log one from the dashboard or import from Strong.</p>
-  {% endif %}
-</section>
-
-{% regroup page.object_list by started_at|date:"F Y" as months %}
-{% for month in months %}
-  <h2 class="month">{{ month.grouper }}</h2>
-  {% for workout in month.list %}
-    <a class="card session tap" href="{{ workout.get_absolute_url }}">
-      <div class="session-head">
-        <strong>{{ workout.name|default:"Workout" }}</strong>
-        <span class="muted small">{{ workout.started_at|date:"D j M, H:i" }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}{% if workout.kcal %} · ~{{ workout.kcal|floatformat:0 }} kcal{% endif %}{% if workout.source == "strong" %} · Strong{% endif %}</span>
-      </div>
-      <table class="session-table">
-        <thead><tr><th>Exercise</th><th>Best set</th></tr></thead>
-        <tbody>
-          {% for we in workout.exercises.all %}
-            <tr>
-              <td>{{ we.set_count }} × {{ we.exercise.name }}</td>
-              <td>{% with best=we.best_set %}{% if best %}{{ best.summary }}{% endif %}{% endwith %}</td>
-            </tr>
+<div class="split-layout ex-page ex-v{{ v }}">
+  <div class="split-main" id="ex-main">
+    <section class="card daycard expanel"><div class="panel">
+      <nav class="daystrip weekstrip" aria-label="Choose a week">
+        <a class="daykey arrow" href="{{ strip.2.url }}&v={{ v }}" aria-label="Previous week"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
+        <div class="drum"><div class="days">
+          {% for w in strip %}
+            <a class="daykey day{% if w.today %} is-today{% endif %}{% if w.filled %} is-filled{% endif %}{% if w.selected %} is-selected{% endif %}" href="{{ w.url }}&v={{ v }}" title="Week of {{ w.start|date:'j F' }}">
+              <span class="dwk">wk</span><span class="dnum">{{ w.num }}</span>{% if w.selected %}<span class="dmon">{{ w.start|date:"j M" }}–{{ w.end|date:"j M" }}</span>{% endif %}
+            </a>
           {% endfor %}
-        </tbody>
-      </table>
-    </a>
-  {% endfor %}
-{% endfor %}
+        </div></div>
+        <a class="daykey arrow" href="{{ strip.4.url }}&v={{ v }}" aria-label="Next week"><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+      </nav>
+      <h1 class="day-title">{% if is_this_week %}This week{% else %}Week {{ strip.3.num }}{% endif %} <span class="muted small">{{ week|date:"j M" }} – {{ week_end|date:"j M" }}</span></h1>
 
-{% if page.paginator.num_pages > 1 %}
-  <p class="btns spread">
-    {% if page.has_previous %}<a class="btn" href="?page={{ page.previous_page_number }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Newer</a>{% else %}<span></span>{% endif %}
-    <span class="muted small">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a class="btn" href="?page={{ page.next_page_number }}">Older <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% else %}<span></span>{% endif %}
-  </p>
-{% endif %}
+      {% if v == "a" %}
+        <div class="ex-deck">
+          <div class="lcd weekbars" role="img" aria-label="Minutes each day">
+            {% for d in days %}
+              <div class="wb-day{% if d.today %} is-today{% endif %}">
+                <span class="wb-stack">{% for w in d.workouts %}<i class="wb wb-{{ w.kind }}" style="height: {{ w.bar }}%"></i>{% endfor %}</span>
+                <span class="wb-label">{{ d.date|date:"D"|slice:":1" }}</span>
+              </div>
+            {% endfor %}
+          </div>
+          {% include "exercise/_ogham.html" %}
+          <div class="ex-counters">
+            {% for c in counters %}
+              <div class="counter counter-{{ c.key }}">{% include "exercise/_digits.html" with digits=c.digits %}<span class="counter-label">{{ c.label }}</span></div>
+            {% endfor %}
+          </div>
+        </div>
+        <ul class="ring-key ex-key"><li><i class="sw sw-strength"></i>strength</li><li><i class="sw sw-cardio"></i>cardio</li><li><i class="sw sw-mixed"></i>mixed</li></ul>
+      {% elif v == "b" %}
+        <div class="ex-deck ex-deck-b">
+          <div class="lcd heatmap" role="img" aria-label="Last 12 weeks">
+            <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
+            {% for col in heatmap %}
+              <div class="hm-col{% if col.start == week %} is-selected{% endif %}">{% for d in col.days %}<i class="hm hm-{{ d.kind|default:'none' }}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}" title="{{ d.date|date:'D j M' }}"></i>{% endfor %}</div>
+            {% endfor %}
+          </div>
+          {% include "exercise/_ogham.html" %}
+          <div class="ex-counters">
+            {% for c in counters %}
+              <div class="counter counter-{{ c.key }}">{% include "exercise/_digits.html" with digits=c.digits %}<span class="counter-label">{{ c.label }}</span></div>
+            {% endfor %}
+          </div>
+        </div>
+        <ul class="ring-key ex-key"><li><i class="sw sw-strength"></i>strength</li><li><i class="sw sw-cardio"></i>cardio</li><li><i class="sw sw-mixed"></i>mixed</li></ul>
+      {% else %}
+        {% include "meals/_gauges.html" %}
+        <p class="muted small ex-goal-note">Gauges measure against weekly goals (4 sessions, 150 min, 60 sets, 15 km), which would be set in Settings.</p>
+      {% endif %}
+    </div></section>
+
+    {% if not weight and workouts %}
+      <p class="muted small">Add your body weight in Settings to see estimated calories. <a class="btn sm" href="{% url 'settings' %}"><i class="ph ph-gear-six" aria-hidden="true"></i> Settings</a></p>
+    {% endif %}
+
+    {% if workouts %}
+      {% if v == "b" %}
+        <div class="tapelist">
+          {% for w in workouts %}
+            <section class="card wcard tape tape-{{ w.kind }} has-stretch">
+              <div class="tape-date">
+                <span class="tape-wk">{{ w.local|date:"D" }}</span>
+                {% include "exercise/_digits.html" with digits=w.day_digits cls="tape-day" %}
+                <span class="tape-mon">{{ w.local|date:"M" }}</span>
+              </div>
+              <div class="tape-body">
+                <header class="meal-head"><h2><a class="stretch" href="{{ w.get_absolute_url }}">{{ w.name|default:"Workout" }}</a></h2><span class="meal-clock">{{ w.local|time:"H:i" }}</span></header>
+                <ul class="meal-foods ex-lines">
+                  {% for we in w.exercises.all %}<li><span>{% if w.kind != "cardio" %}<span class="setn">{{ we.n }}×</span> {% endif %}{{ we.exercise.name }}</span><span>{% if we.best %}{{ we.best.summary }}{% endif %}</span></li>{% endfor %}
+                </ul>
+              </div>
+              <div class="lcd tape-stats">
+                {% for s in w.stats %}<div class="ts ts-{{ s.key }}"><span class="ts-v">{{ s.value|floatformat:"-1" }}</span><span class="ts-l">{{ s.label }}</span></div>{% endfor %}
+              </div>
+            </section>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="mealgrid wgrid{% if v == 'c' %} wgrid-3{% endif %}">
+          {% for w in workouts %}
+            <section class="card mealcard wcard wcard-{{ w.kind }} has-stretch">
+              <div class="wlabel">
+                <header class="meal-head">
+                  <h2><a class="stretch" href="{{ w.get_absolute_url }}">{{ w.name|default:"Workout" }}</a></h2>
+                  <span class="meal-clock">{{ w.local|date:"D j" }} · {{ w.local|time:"H:i" }}</span>
+                </header>
+                {% if v == "c" %}
+                  <ul class="minibars">
+                    {% for we in w.exercises.all %}
+                      <li><span class="mb-name">{{ we.exercise.name }}</span><span class="mb-segs">{% if w.kind == "cardio" %}<b>{{ we.best.summary }}</b>{% else %}{% for i in we.segs %}<i></i>{% endfor %}{% endif %}</span></li>
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <ul class="meal-foods ex-lines">
+                    {% for we in w.exercises.all %}<li><span>{% if w.kind != "cardio" %}<span class="setn">{{ we.n }}×</span> {% endif %}{{ we.exercise.name }}</span><span>{% if we.best %}{{ we.best.summary }}{% endif %}</span></li>{% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
+              <div class="lcd wstrip">
+                {% for s in w.stats %}<div class="ws ws-{{ s.key }}">{% include "exercise/_digits.html" with digits=s.digits %}<span class="ws-l">{{ s.label }}</span></div>{% endfor %}
+              </div>
+            </section>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% else %}
+      <section class="card"><p class="muted">No workouts {% if is_this_week %}yet this week{% else %}that week{% endif %}. Type one into the dashboard, or import from Strong.</p></section>
+    {% endif %}
+  </div>
+
+  <aside class="split-side" id="ex-side" aria-label="Records and exercises">
+    <section class="card sidepanel recpanel">
+      <h2>New records</h2>
+      {% if records %}
+        <div class="lcd reclcd">
+          {% for r in records %}
+            <a class="rec-row" href="{{ r.workout.get_absolute_url }}">
+              <span class="rec-name">{{ r.exercise.name }}</span>
+              <span class="rec-val">{{ r.value }}</span>
+              <span class="rec-meta">{{ r.label }} · {{ r.workout.started_at|date:"j M" }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}<p class="muted small">No records in the last 30 days.</p>{% endif %}
+    </section>
+    <section class="card sidepanel expanel-side">
+      <h2>Exercises</h2>
+      <div class="foodgrid exgrid">
+        {% for e in exercises %}
+          <a class="foodcard tap" href="{% url 'exercise:exercise_detail' e.pk %}"><strong>{{ e.name }}</strong><span class="muted small">{{ e.sessions }} session{{ e.sessions|pluralize }} · {{ e.last|date:"j M" }}</span></a>
+        {% endfor %}
+      </div>
+      <p class="btns"><a class="btn" href="{% url 'exercise:exercise_list' %}"><i class="ph ph-barbell" aria-hidden="true"></i> All exercises</a><a class="btn" href="{% url 'exercise:strong_import' %}"><i class="ph ph-upload-simple" aria-hidden="true"></i> Import from Strong</a></p>
+    </section>
+  </aside>
+</div>
 {% endblock %}

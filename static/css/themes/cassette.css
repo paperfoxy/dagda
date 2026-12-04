@@ -164,3 +164,21 @@ button.btn { color: var(--text); }
 /* Dashboard Meals card: the clocks sit in shallower bevels to suit the smaller rows. */
 .mw-meals .meal-clock { border-width: 3px; box-shadow: inset 0 2px 6px rgba(0,0,0,.7); }
 .meals-widget .gauge-lcd.lcd { border-width: 4px; }
+
+/* Exercise page: the same brushed panels and sunk LCDs as meals. */
+.card.wcard, .card.expanel-side, .card.recpanel { background: repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px), linear-gradient(#faf5e8, #ece3cc); }
+.weekbars, .heatmap, .wstrip, .tape-stats, .reclcd { border: 6px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 3px; box-shadow: inset 0 3px 10px rgba(0,0,0,.75); }
+.wstrip, .tape-stats { border-width: 4px; }
+.wb, .hm-strength, .hm-cardio, .hm-mixed { filter: drop-shadow(0 0 4px var(--c, currentColor)); }
+.hm-strength { color: var(--strength); } .hm-cardio { color: var(--cardio); } .hm-mixed { color: var(--mixed); }
+.wb-label, .ws-l, .ts-l { text-shadow: 0 0 5px rgba(255,179,64,.4); }
+.ws .sevenseg .cell { border-width: 1.5px; }
+.counter-label::before { box-shadow: 0 0 6px var(--led), inset 0 -1px 1px rgba(0,0,0,.3); }
+.wcard .wlabel::before { box-shadow: 0 0 6px var(--kind); }
+.mb-segs i { box-shadow: 0 0 4px var(--kind); border: 1px solid rgba(0,0,0,.25); }
+.ts-v, .rec-val { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); }
+.tape-date { background: linear-gradient(color-mix(in srgb, var(--kind) 80%, #fff), color-mix(in srgb, var(--kind) 75%, #000)); border: 2px solid rgba(0,0,0,.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 0 rgba(0,0,0,.25); }
+.tape-date .sevenseg .cell { background: var(--lcd); }
+.wcard:hover, .tape:hover { box-shadow: 0 4px 0 #a8997a, 0 8px 14px rgba(60,40,20,.25); }
+.wcard h2 { color: var(--text); }

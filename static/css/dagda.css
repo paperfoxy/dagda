@@ -447,6 +447,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 
 /* Meals side third: the week at a glance on top, what's left and quick add below. */
 .split-side { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 1199px) { .split-side { display: none; } } /* restate: the rule above came after the first one and undid it */
 /* On desktop the side third fills the screen height and stays put while the meals
    scroll; the left-today panel takes the rest and quick add keys fill what's left. */
 @media (min-width: 1200px) {
@@ -510,3 +511,105 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .mw-meals .meal-clock { font-size: .8rem; padding: 1px 6px; }
 .mw-kcal { min-width: 5.5em; text-align: right; white-space: nowrap; font-family: var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
 .mw-kcal small { font-size: .7rem; color: var(--muted); }
+
+/* Exercise page (WIP mock, options A to C via ?v=): the week on a drum, readouts in
+   sunk LCDs, workout cards like the meal cards. Colours: strength cyan, cardio lime,
+   mixed pink. */
+:root { --strength: var(--protein); --cardio: var(--carbs); --mixed: var(--fat); }
+.weekstrip .drum .daykey .dnum { font-variant-numeric: tabular-nums; }
+.ex-deck { display: grid; grid-template-columns: minmax(0, 1.5fr) 22px minmax(0, 1fr); gap: 22px; align-items: stretch; }
+.ex-deck .gauge-ogham { grid-column: 2; grid-row: 1; }
+.weekbars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 190px; padding: 12px 12px 6px; }
+.wb-day { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wb-stack { flex: 1; display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; justify-content: flex-start; }
+.wb { display: block; width: 60%; max-width: 26px; min-height: 3px; border-radius: 1px; background: var(--c);
+  background-image: repeating-linear-gradient(to top, transparent 0 7px, var(--lcd-bg) 7px 9px); }
+.wb-strength { --c: var(--strength); } .wb-cardio { --c: var(--cardio); } .wb-mixed { --c: var(--mixed); }
+.wb-label { text-align: center; font-family: var(--mono); font-size: .75rem; color: var(--lcd-dim); }
+.wb-day.is-today .wb-label { color: var(--lcd-fg); font-weight: 700; }
+.ex-counters { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; align-content: space-between; }
+.counter { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
+.counter .sevenseg .cell { flex: 1 1 0; max-width: 34px; }
+.counter-label { text-align: center; text-transform: uppercase; letter-spacing: .12em; font-size: .7rem; font-weight: 800; color: var(--muted); }
+.counter-label::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: var(--led, var(--muted)); }
+.counter-sessions { --led: var(--accent); } .counter-minutes { --led: var(--cardio); } .counter-kcal { --led: var(--kcal, var(--accent)); } .counter-sets { --led: var(--strength); }
+.ex-key { margin-top: 10px; color: var(--muted); }
+.sw-strength { background: var(--strength); } .sw-cardio { background: var(--cardio); } .sw-mixed { background: var(--mixed); }
+.ex-goal-note { margin: 10px 0 0; }
+.ex-vc .gauge-sessions { grid-column: 1; --seg-on: var(--accent); } .ex-vc .gauge-minutes { grid-column: 2; --seg-on: var(--cardio); }
+.ex-vc .gauge-sets { grid-column: 4; --seg-on: var(--strength); } .ex-vc .gauge-km { grid-column: 5; --seg-on: var(--mixed); }
+.ex-vc .gauge-lcd .lcd-label { font-size: min(1.6rem, calc(46cqw / (8 * .64))); }
+/* B: twelve weeks of days, Monday at the top. */
+.heatmap { display: grid; grid-template-columns: auto repeat(12, 1fr); gap: 4px; padding: 12px; height: 190px; }
+.hm-rows { display: grid; grid-template-rows: repeat(7, 1fr); gap: 4px; font-family: var(--mono); font-size: .62rem; color: var(--lcd-dim); line-height: 1; align-items: center; padding-right: 4px; }
+.hm-col { display: grid; grid-template-rows: repeat(7, 1fr); gap: 4px; padding: 0 1px; border-radius: 2px; }
+.hm-col.is-selected { box-shadow: 0 0 0 1px var(--lcd-fg); }
+.hm { display: block; border-radius: 2px; background: var(--seg-off); }
+.hm-strength { background: var(--strength); } .hm-cardio { background: var(--cardio); } .hm-mixed { background: var(--mixed); }
+.hm.is-future { opacity: .25; }
+.hm.is-today { outline: 1px solid var(--lcd-fg); outline-offset: 1px; }
+/* Workout cards */
+.wgrid { grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); }
+.wcard { grid-template-columns: minmax(0, 1fr); gap: 12px; border-left-width: 2px; }
+.wcard .wlabel { position: relative; padding-left: 12px; }
+.wcard .wlabel::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; background: var(--kind); }
+.wcard-strength, .tape-strength { --kind: var(--strength); } .wcard-cardio, .tape-cardio { --kind: var(--cardio); } .wcard-mixed, .tape-mixed { --kind: var(--mixed); }
+.ex-lines .setn { font-family: var(--mono); color: var(--muted); font-size: .85em; }
+.wstrip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 8px 12px; align-self: end; }
+.ws { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ws .sevenseg { flex: 1; justify-content: flex-start; gap: 3px; }
+.ws .sevenseg .cell { flex: 0 0 auto; width: 20px; padding: 2px 2px; }
+.ws-l { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; color: var(--lcd-dim); }
+.ws-min .ws-l { color: var(--cardio); } .ws-kcal .ws-l { color: var(--kcal, var(--accent)); } .ws-sets .ws-l { color: var(--kind); }
+/* C: three across, set counts as little segment bars. */
+.wgrid-3 { grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); }
+.minibars { list-style: none; margin: 0; padding: 0; font-size: .85rem; }
+.minibars li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; }
+.mb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-segs { display: flex; gap: 2px; flex: none; }
+.mb-segs i { width: 9px; height: 14px; border-radius: 1px; background: var(--kind); }
+.mb-segs b { font-family: var(--mono); font-weight: 600; font-size: .8rem; }
+/* B: tape rows with a date block, the lines, and a stats column. */
+.tapelist > .card + .card { margin-top: 14px; }
+.tape { display: grid; grid-template-columns: 84px minmax(0, 1fr) 120px; gap: 16px; align-items: stretch; }
+.tape-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 6px; padding: 8px 4px;
+  background: var(--kind); color: #1d211b; text-transform: uppercase; font-weight: 800; letter-spacing: .1em; font-size: .72rem; }
+.tape-date .sevenseg { width: 100%; justify-content: center; }
+.tape-date .sevenseg .cell { flex: 0 0 26px; max-width: 26px; }
+.tape-body .meal-head { margin-bottom: 6px; }
+.tape-stats { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 8px 12px; }
+.ts { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--mono); }
+.ts-v { font-size: 1.15rem; font-weight: 700; }
+.ts-l { font-size: .68rem; text-transform: uppercase; color: var(--lcd-dim); }
+/* Side third */
+.reclcd { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.rec-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 6px 8px; border-radius: 3px; text-decoration: none; color: var(--lcd-fg); font-family: var(--mono); }
+.rec-row:hover { background: color-mix(in srgb, var(--lcd-fg) 10%, transparent); }
+.rec-name { font-weight: 700; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-val { font-size: .85rem; text-align: right; }
+.rec-meta { grid-column: 1 / -1; font-size: .68rem; color: var(--lcd-dim); text-transform: uppercase; letter-spacing: .06em; }
+.exgrid .foodcard { text-decoration: none; color: inherit; }
+@media (max-width: 640px) {
+  .ex-deck { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ex-deck .gauge-ogham { display: none; }
+  .weekbars, .heatmap { height: 140px; }
+  .ex-counters { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .counter .sevenseg { gap: 2px; }
+  .counter .sevenseg .cell { padding: 2px 1px; }
+  .counter-label { font-size: .6rem; letter-spacing: .04em; }
+  .tape { grid-template-columns: 64px minmax(0, 1fr); }
+  .tape-stats { grid-column: 1 / -1; flex-direction: row; justify-content: space-around; }
+}
+.wcard .meal-clock { white-space: nowrap; }
+@media (max-width: 520px) {
+  .weekstrip .drum .daykey.day:not(.is-selected) .dwk { display: none; }
+  .weekstrip .drum .daykey .dmon { display: none; }
+  .ws .sevenseg .cell { width: 16px; }
+  .wstrip { gap: 4px; padding: 6px 8px; }
+}
+.wgrid-3 .wstrip { gap: 4px; padding: 6px 8px; }
+.wgrid-3 .ws { gap: 3px; }
+.wgrid-3 .ws .sevenseg { gap: 2px; }
+.wgrid-3 .ws .sevenseg .cell { width: 14px; padding: 1px; }
+.wgrid-3 .ws-l { font-size: .58rem; }
+.wgrid-3 .meal-head { flex-wrap: wrap; }

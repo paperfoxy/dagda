@@ -1,0 +1,1 @@
+<span class="sevenseg {{ cls }}" aria-hidden="true">{% for digit in digits %}<span class="cell"><svg viewBox="0 0 24 44">{% for seg in digit %}<polygon points="{{ seg.points }}"{% if seg.on %} class="on"{% endif %}/>{% endfor %}</svg></span>{% endfor %}</span>
