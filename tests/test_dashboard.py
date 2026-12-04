@@ -48,7 +48,7 @@ def test_exercise_card_lights_a_lamp_per_gym_visit(logged_in):
     page = _page(logged_in)
     assert "Gym visits: 1 of 4 this week" in page
     assert page.count('class="lamp lit"') == 1
-    assert "push 0d" in page and "pull –" in page
+    assert "Last push: today" in page and "Last pull: never" in page
     assert "hm-push" in page  # today's heatmap cell takes the push colour
 
 
@@ -60,7 +60,7 @@ def test_exercise_card_counts_days_since_an_older_workout(logged_in):
         exercises=[("Squat", [exercise.SetData(reps=5, weight_kg=80)])],
     )
     page = _page(logged_in)
-    assert f"legs {today.weekday() + 3}d" in page
+    assert f"Last legs: {today.weekday() + 3} days ago" in page
     assert "Gym visits: 0 of 4 this week, 1 in the last 4 weeks" in page
 
 

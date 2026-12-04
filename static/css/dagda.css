@@ -496,7 +496,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .meals-widget .gauges { --gauge-gap: 8px; }
 .meals-widget .housing { gap: 6px; }
 .meals-widget .gauge-lcd { padding: 8px 5px 22px; }
-.meals-widget .meter { height: 127px; gap: 5px; }
+.meals-widget .meter { height: 150px; gap: 5px; }
 .meals-widget .meter-scale { font-size: .55rem; }
 .meals-widget .meter-scale .tick:not(.goal) { display: none; }
 .meals-widget .meter-segs { width: 44%; gap: 2px; }
@@ -669,7 +669,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 /* Dashboard Exercise card: the page's heatmap, shrunk, over a row of gym lamps and
    the 4-week count, and a line of days since push, pull and legs. */
 .ex-widget { display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 1; pointer-events: none; }
-.ew-heatmap { flex: none; min-height: 0; height: 126px; gap: 3px; padding: 8px; }
+.ew-heatmap { flex: none; min-height: 0; height: 116px; gap: 3px; padding: 8px; }
 .ew-heatmap .hm-rows, .ew-heatmap .hm-col { gap: 3px; }
 .ew-heatmap .hm-rows { font-size: .5rem; }
 .ew-gym-row { display: flex; align-items: center; gap: 10px; }
@@ -679,8 +679,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .lamps-row .lamp { width: 26px; border-width: 2px; }
 .ew-gym-row .gym-total { flex: none; }
 .ew-gym-row .gym-total .sevenseg .cell { flex: 0 0 22px; max-width: 22px; padding: 2px; border-width: 1.5px; }
-.ew-since { display: flex; justify-content: space-between; margin: 0; font-family: var(--mono); font-size: .8rem; text-transform: uppercase; }
-.ew-since .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--cat); }
+.ew-since { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
 /* Exercise page history: earlier weeks continue below the selected week, each
    behind a divider, and the next page loads as the end comes into view. */
@@ -688,19 +687,8 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .wgrid > .qdivider.week-head { grid-column: 1 / -1; width: auto; margin: 12px 0 0; transform: none; }
 .history-more { text-align: center; padding: 12px; }
 
-/* WIP mock: days since options on the dashboard Exercise card (?ds=a|b|c). */
-.ew-groove { margin: 0; }
-.ew-ds-a { display: grid; grid-template-columns: auto repeat(3, 1fr); align-items: center; gap: 8px; }
-.ew-ds-a .gym-title { font-size: .6rem; writing-mode: vertical-rl; transform: rotate(180deg); }
-.ew-ds-a .since-cell .sevenseg .cell { flex: 0 0 24px; max-width: 24px; padding: 2px; border-width: 1.5px; }
-.ew-ds-b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.dsb { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: baseline; padding: 6px 10px; border-radius: 6px;
+.dsb { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 6px 10px; border-radius: 6px;
   background: color-mix(in srgb, var(--cat) 16%, transparent); border-left: 4px solid var(--cat); font-family: var(--mono); }
 .dsb-name { grid-column: 1 / -1; text-transform: uppercase; letter-spacing: .12em; font-size: .62rem; font-weight: 800; }
 .dsb-n { font-size: 1.6rem; font-weight: 800; line-height: 1; }
 .dsb-u { font-size: .62rem; color: var(--muted); text-align: right; }
-.ew-ds-c { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
-.ew-ds-c li { display: flex; align-items: center; gap: 8px; }
-.ew-ds-c .sw { width: 9px; height: 9px; border-radius: 50%; background: var(--cat); }
-.ew-ds-c b { text-transform: capitalize; }
-.dsc-when { margin-left: auto; font-family: var(--mono); font-weight: 700; }
