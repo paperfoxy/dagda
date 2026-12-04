@@ -1,0 +1,6 @@
+<ul class="mw-meals">
+  {% for meal, n in w.meals %}
+    <li><span class="mw-name">{{ meal.get_meal_type_display }}</span>{% if meal.time %}<span class="meal-clock">{{ meal.time|time:"H:i" }}</span>{% endif %}<span class="mw-kcal">{% if n.estimated %}~{% endif %}{{ n.kcal|floatformat:0 }}<small> kcal</small></span></li>
+  {% empty %}<li class="muted small">Nothing logged yet today.</li>
+  {% endfor %}
+</ul>

@@ -488,3 +488,25 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
   height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quickkey.sent .key { animation: keysent .9s ease-out; }
 @keyframes keysent { 0% { background: var(--ok); color: var(--on-accent); } 100% { } }
+
+/* Dashboard Meals card: the meals page gauges, shrunk to the card, with today's
+   meals listed underneath. */
+.meals-widget { display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 1; pointer-events: none; }
+.meals-widget .gauges { --gauge-gap: 8px; }
+.meals-widget .housing { gap: 6px; }
+.meals-widget .gauge-lcd { padding: 8px 5px 22px; }
+.meals-widget .meter { height: 96px; gap: 5px; }
+.meals-widget .meter-scale { font-size: .55rem; }
+.meals-widget .meter-scale .tick:not(.goal) { display: none; }
+.meals-widget .meter-segs { width: 44%; gap: 2px; }
+.meals-widget .gauge-ogham { width: 10px; }
+.meals-widget .gauge-lcd .lcd-label, .meals-widget .flip .gauge-lcd .lcd-label { left: 0; right: 0; bottom: 5px; text-align: center; letter-spacing: 0; font-size: calc(90cqw / (7 * .64)); }
+.meals-widget .sevenseg { gap: 2px; }
+.meals-widget .sevenseg .cell { flex-basis: calc((100% - 6px) / 4); padding: 2px 1px; border-width: 1.5px; }
+.mw-meals { list-style: none; padding: 0; margin: 0; }
+.mw-meals li { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--border); }
+.mw-meals li:first-child { border-top: 0; }
+.mw-name { flex: 1; font-weight: 700; }
+.mw-meals .meal-clock { font-size: .8rem; padding: 1px 6px; }
+.mw-kcal { min-width: 5.5em; text-align: right; white-space: nowrap; font-family: var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
+.mw-kcal small { font-size: .7rem; color: var(--muted); }

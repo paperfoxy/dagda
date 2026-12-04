@@ -279,6 +279,7 @@ How the current versions were reached:
 | | #30 | Listed in the Dagda menu, with an icon | 0.10.1 |
 | | #33 | Back links, buttons and clickable cards | 0.10.2 |
 | | #34 | New day page: day strip, target gauges, meal cards with macro rings | 0.11.0 |
+| | #35 | Dashboard card shows the day page gauges and comes first | 0.12.0 |
 
 ## Layout
 

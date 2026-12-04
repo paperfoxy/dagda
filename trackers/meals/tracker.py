@@ -396,9 +396,10 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.11.0"
+    version = "0.12.0"
     menu_url = "meals:today"
     icon = "fork-knife"
+    dashboard_order = 10  # first card, on the left
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
@@ -569,13 +570,19 @@ remove_dish or delete_meal. Never call log_meal to change or remove something.""
         return "\n".join(lines)
 
     def dashboard_widget(self, request, today: date) -> Widget:
+        from journal.models import nutrition_targets
+        from trackers.meals.views import gauges
+
         totals = services.day_totals(today)
         meals = [(meal, meal.nutrition()) for meal in totals.meals]
         return Widget(
             template="meals/_widget.html",
             url=reverse("meals:today"),
             period="Today",
-            context={"total": totals.total, "meals": meals},
+            context={
+                "meals": meals,
+                "gauges": gauges(totals.total, nutrition_targets(request.user)),
+            },
         )
 
     def entry_records(self, entry) -> list[EntryRecord]:
