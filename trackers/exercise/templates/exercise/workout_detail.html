@@ -1,13 +1,15 @@
 {% extends "base.html" %}
 {% block title %}{{ workout }} · Dagda{% endblock %}
+{% block back %}{% url 'exercise:workout_list' as u %}{% include "includes/back.html" with url=u label="Workouts" %}{% endblock %}
 {% block content %}
 <section class="card">
-  <p class="small actions"><a href="{% url 'exercise:workout_list' %}">All workouts</a><span><a href="{% url 'exercise:workout_edit' workout.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a> · <a href="{% url 'exercise:workout_delete' workout.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a></span></p>
+  <p class="btns head-btns"><a class="btn sm" href="{% url 'exercise:workout_edit' workout.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a><a class="btn sm danger" href="{% url 'exercise:workout_delete' workout.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a></p>
   <h1>{{ workout.name|default:"Workout" }}</h1>
-  <p class="muted small">{{ workout.started_at|date:"l j F Y, H:i" }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}{% if workout.kcal %} · ~{{ workout.kcal|floatformat:0 }} kcal{% endif %} · {{ workout.get_source_display }}{% if workout.source_entry %} · <a href="{{ workout.source_entry.get_absolute_url }}">from this entry</a>{% endif %}</p>
+  <p class="muted small">{{ workout.started_at|date:"l j F Y, H:i" }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}{% if workout.kcal %} · ~{{ workout.kcal|floatformat:0 }} kcal{% endif %} · {{ workout.get_source_display }}{% if workout.source_entry %}{% endif %}</p>
+  {% if workout.source_entry %}<p class="btns"><a class="btn sm" href="{{ workout.source_entry.get_absolute_url }}"><i class="ph ph-note" aria-hidden="true"></i> From this entry</a></p>{% endif %}
   {% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
   {% for we in workout.exercises.all %}
-    <h2><a href="{% url 'exercise:exercise_detail' we.exercise.pk %}">{{ we.exercise.name }}</a>{% if workout.kcal %} <span class="muted small">~{{ we.kcal|floatformat:0 }} kcal</span>{% endif %}</h2>
+    <a class="row-link ex-head" href="{% url 'exercise:exercise_detail' we.exercise.pk %}"><h2>{{ we.exercise.name }}{% if workout.kcal %} <span class="muted small">~{{ we.kcal|floatformat:0 }} kcal</span>{% endif %}</h2><span class="chev"><i class="ph ph-caret-right" aria-hidden="true"></i></span></a>
     <ol class="small">
       {% for set in we.sets.all %}
         <li>{{ set }}{% if set.kind != "normal" %} <span class="muted">({{ set.get_kind_display|lower }})</span>{% endif %}{% if set.rpe %} <span class="muted">RPE {{ set.rpe|floatformat:"-1" }}</span>{% endif %}{% if workout.kcal %} <span class="muted">· ~{{ set.kcal|floatformat:0 }} kcal</span>{% endif %}</li>
@@ -17,7 +19,7 @@
   {% if workout.kcal %}
     <p class="muted small">Calories are estimates from typical effort levels and your body weight, counting about 4 seconds per rep. The total also counts rest between sets.</p>
   {% elif not weight %}
-    <p class="muted small">Add your body weight in <a href="{% url 'settings' %}">Settings</a> to see estimated calories.</p>
+    <p class="muted small">Add your body weight in Settings to see estimated calories. <a class="btn sm" href="{% url 'settings' %}"><i class="ph ph-gear-six" aria-hidden="true"></i> Settings</a></p>
   {% endif %}
 </section>
 {% endblock %}

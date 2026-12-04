@@ -17,12 +17,12 @@ h1 { font-size: 1.15rem; } h2 { font-size: .9rem; color: var(--muted); }
 .widget h2::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent), inset 0 -2px 2px rgba(0,0,0,.3); }
 .widget-exercise h2::before { background: var(--teal); box-shadow: 0 0 6px var(--teal), inset 0 -2px 2px rgba(0,0,0,.3); }
 .widget h2 a { color: var(--text); }
-a { color: var(--teal); }
+a { color: inherit; }
 textarea, input, select { background: var(--lcd); color: var(--amber); border: 3px solid #a8997a; border-radius: 6px; font-family: "JetBrains Mono", monospace; box-shadow: inset 0 3px 8px rgba(0,0,0,.6); }
 textarea::placeholder, input::placeholder { color: #8a6a35; }
 button { background: linear-gradient(#ee6a2e, #c9471a); color: #fff8ec; border-radius: 6px; text-transform: uppercase; letter-spacing: .15em; font-weight: 800; font-size: .85rem;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 3px 0 #8c2f1b; }
-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #8c2f1b; }
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b, 0 5px 6px rgba(60,40,20,.25); transition: transform .06s, box-shadow .06s; }
+button:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #8c2f1b; }
 button.link { background: none; box-shadow: none; color: var(--teal); text-transform: none; letter-spacing: 0; font-weight: 600; }
 button.choice { background: linear-gradient(#f0b24f, #d98e22); color: #2b2420; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 3px 0 #9a6312; }
 .totals { background: var(--lcd); border-radius: 6px; padding: 10px 12px; box-shadow: inset 0 3px 10px rgba(0,0,0,.7); border: 3px solid #a8997a; }
@@ -60,3 +60,33 @@ button.choice { background: linear-gradient(#f0b24f, #d98e22); color: #2b2420; b
 .qcard.is-running { border-color: var(--accent); }
 @keyframes qpulse { 50% { box-shadow: 0 3px 0 #a8997a, 0 0 0 3px rgba(217,83,30,.3); } }
 :root { --logo-accent: var(--mustard); }
+
+/* Back link: a small rubber key */
+.back { color: var(--text); background: linear-gradient(#efe7d2, #ddd2b6); border: 2px solid #a8997a; border-radius: 6px; box-shadow: 0 2px 0 #a8997a;
+  text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; font-weight: 800; padding: 4px 10px 4px 6px; }
+.back:hover, .back:focus-visible { color: var(--accent); background: linear-gradient(#f3ecd9, #e6dcc3); }
+.back:active { transform: translateY(2px); box-shadow: none; }
+
+/* Every link is a key on the deck: cream keys that press in when clicked. */
+.btn { background: linear-gradient(#f6efdc, #ddd2b6); color: var(--text); border: 2px solid #a8997a; border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 4px 0 #a8997a, 0 5px 6px rgba(60,40,20,.2);
+  text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; font-weight: 800; padding: 6px 12px; transition: transform .06s, box-shadow .06s, color .15s; }
+.btn.sm { font-size: .66rem; padding: 3px 9px; }
+.btn:hover, .btn:focus-visible { color: var(--accent); border-color: #a8997a; }
+.btn:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.18), 0 1px 0 #a8997a; }
+.btn.danger { color: #fff8ec; background: linear-gradient(#d2483b, #a8281f); border-color: #7d1d16; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 0 #7d1d16, 0 5px 6px rgba(60,40,20,.25); }
+.btn.danger:hover { color: #fff; border-color: #7d1d16; }
+.btn.danger:active { box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #7d1d16; }
+.btn.primary { color: #fff8ec; background: linear-gradient(#ee6a2e, #c9471a); border-color: #8c2f1b; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b; }
+.btn.primary:active { box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #8c2f1b; }
+button.btn { color: var(--text); }
+.back { box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 4px 0 #a8997a; transition: transform .06s, box-shadow .06s; }
+.back:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.18), 0 1px 0 #a8997a; }
+/* Clickable panels sink into the deck when pressed. */
+.tap, .qcard, .row-link { transition: transform .06s, box-shadow .06s, border-color .15s; }
+.tap:hover, .qcard:hover { border-color: var(--accent); }
+.tap:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 0 0 #a8997a, 0 2px 6px rgba(60,40,20,.18); }
+.qcard:active { transform: translateY(3px); box-shadow: 0 0 0 #a8997a; }
+.row-link { background: linear-gradient(#f6efdc, #e9dfc6); border: 2px solid #b9ab8c; border-radius: 6px; box-shadow: 0 3px 0 #b9ab8c; }
+.row-link:hover { border-color: #a8997a; color: var(--accent); }
+.row-link:active { transform: translateY(3px); box-shadow: 0 0 0 #b9ab8c; }

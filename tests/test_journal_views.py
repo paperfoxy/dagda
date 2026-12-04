@@ -15,7 +15,7 @@ def test_posting_text_creates_entry_and_job(logged_in, user):
     response = logged_in.post(reverse("dashboard"), {"text": "  ran 5k in 27 minutes  "})
     entry = Entry.objects.get()
     assert response.status_code == 302
-    assert response.url == entry.get_absolute_url()
+    assert response.url == reverse("dashboard")  # stays on the dashboard
     assert entry.text == "ran 5k in 27 minutes"
     assert entry.user == user
     assert entry.jobs.get().kind == Job.Kind.ANALYSE
@@ -107,3 +107,55 @@ def test_run_worker_once(enqueue, settings, capsys):
     assert "Processed 1 job(s)." in capsys.readouterr().out
     assert entry.jobs.get().result == "Nothing to record."
     assert llm_fakes  # imported for the dotted path
+
+
+def test_logging_with_htmx_stays_put_and_tells_the_page(logged_in):
+    response = logged_in.post(reverse("dashboard"), {"text": "ran 5k"}, HTTP_HX_REQUEST="true")
+    assert response.status_code == 204
+    assert response["HX-Trigger"] == "dagda:logged"
+    assert Entry.objects.get().text == "ran 5k"
+
+
+def test_empty_log_with_htmx_is_refused(logged_in):
+    response = logged_in.post(reverse("dashboard"), {"text": " "}, HTTP_HX_REQUEST="true")
+    assert response.status_code == 422
+    assert not Entry.objects.exists()
+
+
+def test_log_bar_posts_with_htmx(logged_in):
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert f'hx-post="{reverse("dashboard")}"' in page and 'hx-swap="none"' in page
+
+
+def test_back_link_goes_to_the_usual_parent(logged_in, enqueue):
+    entry = enqueue("ran 5k")
+    page = logged_in.get(entry.get_absolute_url()).content.decode()
+    assert f'class="back" href="{reverse("history")}"' in page
+
+
+def test_back_link_returns_where_you_came_from(logged_in, enqueue):
+    entry = enqueue("ran 5k")
+    url = entry.get_absolute_url()
+    page = logged_in.get(url + "?from=dashboard").content.decode()
+    assert f'class="back" href="{reverse("dashboard")}"' in page
+    page = logged_in.get(url + "?from=history&page=3").content.decode()
+    assert f'class="back" href="{reverse("history")}?page=3"' in page
+    # anything else falls back to the usual parent
+    page = logged_in.get(url + "?from=https://example.com").content.decode()
+    assert f'class="back" href="{reverse("history")}"' in page
+
+
+def test_queue_and_history_links_say_where_they_came_from(logged_in, enqueue):
+    entry = enqueue("ran 5k")
+    assert "?from=dashboard" in logged_in.get(reverse("queue_live")).content.decode()
+    history = logged_in.get(reverse("history")).content.decode()
+    assert f"{entry.get_absolute_url()}?from=history" in history
+
+
+def test_undo_from_history_returns_to_history(logged_in, enqueue):
+    entry = enqueue("ran 5k")
+    queue.complete(entry.jobs.get(), "Nothing to record.")
+    url = reverse("entry_action", args=[entry.pk, "undo"]) + "?from=history&page=2"
+    response = logged_in.post(url)
+    assert response.status_code == 302
+    assert response.url == reverse("history") + "?page=2"

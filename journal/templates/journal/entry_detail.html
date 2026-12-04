@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Entry · Dagda{% endblock %}
+{% block back %}{% url 'history' as u %}{% include "includes/back.html" with url=u label="History" %}{% endblock %}
 {% block content %}
 {% include "journal/_entry_live.html" %}
 {% endblock %}

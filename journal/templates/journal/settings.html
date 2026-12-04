@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Settings · Dagda{% endblock %}
+{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
 {% block content %}
 <section class="card">
   <h1>Settings</h1>

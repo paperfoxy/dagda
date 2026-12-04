@@ -140,3 +140,32 @@ def test_small_mark_and_icons_exist(logged_in):
     for name in ("dagda-mark.svg", "dagda-mark-192.png", "dagda-mark-512.png"):
         assert (STATIC / "brand" / name).is_file()
     assert "brand/dagda-mark.svg" in logged_in.get(reverse("dashboard")).content.decode()
+
+
+def test_no_plain_hyperlinks_in_templates():
+    """Every link is a button, a clickable card or row, or a menu item: none is left
+    as a bare underlined hyperlink."""
+    base = Path(settings.BASE_DIR)
+    bare = []
+    for path in (
+        list(base.glob("templates/**/*.html"))
+        + list(base.glob("*/templates/**/*.html"))
+        + list(base.glob("trackers/*/templates/**/*.html"))
+    ):
+        for line in path.read_text().splitlines():
+            for chunk in line.split("<a ")[1:]:
+                tag = chunk.split(">", 1)[0]
+                if "class=" not in tag and "menu" not in str(path):
+                    bare.append(f"{path.relative_to(base)}: <a {tag}>")
+    # the Dagda menu's items are styled by .menu a
+    bare = [b for b in bare if "item.url" not in b]
+    assert bare == []
+
+
+@pytest.mark.parametrize("theme", [t.slug for t in themes.THEMES])
+def test_links_are_never_underlined(theme):
+    css = (STATIC / "css" / "dagda.css").read_text()
+    assert "a { color: inherit; text-decoration: none; }" in css
+    path = STATIC / "css" / "themes" / f"{theme}.css"
+    if path.exists():
+        assert "text-decoration: underline" not in path.read_text()

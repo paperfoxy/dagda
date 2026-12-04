@@ -18,7 +18,31 @@ def site(request):
             status=Clarification.Status.OPEN
         ).count()
         context["menu"] = menu(request)
+        context["back_from"] = back_from(request)
     return context
+
+
+@dataclass
+class Back:
+    label: str
+    url: str
+
+
+# Pages you can reach a record from, named by ?from= on the link, so the back link
+# returns there instead of the record's usual parent.
+BACK_PLACES = {"dashboard": ("Dashboard", "dashboard"), "history": ("History", "history")}
+
+
+def back_from(request) -> Back | None:
+    place = BACK_PLACES.get(request.GET.get("from", ""))
+    if place is None:
+        return None
+    label, url_name = place
+    url = reverse(url_name)
+    page = request.GET.get("page", "")
+    if url_name == "history" and page.isdigit() and page != "1":
+        url += f"?page={page}"
+    return Back(label, url)
 
 
 @dataclass

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Edit {{ workout }} · Dagda{% endblock %}
+{% block back %}{% include "includes/back.html" with url=workout.get_absolute_url label="Workout" %}{% endblock %}
 {% block content %}
 <form method="post" class="card edit-workout">
   {% csrf_token %}
-  <p class="small"><a href="{{ workout.get_absolute_url }}">Back to the workout</a></p>
   <h1>Edit workout</h1>
   {% if workout.source == "strong" %}
     <p class="muted small">This came from Strong. If you change a set here and later import a Strong export that has the same set, the import puts Strong's version back.</p>

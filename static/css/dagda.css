@@ -70,7 +70,7 @@ button.link { margin: 0; padding: 0; background: none; color: var(--accent); }
 h2 { font-size: 1.1rem; margin: 0 0 8px; }
 textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
 .small { font-size: 0.875rem; }
-a { color: var(--accent); }
+a { color: inherit; text-decoration: none; }
 .entries, .tasks { padding-left: 1.2rem; margin: 0; }
 .entries li, .tasks li { margin: 6px 0; }
 .status { display: inline-block; font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
@@ -193,3 +193,66 @@ button.link .ph { font-size: 1.1em; }
 @media (max-width: 600px) { .queue { grid-template-columns: minmax(0, 1fr); } }
 .qcard-head .status { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .qcard.is-running, .qcard.entering, .qcard.leaving { animation: none; } }
+
+/* Back link above a page: always to the page you'd expect, never a form you just sent. */
+.backbar { margin: 0 0 10px; }
+.back { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 600; text-decoration: none; color: var(--muted); padding: 4px 10px 4px 6px; border-radius: 999px; }
+.back:hover, .back:focus-visible { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.back .ph { font-size: 1.1em; }
+
+/* The log bar after sending: a quick flash; after a refusal (empty text): a shake. */
+.logcard.sent { animation: logsent .6s ease-out; }
+@keyframes logsent { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); } }
+.logbar.refused { animation: logrefused .35s; }
+@keyframes logrefused { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .logcard.sent, .logbar.refused { animation: none; } }
+
+/* Buttons for everything you click: no underlined links anywhere.
+   .btn is a secondary button (a link or a <button>); .btn.sm a small one; .btn.danger
+   for deleting; .btn.primary for the main action. */
+.btn, button.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0;
+  padding: 6px 14px; border: 1px solid var(--border); border-radius: calc(var(--radius) * .6 + 2px);
+  background: var(--card); color: var(--text); font: inherit; font-size: .9rem; font-weight: 600; line-height: 1.25;
+  white-space: nowrap; cursor: pointer; text-decoration: none; transition: border-color .15s, color .15s, background .15s, transform .08s, box-shadow .08s; }
+.btn:hover, .btn:focus-visible { border-color: var(--accent); color: var(--accent); }
+.btn:active { transform: translateY(1px); }
+.btn.sm { padding: 3px 10px; font-size: .8rem; }
+.btn.danger { color: var(--error); }
+.btn.danger:hover { border-color: var(--error); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.btn .ph { font-size: 1.1em; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 0; }
+.btns:empty { display: none; }
+.btns.spread { justify-content: space-between; }
+
+/* Clickable cards and rows: the whole thing is the target. A card holding its own
+   buttons uses .stretch on its main link, and the buttons sit above it. */
+.tap { display: block; color: inherit; cursor: pointer; transition: border-color .15s, transform .08s, box-shadow .15s; }
+.tap:hover, .tap:focus-within { border-color: var(--accent); }
+.tap:active { transform: translateY(1px); }
+.has-stretch { position: relative; }
+.stretch::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+.has-stretch .btn, .has-stretch button, .has-stretch form, .has-stretch .btns { position: relative; z-index: 1; }
+tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.rows { list-style: none; padding: 0; margin: 8px 0 0; }
+.rows > li + li { margin-top: 6px; }
+.row-link { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: calc(var(--radius) * .6 + 2px); background: color-mix(in srgb, var(--card) 60%, transparent); }
+.row-link:hover, .row-link:focus-visible { border-color: var(--accent); }
+.row-link:active { transform: translateY(1px); }
+.row-link .chev { color: var(--muted); }
+.row-link:hover .chev { color: var(--accent); }
+.has-stretch a:not(.stretch) { position: relative; z-index: 1; }
+.widget-list a.wl-link { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 2px 4px; margin: 0 -4px; border-radius: 4px; }
+.widget-list a.wl-link:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.widget h2 .stretch::before { content: ""; }
+.widget h2 a.stretch { display: inline-flex; align-items: center; gap: 6px; }
+.widget.tap h2 a.stretch::after { z-index: 0; }
+.row-link.static { cursor: default; }
+.row-link.static:hover { border-color: var(--border); }
+.ex-head { margin-top: 16px; }
+.ex-head h2 { margin: 0; }
+.head-btns { justify-content: flex-end; margin: 0 0 4px; }
+.q-source .btn { margin-left: 4px; vertical-align: baseline; text-transform: none; letter-spacing: 0; }
+.records.rows { font-size: .9rem; }
+.btns.spread { margin: 0 0 12px; }

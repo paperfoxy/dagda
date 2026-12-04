@@ -13,7 +13,7 @@ body { font-family: "Inter", sans-serif; color: var(--text); min-height: 100vh; 
 h1 { font-weight: 700; letter-spacing: -.02em; }
 h2 { font-weight: 600; }
 .widget h2 a { color: #fff; }
-a { color: var(--accent); }
+a { color: inherit; }
 textarea, input, select { background: rgba(255,255,255,.06); border: 1px solid var(--border); border-radius: 14px; color: var(--text); }
 textarea:focus, input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(182,155,255,.2); }
 textarea::placeholder, input::placeholder { color: #8b80b4; }
@@ -47,3 +47,17 @@ button.choice { background: rgba(255,255,255,.1); border: 1px solid var(--border
 .status-running { color: #e9d5ff; border-color: rgba(182,155,255,.6); background: rgba(168,85,247,.25); }
 .qcard.is-running { border-color: rgba(182,155,255,.7); }
 @keyframes qpulse { 50% { box-shadow: 0 0 22px rgba(168,85,247,.45); } }
+
+/* Back link: a glass pill */
+.back { color: #fff; background: rgba(255,255,255,.08); border: 1px solid var(--border); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 5px 12px 5px 8px; }
+.back:hover, .back:focus-visible { color: #fff; background: rgba(182,155,255,.22); }
+
+/* Links are glass pills; panels dip when pressed. */
+.btn { background: rgba(255,255,255,.08); border: 1px solid var(--border); border-radius: 999px; color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.btn:hover, .btn:focus-visible { background: rgba(182,155,255,.22); color: #fff; border-color: rgba(182,155,255,.5); }
+.btn.danger { color: #ffb3c4; border-color: rgba(255,122,156,.4); }
+.btn.danger:hover { background: rgba(255,122,156,.2); color: #fff; }
+.btn.primary { background: linear-gradient(135deg, #8b5cf6, #d946ef); border-color: transparent; }
+.btn:active, .tap:active, .row-link:active { transform: scale(.98); }
+.row-link { background: rgba(255,255,255,.05); border-radius: 14px; }
+.tap:hover { box-shadow: 0 0 22px rgba(168,85,247,.25); }

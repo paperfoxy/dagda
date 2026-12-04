@@ -9,8 +9,8 @@
 {% if widgets %}
 <div class="widgets">
   {% for tracker, widget in widgets %}
-    <section class="card widget widget-{{ tracker.slug }}">
-      <h2><a href="{{ widget.url }}"><i class="ph ph-{{ tracker.icon }}" aria-hidden="true"></i>{{ tracker.name }}</a>{% if widget.period %} <span class="muted small">{{ widget.period }}</span>{% endif %}</h2>
+    <section class="card widget widget-{{ tracker.slug }} tap has-stretch">
+      <h2><a class="stretch" href="{{ widget.url }}"><i class="ph ph-{{ tracker.icon }}" aria-hidden="true"></i>{{ tracker.name }}</a>{% if widget.period %} <span class="muted small">{{ widget.period }}</span>{% endif %}</h2>
       {% include widget.template with w=widget.context %}
     </section>
   {% endfor %}

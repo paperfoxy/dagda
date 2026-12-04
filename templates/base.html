@@ -35,12 +35,13 @@
         <form method="post" action="{% url 'logout' %}" class="logout">
           {% csrf_token %}
           <span class="muted">{{ user.get_username }}</span>
-          <button type="submit" class="link" title="Log out"><i class="ph ph-sign-out" aria-hidden="true"></i><span class="label">Log out</span></button>
+          <button type="submit" class="btn sm" title="Log out"><i class="ph ph-sign-out" aria-hidden="true"></i><span class="label">Log out</span></button>
         </form>
       {% endif %}
     </div>
   </header>
   <main class="container">
+    {% block back %}{% endblock %}
     {% for message in messages %}
       <p class="message {{ message.tags }}">{{ message }}</p>
     {% endfor %}
