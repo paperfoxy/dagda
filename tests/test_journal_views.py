@@ -130,19 +130,19 @@ def test_log_bar_posts_with_htmx(logged_in):
 def test_back_link_goes_to_the_usual_parent(logged_in, enqueue):
     entry = enqueue("ran 5k")
     page = logged_in.get(entry.get_absolute_url()).content.decode()
-    assert f'class="back" href="{reverse("history")}"' in page
+    assert f'class="back roundkey" href="{reverse("history")}"' in page
 
 
 def test_back_link_returns_where_you_came_from(logged_in, enqueue):
     entry = enqueue("ran 5k")
     url = entry.get_absolute_url()
     page = logged_in.get(url + "?from=dashboard").content.decode()
-    assert f'class="back" href="{reverse("dashboard")}"' in page
+    assert f'class="back roundkey" href="{reverse("dashboard")}"' in page
     page = logged_in.get(url + "?from=history&page=3").content.decode()
-    assert f'class="back" href="{reverse("history")}?page=3"' in page
+    assert f'class="back roundkey" href="{reverse("history")}?page=3"' in page
     # anything else falls back to the usual parent
     page = logged_in.get(url + "?from=https://example.com").content.decode()
-    assert f'class="back" href="{reverse("history")}"' in page
+    assert f'class="back roundkey" href="{reverse("history")}"' in page
 
 
 def test_queue_and_history_links_say_where_they_came_from(logged_in, enqueue):

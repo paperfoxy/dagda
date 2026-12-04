@@ -1,5 +1,5 @@
 /* Cassette futurism: cream hardware panels, chunky bezels, amber LCD readouts, 70s stripes */
-:root { --ok:#2f7f78; --warn:#d9531e; --on-accent:#fff8ec; --radius:10px; --font:"Inter","DejaVu Sans",sans-serif;  --bg:#d9cfb6; --card:#efe7d2; --text:#2b2420; --muted:#7a6a58; --border:#b9ab8c; --accent:#d9531e; --error:#b3261e; --mustard:#e9a23b; --teal:#2f7f78; --lcd:#1d211b; --amber:#ffb340; }
+:root { --ok:#2f7f78; --warn:#d9531e; --on-accent:#fff8ec; --radius:10px; --font:"Inter","DejaVu Sans",sans-serif;  --bg:#d9cfb6; --card:#efe7d2; --text:#2b2420; --muted:#7a6a58; --border:#b9ab8c; --accent:#d9531e; --error:#b3261e; --mustard:#e9a23b; --teal:#2f7f78; --lcd:#1d211b; --amber:#ffb340; --accent2:#2f7f78; --kcal:#ffab1f; --protein:#2ff5e3; --carbs:#9dff3b; --fat:#ff3ea8; --over:#ff2b3d; --lcd-bg:#1d211b; --lcd-fg:#ffb340; --lcd-dim:#8a7a55; --seg-off:#2c3228; }
 /* The dot grid sits on <html> so it covers the whole window, however short the page. */
 html { background: radial-gradient(circle at 1px 1px, rgba(0,0,0,.07) 1px, transparent 1.5px) 0 0/6px 6px, var(--bg); min-height: 100%; }
 body { font-family: "Inter", "DejaVu Sans", sans-serif; background: transparent; color: var(--text); }
@@ -61,11 +61,6 @@ button.choice { background: linear-gradient(#f0b24f, #d98e22); color: #2b2420; b
 @keyframes qpulse { 50% { box-shadow: 0 3px 0 #a8997a, 0 0 0 3px rgba(217,83,30,.3); } }
 :root { --logo-accent: var(--mustard); }
 
-/* Back link: a small rubber key */
-.back { color: var(--text); background: linear-gradient(#efe7d2, #ddd2b6); border: 2px solid #a8997a; border-radius: 6px; box-shadow: 0 2px 0 #a8997a;
-  text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; font-weight: 800; padding: 4px 10px 4px 6px; }
-.back:hover, .back:focus-visible { color: var(--accent); background: linear-gradient(#f3ecd9, #e6dcc3); }
-.back:active { transform: translateY(2px); box-shadow: none; }
 
 /* Every link is a key on the deck: cream keys that press in when clicked. */
 .btn { background: linear-gradient(#f6efdc, #ddd2b6); color: var(--text); border: 2px solid #a8997a; border-radius: 6px;
@@ -80,8 +75,6 @@ button.choice { background: linear-gradient(#f0b24f, #d98e22); color: #2b2420; b
 .btn.primary { color: #fff8ec; background: linear-gradient(#ee6a2e, #c9471a); border-color: #8c2f1b; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b; }
 .btn.primary:active { box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #8c2f1b; }
 button.btn { color: var(--text); }
-.back { box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 4px 0 #a8997a; transition: transform .06s, box-shadow .06s; }
-.back:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.18), 0 1px 0 #a8997a; }
 /* Clickable panels sink into the deck when pressed. */
 .tap, .qcard, .row-link { transition: transform .06s, box-shadow .06s, border-color .15s; }
 .tap:hover, .qcard:hover { border-color: var(--accent); }
@@ -90,3 +83,80 @@ button.btn { color: var(--text); }
 .row-link { background: linear-gradient(#f6efdc, #e9dfc6); border: 2px solid #b9ab8c; border-radius: 6px; box-shadow: 0 3px 0 #b9ab8c; }
 .row-link:hover { border-color: #a8997a; color: var(--accent); }
 .row-link:active { transform: translateY(3px); box-shadow: 0 0 0 #b9ab8c; }
+
+/* Meals: LCD readouts in a bezel, glowing LED bars, day keys that stay pressed in. */
+.lcd { border: 3px solid #a8997a; border-radius: 6px; box-shadow: inset 0 3px 10px rgba(0,0,0,.7); }
+.lcd strong { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); font-family: "JetBrains Mono", monospace; }
+.seg { box-shadow: none; }
+.gauge-lcd, .sevenseg .cell, .drum { --bevel-dark: #8f8164; --bevel-light: #f4ecd6; box-shadow: inset 0 4px 12px rgba(0,0,0,.8); }
+.gauge-lcd.lcd { border-width: 7px; border-style: solid; border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark); border-radius: 3px; }
+@media (max-width: 640px) { .gauge-lcd.lcd { border-width: 4px; } }
+.seg.lit { filter: drop-shadow(0 0 5px var(--seg-on)) drop-shadow(0 0 2px var(--seg-on)); }
+.meter-scale, .gauge-lcd .lcd-label { font-family: "JetBrains Mono", monospace; text-shadow: 0 0 6px rgba(255,179,64,.55); }
+.sevenseg polygon.on { filter: drop-shadow(0 0 3px rgba(255,179,64,.9)); }
+.daykey { background: linear-gradient(#efe7d2, #d9ceb1); border: 2px solid #a8997a; border-radius: 6px; color: #8a7a62;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 4px 0 #a8997a; text-transform: uppercase; transition: flex-grow .35s cubic-bezier(.2,.8,.2,1), transform .06s, box-shadow .06s; }
+.daykey.arrow { color: var(--text); }
+.daykey.is-filled { color: #fff8ec; background: linear-gradient(#3d958d, #2a6f69); border-color: #1f524e; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 0 #1f524e; }
+.daykey.is-today { color: #fff8ec; background: linear-gradient(#ee6a2e, #c9471a); border-color: #8c2f1b; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b; }
+.daykey.is-selected { transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(0,0,0,.3), 0 1px 0 #7a6a50; }
+.daykey:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #a8997a; }
+.mealcard h2 { color: var(--text); }
+.ring-key { color: #c9b98f; }
+.foodcard { background: linear-gradient(#f6efdc, #e9dfc6); border: 2px solid #b9ab8c; border-radius: 6px; box-shadow: 0 3px 0 #b9ab8c; }
+.foodcard:active { transform: translateY(3px); box-shadow: none; }
+
+/* Header keys: round rubber buttons on the dark deck that press in. */
+.roundkey { background: radial-gradient(circle at 50% 35%, #f3ecd9, #cfc2a2); border: 2px solid #8a7b5e; color: #2b2420;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 4px 0 #1a1512, 0 5px 8px rgba(0,0,0,.4); }
+.roundkey:hover, .roundkey:focus-visible, details[open] > .roundkey { color: var(--accent); border-color: #8a7b5e; }
+.roundkey:active, details[open] > .roundkey { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.3), 0 1px 0 #1a1512; }
+.roundkey.has-alert { color: var(--accent); }
+.alert-count { background: var(--accent); color: #fff8ec; box-shadow: 0 0 8px rgba(217,83,30,.8); border: 1px solid #8c2f1b; }
+.menu-title { color: #a8997a; }
+.menu-button { color: #e8dcc0; text-transform: uppercase; letter-spacing: .14em; font-size: .8rem; font-weight: 700; }
+.menu-button:hover, .menu-button:focus-visible { background: #3d332b; color: var(--mustard); }
+.bell-panel a strong { text-transform: none; letter-spacing: 0; }
+.bell-panel a .muted { text-transform: none; letter-spacing: 0; font-weight: 500; color: #a8997a; }
+
+/* Day drum: flat printed days, no key travel; the end arrows stay as plastic keys. */
+.drum { border-width: 6px; border-style: solid; border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark); background: #e8dec4; }
+.drum .daykey.day { background: linear-gradient(#efe6cf, #ddd1b3); color: #8a7a62; box-shadow: none; transform: none; }
+.drum .daykey.day.is-filled { background: linear-gradient(#3d958d, #2a6f69); color: #fff8ec; }
+.drum .daykey.day.is-today { background: linear-gradient(#ee6a2e, #c9471a); color: #fff8ec; }
+.drum .daykey.day.is-selected { box-shadow: inset 0 0 0 2px #2b2420, inset 0 0 0 4px rgba(255,248,236,.5); transform: none; }
+.drum .daykey.day:active { transform: none; }
+.sevenseg .cell { box-shadow: inset 0 1px 3px rgba(0,0,0,.55); --bevel-dark: #a3957a; --bevel-light: #f1e8d0; }
+
+/* Day panel texture: brushed plastic. */
+.card.daycard, .card.mealcard, .card.sidepanel {
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(#faf5e8, #ece3cc); }
+
+/* Meal cards: the same brushed panel, the ring and the clock sunk in behind bevels,
+   readings in glowing mono, food lines ruled like a printed label. */
+.mealcard .meal-lcd, .meal-clock { border-style: solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; box-shadow: inset 0 3px 10px rgba(0,0,0,.75); }
+.mealcard .meal-lcd { border-width: 6px; border-radius: 3px; }
+.meal-clock { border-width: 3px; color: var(--amber); text-shadow: 0 0 6px rgba(255,179,64,.7); font-family: "JetBrains Mono", monospace; }
+.mealcard h2 { font-size: 1.05rem; letter-spacing: .14em; }
+.meal-foods li { border-bottom: 1px solid rgba(120,100,70,.18); box-shadow: 0 1px 0 rgba(255,255,255,.6); padding: 3px 0; }
+.meal-foods li:last-child { border-bottom: 0; box-shadow: none; }
+.meal-foods li > span:last-child { font-family: "JetBrains Mono", monospace; color: var(--text); }
+.ring .ring-kcal { fill: var(--amber); filter: drop-shadow(0 0 2px rgba(255,179,64,.8)); }
+.ring-arc { filter: drop-shadow(0 0 1.5px currentColor); }
+.ring-protein { color: var(--protein); } .ring-carbs { color: var(--carbs); } .ring-fat { color: var(--fat); }
+.mealcard:hover { box-shadow: 0 4px 0 #a8997a, 0 8px 14px rgba(60,40,20,.25); }
+
+/* Side third: sunk LCDs and plastic quick-add keys that press in. */
+.weekchart, .leftlcd { border: 6px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 3px; box-shadow: inset 0 3px 10px rgba(0,0,0,.75); }
+.wbar { filter: drop-shadow(0 0 3px var(--seg-on)); }
+.left-value { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); font-family: "JetBrains Mono", monospace; }
+.left-label { text-shadow: 0 0 5px color-mix(in srgb, var(--seg-on) 60%, transparent); }
+.sidepanel h2 { letter-spacing: .14em; text-transform: uppercase; font-size: 1rem; }
+.quickkey .key { background: linear-gradient(#efe7d2, #d9ceb1); border: 2px solid #a8997a; border-radius: 6px; color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 4px 0 #a8997a; text-transform: uppercase; letter-spacing: .06em; font-size: .8rem; }
+.quickkey .key:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #a8997a; }
+.week-key { color: var(--muted); }
+
+@media (max-width: 640px) { .drum, .gauge-lcd.lcd { border-width: 4px; } }

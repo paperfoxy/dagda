@@ -166,11 +166,16 @@ to 12 reps.
 
 ## Navigation
 
-Every page below the dashboard has a back link above it, to the page you'd expect
-rather than whatever you last loaded (never back into a form you just sent). A page
+The header has a round back key at the top left (on every page below the dashboard),
+"Dagda" in the middle, which opens the apps (the dashboard and each tracker), and two
+keys at the top right: the bell, which lists questions waiting for you (notifications
+later), and the menu, with History, Settings and Log out.
+
+The back key goes to the page you'd expect rather than whatever you last loaded
+(never back into a form you just sent). A page
 sets it with `{% block back %}{% url 'exercise:workout_list' as u %}{% include "includes/back.html" with url=u label="Workouts" %}{% endblock %}`.
 Links from the dashboard and History add `?from=dashboard` or `?from=history` (with
-History's page), and the back link, Cancel and Undo/Re-run then return there instead.
+History's page), and the back key, Cancel and Undo/Re-run then return there instead.
 
 Nothing is a plain underlined link. Actions are buttons (`class="btn"`, plus `sm`,
 `danger` or `primary`); a card or table row that opens something is clickable as a
@@ -178,6 +183,19 @@ whole (`tap` and `has-stretch` on the card, `stretch` on its main link, so butto
 inside it still work); lists of things to open use `row-link`. Each theme styles
 them its own way: in Cassette they are keys that press in. A test fails if a
 template adds an `<a>` without a class.
+
+## Page layout
+
+Tracker pages use the full width (`{% block main_class %}wide{% endblock %}`) and a
+`split-layout`: the main section takes the left two thirds, and a side panel the right
+third on desktop only (1200 px and up). Below that, phones and the unfolded Fold
+included, the main section fills the screen and cards sit two across where they fit.
+
+The Meals page: a strip of days with the selected one in the middle (today in the
+accent colour, days with meals in the secondary colour, empty days grey; the arrows
+slide it a day at a time), LCD gauges for kcal, carbs, fat and protein filling
+towards the daily targets set in Settings, and a card per meal with its macro ring.
+The side panel shows your most-used foods until meal prep and the cupboard arrive.
 
 ## Themes
 
@@ -260,6 +278,7 @@ How the current versions were reached:
 | | #28 | Meal items remember their entry: listed on History, undo and re-run | 0.10.0 |
 | | #30 | Listed in the Dagda menu, with an icon | 0.10.1 |
 | | #33 | Back links, buttons and clickable cards | 0.10.2 |
+| | #34 | New day page: day strip, target gauges, meal cards with macro rings | 0.11.0 |
 
 ## Layout
 

@@ -60,16 +60,47 @@ def test_login_page_uses_the_remembered_theme(client):
     assert "css/themes/frosted.css" in client.get(reverse("login")).content.decode()
 
 
-def test_dagda_menu_lists_pages_and_trackers(logged_in):
+def test_dagda_menu_lists_the_apps(logged_in):
     page = logged_in.get(reverse("meals:today")).content.decode()
-    menu = page[page.index('class="appmenu"') : page.index("</details>")]
-    for name in ("Dashboard", "History", "Meals", "Exercise", "Settings"):
+    menu = page[page.index('class="dropdown appmenu"') : page.index("</details>")]
+    for name in ("Dashboard", "Meals", "Exercise"):
         assert f">{name}</a>" in menu
+    for name in ("History", "Settings"):
+        assert f">{name}</a>" not in menu
     assert f'href="{reverse("meals:today")}" aria-current="page"' in menu
     day = logged_in.get(reverse("meals:day", args=["2026-12-01"])).content.decode()
     assert f'href="{reverse("meals:today")}" aria-current="page"' in day
     home = logged_in.get(reverse("dashboard")).content.decode()
     assert f'href="{reverse("dashboard")}" aria-current="page"' in home
+
+
+def test_menu_button_has_history_settings_and_log_out(logged_in):
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    menu = page[page.index('class="dropdown acctmenu"') :]
+    menu = menu[: menu.index("</details>")]
+    assert ">History</a>" in menu and ">Settings</a>" in menu and "Log out" in menu
+    assert f'action="{reverse("logout")}"' in menu
+
+
+def test_bell_lists_open_questions(logged_in, enqueue):
+    from journal.models import Clarification, Job
+
+    entry = enqueue("pasta for tea")
+    job = Job.objects.create(entry=entry, kind=Job.Kind.TASK, status=Job.Status.NEEDS_INPUT)
+    q = Clarification.objects.create(job=job, question="How much pasta?", tool_call_id="c1")
+    page = logged_in.get(reverse("history")).content.decode()
+    bell = page[page.index('class="dropdown bellmenu"') :]
+    bell = bell[: bell.index("</details>")]
+    assert "has-alert" in bell and "How much pasta?" in bell
+    assert f'href="{reverse("dashboard")}#question-{q.pk}"' in bell
+
+
+def test_back_key_is_in_the_header(logged_in):
+    page = logged_in.get(reverse("history")).content.decode()
+    header = page[page.index('<header class="topbar">') : page.index("</header>")]
+    assert 'class="back roundkey"' in header
+    home = logged_in.get(reverse("dashboard")).content.decode()
+    assert "back roundkey" not in home
 
 
 def test_no_menu_when_logged_out(client):
@@ -157,8 +188,8 @@ def test_no_plain_hyperlinks_in_templates():
                 tag = chunk.split(">", 1)[0]
                 if "class=" not in tag and "menu" not in str(path):
                     bare.append(f"{path.relative_to(base)}: <a {tag}>")
-    # the Dagda menu's items are styled by .menu a
-    bare = [b for b in bare if "item.url" not in b]
+    # the header menus' items are styled by .menu a
+    bare = [b for b in bare if "item.url" not in b and "base.html" not in b]
     assert bare == []
 
 

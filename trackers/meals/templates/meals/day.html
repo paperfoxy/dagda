@@ -1,60 +1,122 @@
 {% extends "base.html" %}
 {% block title %}Meals · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
 {% block content %}
-<section class="card">
-  <p class="btns spread">
-    <a class="btn" href="{% url 'meals:day' previous.isoformat %}"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ previous|date:"D j M" }}</a>
-    <a class="btn" href="{% url 'meals:food_list' %}"><i class="ph ph-bowl-food" aria-hidden="true"></i> Foods</a>
-    {% if next %}<a class="btn" href="{% url 'meals:day' next.isoformat %}">{{ next|date:"D j M" }} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% else %}<span></span>{% endif %}
-  </p>
-  <h1>{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}</h1>
-  {% if meals %}
-    <div class="totals">
-      <div><strong>{% if total.estimated %}~{% endif %}{{ total.kcal|floatformat:0 }}</strong><span class="muted small">kcal</span></div>
-      <div><strong>{{ total.protein_g|floatformat:0 }} g</strong><span class="muted small">protein</span></div>
-      <div><strong>{{ total.carbs_g|floatformat:0 }} g</strong><span class="muted small">carbs</span></div>
-      <div><strong>{{ total.fat_g|floatformat:0 }} g</strong><span class="muted small">fat</span></div>
-    </div>
-    {% if total.estimated %}<p class="muted small">~ Some foods use estimated values. Check them under Foods.</p>{% endif %}
-  {% else %}
-    <p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Type what you ate on the dashboard.</p>
-  {% endif %}
-</section>
-
-{% for meal in meals %}
-  {% with n=meal.nutrition %}
-  <section class="card">
-    <div class="session-head">
-      <h2>{{ meal.get_meal_type_display }}{% if meal.time %} <span class="muted small">{{ meal.time|time:"H:i" }}</span>{% endif %}</h2>
-      <span class="btns"><a class="btn sm" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a><a class="btn sm danger" href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a></span>
-    </div>
-    <table class="session-table">
-      <tbody>
-        {% for group in meal.groups %}
-          {% if group.dish %}
-            {% with d=group.nutrition %}
-            <tr class="dish-row">
-              <td><strong>{{ group.dish.name }}</strong>{% if group.dish.recipe %} <span class="muted small">from recipe</span>{% endif %}</td>
-              <td><strong>{% if d.estimated %}~{% endif %}{{ d.kcal|floatformat:0 }} kcal</strong></td>
-            </tr>
-            {% endwith %}
-          {% endif %}
-          {% for item in group.items %}
-            {% with v=item.nutrition %}
-            <tr{% if group.dish %} class="dish-item"{% endif %}>
-              <td>{{ item.display_name }}{% if item.food.is_estimate %} <span class="muted" title="Estimated values">~</span>{% endif %} <span class="muted small">{{ item.amount_label }}</span></td>
-              <td>{{ v.kcal|floatformat:0 }} kcal</td>
-            </tr>
-            {% endwith %}
-          {% endfor %}
+<div class="split-layout">
+  <div class="split-main" id="meals-main">
+    <section class="card daycard"><div class="panel">
+      {% include "meals/_day_strip.html" %}
+      <h1 class="day-title">{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}{% if is_today %} <span class="muted small">{{ day|date:"l j F" }}</span>{% endif %}</h1>
+      <div class="gauges">
+        {# DAGDA in ogham, read bottom to top as on the logo mark. Letters are spread evenly along the stem. #}
+        <div class="gauge-ogham" aria-hidden="true">
+          <svg class="og-cap" viewBox="0 0 20 8"><path d="M5 2Q10 2 10 7Q10 2 15 2"/></svg>
+          <div class="og-letters">
+            <svg class="og-letter" viewBox="0 0 20 4"><path d="M4 2H16"/></svg>
+            <svg class="og-letter" viewBox="0 0 20 12"><path d="M10 2H3M10 10H3"/></svg>
+            <svg class="og-letter" viewBox="0 0 20 22"><path d="M4 14L16 2M4 20L16 8"/></svg>
+            <svg class="og-letter" viewBox="0 0 20 4"><path d="M4 2H16"/></svg>
+            <svg class="og-letter" viewBox="0 0 20 12"><path d="M10 2H3M10 10H3"/></svg>
+          </div>
+          <svg class="og-cap" viewBox="0 0 20 8"><path d="M5 6Q10 6 10 1Q10 6 15 6"/></svg>
+        </div>
+        {% for g in gauges %}
+          <div class="gauge gauge-{{ g.key }}{% if forloop.counter > 2 %} flip{% endif %}{% if g.percent > 100 %} is-over{% endif %}" role="meter" aria-label="{{ g.label }}: {{ g.value|floatformat:0 }}{{ g.unit }} of {{ g.target }}{{ g.unit }}" aria-valuemin="0" aria-valuemax="{{ g.target }}" aria-valuenow="{{ g.value|floatformat:0 }}">
+            <div class="housing">
+            <div class="lcd gauge-lcd" aria-hidden="true">
+              <div class="meter">
+                <div class="meter-scale">{% for t in g.ticks %}<span class="tick{% if forloop.last %} goal{% endif %}" style="bottom: {{ t.pos }}%">{{ t.label }}</span>{% endfor %}</div>
+                <div class="meter-segs">{% for s in g.segments %}<i class="seg{% if s.lit %} lit{% endif %}{% if s.over %} over{% endif %}" style="--f: {{ s.fill }}%"></i>{% endfor %}</div>
+              </div>
+              <span class="lcd-label">{{ g.label }}</span>
+            </div>
+            <div class="sevenseg" aria-hidden="true">{% for digit in g.digits %}<span class="cell"><svg viewBox="0 0 24 44">{% for seg in digit %}<polygon points="{{ seg.points }}"{% if seg.on %} class="on"{% endif %}/>{% endfor %}</svg></span>{% endfor %}</div>
+            </div>
+          </div>
         {% endfor %}
-      </tbody>
-    </table>
-    <p class="muted small">{{ n.label }}</p>
-    {% if meal.source_entry %}<p class="btns"><a class="btn sm" href="{{ meal.source_entry.get_absolute_url }}"><i class="ph ph-note" aria-hidden="true"></i> From this entry</a></p>{% endif %}
-    {% if meal.notes %}<p class="small">{{ meal.notes }}</p>{% endif %}
-  </section>
-  {% endwith %}
-{% endfor %}
+      </div>
+    </div></section>
+
+    {% if meals %}
+      <div class="mealgrid">
+        {% for meal in meals %}
+          <section class="card mealcard has-stretch">
+            <div class="meal-info">
+              <header class="meal-head">
+                <h2><a class="stretch" href="{% url 'meals:meal_edit' meal.pk %}" title="Edit {{ meal.get_meal_type_display|lower }}">{{ meal.get_meal_type_display }}</a></h2>
+                {% if meal.time %}<span class="meal-clock">{{ meal.time|time:"H:i" }}</span>{% endif %}
+              </header>
+              <ul class="meal-foods">
+                {% for line in meal.lines %}
+                  <li class="{{ line.kind }}"><span>{{ line.name }}{% if line.amount %} <span class="muted small amount">{{ line.amount }}</span>{% endif %}</span><span>{% if line.estimated and line.kind != "dish-item" and line.kind != "item" %}~{% endif %}{{ line.kcal|floatformat:0 }}</span></li>
+                {% endfor %}
+              </ul>
+              {% if meal.notes %}<p class="small muted">{{ meal.notes }}</p>{% endif %}
+            </div>
+            <div class="lcd meal-lcd">
+              <svg class="ring" viewBox="0 0 42 42" role="img" aria-label="{{ meal.totals.label }}">
+                <circle class="ring-track" cx="21" cy="21" r="15.9155"></circle>
+                {% for arc in meal.ring %}{% if arc.share %}<circle class="ring-arc ring-{{ arc.name }}" cx="21" cy="21" r="15.9155" stroke-dasharray="{{ arc.dash }} {{ arc.gap }}" stroke-dashoffset="{{ arc.offset }}"></circle>{% endif %}{% endfor %}
+                <text x="21" y="21" class="ring-kcal">{{ meal.totals.kcal|floatformat:0 }}</text>
+                <text x="21" y="27" class="ring-unit">kcal</text>
+              </svg>
+              <ul class="ring-key">
+                <li><i class="sw sw-protein"></i>P {{ meal.totals.protein_g|floatformat:0 }}g</li>
+                <li><i class="sw sw-carbs"></i>C {{ meal.totals.carbs_g|floatformat:0 }}g</li>
+                <li><i class="sw sw-fat"></i>F {{ meal.totals.fat_g|floatformat:0 }}g</li>
+              </ul>
+            </div>
+          </section>
+        {% endfor %}
+      </div>
+    {% else %}
+      <section class="card"><p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Type what you ate on the dashboard.</p></section>
+    {% endif %}
+  </div>
+
+  <aside class="split-side" id="meals-side" aria-label="Week and what's left">
+    <section class="card sidepanel weekpanel">
+      <h2>This week</h2>
+      <div class="lcd weekchart">
+        <div class="week-target" aria-hidden="true"></div>
+        {% for d in week %}
+          <a class="week-day{% if d.selected %} is-selected{% endif %}" href="{{ d.url }}" hx-get="{{ d.url }}" hx-target="#meals-main" hx-select="#meals-main" hx-select-oob="#meals-side" hx-swap="outerHTML" hx-push-url="true" title="{{ d.date|date:'l j F' }}: {{ d.kcal|floatformat:0 }} kcal">
+            <span class="week-bars">{% for bar in d.bars %}<i class="wbar wbar-{{ bar.key }}{% if bar.over %} over{% endif %}" style="height: {{ bar.height }}%"></i>{% endfor %}</span>
+            <span class="week-label">{{ d.date|date:"D"|slice:":1" }}</span>
+          </a>
+        {% endfor %}
+      </div>
+      <ul class="ring-key week-key"><li><i class="sw sw-kcal"></i>kcal</li><li><i class="sw sw-carbs"></i>C</li><li><i class="sw sw-fat"></i>F</li><li><i class="sw sw-protein"></i>P</li><li class="week-target-key">target</li></ul>
+    </section>
+
+    <section class="card sidepanel leftpanel">
+      <h2>{% if is_today %}Left today{% else %}Left on {{ day|date:"D j" }}{% endif %}</h2>
+      <div class="lcd leftlcd">
+        {% for row in left.rows %}
+          <div class="left-row left-{{ row.key }}{% if row.left < 0 %} is-over{% endif %}">
+            <span class="left-label">{{ row.key }}</span>
+            <span class="left-value">{% if row.left < 0 %}+{% widthratio row.left 1 -1 %}{% else %}{{ row.left|floatformat:0 }}{% endif %}<small>{{ row.unit }}</small></span>
+            <span class="left-word">{% if row.left < 0 %}over{% else %}left{% endif %}</span>
+          </div>
+        {% endfor %}
+      </div>
+      {% if left.suggestion %}{% with s=left.suggestion %}
+        <p class="suggestion"><i class="ph ph-lightbulb" aria-hidden="true"></i> {{ s.amount }} {{ s.food.name|lower }} would add {{ s.gives }}g {{ s.key }} for {{ s.kcal }} kcal.</p>
+      {% endwith %}{% endif %}
+
+      {% if quick_adds %}
+        <h3 class="quick-title">Quick add</h3>
+        <div class="quickkeys">
+          {% for key in quick_adds %}
+            <form class="quickkey" method="post" action="{% url 'dashboard' %}" hx-post="{% url 'dashboard' %}" hx-swap="none" hx-disabled-elt="find button">
+              {% csrf_token %}<input type="hidden" name="text" value="{{ key.text }}">
+              <button type="submit" class="key" title="Log &quot;{{ key.text }}&quot;">{{ key.label }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+  </aside>
+</div>
 {% endblock %}

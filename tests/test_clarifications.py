@@ -123,7 +123,7 @@ def test_inbox_answer_and_dismiss_pages(enqueue, logged_in):
     question = Clarification.objects.get()
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert "Questions for you" in page and "How big was the bowl of pasta?" in page
-    assert 'value="250 g"' in page and "1 question" in page
+    assert 'value="250 g"' in page and '<span class="alert-count">1</span>' in page
     detail = logged_in.get(entry.get_absolute_url()).content.decode()
     assert "How big was the bowl of pasta?" in detail
     response = logged_in.post(

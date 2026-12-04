@@ -220,6 +220,12 @@ class Profile(models.Model):
     body_weight_kg = models.FloatField(
         null=True, blank=True, help_text="Used to estimate calories burned."
     )
+    # Daily nutrition targets for the meals page gauges. Set by hand for now; later
+    # the analysis phase may suggest them.
+    kcal_target = models.PositiveIntegerField(default=2000)
+    protein_target_g = models.PositiveIntegerField(default=150)
+    carbs_target_g = models.PositiveIntegerField(default=250)
+    fat_target_g = models.PositiveIntegerField(default=70)
     theme = models.CharField(
         max_length=32, blank=True, help_text="How Dagda looks; see dagda/themes.py."
     )
@@ -227,6 +233,23 @@ class Profile(models.Model):
 
     def __str__(self) -> str:
         return f"Profile of {self.user}"
+
+
+TARGET_FIELDS = ("kcal_target", "protein_target_g", "carbs_target_g", "fat_target_g")
+
+
+def nutrition_targets(user=None) -> dict[str, int]:
+    """Daily targets: the user's, else the defaults (Dagda is single-user)."""
+    profile = None
+    if user is not None and getattr(user, "pk", None):
+        profile = Profile.objects.filter(user=user).first()
+    profile = profile or Profile.objects.order_by("-updated_at").first() or Profile()
+    return {
+        "kcal": profile.kcal_target,
+        "protein": profile.protein_target_g,
+        "carbs": profile.carbs_target_g,
+        "fat": profile.fat_target_g,
+    }
 
 
 def body_weight_kg(user=None) -> float | None:

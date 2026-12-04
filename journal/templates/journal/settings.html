@@ -10,6 +10,17 @@
     {{ form.body_weight_kg }}
     {% for error in form.body_weight_kg.errors %}<p class="message error">{{ error }}</p>{% endfor %}
     <p class="muted small">Used to estimate calories burned. Leave blank to hide the estimates.</p>
+    <fieldset class="targets">
+      <legend>Daily targets</legend>
+      <div class="grid">
+        <div>{{ form.kcal_target.label_tag }}{{ form.kcal_target }}</div>
+        <div>{{ form.protein_target_g.label_tag }}{{ form.protein_target_g }}</div>
+        <div>{{ form.carbs_target_g.label_tag }}{{ form.carbs_target_g }}</div>
+        <div>{{ form.fat_target_g.label_tag }}{{ form.fat_target_g }}</div>
+      </div>
+      {% for f in form %}{% if f.name|slice:"-6:" == "target" or f.name|slice:"-8:" == "target_g" %}{% for error in f.errors %}<p class="message error">{{ f.label }}: {{ error }}</p>{% endfor %}{% endif %}{% endfor %}
+      <p class="muted small">What the meals page gauges fill towards each day.</p>
+    </fieldset>
     <label>Theme</label>
     <div class="themes">
       {% for t in themes %}
