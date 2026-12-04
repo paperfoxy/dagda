@@ -344,3 +344,10 @@ document.addEventListener("input", (e) => {
   const per = form.querySelector("[data-per-serving]");
   if (per) per.textContent = `Whole recipe ${Math.round(k)} kcal · ${Math.round(k / s)} kcal a serving (${s} serving${s === 1 ? "" : "s"}).`;
 });
+
+/* Recipe edit: choosing "+ A new food…" opens the new-food dialog. */
+document.addEventListener("change", (e) => {
+  const sel = e.target.closest("select[data-new-food]");
+  if (sel && sel.value === "new") { document.getElementById("new-food")?.showModal(); sel.value = ""; }
+});
+document.addEventListener("DOMContentLoaded", () => { const d = document.querySelector("dialog[data-open]"); if (d) d.showModal(); });

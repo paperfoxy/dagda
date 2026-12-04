@@ -993,3 +993,28 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
   .re-add { grid-template-columns: minmax(0, 1fr) 96px; }
   .rl-table th:nth-child(4), .rl-table td:nth-child(4) { display: none; }
 }
+
+/* New food modal (from recipe edit). */
+.nf-modal { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; overflow: auto; color: var(--text); }
+.nf-modal::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px); }
+.nf-form { display: flex; flex-direction: column; gap: 14px; }
+.nf-head { display: flex; justify-content: space-between; align-items: center; }
+.nf-head h2 { margin: 0; }
+.nf-split { display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.nf-col { display: flex; flex-direction: column; gap: 10px; }
+.nf-sub { margin: 0; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.nf-or { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; position: relative; }
+.nf-or::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed var(--border); }
+.nf-or span { position: relative; background: var(--card); padding: 6px 0; }
+.nf-brigit { justify-content: space-between; }
+.nf-key { border: 0; cursor: pointer; width: 100%; }
+.nf-modal .fe-num input { font-size: 1.5rem; }
+.nf-amt { max-width: 260px; }
+@media (max-width: 700px) {
+  .nf-split { grid-template-columns: minmax(0, 1fr); }
+  .nf-or::before { left: 0; right: 0; top: 50%; bottom: auto; border-left: 0; border-top: 1px dashed var(--border); }
+  .nf-or span { padding: 0 8px; }
+}
+.nf-modal .nf-form { padding: 20px 22px 22px; }
+.nf-row { display: flex; gap: 12px; }
+.nf-brigit p { margin: auto 0; }

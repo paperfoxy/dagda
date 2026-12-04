@@ -35,7 +35,7 @@ logged keep their own copy.
         {% endfor %}
         <div class="re-row re-add">
           <label class="lcd fe-box re-pick"><span class="lcd-label">add an ingredient</span>
-            <select name="add_food"><option value="">Pick a saved food…</option>{% for f in foods %}<option value="{{ f.pk }}">{{ f.name }}</option>{% endfor %}</select>
+            <select name="add_food" data-new-food><option value="">Pick a saved food…</option><option value="new">+ A new food…</option>{% for f in foods %}<option value="{{ f.pk }}">{{ f.name }}</option>{% endfor %}</select>
           </label>
           <label class="lcd fe-box re-amt"><span class="lcd-label">amount</span><span class="fe-in"><input type="number" step="any" min="0" name="add_amount" inputmode="decimal"><small>g</small></span></label>
         </div>
@@ -53,6 +53,40 @@ logged keep their own copy.
   </div></form>
   </div>
 
+
+  {# A new food without leaving the recipe: type its values, or have brigit estimate them (it joins the queue and the food is marked to check). MOCK: not wired up. #}
+  <dialog class="nf-modal card" id="new-food"{% if request.GET.modal %} data-open{% endif %}>
+    <form method="dialog" class="panel nf-form fe" data-live-ring>
+      <header class="nf-head"><h2>New food</h2><button class="roundkey" value="cancel" aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button></header>
+      <label class="fe-namebox lcd"><span class="lcd-label">name</span><input type="text" name="name" value="{% if request.GET.modal %}Kidney beans (tinned){% endif %}" placeholder="e.g. chipotle paste"></label>
+      <div class="fe-basis" role="radiogroup" aria-label="Values are">
+        <span class="fe-cap">values are</span>
+        <label class="key fl-key fe-radio"><input type="radio" name="nf_basis" value="100g" checked> per 100 g</label>
+        <label class="key fl-key fe-radio"><input type="radio" name="nf_basis" value="serving"> per serving</label>
+      </div>
+      <div class="nf-row">
+        <label class="lcd fe-box re-amt nf-amt"><span class="lcd-label">amount in this recipe</span><span class="fe-in"><input type="number" name="nf_amount" inputmode="decimal" value="{% if request.GET.modal %}400{% endif %}"><small>g</small></span></label>
+      </div>
+      <div class="nf-split">
+        <div class="nf-col">
+          <h3 class="nf-sub">Type them in</h3>
+          <div class="fe-nums">
+            <label class="lcd fe-box fe-num fe-kcal"><span class="lcd-label">kcal</span><span class="fe-in"><input type="number" name="kcal" inputmode="decimal" placeholder="0"></span></label>
+            <label class="lcd fe-box fe-num fe-carbs"><span class="lcd-label">carbs</span><span class="fe-in"><input type="number" name="carbs_g" inputmode="decimal" placeholder="0"><small>g</small></span></label>
+            <label class="lcd fe-box fe-num fe-fat"><span class="lcd-label">fat</span><span class="fe-in"><input type="number" name="fat_g" inputmode="decimal" placeholder="0"><small>g</small></span></label>
+            <label class="lcd fe-box fe-num fe-protein"><span class="lcd-label">protein</span><span class="fe-in"><input type="number" name="protein_g" inputmode="decimal" placeholder="0"><small>g</small></span></label>
+          </div>
+          <button class="btn primary mv-key big nf-key" value="save"><i class="ph ph-check" aria-hidden="true"></i> Save and add</button>
+        </div>
+        <div class="nf-or"><span>or</span></div>
+        <div class="nf-col nf-brigit">
+          <h3 class="nf-sub">Let brigit estimate</h3>
+          <p class="muted small">brigit looks up typical values in the background. The food is added to the recipe straight away and marked <span class="fl-est">~</span> to check; the recipe's numbers fill in when brigit is done.</p>
+          <button class="btn mv-key big nf-key" value="estimate"><i class="ph ph-sparkle" aria-hidden="true"></i> Ask brigit and add</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="re-side" aria-expanded="false" aria-label="What saving changes"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
   <aside class="split-side mv-side" id="re-side" aria-label="What saving changes">
