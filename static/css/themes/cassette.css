@@ -241,7 +241,7 @@ button.btn { color: var(--text); }
     box-shadow: 0 6px 0 #4a3f37, 0 9px 12px rgba(40,25,10,.45);
     transition: transform .1s cubic-bezier(.5,0,.9,.5), box-shadow .1s; }
   .tkey-cap::after { content: ""; position: absolute; left: 22%; top: 14%; width: 30%; height: 18%; border-radius: 50%; background: rgba(255,255,255,.22); filter: blur(1px); }
-  .tkey-glyph { font-family: "Courier New", "Courier", "Liberation Mono", monospace; font-weight: 700; font-size: 1.7rem; line-height: 1; color: #efe7d2; margin-top: -2px; }
+  .side-fab .ph.tkey-glyph { display: block; font-size: 1.9rem; line-height: 1; color: #efe7d2; }
   .side-fab:hover .tkey-glyph { color: var(--mustard); }
   body.side-open .tkey-cap, .side-fab:active .tkey-cap { transform: translateY(5px) scale(.94); box-shadow: 0 1px 0 #4a3f37, 0 2px 4px rgba(40,25,10,.4); }
   body.side-open .side-fab { opacity: 1; pointer-events: auto; }
