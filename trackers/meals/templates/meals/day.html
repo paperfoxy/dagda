@@ -8,34 +8,7 @@
     <section class="card daycard"><div class="panel">
       {% include "meals/_day_strip.html" %}
       <h1 class="day-title">{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}{% if is_today %} <span class="muted small">{{ day|date:"l j F" }}</span>{% endif %}</h1>
-      <div class="gauges">
-        {# DAGDA in ogham, read bottom to top as on the logo mark. Letters are spread evenly along the stem. #}
-        <div class="gauge-ogham" aria-hidden="true">
-          <svg class="og-cap" viewBox="0 0 20 8"><path d="M5 2Q10 2 10 7Q10 2 15 2"/></svg>
-          <div class="og-letters">
-            <svg class="og-letter" viewBox="0 0 20 4"><path d="M4 2H16"/></svg>
-            <svg class="og-letter" viewBox="0 0 20 12"><path d="M10 2H3M10 10H3"/></svg>
-            <svg class="og-letter" viewBox="0 0 20 22"><path d="M4 14L16 2M4 20L16 8"/></svg>
-            <svg class="og-letter" viewBox="0 0 20 4"><path d="M4 2H16"/></svg>
-            <svg class="og-letter" viewBox="0 0 20 12"><path d="M10 2H3M10 10H3"/></svg>
-          </div>
-          <svg class="og-cap" viewBox="0 0 20 8"><path d="M5 6Q10 6 10 1Q10 6 15 6"/></svg>
-        </div>
-        {% for g in gauges %}
-          <div class="gauge gauge-{{ g.key }}{% if forloop.counter > 2 %} flip{% endif %}{% if g.percent > 100 %} is-over{% endif %}" role="meter" aria-label="{{ g.label }}: {{ g.value|floatformat:0 }}{{ g.unit }} of {{ g.target }}{{ g.unit }}" aria-valuemin="0" aria-valuemax="{{ g.target }}" aria-valuenow="{{ g.value|floatformat:0 }}">
-            <div class="housing">
-            <div class="lcd gauge-lcd" aria-hidden="true">
-              <div class="meter">
-                <div class="meter-scale">{% for t in g.ticks %}<span class="tick{% if forloop.last %} goal{% endif %}" style="bottom: {{ t.pos }}%">{{ t.label }}</span>{% endfor %}</div>
-                <div class="meter-segs">{% for s in g.segments %}<i class="seg{% if s.lit %} lit{% endif %}{% if s.over %} over{% endif %}" style="--f: {{ s.fill }}%"></i>{% endfor %}</div>
-              </div>
-              <span class="lcd-label">{{ g.label }}</span>
-            </div>
-            <div class="sevenseg" aria-hidden="true">{% for digit in g.digits %}<span class="cell"><svg viewBox="0 0 24 44">{% for seg in digit %}<polygon points="{{ seg.points }}"{% if seg.on %} class="on"{% endif %}/>{% endfor %}</svg></span>{% endfor %}</div>
-            </div>
-          </div>
-        {% endfor %}
-      </div>
+      {% include "meals/_gauges.html" %}
     </div></section>
 
     {% if meals %}

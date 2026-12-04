@@ -1,0 +1,23 @@
+<link rel="stylesheet" href="/static/css/mock-meals-widget.css">
+<div class="mw mw-b">
+  <div class="mw-top">
+    <div class="lcd meal-lcd mw-ring">
+      <svg class="ring" viewBox="0 0 42 42" role="img" aria-label="{{ w.total.label }}">
+        <circle class="ring-track" cx="21" cy="21" r="15.9155"></circle>
+        {% for arc in w.ring %}{% if arc.share %}<circle class="ring-arc ring-{{ arc.name }}" cx="21" cy="21" r="15.9155" stroke-dasharray="{{ arc.dash }} {{ arc.gap }}" stroke-dashoffset="{{ arc.offset }}"></circle>{% endif %}{% endfor %}
+        <text x="21" y="21" class="ring-kcal">{{ w.total.kcal|floatformat:0 }}</text>
+        <text x="21" y="27" class="ring-unit">kcal</text>
+      </svg>
+    </div>
+    <div class="lcd leftlcd mw-left">
+      {% for row in w.left.rows %}
+        <div class="left-row left-{{ row.key }}{% if row.left < 0 %} is-over{% endif %}">
+          <span class="left-label">{{ row.key }}</span>
+          <span class="left-value">{% if row.left < 0 %}+{% widthratio row.left 1 -1 %}{% else %}{{ row.left|floatformat:0 }}{% endif %}<small>{{ row.unit }}</small></span>
+          <span class="left-word">{% if row.left < 0 %}over{% else %}left{% endif %}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% include "meals/_widget_rows.html" %}
+</div>

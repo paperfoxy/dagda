@@ -1,0 +1,22 @@
+<link rel="stylesheet" href="/static/css/mock-meals-widget.css">
+<div class="mw mw-c">
+  <div class="lcd mw-bars">
+    {% for g in w.gauges %}
+      <div class="mw-bar gauge-{{ g.key }}">
+        <span class="mw-label">{{ g.label }}</span>
+        <span class="mw-segs">{% for s in g.hsegs %}<i class="seg{% if s.lit %} lit{% endif %}{% if s.over %} over{% endif %}" style="--f: {{ s.fill }}%"></i>{% endfor %}</span>
+        <span class="sevenseg">{% for digit in g.digits %}<span class="cell"><svg viewBox="0 0 24 44">{% for seg in digit %}<polygon points="{{ seg.points }}"{% if seg.on %} class="on"{% endif %}/>{% endfor %}</svg></span>{% endfor %}</span>
+      </div>
+    {% endfor %}
+  </div>
+  {% if w.quick_adds %}
+    <div class="quickkeys mw-keys">
+      {% for key in w.quick_adds %}
+        <form class="quickkey" method="post" action="{% url 'dashboard' %}" hx-post="{% url 'dashboard' %}" hx-swap="none" hx-disabled-elt="find button">
+          {% csrf_token %}<input type="hidden" name="text" value="{{ key.text }}">
+          <button type="submit" class="key" title="Log &quot;{{ key.text }}&quot;">{{ key.label }}</button>
+        </form>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>

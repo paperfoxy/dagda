@@ -80,6 +80,7 @@ def _widgets(request: HttpRequest) -> list[tuple[Tracker, Widget]]:
             continue
         if widget is not None:
             cards.append((tracker, widget))
+    cards.sort(key=lambda c: c[0].slug != "meals")  # MOCK: meals on the left
     return cards
 
 

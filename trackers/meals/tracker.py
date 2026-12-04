@@ -569,13 +569,28 @@ remove_dish or delete_meal. Never call log_meal to change or remove something.""
         return "\n".join(lines)
 
     def dashboard_widget(self, request, today: date) -> Widget:
+        from journal.models import nutrition_targets
+        from trackers.meals import views
+
         totals = services.day_totals(today)
         meals = [(meal, meal.nutrition()) for meal in totals.meals]
+        targets = nutrition_targets(request.user)
+        variant = request.GET.get("mv", "a")  # MOCK: options for Ben
+        gauges = views.gauges(totals.total, targets)
+        for g in gauges:
+            g["hsegs"] = list(reversed(g["segments"]))
         return Widget(
-            template="meals/_widget.html",
+            template=f"meals/_widget_{variant}.html",
             url=reverse("meals:today"),
             period="Today",
-            context={"total": totals.total, "meals": meals},
+            context={
+                "total": totals.total,
+                "meals": meals,
+                "gauges": gauges,
+                "ring": views.ring(totals.total),
+                "left": views.left_to_go(totals.total, targets),
+                "quick_adds": views.quick_adds(limit=4),
+            },
         )
 
     def entry_records(self, entry) -> list[EntryRecord]:
