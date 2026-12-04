@@ -61,7 +61,7 @@ button.choice { background: rgba(255,255,255,.1); border: 1px solid var(--border
 
 /* Meals */
 .lcd { border-radius: 14px; backdrop-filter: blur(10px); }
-.seg { border-radius: 3px; } .meter-frame { border-radius: 8px; }
+.seg { border-radius: 3px; }
 .seg.lit { box-shadow: 0 0 10px var(--seg-on); }
 .daykey { border-radius: 14px; background: rgba(255,255,255,.05); }
 .daykey.is-filled { color: #fbcfe8; border-color: rgba(244,114,182,.5); background: rgba(244,114,182,.14); }

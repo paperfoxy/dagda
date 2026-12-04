@@ -17,7 +17,7 @@ from trackers.meals.forms import FoodForm, MealForm, MealItemFormSet
 from trackers.meals.models import Food, Meal
 
 STRIP_SIDE = 3  # days shown either side of the selected one
-GAUGE_SEGMENTS = 12  # 10 to reach the target, 2 more for going over
+GAUGE_SEGMENTS = 12  # segments in each bar, whatever the scale
 RING_COLOURS = ("protein", "carbs", "fat")
 
 
@@ -74,17 +74,35 @@ def day_strip(selected: date, today: date) -> list[dict]:
 
 
 def gauges(total, targets: dict[str, int]) -> list[dict]:
-    """The four LED bar gauges: kcal, carbs, fat and protein against the day's targets."""
+    """The four LCD bar gauges: kcal, carbs, fat and protein against the day's targets.
+
+    The scale runs from 0 to the target. Going over stretches the scale to the
+    value, so the target tick moves down and the segments above it turn red.
+    The top lit segment fills part way, so the bar grows smoothly.
+    """
     rows = [
-        ("kcal", "kcal", total.kcal, ""),
-        ("carbs", "carbs", total.carbs_g, "g"),
-        ("fat", "fat", total.fat_g, "g"),
-        ("protein", "protein", total.protein_g, "g"),
+        ("kcal", "kcal", total.kcal, "", 4),
+        ("carbs", "carbs", total.carbs_g, "g", 3),
+        ("fat", "fat", total.fat_g, "g", 3),
+        ("protein", "protein", total.protein_g, "g", 3),
     ]
     out = []
-    for key, label, value, unit in rows:
+    for key, label, value, unit, width in rows:
         target = targets[key] or 1
-        lit = min(GAUGE_SEGMENTS, round(value * 10 / target))
+        value = max(0.0, float(value or 0))
+        top = max(value, target)
+        mark = target / top  # where the target tick sits, as a share of the height
+        filled = value / top * GAUGE_SEGMENTS
+        segments = []
+        for n in range(GAUGE_SEGMENTS - 1, -1, -1):  # top first, as drawn
+            fill = min(1.0, max(0.0, filled - n))
+            segments.append(
+                {
+                    "fill": round(fill * 100),
+                    "lit": fill > 0,
+                    "over": (n + 0.5) / GAUGE_SEGMENTS > mark,
+                }
+            )
         out.append(
             {
                 "key": key,
@@ -92,15 +110,59 @@ def gauges(total, targets: dict[str, int]) -> list[dict]:
                 "value": value,
                 "unit": unit,
                 "target": targets[key],
-                "half": round(targets[key] / 2),
                 "percent": round(value * 100 / target),
-                # top first, as drawn; segments past the target are the over zone
-                "segments": [
-                    {"lit": n <= lit, "over": n > 10} for n in range(GAUGE_SEGMENTS, 0, -1)
+                "segments": segments,
+                "ticks": [
+                    {"label": 0, "pos": 0},
+                    {"label": round(targets[key] / 2), "pos": round(mark * 50, 2)},
+                    {"label": targets[key], "pos": round(mark * 100, 2)},
                 ],
+                "digits": seven_seg(round(value), width),
             }
         )
     return out
+
+
+# Seven-segment digits: which segments each digit lights, and where each segment
+# sits in a 24 x 44 cell.
+SEVEN_SEG_DIGITS = {
+    "0": "abcdef", "1": "bc", "2": "abdeg", "3": "abcdg", "4": "bcfg",
+    "5": "acdfg", "6": "acdefg", "7": "abc", "8": "abcdefg", "9": "abcdfg",
+}  # fmt: skip
+
+
+def _hseg(y: int) -> str:
+    return f"5,{y} 7,{y - 2} 17,{y - 2} 19,{y} 17,{y + 2} 7,{y + 2}"
+
+
+def _vseg(x: int, y1: int, y2: int) -> str:
+    return f"{x},{y1} {x + 2},{y1 + 2} {x + 2},{y2 - 2} {x},{y2} {x - 2},{y2 - 2} {x - 2},{y1 + 2}"
+
+
+SEVEN_SEG_SHAPES = {
+    "a": _hseg(3),
+    "b": _vseg(20, 4, 21),
+    "c": _vseg(20, 23, 40),
+    "d": _hseg(41),
+    "e": _vseg(4, 23, 40),
+    "f": _vseg(4, 4, 21),
+    "g": _hseg(22),
+}
+
+
+def seven_seg(number: int, width: int) -> list[list[dict]]:
+    """A number as `width` seven-segment cells; unused leading cells stay dark.
+
+    A number too big for the cells shows as all nines.
+    """
+    text = str(min(max(number, 0), 10**width - 1)).rjust(width)
+    return [
+        [
+            {"points": pts, "on": name in SEVEN_SEG_DIGITS.get(ch, "")}
+            for name, pts in SEVEN_SEG_SHAPES.items()
+        ]
+        for ch in text
+    ]
 
 
 def ring(nutrition) -> list[dict]:
