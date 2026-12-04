@@ -449,6 +449,16 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 
 /* Meals side third: the week at a glance on top, what's left and quick add below. */
 .split-side { display: flex; flex-direction: column; gap: 16px; }
+/* On desktop the side third fills the screen height and stays put while the meals
+   scroll; the left-today panel takes the rest and quick add keys fill what's left. */
+@media (min-width: 1200px) {
+  .split-side { position: sticky; top: 16px; height: calc(100dvh - var(--topbar-h, 70px) - 40px); min-height: 520px; }
+  .split-side .weekpanel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .split-side .weekchart { flex: 1; height: auto; min-height: 140px; }
+  .split-side .leftpanel { flex: 1.5; min-height: 0; display: flex; flex-direction: column; }
+  .split-side .quickkeys { grid-auto-rows: minmax(52px, 68px); }
+  .split-side .quickkeys { flex: 1; min-height: 0; overflow: hidden; align-content: start; }
+}
 .split-side > .card + .card { margin-top: 0; }
 .sidepanel h2 { margin: 0 0 10px; }
 .weekchart { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; height: 150px; padding: 10px 10px 6px; }

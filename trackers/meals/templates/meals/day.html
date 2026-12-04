@@ -75,13 +75,13 @@
     {% endif %}
   </div>
 
-  <aside class="split-side" aria-label="Week and what's left">
+  <aside class="split-side" id="meals-side" aria-label="Week and what's left">
     <section class="card sidepanel weekpanel">
       <h2>This week</h2>
       <div class="lcd weekchart">
         <div class="week-target" aria-hidden="true"></div>
         {% for d in week %}
-          <a class="week-day{% if d.selected %} is-selected{% endif %}" href="{{ d.url }}" hx-get="{{ d.url }}" hx-target="#meals-main" hx-select="#meals-main" hx-swap="outerHTML" hx-push-url="true" title="{{ d.date|date:'l j F' }}: {{ d.kcal|floatformat:0 }} kcal">
+          <a class="week-day{% if d.selected %} is-selected{% endif %}" href="{{ d.url }}" hx-get="{{ d.url }}" hx-target="#meals-main" hx-select="#meals-main" hx-select-oob="#meals-side" hx-swap="outerHTML" hx-push-url="true" title="{{ d.date|date:'l j F' }}: {{ d.kcal|floatformat:0 }} kcal">
             <span class="week-bars">{% for bar in d.bars %}<i class="wbar wbar-{{ bar.key }}{% if bar.over %} over{% endif %}" style="height: {{ bar.height }}%"></i>{% endfor %}</span>
             <span class="week-label">{{ d.date|date:"D"|slice:":1" }}</span>
           </a>

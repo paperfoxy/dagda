@@ -361,9 +361,10 @@ def suggest_food(total, targets: dict[str, int]) -> dict | None:
     return {"food": food, "amount": amount, "gives": round(gives), "kcal": round(kcal), "key": key}
 
 
-def quick_adds(limit: int = 6) -> list[dict]:
+def quick_adds(limit: int = 12) -> list[dict]:
     """Keys for the dishes and foods logged most often. Each sends the last amount
-    used, as an entry, the same as typing it on the dashboard."""
+    used, as an entry, the same as typing it on the dashboard. The page shows as
+    many as fit the screen."""
     keys = []
     dishes = Dish.objects.values("name").annotate(uses=Count("id")).order_by("-uses", "name")[:2]
     for dish in dishes:

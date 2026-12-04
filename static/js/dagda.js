@@ -227,3 +227,26 @@ document.addEventListener("dagda:logged", (event) => {
   void form.offsetWidth;
   form.classList.add("sent");
 });
+
+// The side third is sized from the screen: record the header height for its CSS,
+// and show only the quick add keys that fit, whole rows at a time.
+(() => {
+  const fit = () => {
+    const bar = document.querySelector(".topbar");
+    if (bar) document.documentElement.style.setProperty("--topbar-h", `${bar.offsetHeight}px`);
+    for (const grid of document.querySelectorAll(".quickkeys")) {
+      const keys = [...grid.children];
+      keys.forEach((k) => { k.hidden = false; });
+      if (getComputedStyle(grid).overflow !== "hidden") continue;
+      const bottom = grid.getBoundingClientRect().bottom;
+      keys.forEach((k) => { if (k.getBoundingClientRect().bottom > bottom + 1) k.hidden = true; });
+      // keep rows whole: a row with a hidden key loses its partner too
+      const shown = keys.filter((k) => !k.hidden);
+      const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+      shown.slice(shown.length - (shown.length % cols || 0)).forEach((k) => { if (shown.length % cols) k.hidden = true; });
+    }
+  };
+  window.addEventListener("resize", fit);
+  document.addEventListener("DOMContentLoaded", fit);
+  document.addEventListener("htmx:afterSettle", fit);
+})();
