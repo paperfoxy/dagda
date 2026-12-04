@@ -24,9 +24,15 @@ MAX_UPLOAD = 20 * 1024 * 1024
 
 class StrongImportForm(forms.Form):
     csv_file = forms.FileField(label="Strong CSV export")
-    weight_unit = forms.ChoiceField(choices=[("kg", "kg"), ("lb", "lb")], initial="kg")
+    weight_unit = forms.ChoiceField(
+        choices=[("kg", "kg"), ("lb", "lb")],
+        initial="kg",
+        help_text="Only used for older exports that don't name their units.",
+    )
     distance_unit = forms.ChoiceField(
-        choices=[("km", "km"), ("mi", "miles"), ("m", "metres")], initial="km"
+        choices=[("km", "km"), ("mi", "miles"), ("m", "metres")],
+        initial="km",
+        help_text="Only used for older exports that don't name their units.",
     )
 
 
