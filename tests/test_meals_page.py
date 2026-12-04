@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from journal.models import Profile
 from trackers.meals.models import Food, Meal, MealItem, Nutrition
-from trackers.meals.views import day_strip, gauges, ring, seven_seg
+from trackers.meals.views import RING_GAP, day_strip, gauges, meal_lines, ring, seven_seg
 
 pytestmark = pytest.mark.django_db
 
@@ -67,7 +67,9 @@ def test_seven_segment_totals():
 def test_ring_arcs_add_up_and_follow_on():
     arcs = ring(Nutrition(kcal=100, protein_g=10, carbs_g=10, fat_g=0))
     assert [(a["name"], a["share"]) for a in arcs] == [("protein", 50), ("carbs", 50), ("fat", 0)]
-    assert arcs[0]["offset"] == 25 and arcs[1]["offset"] == 75
+    # two segments, each shortened to leave a small break, starting just past 12 o'clock
+    assert arcs[0]["dash"] == 50 - RING_GAP and arcs[2]["dash"] == 0
+    assert arcs[0]["offset"] == 25 - RING_GAP / 2 and arcs[1]["offset"] == 75 - RING_GAP / 2
 
 
 def test_day_page(logged_in):
@@ -101,3 +103,70 @@ def test_targets_are_set_in_settings(logged_in, user):
         profile.fat_target_g,
     ) == (2400, 180, 250, 80)
     assert 'value="2400"' in logged_in.get(reverse("settings")).content.decode()
+
+
+class _Item:
+    def __init__(self, name, kcal):
+        self.display_name, self.amount_label, self._kcal = name, "", kcal
+
+    def nutrition(self):
+        return Nutrition(kcal=self._kcal)
+
+
+class _Group:
+    def __init__(self, dish, items):
+        self.dish, self.items = dish, items
+
+    def nutrition(self):
+        return Nutrition(kcal=sum(i._kcal for i in self.items))
+
+
+class _Dish:
+    name = "Rice bowl"
+
+
+def _rice_bowl(n=6):
+    kcals = [260, 248, 28, 8, 6, 4][:n]
+    names = ["rice", "chicken", "broccoli", "soy", "oil", "chilli"][:n]
+    return _Group(_Dish(), [_Item(nm, k) for nm, k in zip(names, kcals, strict=True)])
+
+
+def _render(lines):
+    return [(line["kind"], line["name"], round(line["kcal"])) for line in lines]
+
+
+def test_meal_lines_show_everything_that_fits():
+    lines = meal_lines([_rice_bowl(4)])
+    assert [line["name"] for line in lines] == ["Rice bowl", "rice", "chicken", "broccoli", "soy"]
+
+
+def test_meal_lines_collapse_a_big_dish_to_its_largest_ingredients():
+    assert _render(meal_lines([_rice_bowl(6)])) == [
+        ("dish", "Rice bowl", 554),
+        ("dish-item", "rice", 260),
+        ("dish-item", "chicken", 248),
+        ("dish-item", "broccoli", 28),
+        ("dish-others", "Others", 18),
+    ]
+
+
+def test_meal_lines_make_room_for_loose_entries():
+    beer = _Group(None, [_Item("Beer", 180)])
+    assert _render(meal_lines([_rice_bowl(6), beer])) == [
+        ("dish", "Rice bowl", 554),
+        ("dish-item", "rice", 260),
+        ("dish-item", "chicken", 248),
+        ("dish-others", "Others", 46),
+        ("item", "Beer", 180),
+    ]
+
+
+def test_meal_lines_sum_extra_loose_entries_into_others():
+    loose = [_Group(None, [_Item(f"food {k}", k)]) for k in (10, 50, 20, 40, 30, 60)]
+    assert _render(meal_lines(loose)) == [
+        ("item", "food 50", 50),
+        ("item", "food 40", 40),
+        ("item", "food 30", 30),
+        ("item", "food 60", 60),
+        ("others", "Others", 30),
+    ]

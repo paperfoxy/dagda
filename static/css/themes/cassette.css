@@ -140,7 +140,7 @@ button.btn { color: var(--text); }
 .mealcard .meal-lcd { border-width: 6px; border-radius: 3px; }
 .meal-clock { border-width: 3px; color: var(--amber); text-shadow: 0 0 6px rgba(255,179,64,.7); font-family: "JetBrains Mono", monospace; }
 .mealcard h2 { font-size: 1.05rem; letter-spacing: .14em; }
-.meal-foods li { border-bottom: 1px solid rgba(120,100,70,.18); box-shadow: 0 1px 0 rgba(255,255,255,.6); padding: 4px 0; }
+.meal-foods li { border-bottom: 1px solid rgba(120,100,70,.18); box-shadow: 0 1px 0 rgba(255,255,255,.6); padding: 3px 0; }
 .meal-foods li:last-child { border-bottom: 0; box-shadow: none; }
 .meal-foods li > span:last-child { font-family: "JetBrains Mono", monospace; color: var(--text); }
 .ring .ring-kcal { fill: var(--amber); filter: drop-shadow(0 0 2px rgba(255,179,64,.8)); }

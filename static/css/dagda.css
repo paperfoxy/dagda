@@ -375,7 +375,8 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .meal-foods { list-style: none; padding: 0; margin: 0; font-size: .9rem; }
 .meal-foods li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .meal-foods .dish { font-weight: 700; }
-.meal-foods .dish-item { padding-left: 12px; }
+.meal-foods .dish-item, .meal-foods .dish-others { padding-left: 12px; }
+.meal-foods .others, .meal-foods .dish-others { color: var(--muted); font-style: italic; }
 .meal-lcd { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; }
 .ring { width: 112px; height: 112px; }
 .ring circle { fill: none; stroke-width: 4.2; }

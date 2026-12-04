@@ -48,13 +48,8 @@
                 {% if meal.time %}<span class="meal-clock">{{ meal.time|time:"H:i" }}</span>{% endif %}
               </header>
               <ul class="meal-foods">
-                {% for group in meal.groups %}
-                  {% if group.dish %}
-                    <li class="dish"><span>{{ group.dish.name }}</span><span class="muted">{% with d=group.nutrition %}{% if d.estimated %}~{% endif %}{{ d.kcal|floatformat:0 }}{% endwith %}</span></li>
-                    {% for item in group.items %}<li class="dish-item"><span>{{ item.display_name }} <span class="muted small amount">{{ item.amount_label }}</span></span><span class="muted">{{ item.nutrition.kcal|floatformat:0 }}</span></li>{% endfor %}
-                  {% else %}
-                    {% for item in group.items %}<li><span>{{ item.display_name }}{% if item.food.is_estimate %} <span class="muted" title="Estimated values">~</span>{% endif %} <span class="muted small amount">{{ item.amount_label }}</span></span><span class="muted">{{ item.nutrition.kcal|floatformat:0 }}</span></li>{% endfor %}
-                  {% endif %}
+                {% for line in meal.lines %}
+                  <li class="{{ line.kind }}"><span>{{ line.name }}{% if line.amount %} <span class="muted small amount">{{ line.amount }}</span>{% endif %}</span><span>{% if line.estimated and line.kind != "dish-item" and line.kind != "item" %}~{% endif %}{{ line.kcal|floatformat:0 }}</span></li>
                 {% endfor %}
               </ul>
               {% if meal.notes %}<p class="small muted">{{ meal.notes }}</p>{% endif %}
@@ -63,7 +58,7 @@
               <svg class="ring" viewBox="0 0 42 42" role="img" aria-label="{{ meal.totals.label }}">
                 <circle class="ring-track" cx="21" cy="21" r="15.9155"></circle>
                 {% for arc in meal.ring %}{% if arc.share %}<circle class="ring-arc ring-{{ arc.name }}" cx="21" cy="21" r="15.9155" stroke-dasharray="{{ arc.dash }} {{ arc.gap }}" stroke-dashoffset="{{ arc.offset }}"></circle>{% endif %}{% endfor %}
-                <text x="21" y="21" class="ring-kcal">{% if meal.totals.estimated %}~{% endif %}{{ meal.totals.kcal|floatformat:0 }}</text>
+                <text x="21" y="21" class="ring-kcal">{{ meal.totals.kcal|floatformat:0 }}</text>
                 <text x="21" y="27" class="ring-unit">kcal</text>
               </svg>
               <ul class="ring-key">

@@ -14,11 +14,13 @@ from django.views.decorators.http import require_GET, require_http_methods
 from journal.models import nutrition_targets
 from trackers.meals import services
 from trackers.meals.forms import FoodForm, MealForm, MealItemFormSet
-from trackers.meals.models import Food, Meal
+from trackers.meals.models import Food, Meal, Nutrition
 
 STRIP_SIDE = 3  # days shown either side of the selected one
 GAUGE_SEGMENTS = 12  # segments in each bar, whatever the scale
 RING_COLOURS = ("protein", "carbs", "fat")
+RING_GAP = 1.6  # a small break between ring segments, in hundredths of the circle
+MEAL_LINES = 5  # food lines a meal card shows, so it never grows past its LCD
 
 
 @require_GET
@@ -35,6 +37,7 @@ def day_view(request, day: str | None = None):
     for meal in totals.meals:
         meal.totals = meal.nutrition()
         meal.ring = ring(meal.totals)
+        meal.lines = meal_lines(meal.groups())
     return render(
         request,
         "meals/day.html",
@@ -165,22 +168,110 @@ def seven_seg(number: int, width: int) -> list[list[dict]]:
 
 
 def ring(nutrition) -> list[dict]:
-    """The macro ring's arcs as SVG dash values on a circle of circumference 100."""
+    """The macro ring's arcs as SVG dash values on a circle of circumference 100,
+    with a small break between segments when there is more than one."""
     split = nutrition.split
+    gap = RING_GAP if sum(1 for n in RING_COLOURS if split[n]) > 1 else 0
     arcs, start = [], 0
     for name in RING_COLOURS:
         share = split[name]
+        dash = max(share - gap, 0) if share else 0
         arcs.append(
             {
                 "name": name,
                 "share": share,
-                "dash": share,
-                "gap": 100 - share,
-                "offset": (25 - start) % 100,
+                "dash": dash,
+                "gap": 100 - dash,
+                "offset": round((25 - start - gap / 2) % 100, 2),
             }
         )
         start += share
     return arcs
+
+
+def _line(kind, name, amount, nutrition) -> dict:
+    return {
+        "kind": kind,
+        "name": name,
+        "amount": amount,
+        "kcal": nutrition.kcal,
+        "estimated": nutrition.estimated,
+    }
+
+
+def _others(kind, rows) -> dict:
+    total = Nutrition()
+    for row in rows:
+        total = total + row
+    return _line(kind, "Others", "", total)
+
+
+def meal_lines(groups, limit: int = MEAL_LINES) -> list[dict]:
+    """The food lines for a meal card, at most `limit` of them.
+
+    Everything shows when it fits. Otherwise dishes collapse first, the dish with
+    the most lines showing first: a dish keeps its largest ingredients (by kcal, in
+    their logged order) and sums the rest into an "Others" line, down to just the
+    dish's own line. If loose entries still don't fit, the largest stay and the
+    rest are summed into "Others" at the bottom.
+    """
+    entries = []
+    for group in groups:
+        if group.dish:
+            items = [(item, item.nutrition()) for item in group.items]
+            entries.append({"group": group, "items": items, "shown": len(items)})
+        else:
+            item = group.items[0]
+            entries.append({"item": item, "nutrition": item.nutrition()})
+
+    def size(entry) -> int:
+        if "item" in entry:
+            return 1
+        shown, n = entry["shown"], len(entry["items"])
+        return 1 if shown == 0 else 1 + shown + (1 if shown < n else 0)
+
+    dishes = [e for e in entries if "group" in e]
+    while sum(size(e) for e in entries) > limit:
+        open_dishes = [d for d in dishes if d["shown"] > 0]
+        if not open_dishes:
+            break
+        dish = max(open_dishes, key=size)
+        step = 2 if dish["shown"] == len(dish["items"]) else 1
+        dish["shown"] = max(0, dish["shown"] - step)
+
+    def nutrition_of(entry):
+        return entry["nutrition"] if "item" in entry else entry["group"].nutrition()
+
+    kept, rest = entries, []
+    if len(entries) > limit:
+        by_size = sorted(entries, key=lambda e: nutrition_of(e).kcal, reverse=True)
+        keep = {id(e) for e in by_size[: limit - 1]}
+        kept = [e for e in entries if id(e) in keep]
+        rest = [e for e in entries if id(e) not in keep]
+
+    lines = []
+    for entry in kept:
+        if "item" in entry:
+            item = entry["item"]
+            lines.append(_line("item", item.display_name, item.amount_label, entry["nutrition"]))
+            continue
+        group, items, shown = entry["group"], entry["items"], entry["shown"]
+        lines.append(_line("dish", group.dish.name, "", group.nutrition()))
+        if shown == 0:
+            continue
+        largest = sorted(items, key=lambda pair: pair[1].kcal, reverse=True)[:shown]
+        keep = {id(pair) for pair in largest}
+        for pair in items:
+            if id(pair) in keep:
+                item, nutrition = pair
+                lines.append(_line("dish-item", item.display_name, item.amount_label, nutrition))
+        if shown < len(items):
+            lines.append(
+                _others("dish-others", [pair[1] for pair in items if id(pair) not in keep])
+            )
+    if rest:
+        lines.append(_others("others", [nutrition_of(e) for e in rest]))
+    return lines
 
 
 def common_foods(limit: int = 8) -> list[Food]:
