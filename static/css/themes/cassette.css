@@ -44,5 +44,4 @@ button.choice { background: linear-gradient(#f0b24f, #d98e22); color: #2b2420; b
 .menu a:hover, .menu a:focus-visible { background: #3d332b; color: var(--mustard); }
 .menu a[aria-current="page"] { color: var(--amber); box-shadow: inset 3px 0 0 var(--accent); }
 @media (max-width: 600px) { .brand { letter-spacing: .18em; } }
-.logbar .send { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 3px 0 #8c2f1b, 0 0 0 3px #a8997a; }
-.logbar textarea { padding-top: 14px; padding-bottom: 14px; }
+.logbar { --send-gap: 11px; } /* clears the 3px bezel */

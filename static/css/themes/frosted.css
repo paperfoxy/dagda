@@ -33,5 +33,4 @@ button.choice { background: rgba(255,255,255,.1); border: 1px solid var(--border
 .menu a:hover, .menu a:focus-visible { background: rgba(255,255,255,.1); }
 .menu a[aria-current="page"] { background: linear-gradient(135deg, #5b3aa8, #7c2f91); color: #fff; }
 .menu { background: #1e1240; }
-.logbar textarea { background: rgba(255,255,255,.08); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: 999px; padding-left: 22px; }
-.logbar textarea:not(:placeholder-shown), .logbar textarea[style*="height"] { border-radius: 24px; }
+.logbar textarea { border-radius: 26px; padding-left: 20px; }
