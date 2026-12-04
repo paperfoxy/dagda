@@ -15,7 +15,7 @@ from dagda import themes
 from dagda.context_processors import back_from
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
-from journal.models import Clarification, Entry, Profile
+from journal.models import TARGET_FIELDS, Clarification, Entry, Profile
 
 logger = logging.getLogger(__name__)
 
@@ -201,11 +201,15 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
         initial={
             "body_weight_kg": profile.body_weight_kg,
             "theme": themes.get(profile.theme).slug,
+            **{name: getattr(profile, name) for name in TARGET_FIELDS},
         },
     )
     if request.method == "POST" and form.is_valid():
         profile.body_weight_kg = form.cleaned_data["body_weight_kg"]
         profile.theme = form.cleaned_data["theme"] or profile.theme
+        for name in TARGET_FIELDS:
+            if form.cleaned_data[name] is not None:  # left blank: keep the current one
+                setattr(profile, name, form.cleaned_data[name])
         profile.save()
         messages.success(request, "Settings saved.")
         response = redirect("settings")

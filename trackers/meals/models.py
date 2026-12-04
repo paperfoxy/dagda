@@ -49,6 +49,16 @@ class Nutrition:
     def scaled(self, factor: float) -> Nutrition:
         return Nutrition(*(getattr(self, n) * factor for n in NUTRIENTS), estimated=self.estimated)
 
+    @property
+    def split(self) -> dict[str, int]:
+        """Each macro's share of the energy, in whole percent, for the macro bars:
+        protein and carbs at 4 kcal/g, fat at 9."""
+        energy = {"protein": self.protein_g * 4, "carbs": self.carbs_g * 4, "fat": self.fat_g * 9}
+        total = sum(energy.values())
+        if total <= 0:
+            return {"protein": 0, "carbs": 0, "fat": 0}
+        return {name: round(value * 100 / total) for name, value in energy.items()}
+
     def label(self) -> str:
         """Short text for the model and pages, e.g. "520 kcal, P 30 g, C 60 g, F 15 g"."""
         text = (

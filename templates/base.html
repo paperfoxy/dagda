@@ -18,12 +18,12 @@
 <body>
   <header class="topbar">
     <div class="topbar-side topbar-left">
-      {% if open_questions %}<a href="{% url 'dashboard' %}#questions" class="badge" title="Questions waiting for you"><i class="ph ph-question" aria-hidden="true"></i> {{ open_questions }} question{{ open_questions|pluralize }}</a>{% endif %}
+      {% block back %}{% endblock %}
     </div>
     {% if user.is_authenticated %}
-      <details class="appmenu">
-        <summary class="brand">{% include "brand/wordmark.svg" %}<i class="ph ph-caret-down caret" aria-hidden="true"></i></summary>
-        <nav class="nav menu" aria-label="Apps and pages">
+      <details class="dropdown appmenu">
+        <summary class="brand" title="Apps">{% include "brand/wordmark.svg" %}<i class="ph ph-caret-down caret" aria-hidden="true"></i></summary>
+        <nav class="nav menu" aria-label="Apps">
           {% for item in menu %}<a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}><i class="ph ph-{{ item.icon }}" aria-hidden="true"></i>{{ item.name }}</a>{% endfor %}
         </nav>
       </details>
@@ -32,16 +32,34 @@
     {% endif %}
     <div class="topbar-side topbar-right">
       {% if user.is_authenticated %}
-        <form method="post" action="{% url 'logout' %}" class="logout">
-          {% csrf_token %}
-          <span class="muted">{{ user.get_username }}</span>
-          <button type="submit" class="btn sm" title="Log out"><i class="ph ph-sign-out" aria-hidden="true"></i><span class="label">Log out</span></button>
-        </form>
+        <details class="dropdown bellmenu">
+          <summary class="roundkey{% if open_questions %} has-alert{% endif %}" title="Notifications and questions" aria-label="Notifications and questions{% if open_questions %}: {{ open_questions }} waiting{% endif %}">
+            <i class="ph ph-bell" aria-hidden="true"></i>{% if open_questions %}<span class="alert-count">{{ open_questions }}</span>{% endif %}
+          </summary>
+          <div class="menu menu-right bell-panel">
+            <p class="menu-title">Questions</p>
+            {% for q in question_list %}
+              <a href="{% url 'dashboard' %}#question-{{ q.pk }}"><i class="ph ph-question" aria-hidden="true"></i><span><strong>{{ q.question|truncatechars:70 }}</strong><span class="muted small">{{ q.job.tracker|title }} · {{ q.job.entry.text|truncatechars:40 }}</span></span></a>
+            {% empty %}
+              <p class="muted small menu-empty">Nothing needs you right now.</p>
+            {% endfor %}
+            {% if open_questions > 5 %}<a href="{% url 'dashboard' %}#questions"><i class="ph ph-arrow-right" aria-hidden="true"></i>All {{ open_questions }} questions</a>{% endif %}
+          </div>
+        </details>
+        <details class="dropdown acctmenu">
+          <summary class="roundkey" title="Menu" aria-label="Menu"><i class="ph ph-list" aria-hidden="true"></i></summary>
+          <nav class="menu menu-right" aria-label="Menu">
+            {% for item in account_menu %}<a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}><i class="ph ph-{{ item.icon }}" aria-hidden="true"></i>{{ item.name }}</a>{% endfor %}
+            <form method="post" action="{% url 'logout' %}" class="logout">
+              {% csrf_token %}
+              <button type="submit" class="menu-button"><i class="ph ph-sign-out" aria-hidden="true"></i>Log out <span class="muted small">{{ user.get_username }}</span></button>
+            </form>
+          </nav>
+        </details>
       {% endif %}
     </div>
   </header>
-  <main class="container">
-    {% block back %}{% endblock %}
+  <main class="container {% block main_class %}{% endblock %}">
     {% for message in messages %}
       <p class="message {{ message.tags }}">{{ message }}</p>
     {% endfor %}

@@ -29,7 +29,7 @@
     <thead><tr><th>Date</th><th>Sets</th><th>Best</th></tr></thead>
     <tbody>
       {% for session in sessions %}
-        <tr>
+        <tr class="has-stretch">
           <td><a class="stretch" href="{{ session.workout.get_absolute_url }}">{{ session.workout.started_at|date:"j M Y" }}</a></td>
           <td>{{ session.sets|length }}</td>
           <td>{{ session.best.summary }}{% if session.e1rm %} <span class="muted small">· 1RM ~{{ session.e1rm|floatformat:1 }}</span>{% endif %}{% if session.records %} <span class="status status-done">PR</span> <span class="muted small">{{ session.records|join:", " }}</span>{% endif %}</td>

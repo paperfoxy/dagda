@@ -1,5 +1,5 @@
 /* Cassette futurism: cream hardware panels, chunky bezels, amber LCD readouts, 70s stripes */
-:root { --ok:#2f7f78; --warn:#d9531e; --on-accent:#fff8ec; --radius:10px; --font:"Inter","DejaVu Sans",sans-serif;  --bg:#d9cfb6; --card:#efe7d2; --text:#2b2420; --muted:#7a6a58; --border:#b9ab8c; --accent:#d9531e; --error:#b3261e; --mustard:#e9a23b; --teal:#2f7f78; --lcd:#1d211b; --amber:#ffb340; }
+:root { --ok:#2f7f78; --warn:#d9531e; --on-accent:#fff8ec; --radius:10px; --font:"Inter","DejaVu Sans",sans-serif;  --bg:#d9cfb6; --card:#efe7d2; --text:#2b2420; --muted:#7a6a58; --border:#b9ab8c; --accent:#d9531e; --error:#b3261e; --mustard:#e9a23b; --teal:#2f7f78; --lcd:#1d211b; --amber:#ffb340; --accent2:#2f7f78; --protein:#4fc3b8; --carbs:#ffb340; --fat:#ff6a3d; --lcd-bg:#1d211b; --lcd-fg:#ffb340; --lcd-dim:#8a7a55; --seg-off:#2c3228; }
 /* The dot grid sits on <html> so it covers the whole window, however short the page. */
 html { background: radial-gradient(circle at 1px 1px, rgba(0,0,0,.07) 1px, transparent 1.5px) 0 0/6px 6px, var(--bg); min-height: 100%; }
 body { font-family: "Inter", "DejaVu Sans", sans-serif; background: transparent; color: var(--text); }
@@ -61,11 +61,6 @@ button.choice { background: linear-gradient(#f0b24f, #d98e22); color: #2b2420; b
 @keyframes qpulse { 50% { box-shadow: 0 3px 0 #a8997a, 0 0 0 3px rgba(217,83,30,.3); } }
 :root { --logo-accent: var(--mustard); }
 
-/* Back link: a small rubber key */
-.back { color: var(--text); background: linear-gradient(#efe7d2, #ddd2b6); border: 2px solid #a8997a; border-radius: 6px; box-shadow: 0 2px 0 #a8997a;
-  text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; font-weight: 800; padding: 4px 10px 4px 6px; }
-.back:hover, .back:focus-visible { color: var(--accent); background: linear-gradient(#f3ecd9, #e6dcc3); }
-.back:active { transform: translateY(2px); box-shadow: none; }
 
 /* Every link is a key on the deck: cream keys that press in when clicked. */
 .btn { background: linear-gradient(#f6efdc, #ddd2b6); color: var(--text); border: 2px solid #a8997a; border-radius: 6px;
@@ -80,8 +75,6 @@ button.choice { background: linear-gradient(#f0b24f, #d98e22); color: #2b2420; b
 .btn.primary { color: #fff8ec; background: linear-gradient(#ee6a2e, #c9471a); border-color: #8c2f1b; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b; }
 .btn.primary:active { box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #8c2f1b; }
 button.btn { color: var(--text); }
-.back { box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 4px 0 #a8997a; transition: transform .06s, box-shadow .06s; }
-.back:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.18), 0 1px 0 #a8997a; }
 /* Clickable panels sink into the deck when pressed. */
 .tap, .qcard, .row-link { transition: transform .06s, box-shadow .06s, border-color .15s; }
 .tap:hover, .qcard:hover { border-color: var(--accent); }
@@ -90,3 +83,37 @@ button.btn { color: var(--text); }
 .row-link { background: linear-gradient(#f6efdc, #e9dfc6); border: 2px solid #b9ab8c; border-radius: 6px; box-shadow: 0 3px 0 #b9ab8c; }
 .row-link:hover { border-color: #a8997a; color: var(--accent); }
 .row-link:active { transform: translateY(3px); box-shadow: 0 0 0 #b9ab8c; }
+
+/* Meals: LCD readouts in a bezel, glowing LED bars, day keys that stay pressed in. */
+.lcd { border: 3px solid #a8997a; border-radius: 6px; box-shadow: inset 0 3px 10px rgba(0,0,0,.7); }
+.lcd strong { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); font-family: "JetBrains Mono", monospace; }
+.gauge { background: linear-gradient(#e9e0c8, #ddd2b6); border: 2px solid #a8997a; border-radius: 8px; box-shadow: inset 0 2px 0 rgba(255,255,255,.6); }
+.meter-segs { background: var(--lcd); padding: 4px; border-radius: 4px; border: 2px solid #a8997a; box-shadow: inset 0 2px 6px rgba(0,0,0,.7); width: 26px; }
+.seg { border-radius: 1px; }
+.seg.lit { box-shadow: 0 0 6px var(--seg-on); }
+.seg.over.lit { box-shadow: 0 0 6px var(--error); }
+.meter-scale { color: #7a6a58; font-family: "JetBrains Mono", monospace; }
+.daykey { background: linear-gradient(#efe7d2, #d9ceb1); border: 2px solid #a8997a; border-radius: 6px; color: #8a7a62;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 4px 0 #a8997a; text-transform: uppercase; transition: flex-grow .35s cubic-bezier(.2,.8,.2,1), transform .06s, box-shadow .06s; }
+.daykey.arrow { color: var(--text); }
+.daykey.is-filled { color: #fff8ec; background: linear-gradient(#3d958d, #2a6f69); border-color: #1f524e; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 0 #1f524e; }
+.daykey.is-today { color: #fff8ec; background: linear-gradient(#ee6a2e, #c9471a); border-color: #8c2f1b; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b; }
+.daykey.is-selected { transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(0,0,0,.3), 0 1px 0 #7a6a50; }
+.daykey:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #a8997a; }
+.mealcard h2 { color: var(--text); }
+.ring-key { color: #c9b98f; }
+.foodcard { background: linear-gradient(#f6efdc, #e9dfc6); border: 2px solid #b9ab8c; border-radius: 6px; box-shadow: 0 3px 0 #b9ab8c; }
+.foodcard:active { transform: translateY(3px); box-shadow: none; }
+
+/* Header keys: round rubber buttons on the dark deck that press in. */
+.roundkey { background: radial-gradient(circle at 50% 35%, #f3ecd9, #cfc2a2); border: 2px solid #8a7b5e; color: #2b2420;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 4px 0 #1a1512, 0 5px 8px rgba(0,0,0,.4); }
+.roundkey:hover, .roundkey:focus-visible, details[open] > .roundkey { color: var(--accent); border-color: #8a7b5e; }
+.roundkey:active, details[open] > .roundkey { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.3), 0 1px 0 #1a1512; }
+.roundkey.has-alert { color: var(--accent); }
+.alert-count { background: var(--accent); color: #fff8ec; box-shadow: 0 0 8px rgba(217,83,30,.8); border: 1px solid #8c2f1b; }
+.menu-title { color: #a8997a; }
+.menu-button { color: #e8dcc0; text-transform: uppercase; letter-spacing: .14em; font-size: .8rem; font-weight: 700; }
+.menu-button:hover, .menu-button:focus-visible { background: #3d332b; color: var(--mustard); }
+.bell-panel a strong { text-transform: none; letter-spacing: 0; }
+.bell-panel a .muted { text-transform: none; letter-spacing: 0; font-weight: 500; color: #a8997a; }

@@ -142,7 +142,7 @@ def test_day_page_shows_dishes_with_their_foods(client, django_user_model):
     user = django_user_model.objects.create_user("ben", password="x")
     client.force_login(user)
     page = client.get(reverse("meals:day", args=[DAY.isoformat()])).content.decode()
-    assert '<tr class="dish-row">' in page and "<strong>Porridge</strong>" in page
+    assert '<li class="dish"><span>Porridge</span>' in page
     assert page.count('class="dish-item"') == 3
     assert Meal.objects.count() == 1
 

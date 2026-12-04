@@ -1,5 +1,5 @@
 /* Modern frosted glass: deep purple, translucent rounded cards, soft glow */
-:root { --ok:#6ee7b7; --warn:#fbbf24; --on-accent:#fff; --radius:20px; --font:"Inter",system-ui,sans-serif;  --bg:#130b2b; --card:rgba(255,255,255,.07); --text:#efeaff; --muted:#a99cd6; --border:rgba(255,255,255,.14); --accent:#b69bff; --error:#ff7a9c; }
+:root { --ok:#6ee7b7; --warn:#fbbf24; --on-accent:#fff; --radius:20px; --font:"Inter",system-ui,sans-serif;  --bg:#130b2b; --card:rgba(255,255,255,.07); --text:#efeaff; --muted:#a99cd6; --border:rgba(255,255,255,.14); --accent:#b69bff; --error:#ff7a9c; --accent2:#f472b6; --protein:#60a5fa; --carbs:#fbbf24; --fat:#f472b6; --lcd-bg:rgba(10,5,30,.45); --lcd-fg:#fff; --lcd-dim:#a99cd6; --seg-off:rgba(255,255,255,.08); }
 html { background: var(--bg); }
 body { font-family: "Inter", sans-serif; color: var(--text); min-height: 100vh; background:
   radial-gradient(40rem 30rem at 10% 0%, rgba(147,51,234,.55), transparent 60%),
@@ -48,9 +48,6 @@ button.choice { background: rgba(255,255,255,.1); border: 1px solid var(--border
 .qcard.is-running { border-color: rgba(182,155,255,.7); }
 @keyframes qpulse { 50% { box-shadow: 0 0 22px rgba(168,85,247,.45); } }
 
-/* Back link: a glass pill */
-.back { color: #fff; background: rgba(255,255,255,.08); border: 1px solid var(--border); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 5px 12px 5px 8px; }
-.back:hover, .back:focus-visible { color: #fff; background: rgba(182,155,255,.22); }
 
 /* Links are glass pills; panels dip when pressed. */
 .btn { background: rgba(255,255,255,.08); border: 1px solid var(--border); border-radius: 999px; color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
@@ -61,3 +58,19 @@ button.choice { background: rgba(255,255,255,.1); border: 1px solid var(--border
 .btn:active, .tap:active, .row-link:active { transform: scale(.98); }
 .row-link { background: rgba(255,255,255,.05); border-radius: 14px; }
 .tap:hover { box-shadow: 0 0 22px rgba(168,85,247,.25); }
+
+/* Meals */
+.lcd { border-radius: 14px; backdrop-filter: blur(10px); }
+.gauge { border-radius: 16px; background: rgba(255,255,255,.04); }
+.seg { border-radius: 3px; }
+.seg.lit { box-shadow: 0 0 10px var(--seg-on); }
+.daykey { border-radius: 14px; background: rgba(255,255,255,.05); }
+.daykey.is-filled { color: #fbcfe8; border-color: rgba(244,114,182,.5); background: rgba(244,114,182,.14); }
+.daykey.is-today { color: #fff; background: linear-gradient(135deg, #8b5cf6, #d946ef); border-color: transparent; }
+.daykey.is-selected { box-shadow: 0 0 0 2px rgba(255,255,255,.8) inset, 0 0 24px rgba(168,85,247,.45); }
+.foodcard { border-radius: 14px; background: rgba(255,255,255,.05); }
+
+/* Header keys: glass circles */
+.roundkey { background: rgba(255,255,255,.08); border-color: var(--border); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.roundkey:hover, details[open] > .roundkey { background: rgba(182,155,255,.22); color: #fff; }
+.alert-count { background: linear-gradient(135deg, #f472b6, #a855f7); color: #fff; }

@@ -1,60 +1,95 @@
 {% extends "base.html" %}
 {% block title %}Meals · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
 {% block content %}
-<section class="card">
-  <p class="btns spread">
-    <a class="btn" href="{% url 'meals:day' previous.isoformat %}"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ previous|date:"D j M" }}</a>
-    <a class="btn" href="{% url 'meals:food_list' %}"><i class="ph ph-bowl-food" aria-hidden="true"></i> Foods</a>
-    {% if next %}<a class="btn" href="{% url 'meals:day' next.isoformat %}">{{ next|date:"D j M" }} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% else %}<span></span>{% endif %}
-  </p>
-  <h1>{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}</h1>
-  {% if meals %}
-    <div class="totals">
-      <div><strong>{% if total.estimated %}~{% endif %}{{ total.kcal|floatformat:0 }}</strong><span class="muted small">kcal</span></div>
-      <div><strong>{{ total.protein_g|floatformat:0 }} g</strong><span class="muted small">protein</span></div>
-      <div><strong>{{ total.carbs_g|floatformat:0 }} g</strong><span class="muted small">carbs</span></div>
-      <div><strong>{{ total.fat_g|floatformat:0 }} g</strong><span class="muted small">fat</span></div>
-    </div>
-    {% if total.estimated %}<p class="muted small">~ Some foods use estimated values. Check them under Foods.</p>{% endif %}
-  {% else %}
-    <p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Type what you ate on the dashboard.</p>
-  {% endif %}
-</section>
-
-{% for meal in meals %}
-  {% with n=meal.nutrition %}
-  <section class="card">
-    <div class="session-head">
-      <h2>{{ meal.get_meal_type_display }}{% if meal.time %} <span class="muted small">{{ meal.time|time:"H:i" }}</span>{% endif %}</h2>
-      <span class="btns"><a class="btn sm" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a><a class="btn sm danger" href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a></span>
-    </div>
-    <table class="session-table">
-      <tbody>
-        {% for group in meal.groups %}
-          {% if group.dish %}
-            {% with d=group.nutrition %}
-            <tr class="dish-row">
-              <td><strong>{{ group.dish.name }}</strong>{% if group.dish.recipe %} <span class="muted small">from recipe</span>{% endif %}</td>
-              <td><strong>{% if d.estimated %}~{% endif %}{{ d.kcal|floatformat:0 }} kcal</strong></td>
-            </tr>
-            {% endwith %}
-          {% endif %}
-          {% for item in group.items %}
-            {% with v=item.nutrition %}
-            <tr{% if group.dish %} class="dish-item"{% endif %}>
-              <td>{{ item.display_name }}{% if item.food.is_estimate %} <span class="muted" title="Estimated values">~</span>{% endif %} <span class="muted small">{{ item.amount_label }}</span></td>
-              <td>{{ v.kcal|floatformat:0 }} kcal</td>
-            </tr>
-            {% endwith %}
-          {% endfor %}
+<div class="split-layout">
+  <div class="split-main" id="meals-main">
+    <section class="card daycard">
+      {% include "meals/_day_strip.html" %}
+      <h1 class="day-title">{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}{% if is_today %} <span class="muted small">{{ day|date:"l j F" }}</span>{% endif %}</h1>
+      <div class="gauges">
+        {% for g in gauges %}
+          <div class="gauge gauge-{{ g.key }}{% if g.percent > 100 %} is-over{% endif %}">
+            <div class="lcd gauge-lcd">
+              <strong>{% if g.key == "kcal" and total.estimated %}~{% endif %}{{ g.value|floatformat:0 }}{% if g.unit %}<small>{{ g.unit }}</small>{% endif %}</strong>
+              <span class="lcd-label">{{ g.label }}</span>
+              <span class="lcd-sub">of {{ g.target }}{{ g.unit }} · {{ g.percent }}%</span>
+            </div>
+            <div class="meter" role="meter" aria-label="{{ g.label }}" aria-valuemin="0" aria-valuemax="{{ g.target }}" aria-valuenow="{{ g.value|floatformat:0 }}">
+              <div class="meter-scale" aria-hidden="true"><span>{{ g.target }}</span><span>{{ g.half }}</span><span>0</span></div>
+              <div class="meter-segs" aria-hidden="true">{% for s in g.segments %}<i class="seg{% if s.lit %} lit{% endif %}{% if s.over %} over{% endif %}"></i>{% endfor %}</div>
+            </div>
+          </div>
         {% endfor %}
-      </tbody>
-    </table>
-    <p class="muted small">{{ n.label }}</p>
-    {% if meal.source_entry %}<p class="btns"><a class="btn sm" href="{{ meal.source_entry.get_absolute_url }}"><i class="ph ph-note" aria-hidden="true"></i> From this entry</a></p>{% endif %}
-    {% if meal.notes %}<p class="small">{{ meal.notes }}</p>{% endif %}
-  </section>
-  {% endwith %}
-{% endfor %}
+      </div>
+      {% if total.estimated %}<p class="muted small">~ Some foods use estimated values. <a class="btn sm" href="{% url 'meals:food_list' %}"><i class="ph ph-bowl-food" aria-hidden="true"></i> Check foods</a></p>{% endif %}
+    </section>
+
+    {% if meals %}
+      <div class="mealgrid">
+        {% for meal in meals %}
+          <section class="card mealcard">
+            <div class="meal-info">
+              <h2>{{ meal.get_meal_type_display }}</h2>
+              {% if meal.time %}<p class="meal-time"><i class="ph ph-clock" aria-hidden="true"></i> {{ meal.time|time:"H:i" }}</p>{% endif %}
+              <ul class="meal-foods">
+                {% for group in meal.groups %}
+                  {% if group.dish %}
+                    <li class="dish"><span>{{ group.dish.name }}</span><span class="muted">{% with d=group.nutrition %}{% if d.estimated %}~{% endif %}{{ d.kcal|floatformat:0 }}{% endwith %}</span></li>
+                    {% for item in group.items %}<li class="dish-item"><span>{{ item.display_name }} <span class="muted small amount">{{ item.amount_label }}</span></span><span class="muted">{{ item.nutrition.kcal|floatformat:0 }}</span></li>{% endfor %}
+                  {% else %}
+                    {% for item in group.items %}<li><span>{{ item.display_name }}{% if item.food.is_estimate %} <span class="muted" title="Estimated values">~</span>{% endif %} <span class="muted small amount">{{ item.amount_label }}</span></span><span class="muted">{{ item.nutrition.kcal|floatformat:0 }}</span></li>{% endfor %}
+                  {% endif %}
+                {% endfor %}
+              </ul>
+              {% if meal.notes %}<p class="small muted">{{ meal.notes }}</p>{% endif %}
+              <p class="btns">
+                <a class="btn sm" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a>
+                <a class="btn sm danger" href="{% url 'meals:meal_delete' meal.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a>
+                {% if meal.source_entry %}<a class="btn sm" href="{{ meal.source_entry.get_absolute_url }}" title="The entry this came from"><i class="ph ph-note" aria-hidden="true"></i> Entry</a>{% endif %}
+              </p>
+            </div>
+            <div class="lcd meal-lcd">
+              <svg class="ring" viewBox="0 0 42 42" role="img" aria-label="{{ meal.totals.label }}">
+                <circle class="ring-track" cx="21" cy="21" r="15.9155"></circle>
+                {% for arc in meal.ring %}{% if arc.share %}<circle class="ring-arc ring-{{ arc.name }}" cx="21" cy="21" r="15.9155" stroke-dasharray="{{ arc.dash }} {{ arc.gap }}" stroke-dashoffset="{{ arc.offset }}"></circle>{% endif %}{% endfor %}
+                <text x="21" y="21" class="ring-kcal">{% if meal.totals.estimated %}~{% endif %}{{ meal.totals.kcal|floatformat:0 }}</text>
+                <text x="21" y="27" class="ring-unit">kcal</text>
+              </svg>
+              <ul class="ring-key">
+                <li><i class="sw sw-protein"></i>P {{ meal.totals.protein_g|floatformat:0 }}g</li>
+                <li><i class="sw sw-carbs"></i>C {{ meal.totals.carbs_g|floatformat:0 }}g</li>
+                <li><i class="sw sw-fat"></i>F {{ meal.totals.fat_g|floatformat:0 }}g</li>
+              </ul>
+            </div>
+          </section>
+        {% endfor %}
+      </div>
+    {% else %}
+      <section class="card"><p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Type what you ate on the dashboard.</p></section>
+    {% endif %}
+  </div>
+
+  <aside class="split-side" aria-label="Foods">
+    <section class="card">
+      <h2>Common foods</h2>
+      <p class="muted small">Meal prep and the cupboard will live here later.</p>
+      {% if common_foods %}
+        <div class="foodgrid">
+          {% for food in common_foods %}
+            <a class="foodcard tap" href="{% url 'meals:food_edit' food.pk %}">
+              <strong>{{ food.name }}</strong>
+              <span class="muted small">{% if food.is_estimate %}~{% endif %}{{ food.kcal|floatformat:0 }} kcal {{ food.basis_label }}</span>
+              <span class="muted small">used {{ food.uses }}×</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted small">Foods you log will show up here.</p>
+      {% endif %}
+      <p class="btns"><a class="btn" href="{% url 'meals:food_list' %}"><i class="ph ph-bowl-food" aria-hidden="true"></i> All foods</a></p>
+    </section>
+  </aside>
+</div>
 {% endblock %}

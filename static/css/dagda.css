@@ -9,6 +9,9 @@
   --ok: #18794e;
   --warn: #b54708;
   --on-accent: #ffffff; /* text on accent-coloured buttons */
+  --accent2: #0f766e; /* secondary highlight, e.g. days with meals logged */
+  --protein: #2f6fdb; --carbs: #e0a100; --fat: #d9480f; /* macro colours */
+  --lcd-bg: #f0f2f0; --lcd-fg: #1d1d1b; --lcd-dim: #6b6b66; --seg-off: #e4e4df; --seg-on: var(--accent);
   --radius: 8px;
   --font: system-ui, sans-serif;
   --mono: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
@@ -50,7 +53,7 @@ body { margin: 0; font: 16px/1.5 var(--font); background: var(--bg); color: var(
 .menu a { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: calc(var(--radius) / 2); color: var(--text); text-decoration: none; white-space: nowrap; }
 .menu a:hover, .menu a:focus-visible { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .menu a[aria-current="page"] { color: var(--accent); font-weight: 600; }
-@media (max-width: 600px) { .topbar { padding: 10px 12px; gap: 8px; } .logout .muted { display: none; } }
+@media (max-width: 600px) { .topbar { padding: 10px 12px; gap: 8px; } }
 .logout { display: flex; gap: 8px; align-items: center; margin: 0; }
 .muted { color: var(--muted); }
 .container { max-width: 720px; margin: 24px auto; padding: 0 16px; }
@@ -149,8 +152,6 @@ form.actions button { margin-top: 0; }
 .ph, .ph-fill { vertical-align: -0.125em; }
 h2 > .ph, h2 a > .ph { margin-right: 6px; }
 button.link .ph { font-size: 1.1em; }
-.logout .label { margin-left: 4px; }
-@media (max-width: 600px) { .logout .label { display: none; } }
 /* The log bar: the width of the page, one line tall until you write more. */
 .logcard { width: var(--page-width); margin: 0 0 16px 50%; transform: translateX(-50%); padding: 12px; }
 .logbar { position: relative; margin: 0; }
@@ -194,11 +195,6 @@ button.link .ph { font-size: 1.1em; }
 .qcard-head .status { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .qcard.is-running, .qcard.entering, .qcard.leaving { animation: none; } }
 
-/* Back link above a page: always to the page you'd expect, never a form you just sent. */
-.backbar { margin: 0 0 10px; }
-.back { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 600; text-decoration: none; color: var(--muted); padding: 4px 10px 4px 6px; border-radius: 999px; }
-.back:hover, .back:focus-visible { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.back .ph { font-size: 1.1em; }
 
 /* The log bar after sending: a quick flash; after a refusal (empty text): a shake. */
 .logcard.sent { animation: logsent .6s ease-out; }
@@ -256,3 +252,121 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .q-source .btn { margin-left: 4px; vertical-align: baseline; text-transform: none; letter-spacing: 0; }
 .records.rows { font-size: .9rem; }
 .btns.spread { margin: 0 0 12px; }
+
+/* Wide pages (tracker pages): the full width, split into thirds on desktop. The left
+   two thirds are the main section (also the phone layout); the right third shows on
+   desktop only. */
+.container.wide { max-width: none; }
+.split-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.split-main > * + * { margin-top: 16px; }
+.split-main > .card + .card { margin-top: 16px; }
+@media (max-width: 1199px) { .split-layout { grid-template-columns: minmax(0, 1fr); } .split-side { display: none; } }
+
+/* LCD panels: dark readouts in Cassette, quiet panels in Plain. */
+.lcd { background: var(--lcd-bg); color: var(--lcd-fg); border: 1px solid var(--border); border-radius: calc(var(--radius) * .75); padding: 10px 12px; }
+.lcd strong { font-family: var(--mono, ui-monospace, monospace); font-size: 1.6rem; line-height: 1.1; display: block; }
+.lcd strong small { font-size: .55em; margin-left: 2px; }
+.lcd-label { display: block; text-transform: uppercase; letter-spacing: .12em; font-size: .7rem; color: var(--lcd-dim); }
+.lcd-sub { display: block; font-size: .7rem; color: var(--lcd-dim); margin-top: 4px; }
+
+/* Day strip: the selected day in the middle, wider; today in the accent colour,
+   days with meals in the secondary colour, empty days grey. */
+.daystrip { display: flex; align-items: stretch; gap: 6px; }
+.daystrip .days { flex: 1; display: flex; gap: 6px; position: relative; min-width: 0; }
+.daykey { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 58px;
+  border: 1px solid var(--border); border-radius: calc(var(--radius) * .75); background: color-mix(in srgb, var(--muted) 10%, var(--card));
+  color: var(--muted); font-weight: 700; line-height: 1.1; cursor: pointer; transition: flex-grow .35s cubic-bezier(.2,.8,.2,1), background .2s, color .2s; }
+.daykey.arrow { flex: none; width: 40px; font-size: 1.2rem; color: var(--text); background: var(--card); }
+.daykey.day { flex: 1 1 0; min-width: 0; overflow: hidden; }
+.daykey .dwk { font-size: .65rem; text-transform: uppercase; letter-spacing: .08em; }
+.daykey .dnum { font-size: 1.15rem; }
+.daykey .dmon { display: none; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; }
+.daykey.is-filled { color: var(--accent2); border-color: color-mix(in srgb, var(--accent2) 60%, var(--border)); background: color-mix(in srgb, var(--accent2) 14%, var(--card)); }
+.daykey.is-today { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.daykey.is-selected { flex-grow: 2.2; box-shadow: 0 0 0 2px var(--text) inset; }
+.daykey.is-selected .dnum { font-size: 1.5rem; }
+.daykey.is-selected .dmon { display: block; }
+.daykey:hover { border-color: var(--accent); }
+.daykey:active { transform: translateY(1px); }
+.day-title { margin: 14px 0 10px; }
+
+/* Gauges: an LCD readout beside a vertical LED bar for each of kcal, carbs, fat, protein. */
+.gauges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.gauge { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch;
+  border: 1px solid var(--border); border-radius: calc(var(--radius) * .75); padding: 8px; }
+.gauge-lcd { display: flex; flex-direction: column; justify-content: flex-end; }
+.meter { display: flex; gap: 4px; }
+.meter-scale { display: flex; flex-direction: column; justify-content: space-between; font-size: .6rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; padding: 18% 0 0; }
+.meter-segs { display: flex; flex-direction: column; gap: 3px; width: 22px; }
+.seg { flex: 1; min-height: 6px; border-radius: 2px; background: var(--seg-off); }
+.seg.lit { background: var(--seg-on); }
+.seg.over { background: color-mix(in srgb, var(--error) 25%, var(--seg-off)); }
+.seg.over.lit { background: var(--error); }
+.gauge-carbs { --seg-on: var(--carbs); } .gauge-fat { --seg-on: var(--fat); } .gauge-protein { --seg-on: var(--protein); }
+@media (max-width: 640px) { .gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Meal cards, two across where they fit, each with its macro ring. */
+.mealgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 16px; }
+.mealgrid > .card + .card { margin-top: 0; }
+.mealcard { display: grid; grid-template-columns: minmax(0, 1fr) 148px; gap: 14px; align-items: start; }
+.mealcard h2 { margin: 0; }
+.meal-time { margin: 2px 0 8px; color: var(--muted); font-size: .85rem; }
+.meal-foods { list-style: none; padding: 0; margin: 0; font-size: .9rem; }
+.meal-foods li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.meal-foods .dish { font-weight: 700; }
+.meal-foods .dish-item { padding-left: 12px; }
+.meal-lcd { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; }
+.ring { width: 112px; height: 112px; }
+.ring circle { fill: none; stroke-width: 4.2; }
+.ring-track { stroke: var(--seg-off); }
+.ring-protein { stroke: var(--protein); } .ring-carbs { stroke: var(--carbs); } .ring-fat { stroke: var(--fat); }
+.ring text { text-anchor: middle; fill: currentColor; font-family: var(--mono, ui-monospace, monospace); }
+.ring-kcal { font-size: 8px; font-weight: 700; dominant-baseline: middle; }
+.ring-unit { font-size: 3.6px; letter-spacing: .1em; text-transform: uppercase; fill: var(--lcd-dim) !important; }
+.ring-key { list-style: none; padding: 0; margin: 0; display: flex; gap: 8px; font-size: .68rem; font-family: var(--mono, ui-monospace, monospace); color: var(--lcd-dim); }
+.sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: 0; }
+.sw-protein { background: var(--protein); } .sw-carbs { background: var(--carbs); } .sw-fat { background: var(--fat); }
+@media (max-width: 440px) { .mealcard { grid-template-columns: minmax(0, 1fr); } .meal-lcd { flex-direction: row; justify-content: center; } }
+
+/* Side panel food cards */
+.foodgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+.foodcard { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: calc(var(--radius) * .6 + 2px); }
+.targets { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px 4px; margin: 16px 0; }
+.targets .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.targets input { width: 100%; }
+
+/* Header keys: back at the top left; the bell (questions, later notifications) and
+   the menu (History, Settings, Log out) at the top right. */
+.topbar-right { display: flex; gap: 10px; align-items: center; }
+.roundkey { width: 40px; height: 40px; border-radius: 50%; display: inline-grid; place-items: center; position: relative;
+  border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 1.2rem; cursor: pointer; list-style: none;
+  transition: transform .06s, box-shadow .06s, border-color .15s; }
+.roundkey::-webkit-details-marker { display: none; }
+.roundkey:hover, .roundkey:focus-visible, details[open] > .roundkey { border-color: var(--accent); color: var(--accent); }
+.roundkey:active { transform: translateY(1px); }
+.alert-count { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: var(--warn); color: var(--on-accent); font-size: .7rem; font-weight: 800; line-height: 18px; text-align: center; }
+.dropdown { position: relative; }
+.dropdown > summary { list-style: none; }
+.menu-right { left: auto; right: 0; transform: none; }
+.bell-panel { width: min(320px, calc(100vw - 32px)); }
+.bell-panel a { align-items: flex-start; white-space: normal; }
+.bell-panel a > span { display: flex; flex-direction: column; gap: 2px; }
+.menu-title { margin: 4px 12px 6px; font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.menu-empty { margin: 4px 12px 8px; }
+.menu .logout { display: block; margin: 0; }
+.menu-button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border-radius: calc(var(--radius) / 2); cursor: pointer; color: var(--text); }
+.menu-button:hover, .menu-button:focus-visible { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.menu-button .muted { margin-left: auto; }
+.meal-foods .amount { white-space: nowrap; }
+@media (max-width: 640px) {
+  .gauge-lcd strong { font-size: 1.2rem; }
+  .meter-scale { display: none; }
+  .gauge-lcd .lcd-sub { font-size: .62rem; }
+}
+@media (max-width: 520px) {
+  .daystrip, .daystrip .days { gap: 4px; }
+  .daykey.arrow { width: 30px; }
+  .daykey.day:not(.is-selected) .dwk { display: none; }
+  .daykey.is-selected .dwk { font-size: .6rem; }
+}

@@ -1,12 +1,20 @@
-// The Dagda menu in the top bar is a <details>; close it on a click elsewhere or Escape.
+// The header's menus (apps, bell, menu button) are <details>; close them on a click
+// elsewhere or Escape, and keep only one open at a time.
+document.addEventListener("toggle", (event) => {
+  const opened = event.target;
+  if (!(opened instanceof HTMLDetailsElement) || !opened.open || !opened.matches(".dropdown")) return;
+  for (const other of document.querySelectorAll("details.dropdown[open]")) {
+    if (other !== opened) other.removeAttribute("open");
+  }
+}, true);
 document.addEventListener("click", (event) => {
-  for (const menu of document.querySelectorAll("details.appmenu[open]")) {
+  for (const menu of document.querySelectorAll("details.dropdown[open]")) {
     if (!menu.contains(event.target)) menu.removeAttribute("open");
   }
 });
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
-  for (const menu of document.querySelectorAll("details.appmenu[open]")) {
+  for (const menu of document.querySelectorAll("details.dropdown[open]")) {
     menu.removeAttribute("open");
     menu.querySelector("summary").focus();
   }
@@ -156,3 +164,57 @@ document.addEventListener("htmx:responseError", (event) => {
   void form.offsetWidth;
   form.classList.add("refused");
 });
+
+// Meals day strip: moving a day slides the strip that way. A new day pops in at one
+// end, the day at the other end shrinks out, and the newly selected day widens in the
+// middle while the old one narrows. Only the content under the strip is swapped (htmx).
+(() => {
+  let before = null;
+  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const strip = () => document.querySelector(".daystrip .days");
+
+  document.addEventListener("htmx:beforeSwap", (event) => {
+    const days = strip();
+    if (!days || !event.detail.target || event.detail.target.id !== "meals-main") return;
+    before = new Map();
+    for (const el of days.querySelectorAll(".day[data-day]")) {
+      before.set(el.dataset.day, { rect: el.getBoundingClientRect(), grow: getComputedStyle(el).flexGrow, el: el.cloneNode(true) });
+    }
+    before.container = days.getBoundingClientRect();
+  });
+
+  document.addEventListener("htmx:afterSwap", () => {
+    const days = strip();
+    if (!days || !before || reduced()) { before = null; return; }
+    const old = before; before = null;
+    const now = [...days.querySelectorAll(".day[data-day]")];
+    const shared = now.filter((el) => old.has(el.dataset.day));
+    if (!shared.length) return;
+    // Start every kept day at its old width, then let CSS ease it to the new one.
+    for (const el of shared) el.style.flexGrow = old.get(el.dataset.day).grow;
+    const ref = shared[0];
+    const dx = old.get(ref.dataset.day).rect.left - ref.getBoundingClientRect().left;
+    void days.offsetWidth;
+    for (const el of shared) el.style.flexGrow = "";
+    days.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 350, easing: "cubic-bezier(.2,.8,.2,1)" });
+    // New days pop in.
+    for (const el of now) {
+      if (!old.has(el.dataset.day)) {
+        el.animate([{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "ease-out" });
+      }
+    }
+    // Days that left the strip shrink away where they were.
+    const box = days.getBoundingClientRect();
+    for (const [day, info] of old) {
+      if (now.some((el) => el.dataset.day === day)) continue;
+      const ghost = info.el;
+      Object.assign(ghost.style, {
+        position: "absolute", left: `${info.rect.left - box.left}px`, top: `${info.rect.top - box.top}px`,
+        width: `${info.rect.width}px`, height: `${info.rect.height}px`, margin: 0, pointerEvents: "none",
+      });
+      days.appendChild(ghost);
+      ghost.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.3)" }], { duration: 280, easing: "ease-in", fill: "forwards" })
+        .finished.then(() => ghost.remove());
+    }
+  });
+})();
