@@ -681,3 +681,9 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .ew-gym-row .gym-total .sevenseg .cell { flex: 0 0 22px; max-width: 22px; padding: 2px; border-width: 1.5px; }
 .ew-since { display: flex; justify-content: space-between; margin: 0; font-family: var(--mono); font-size: .8rem; text-transform: uppercase; }
 .ew-since .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--cat); }
+
+/* Exercise page history: earlier weeks continue below the selected week, each
+   behind a divider, and the next page loads as the end comes into view. */
+.wgrid > .history-more { grid-column: 1 / -1; }
+.wgrid > .qdivider.week-head { grid-column: 1 / -1; width: auto; margin: 12px 0 0; transform: none; }
+.history-more { text-align: center; padding: 12px; }

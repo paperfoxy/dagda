@@ -1,10 +1,13 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from urllib.parse import urlencode
 
 from django import forms
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, Max
+from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -38,6 +41,7 @@ def workout_list(request):
     weight = body_weight_kg(request.user)
     cats = page.categories()
     workouts = page.week_workouts(selected, weight, cats)
+    history, more = page.history_page(selected, weight, cats)
     return render(
         request,
         "exercise/workout_list.html",
@@ -52,11 +56,38 @@ def workout_list(request):
             "gym": page.gym_tracker(selected),
             "since": page.days_since(today),
             "workouts": workouts,
+            "history": history,
+            "more_url": _more_url(selected, more),
             "records": page.recent_records(),
             "volume": page.week_volume(workouts),
             "volume_target": page.WEEK_SET_TARGET,
             "progress": page.lift_progress(today),
         },
+    )
+
+
+def _more_url(selected: date, cursor) -> str | None:
+    if cursor is None:
+        return None
+    query = urlencode({"week": selected.isoformat(), "before": cursor.isoformat()})
+    return reverse("exercise:workout_history") + "?" + query
+
+
+@require_GET
+def workout_history(request):
+    """The next page of workout cards below the exercise page's list (htmx)."""
+    try:
+        selected = page.week_start(date.fromisoformat(request.GET["week"]))
+        before = datetime.fromisoformat(request.GET["before"])
+    except (KeyError, ValueError):
+        return HttpResponseBadRequest("week and before are required")
+    history, more = page.history_page(
+        selected, body_weight_kg(request.user), page.categories(), before
+    )
+    return render(
+        request,
+        "exercise/_history.html",
+        {"history": history, "week": selected, "more_url": _more_url(selected, more)},
     )
 
 
