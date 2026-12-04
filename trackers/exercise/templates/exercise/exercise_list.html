@@ -1,23 +1,73 @@
 {% extends "base.html" %}
 {% block title %}Exercises · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block back %}{% url 'exercise:workout_list' as u %}{% include "includes/back.html" with url=u label="Workouts" %}{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>Exercises</h1>
-  {% if exercises %}
-    <table class="session-table">
-      <thead><tr><th>Exercise</th><th>Last done</th></tr></thead>
-      <tbody>
-        {% for exercise in exercises %}
-          <tr class="has-stretch">
-            <td><a class="stretch" href="{% url 'exercise:exercise_detail' exercise.pk %}">{{ exercise.name }}</a> <span class="muted small">{{ exercise.sessions }} session{{ exercise.sessions|pluralize }}</span></td>
-            <td>{{ exercise.last|date:"j M Y" }}</td>
-          </tr>
+<div class="ex-page exl-page">
+  <h1 class="day-title">Exercises</h1>
+  {% if not groups %}<section class="card"><p class="muted">No exercises yet.</p></section>{% endif %}
+
+  {% if v == "a" %}
+    {# A: an LCD tile per exercise with its trend, grouped by split. #}
+    {% for g in groups %}
+      <div class="qdivider week-head exl-head" role="separator"><span class="qdivider-label"><i class="sw sw-{{ g.slot }}"></i>{{ g.label }}</span></div>
+      <div class="exl-tiles">
+        {% for ex in g.exercises %}
+          <a class="card sidepanel exl-tile cat-{{ ex.slot }}" href="{% url 'exercise:exercise_detail' ex.pk %}">
+            <span class="exl-name">{{ ex.name }}</span>
+            <div class="lcd prog exl-lcd">
+              <svg class="prog-chart" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                <polyline class="prog-grid" points="0,4 100,4"/><polyline class="prog-grid" points="0,36 100,36"/>
+                {% if ex.spark %}<polyline class="prog-line" points="{{ ex.spark }}"/>{% endif %}
+              </svg>
+              <span class="prog-now">{% if ex.now %}{{ ex.now|floatformat:1 }}<small>{% if ex.cardio %}km{% else %}kg{% endif %}</small>{% else %}–{% endif %}</span>
+              {% if ex.change is not None %}<span class="prog-change{% if ex.change < 0 %} is-down{% endif %}">{% if ex.change >= 0 %}+{% endif %}{{ ex.change|floatformat:1 }}</span>{% endif %}
+            </div>
+            <span class="exl-meta"><span>{{ ex.sessions }} session{{ ex.sessions|pluralize }}</span><span>{{ ex.last|date:"j M" }}</span>{% if ex.prs %}<span class="pr">PR ×{{ ex.prs }}</span>{% endif %}</span>
+          </a>
         {% endfor %}
-      </tbody>
-    </table>
+      </div>
+    {% endfor %}
+
+  {% elif v == "b" %}
+    {# B: a cassette label per split, a numbered line per exercise. #}
+    <div class="mealgrid wgrid">
+      {% for g in groups %}
+        <section class="card wcard labelcard cat-{{ g.slot }}">
+          <header class="lc-band"><h2>{{ g.label }}</h2><span class="lc-day">{{ g.exercises|length }} exercise{{ g.exercises|length|pluralize }}</span></header>
+          <ul class="lc-lines exl-lines">
+            {% for ex in g.exercises %}
+              <li class="has-stretch">
+                <a class="lc-name stretch" href="{% url 'exercise:exercise_detail' ex.pk %}">{{ ex.name }}</a>
+                <span class="lc-pips" title="{{ ex.sessions }} session{{ ex.sessions|pluralize }}">{% for i in ex.pips %}<i></i>{% endfor %}</span>
+                <span class="lc-best">{% if ex.best %}{{ ex.best.summary }}{% endif %}</span>
+                <span class="lc-pr">{{ ex.last|date:"j M" }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endfor %}
+    </div>
+
   {% else %}
-    <p class="muted">No exercises yet.</p>
+    {# C: one sunk LCD table of everything, coloured by split. #}
+    <section class="card daycard"><div class="lcd exl-table-wrap">
+      <table class="wd-table exl-table">
+        <thead><tr><th>exercise</th><th>muscle</th><th>sessions</th><th>best</th><th>trend</th><th>last</th></tr></thead>
+        <tbody>
+          {% for g in groups %}{% for ex in g.exercises %}
+            <tr class="cat-{{ ex.slot }} has-stretch">
+              <td><a class="stretch" href="{% url 'exercise:exercise_detail' ex.pk %}"><i class="sw sw-{{ ex.slot }}"></i>{{ ex.name }}</a></td>
+              <td>{{ ex.muscle }}</td>
+              <td>{{ ex.sessions }}</td>
+              <td>{% if ex.best %}{{ ex.best.summary }}{% endif %}</td>
+              <td><svg class="exl-spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">{% if ex.spark %}<polyline class="prog-line" points="{{ ex.spark }}"/>{% endif %}</svg></td>
+              <td>{{ ex.last|date:"j M" }}</td>
+            </tr>
+          {% endfor %}{% endfor %}
+        </tbody>
+      </table>
+    </div></section>
   {% endif %}
-</section>
+</div>
 {% endblock %}

@@ -1,42 +1,73 @@
 {% extends "base.html" %}
 {% block title %}{{ exercise.name }} · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block back %}{% url 'exercise:exercise_list' as u %}{% include "includes/back.html" with url=u label="Exercises" %}{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>{{ exercise.name }}</h1>
-  {% if records %}
-    <h2>Personal records</h2>
-    <table class="session-table">
-      <tbody>
-        {% for record in records %}
-          <tr>
-            <td>{{ record.label }}</td>
-            <td><strong>{{ record.value }}</strong> <a class="btn sm" href="{{ record.workout.get_absolute_url }}">{{ record.at|date:"j M Y" }}</a></td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    <p class="muted small">Warm-up sets don't count. The estimated 1RM uses sets of up to 12 reps.</p>
-  {% else %}
-    <p class="muted">No sets recorded yet.</p>
-  {% endif %}
-</section>
+<div class="split-layout ex-page exd-page">
+  <div class="split-main">
+    {# The exercise's label: split colour, muscle, and four meters. #}
+    <section class="card wcard labelcard wd-head cat-{{ slot }}">
+      <header class="lc-band">
+        <h1>{{ exercise.name }}</h1>
+        <span class="lc-day">{{ muscle }}</span>
+      </header>
+      <div class="lc-meters wd-meters">
+        {% for m in meters %}<div class="lcd lc-meter lc-{{ m.key }}"><span class="lc-v">{% if m.value is None %}–{% else %}{{ m.value|floatformat:"-1" }}{% endif %}</span><span class="lc-l">{{ m.label }}</span></div>{% endfor %}
+      </div>
+    </section>
 
-{% if sessions %}
-<section class="card">
-  <h2>Sessions</h2>
-  <table class="session-table">
-    <thead><tr><th>Date</th><th>Sets</th><th>Best</th></tr></thead>
-    <tbody>
-      {% for session in sessions %}
-        <tr class="has-stretch">
-          <td><a class="stretch" href="{{ session.workout.get_absolute_url }}">{{ session.workout.started_at|date:"j M Y" }}</a></td>
-          <td>{{ session.sets|length }}</td>
-          <td>{{ session.best.summary }}{% if session.e1rm %} <span class="muted small">· 1RM ~{{ session.e1rm|floatformat:1 }}</span>{% endif %}{% if session.records %} <span class="status status-done">PR</span> <span class="muted small">{{ session.records|join:", " }}</span>{% endif %}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</section>
-{% endif %}
+    {# Every session's best on one LCD chart; dots mark sessions that set a record. #}
+    {% if chart %}
+      <section class="card sidepanel exd-chartcard cat-{{ slot }}">
+        <h2>{% if cardio %}Distance{% else %}Estimated 1RM{% endif %} <span class="muted small">since {{ first|date:"j M Y" }}</span></h2>
+        <div class="lcd exd-chart">
+          <div class="exd-plot">
+          <span class="exd-axis exd-hi">{{ high|floatformat:1 }}</span><span class="exd-axis exd-lo">{{ low|floatformat:1 }}</span>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="{{ unit }} per session, from {{ low|floatformat:1 }} to {{ high|floatformat:1 }}" role="img">
+            <polyline class="prog-grid" points="0,8 100,8"/><polyline class="prog-grid" points="0,50 100,50"/><polyline class="prog-grid" points="0,92 100,92"/>
+            <polyline class="prog-line" points="{{ chart }}"/>
+          </svg>
+          {% for m in marks %}<i class="exd-mark" style="left: {{ m.x }}%; top: {{ m.y }}%"></i>{% endfor %}
+          </div>
+        </div>
+      </section>
+    {% endif %}
+
+    {# Sessions, newest first: an LCD sheet row each, PRs tagged. #}
+    <section class="card sidepanel exd-sessions cat-{{ slot }}">
+      <h2>Sessions</h2>
+      {% if sessions %}
+        <table class="lcd wd-table">
+          <thead><tr><th>date</th><th>sets</th><th>best</th>{% if not cardio %}<th>e1RM</th>{% endif %}<th></th></tr></thead>
+          <tbody>
+            {% for s in sessions %}
+              <tr class="has-stretch{% if s.records %} is-top{% endif %}">
+                <td><a class="stretch" href="{{ s.workout.get_absolute_url }}">{{ s.local|date:"j M y" }}</a></td>
+                <td>{{ s.n }}</td>
+                <td>{{ s.best.summary }}</td>
+                {% if not cardio %}<td>{% if s.e1rm %}{{ s.e1rm|floatformat:1 }}{% else %}–{% endif %}</td>{% endif %}
+                <td>{% if s.records %}<span class="pr" title="{{ s.records|join:', ' }}">PR</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}<p class="muted">No sets recorded yet.</p>{% endif %}
+    </section>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="exd-side" aria-expanded="false" aria-label="Personal records"><i class="ph ph-trophy" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-trophy tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side" id="exd-side" aria-label="Personal records">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <section class="card sidepanel recpanel">
+      <h2>Personal records</h2>
+      {% if records %}
+        <div class="lcd reclcd">
+          {% for r in records %}<a class="rec-row" href="{{ r.workout.get_absolute_url }}"><span class="rec-name">{{ r.label }}</span><span class="rec-val">{{ r.value }}</span><span class="rec-meta">{{ r.at|date:"j M Y" }}</span></a>{% endfor %}
+        </div>
+        <p class="muted small">Warm-up sets don't count. The estimated 1RM uses sets of up to 12 reps.</p>
+      {% else %}<p class="muted small">No sets recorded yet.</p>{% endif %}
+    </section>
+  </aside>
+</div>
 {% endblock %}

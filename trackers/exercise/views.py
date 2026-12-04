@@ -4,7 +4,6 @@ from urllib.parse import urlencode
 from django import forms
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, Max
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -12,7 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from journal.models import body_weight_kg
-from trackers.exercise import page, records
+from trackers.exercise import page
 from trackers.exercise.calories import is_cardio
 from trackers.exercise.forms import SetFormSet, WorkoutForm
 from trackers.exercise.models import ExerciseType, Set, Workout, WorkoutExercise
@@ -202,26 +201,18 @@ def strong_import(request):
 
 @require_GET
 def exercise_list(request):
-    exercises = (
-        ExerciseType.objects.annotate(
-            sessions=Count("uses__workout", distinct=True), last=Max("uses__workout__started_at")
-        )
-        .filter(sessions__gt=0)
-        .order_by("-last")
+    return render(
+        request,
+        "exercise/exercise_list.html",
+        {"groups": page.exercise_cards(), "v": request.GET.get("v", "a")},  # WIP mock switch
     )
-    return render(request, "exercise/exercise_list.html", {"exercises": exercises})
 
 
 @require_GET
 def exercise_detail(request, pk):
     exercise = get_object_or_404(ExerciseType, pk=pk)
-    sessions = records.history(exercise)
     return render(
         request,
         "exercise/exercise_detail.html",
-        {
-            "exercise": exercise,
-            "records": records.personal_records(exercise, sessions),
-            "sessions": list(reversed(sessions)),
-        },
+        {"exercise": exercise, **page.exercise_page(exercise)},
     )
