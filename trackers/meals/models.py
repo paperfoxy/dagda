@@ -116,7 +116,7 @@ class Food(models.Model):
         super().save(*args, **kwargs)
 
     def get_absolute_url(self) -> str:
-        return reverse("meals:food_edit", args=[self.pk])
+        return reverse("meals:food", args=[self.pk])
 
     @property
     def values(self) -> Nutrition:

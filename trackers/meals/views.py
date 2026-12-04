@@ -15,7 +15,7 @@ from dagda.segments import SEVEN_SEG_DIGITS, SEVEN_SEG_SHAPES, seven_seg  # noqa
 from journal.models import nutrition_targets
 from trackers.meals import services
 from trackers.meals.forms import FoodForm, MealForm, MealItemFormSet
-from trackers.meals.models import Dish, Food, Meal, Nutrition
+from trackers.meals.models import Dish, Food, Meal, MealItem, Nutrition
 
 STRIP_SIDE = 3  # days shown either side of the selected one
 GAUGE_SEGMENTS = 12  # segments in each bar, whatever the scale
@@ -366,6 +366,7 @@ def meal_view(request, pk: int):
             rows.append(
                 {
                     "name": item.display_name,
+                    "food": item.food,
                     "amount": item.amount_label(),
                     "n": nutrition,
                     "bars": macro_bar(nutrition),
@@ -454,8 +455,49 @@ def meal_delete(request, pk: int):
 
 @require_GET
 def food_list(request):
-    foods = Food.objects.all()
-    return render(request, "meals/food_list.html", {"foods": foods})
+    """Every saved food with its values, energy split and how much you use it.
+    Sort by most used, A to Z or newest; filter to the estimates still to check.
+    The side third lists those estimates and your most-used foods this month."""
+    today = timezone.localdate()
+    since_12w = today - timedelta(weeks=FOOD_WEEKS)
+    since_30d = today - timedelta(days=30)
+    uses: dict[int, dict] = {}
+    for food_id, day in MealItem.objects.values_list("food_id", "meal__date"):
+        u = uses.setdefault(food_id, {"all": 0, "w12": 0, "d30": 0, "last": None})
+        u["all"] += 1
+        u["w12"] += day >= since_12w
+        u["d30"] += day >= since_30d
+        u["last"] = max(u["last"] or day, day)
+    foods = list(Food.objects.all())
+    for food in foods:
+        u = uses.get(food.pk, {"all": 0, "w12": 0, "d30": 0, "last": None})
+        food.uses, food.uses_12w, food.uses_30d, food.last_had = (
+            u["all"],
+            u["w12"],
+            u["d30"],
+            u["last"],
+        )
+        food.bars = macro_bar(food.values)
+    sort = request.GET.get("s") if request.GET.get("s") in ("used", "az", "new") else "used"
+    if sort == "used":
+        foods.sort(key=lambda f: (-f.uses_12w, -f.uses, f.name.lower()))
+    elif sort == "new":
+        foods.sort(key=lambda f: f.created_at, reverse=True)
+    check = [f for f in foods if f.is_estimate and not f.is_recipe]
+    shown = check if request.GET.get("f") == "check" else foods
+    top = sorted((f for f in foods if f.uses_30d), key=lambda f: -f.uses_30d)[:6]
+    return render(
+        request,
+        "meals/food_list.html",
+        {
+            "foods": shown,
+            "count": len(foods),
+            "sort": sort,
+            "only_check": request.GET.get("f") == "check",
+            "check": check,
+            "top": top,
+        },
+    )
 
 
 @require_http_methods(["GET", "POST"])
@@ -471,5 +513,171 @@ def food_edit(request, pk: int):
             food.save()
             services.refresh_recipes_using(food)
         messages.success(request, f"Saved {food.name}.")
-        return redirect("meals:food_list")
-    return render(request, "meals/food_edit.html", {"food": food, "form": form})
+        return redirect("meals:food", food.pk)
+    saved = Food.objects.get(pk=food.pk)  # the values before this edit, for the side LCD
+    return render(
+        request,
+        "meals/food_edit.html",
+        {
+            "food": food,
+            "saved": saved,
+            "form": form,
+            "ring": ring(saved.values),
+            "split": saved.values.split,
+            "meal_count": saved.meal_items.values("meal").distinct().count(),
+            "recipe_count": saved.used_in.count(),
+            "num_fields": ["kcal", "protein_g", "carbs_g", "fat_g", "fibre_g"],
+        },
+    )
+
+
+FOOD_PORTIONS = 3  # usual amounts offered as keys on the food page
+FOOD_WEEKS = 12  # weeks in the food page's how-often chart
+FOOD_HISTORY = 12  # rows in the food page's history sheet
+
+
+def food_portions(food: Food, items) -> list[dict]:
+    """The food's basis (100 g or one serving) then its most-used amounts from past
+    meals, as keys that change the page's readouts. Grams round to 5 g."""
+    basis = {"label": "100 g", "grams": 100.0, "servings": None, "uses": 0}
+    if food.basis == Food.Basis.PER_SERVING:
+        basis = {
+            "label": food.serving_label or "1 serving",
+            "grams": None,
+            "servings": 1.0,
+            "uses": 0,
+        }
+    counts: dict[tuple, dict] = {}
+    for item in items:
+        if item.grams is not None:
+            g = max(5.0, round(item.grams / 5) * 5)
+            key, p = ("g", g), {"label": f"{g:g} g", "grams": g, "servings": None}
+        elif item.servings is not None:
+            s = round(item.servings * 2) / 2 or 0.5
+            label = f"{s:g} × {food.serving_label or 'serving'}"
+            if s == 1 and food.serving_label:
+                label = food.serving_label
+            key, p = ("s", s), {"label": label, "grams": None, "servings": s}
+        else:
+            continue
+        counts.setdefault(key, {**p, "uses": 0})["uses"] += 1
+    usual = sorted(counts.values(), key=lambda p: -p["uses"])[:FOOD_PORTIONS]
+    if food.basis == Food.Basis.PER_100G and food.serving_grams:
+        g = food.serving_grams
+        usual = [
+            {
+                "label": f"1 {food.serving_label or 'serving'}",
+                "grams": g,
+                "servings": None,
+                "uses": counts.get(("g", max(5.0, round(g / 5) * 5)), {}).get("uses", 0),
+            }
+        ] + usual[: FOOD_PORTIONS - 1]
+    portions = [basis] + [
+        p for p in usual if (p["grams"], p["servings"]) != (basis["grams"], basis["servings"])
+    ]
+    for p in portions:
+        try:
+            p["n"] = food.nutrition_for(grams=p["grams"], servings=p["servings"])
+        except ValueError:
+            p["n"] = None
+    return [p for p in portions if p["n"] is not None]
+
+
+@require_GET
+def food_view(request, pk: int):
+    """One food: its values for a chosen portion (the basis or one of your usual
+    amounts), how often you've had it, each time you had it, and for a recipe its
+    ingredients. Editing and the all-foods list start from the side third."""
+    food = get_object_or_404(Food, pk=pk)
+    items = list(
+        food.meal_items.select_related("meal", "dish").order_by("-meal__date", "-meal__time", "-id")
+    )
+    portions = food_portions(food, items)
+    try:
+        chosen = min(max(int(request.GET.get("p", 0)), 0), len(portions) - 1)
+    except ValueError:
+        chosen = 0
+    portion = portions[chosen]
+    n = portion["n"]
+    targets = nutrition_targets(request.user)
+
+    today = timezone.localdate()
+    start = today - timedelta(days=today.weekday()) - timedelta(weeks=FOOD_WEEKS - 1)
+    weeks = [{"start": start + timedelta(weeks=i), "times": 0} for i in range(FOOD_WEEKS)]
+    for item in items:
+        if item.meal.date >= start:
+            weeks[(item.meal.date - start).days // 7]["times"] += 1
+    peak = max([w["times"] for w in weeks] + [1])
+    for w in weeks:
+        w["height"] = round(w["times"] * 82 / peak)  # headroom for the count above the bar
+
+    history = []
+    for item in items[:FOOD_HISTORY]:
+        history.append(
+            {"item": item, "meal": item.meal, "amount": item.amount_label(), "n": item.nutrition()}
+        )
+
+    ingredients = []
+    if food.is_recipe:
+        for ri in food.ingredients.select_related("food"):
+            try:
+                rn = ri.food.nutrition_for(grams=ri.grams, servings=ri.servings)
+            except ValueError:
+                continue
+            amount = f"{ri.grams:g} g" if ri.grams is not None else f"{ri.servings:g} ×"
+            ingredients.append({"food": ri.food, "amount": amount, "n": rn, "bars": macro_bar(rn)})
+
+    return render(
+        request,
+        "meals/food_view.html",
+        {
+            "food": food,
+            "portions": portions,
+            "chosen": chosen,
+            "portion": portion,
+            "n": n,
+            "ring": ring(n),
+            "digits": seven_seg(round(n.kcal), 4),
+            "meters": [
+                {
+                    "key": "carbs",
+                    "label": "carbs",
+                    "value": n.carbs_g,
+                    "digits": seven_seg(round(n.carbs_g), 3),
+                },
+                {
+                    "key": "fat",
+                    "label": "fat",
+                    "value": n.fat_g,
+                    "digits": seven_seg(round(n.fat_g), 3),
+                },
+                {
+                    "key": "protein",
+                    "label": "protein",
+                    "value": n.protein_g,
+                    "digits": seven_seg(round(n.protein_g), 3),
+                },
+            ],
+            "share": [
+                {
+                    "key": key,
+                    "value": value,
+                    "unit": unit,
+                    "pct": round(value * 100 / (targets[key] or 1)),
+                    "w": min(100, round(value * 100 / (targets[key] or 1))),
+                }
+                for key, value, unit in (
+                    ("kcal", n.kcal, ""),
+                    ("carbs", n.carbs_g, "g"),
+                    ("fat", n.fat_g, "g"),
+                    ("protein", n.protein_g, "g"),
+                )
+            ],
+            "kcal_share": round(n.kcal * 100 / (targets["kcal"] or 1)),
+            "weeks": weeks,
+            "times_total": len(items),
+            "times_12w": sum(w["times"] for w in weeks),
+            "history": history,
+            "ingredients": ingredients,
+        },
+    )

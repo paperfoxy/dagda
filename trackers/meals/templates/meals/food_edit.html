@@ -1,29 +1,88 @@
 {% extends "base.html" %}
-{% block title %}{{ food.name }} · Dagda{% endblock %}
-{% block back %}{% url 'meals:food_list' as u %}{% include "includes/back.html" with url=u label="Foods" %}{% endblock %}
+{% block title %}Edit {{ food.name }} · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'meals:food' food.pk as u %}{% include "includes/back.html" with url=u label=food.name %}{% endblock %}
 {% block content %}
-<section class="card edit-workout">
-  <h1>{{ food.name }}</h1>
+{% comment %}
+Edit a food: each number typed into its own sunk LCD box; the ring and split bar follow as
+you type (static/js/dagda.js, [data-live-ring]). The side third (a drawer on Fold and phone)
+shows the values as saved, and what saving changes.
+{% endcomment %}
+<div class="split-layout mv fv fe">
+  <div class="split-main">
   {% if food.is_recipe %}
-    <p class="muted small">A recipe. Its values come from its ingredients ({{ food.values.label }} {{ food.basis_label }}); change them by typing on the dashboard, e.g. "update the chilli recipe: ...".</p>
-    <ul class="small">
-      {% for item in food.ingredients.all %}<li>{% if item.grams is not None %}{{ item.grams|floatformat:"-1" }} g{% else %}{{ item.servings|floatformat:"-1" }} ×{% endif %} {{ item.food.name }}</li>{% endfor %}
-    </ul>
+    <section class="card"><div class="panel">
+      <h1 class="day-title">{{ food.name }}</h1>
+      <p class="muted">A recipe. Its values come from its ingredients ({{ food.values.label }} {{ food.basis_label }}); change them by typing on the dashboard, e.g. "update the chilli recipe: ...".</p>
+    </div></section>
   {% else %}
-    {% if food.is_estimate %}<p class="muted small">These values were estimated. Saving marks them as checked.</p>{% endif %}
-    <form method="post">
-      {% csrf_token %}
-      <div class="grid">
-        {% for field in form %}
-          <div>
-            {{ field.label_tag }}{{ field }}
-            {% for error in field.errors %}<p class="message error">{{ error }}</p>{% endfor %}
-          </div>
-        {% endfor %}
+  <form method="post" id="food-form" class="card mealcard-full" data-live-ring><div class="panel">
+    {% csrf_token %}
+    {% if form.non_field_errors %}{% for e in form.non_field_errors %}<p class="message error">{{ e }}</p>{% endfor %}{% endif %}
+    <label class="fe-namebox lcd"><span class="lcd-label">name</span><input type="text" name="name" value="{{ form.name.value|default:'' }}" maxlength="120" required></label>
+    {% for e in form.name.errors %}<p class="message error">{{ e }}</p>{% endfor %}
+
+    <div class="fe-row">
+      <div class="fe-basis" role="radiogroup" aria-label="Values are">
+        <span class="fe-cap">values are</span>
+        <label class="key fl-key fe-radio"><input type="radio" name="basis" value="100g"{% if form.basis.value == "100g" %} checked{% endif %}> per 100 g</label>
+        <label class="key fl-key fe-radio"><input type="radio" name="basis" value="serving"{% if form.basis.value == "serving" %} checked{% endif %}> per serving</label>
       </div>
-      <p class="muted small">Values are per 100 g, or per serving when the basis is "per serving".</p>
-      <button type="submit">Save</button>
-    </form>
+      <label class="key fl-key fe-radio fe-raw"><input type="checkbox" name="is_raw"{% if form.is_raw.value %} checked{% endif %}> raw / dry weight</label>
+    </div>
+    <div class="fe-serving">
+      <label class="lcd fe-box"><span class="lcd-label">serving is called</span><input type="text" name="serving_label" value="{{ form.serving_label.value|default:'' }}" placeholder="1 egg"></label>
+      <label class="lcd fe-box"><span class="lcd-label">serving weighs</span><span class="fe-in"><input type="number" step="any" min="0" name="serving_grams" value="{% if form.serving_grams.value is not None and form.serving_grams.value != '' %}{{ form.serving_grams.value|floatformat:'-2' }}{% endif %}" inputmode="decimal"><small>g</small></span></label>
+    </div>
+    {% for e in form.serving_label.errors %}<p class="message error">{{ e }}</p>{% endfor %}{% for e in form.serving_grams.errors %}<p class="message error">{{ e }}</p>{% endfor %}
+
+    <div class="fe-body">
+      <div class="fe-nums">
+        <label class="lcd fe-box fe-num fe-kcal"><span class="lcd-label">kcal</span><span class="fe-in"><input type="number" step="any" min="0" name="kcal" value="{{ form.kcal.value|default:'0'|floatformat:'-2' }}" inputmode="decimal" required></span></label>
+        <label class="lcd fe-box fe-num fe-carbs"><span class="lcd-label">carbs</span><span class="fe-in"><input type="number" step="any" min="0" name="carbs_g" value="{{ form.carbs_g.value|default:'0'|floatformat:'-2' }}" inputmode="decimal" required><small>g</small></span></label>
+        <label class="lcd fe-box fe-num fe-fat"><span class="lcd-label">fat</span><span class="fe-in"><input type="number" step="any" min="0" name="fat_g" value="{{ form.fat_g.value|default:'0'|floatformat:'-2' }}" inputmode="decimal" required><small>g</small></span></label>
+        <label class="lcd fe-box fe-num fe-protein"><span class="lcd-label">protein</span><span class="fe-in"><input type="number" step="any" min="0" name="protein_g" value="{{ form.protein_g.value|default:'0'|floatformat:'-2' }}" inputmode="decimal" required><small>g</small></span></label>
+        <label class="lcd fe-box fe-num fe-fibre"><span class="lcd-label">fibre</span><span class="fe-in"><input type="number" step="any" min="0" name="fibre_g" value="{% if form.fibre_g.value is not None and form.fibre_g.value != '' %}{{ form.fibre_g.value|floatformat:'-2' }}{% endif %}" inputmode="decimal" placeholder="?"><small>g</small></span></label>
+        {% for field in form %}{% if field.errors and field.name in num_fields %}{% for e in field.errors %}<p class="message error fe-err">{{ field.label }}: {{ e }}</p>{% endfor %}{% endif %}{% endfor %}
+        <p class="muted small fe-check" data-energy-check></p>
+      </div>
+      <div class="mv-readout">
+        <div class="lcd meal-lcd mv-ring">{% with totals=saved.values %}{% include "meals/_ring.html" %}{% endwith %}</div>
+        <span class="mvl-bar fe-split" aria-hidden="true">{% for b in ring %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span>
+      </div>
+    </div>
+
+    <div class="mv-bigkeys fe-keys">
+      <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> {% if saved.is_estimate %}Save and mark checked{% else %}Save{% endif %}</button>
+      <a class="btn mv-key" href="{% url 'meals:food' food.pk %}">Cancel</a>
+    </div>
+  </div></form>
   {% endif %}
-</section>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="fe-side" aria-expanded="false" aria-label="As saved, and what saving changes"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="fe-side" aria-label="As saved, and what saving changes">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <section class="card sidepanel">
+      <h2>As saved <span class="muted small">{{ saved.basis_label }}</span></h2>
+      <div class="lcd fl-side-lcd fe-was">
+        <div class="fl-side-row"><span>kcal</span><span>{% if saved.is_estimate %}~{% endif %}{{ saved.kcal|floatformat:"-1" }}</span></div>
+        <div class="fl-side-row c-c"><span>carbs</span><span>{{ saved.carbs_g|floatformat:"-1" }} g</span></div>
+        <div class="fl-side-row c-f"><span>fat</span><span>{{ saved.fat_g|floatformat:"-1" }} g</span></div>
+        <div class="fl-side-row c-p"><span>protein</span><span>{{ saved.protein_g|floatformat:"-1" }} g</span></div>
+        <div class="fl-side-row"><span>fibre</span><span>{% if saved.fibre_g is not None %}{{ saved.fibre_g|floatformat:"-1" }} g{% else %}–{% endif %}</span></div>
+      </div>
+      <p class="muted small">{% if saved.is_estimate %}brigit estimated these. Saving marks them as checked by you.{% else %}Checked by you, last changed {{ saved.updated_at|date:"j M" }}.{% endif %}</p>
+    </section>
+    <section class="card sidepanel">
+      <h2>Saving changes</h2>
+      <div class="lcd fl-side-lcd fe-impact">
+        <div class="fl-side-row"><span>meals that used it</span><span>{{ meal_count }}</span></div>
+        <div class="fl-side-row"><span>recipes it's in</span><span>{{ recipe_count }}</span></div>
+      </div>
+      <p class="muted small">Meals work their totals out from the food, so every one of them updates. Recipes using it are recalculated.</p>
+    </section>
+  </aside>
+</div>
 {% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ food.name }} · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'meals:food_list' as u %}{% include "includes/back.html" with url=u label="Foods" %}{% endblock %}
+{% block content %}
+{% comment %}
+One food. The top panel shows its values for a chosen portion: the basis (100 g or one
+serving) or one of your usual amounts. Below: how often you've had it, each time you had
+it, and for a recipe its ingredients. The side third (a drawer on Fold and phone) holds
+where the numbers came from and the Edit food and All foods keys.
+{% endcomment %}
+<div class="split-layout mv fv">
+  <div class="split-main">
+  <section class="card mealcard-full"><div class="panel">
+      <nav class="daystrip mealstrip fv-drum" aria-label="Portion">
+        {% if chosen > 0 %}<a class="daykey arrow" href="?p={{ chosen|add:'-1' }}" aria-label="Smaller portion"><i class="ph ph-caret-left" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-left" aria-hidden="true"></i></span>{% endif %}
+        <div class="drum"><div class="days">
+          {% for p in portions %}
+            <a class="daykey day is-filled{% if forloop.counter0 == chosen %} is-selected is-today{% endif %}" href="?p={{ forloop.counter0 }}">
+              <span class="dwk">{{ p.label }}</span><span class="dmon mtime">{% if forloop.first %}basis{% else %}{{ p.uses }}×{% endif %}</span>
+            </a>
+          {% endfor %}
+        </div></div>
+        {% if chosen < portions|length|add:'-1' %}<a class="daykey arrow" href="?p={{ chosen|add:'1' }}" aria-label="Next portion"><i class="ph ph-caret-right" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-right" aria-hidden="true"></i></span>{% endif %}
+      </nav>
+
+    <h1 class="day-title">{{ food.name }}
+      <span class="fv-tags">
+        {% if food.is_recipe %}<span class="fv-tag">recipe</span>{% endif %}
+        {% if food.is_raw %}<span class="fv-tag">raw</span>{% endif %}
+        {% if food.is_estimate %}<span class="fv-tag is-est">~ estimated</span>{% else %}<span class="fv-tag is-ok">checked</span>{% endif %}
+      </span>
+    </h1>
+
+      <div class="mv-body fv-body">
+        <div class="fv-meters">
+          {% for m in meters %}
+            <div class="lcd fv-meter fv-{{ m.key }}">
+              <span class="lcd-label">{{ m.label }}</span>
+              <div class="sevenseg" aria-hidden="true">{% for digit in m.digits %}<span class="cell"><svg viewBox="0 0 24 44">{% for seg in digit %}<polygon points="{{ seg.points }}"{% if seg.on %} class="on"{% endif %}/>{% endfor %}</svg></span>{% endfor %}</div>
+              <span class="fv-unit">g</span>
+            </div>
+          {% endfor %}
+          <div class="lcd fv-share" aria-label="Share of your daily targets">
+            {% for s in share %}
+              <div class="fv-srow fv-s-{{ s.key }}"><span class="fv-sl">{{ s.key }}</span><span class="fv-sbar"><i style="width: {{ s.w }}%"></i></span><span class="fv-sv">{{ s.pct }}<small>%</small></span></div>
+            {% endfor %}
+            <p class="fv-snote">Share of your daily targets</p>
+          </div>
+          <p class="muted small fv-per">For {{ portion.label }}{% if n.fibre_g %} · fibre {{ n.fibre_g|floatformat:1 }} g{% endif %}</p>
+        </div>
+        <div class="mv-readout">
+          <div class="lcd meal-lcd mv-ring">{% with totals=n %}{% include "meals/_ring.html" %}{% endwith %}</div>
+          <div class="mv-digits">
+            <div class="sevenseg" aria-hidden="true">{% for digit in digits %}<span class="cell"><svg viewBox="0 0 24 44">{% for seg in digit %}<polygon points="{{ seg.points }}"{% if seg.on %} class="on"{% endif %}/>{% endfor %}</svg></span>{% endfor %}</div>
+            <span class="mv-of">{{ kcal_share }}% of your day's kcal</span>
+          </div>
+        </div>
+      </div>
+  </div></section>
+
+  {% if ingredients %}
+    <section class="card sidepanel fv-ingredients">
+      <h2>Ingredients <span class="muted small">whole recipe{% if food.recipe_servings %}, {{ food.recipe_servings|floatformat:"-1" }} servings{% endif %}</span></h2>
+      <div class="mv-list">
+        {% for r in ingredients %}
+          <div class="mvl-row has-stretch">
+            <span class="mvl-name"><a class="stretch" href="{% url 'meals:food' r.food.pk %}">{{ r.food.name }}</a> <span class="muted small">{{ r.amount }}</span></span>
+            <span class="mvl-kcal">{% if r.n.estimated %}~{% endif %}{{ r.n.kcal|floatformat:0 }}</span>
+            <span class="mvl-bar">{% for b in r.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="card sidepanel fv-history">
+    <h2>How often <span class="muted small">{{ times_12w }} in 12 weeks · {{ times_total }} in all</span></h2>
+    <div class="lcd fv-weeks" role="img" aria-label="Times had per week, last 12 weeks">
+      {% for w in weeks %}<span class="fv-week{% if forloop.last %} is-now{% endif %}" title="Week of {{ w.start|date:'j M' }}: {{ w.times }}"><i style="height: {{ w.height }}%"></i><b>{% if w.times %}{{ w.times }}{% endif %}</b></span>{% endfor %}
+    </div>
+    {% if history %}
+      <table class="lcd wd-table fv-table">
+        <thead><tr><th>date</th><th>meal</th><th>amount</th><th>kcal</th></tr></thead>
+        <tbody>
+          {% for h in history %}
+            <tr class="has-stretch">
+              <td><a class="stretch" href="{% url 'meals:meal' h.meal.pk %}">{{ h.meal.date|date:"j M" }}</a></td>
+              <td>{{ h.meal.get_meal_type_display }}</td>
+              <td>{{ h.amount }}</td>
+              <td>{% if h.n.estimated %}~{% endif %}{{ h.n.kcal|floatformat:0 }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}<p class="muted">Not in any meal yet.</p>{% endif %}
+  </section>
+  </div>
+
+  {# Fold and phone: the side third slides in as a drawer from the info key, as on the meal view. #}
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="fv-side" aria-expanded="false" aria-label="About this food, edit and all foods"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="fv-side" aria-label="About this food, edit and all foods">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <section class="card sidepanel fv-about">
+      <h2>Where the numbers came from</h2>
+      <div class="lcd fv-source">
+        <p><b>{% if food.is_recipe %}Built from its ingredients{% elif food.is_estimate %}brigit's estimate{% else %}Checked by you{% endif %}</b></p>
+        <p>Values {{ food.basis_label }}{% if food.serving_grams %}; one {{ food.serving_label|default:"serving" }} is {{ food.serving_grams|floatformat:"-1" }} g{% endif %}.</p>
+        {% if food.is_raw %}<p>Raw or dry weight.{% if food.cooked_grams %} Cooks to about {{ food.cooked_grams|floatformat:"-1" }} g.{% endif %}</p>{% endif %}
+        <p class="fv-dim">Updated {{ food.updated_at|date:"j M Y" }}</p>
+      </div>
+    </section>
+    <section class="card sidepanel mv-actions">
+      <h2>This food</h2>
+      <div class="mv-bigkeys">
+        <a class="btn primary mv-key big" href="{% url 'meals:food_edit' food.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> {% if food.is_recipe %}Recipe{% else %}Edit food{% endif %}</a>
+        <a class="btn mv-key" href="{% url 'meals:food_list' %}"><i class="ph ph-list" aria-hidden="true"></i> All foods</a>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}
