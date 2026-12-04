@@ -59,3 +59,4 @@ button.choice { background: linear-gradient(#f0b24f, #d98e22); color: #2b2420; b
 .status-running { color: var(--accent); border-color: var(--accent); }
 .qcard.is-running { border-color: var(--accent); }
 @keyframes qpulse { 50% { box-shadow: 0 3px 0 #a8997a, 0 0 0 3px rgba(217,83,30,.3); } }
+:root { --logo-accent: var(--mustard); }

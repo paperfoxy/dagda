@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Dagda{% endblock %}</title>
+  <link rel="icon" href="{% static 'brand/dagda-mark.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'brand/dagda-mark-192.png' %}">
   <meta name="color-scheme" content="{{ theme.scheme }}">
   <link rel="stylesheet" href="{% static 'vendor/phosphor/regular/style.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/phosphor/fill/style.css' %}">
@@ -20,13 +22,13 @@
     </div>
     {% if user.is_authenticated %}
       <details class="appmenu">
-        <summary class="brand">Dagda<i class="ph ph-caret-down caret" aria-hidden="true"></i></summary>
+        <summary class="brand">{% include "brand/wordmark.svg" %}<i class="ph ph-caret-down caret" aria-hidden="true"></i></summary>
         <nav class="nav menu" aria-label="Apps and pages">
           {% for item in menu %}<a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}><i class="ph ph-{{ item.icon }}" aria-hidden="true"></i>{{ item.name }}</a>{% endfor %}
         </nav>
       </details>
     {% else %}
-      <a class="brand" href="{% url 'dashboard' %}">Dagda</a>
+      <a class="brand" href="{% url 'dashboard' %}">{% include "brand/wordmark.svg" %}</a>
     {% endif %}
     <div class="topbar-side topbar-right">
       {% if user.is_authenticated %}
