@@ -1,25 +1,126 @@
 {% extends "base.html" %}
 {% block title %}{{ workout }} · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block back %}{% url 'exercise:workout_list' as u %}{% include "includes/back.html" with url=u label="Workouts" %}{% endblock %}
 {% block content %}
-<section class="card">
-  <p class="btns head-btns"><a class="btn sm" href="{% url 'exercise:workout_edit' workout.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a><a class="btn sm danger" href="{% url 'exercise:workout_delete' workout.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a></p>
-  <h1>{{ workout.name|default:"Workout" }}</h1>
-  <p class="muted small">{{ workout.started_at|date:"l j F Y, H:i" }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}{% if workout.kcal %} · ~{{ workout.kcal|floatformat:0 }} kcal{% endif %} · {{ workout.get_source_display }}{% if workout.source_entry %}{% endif %}</p>
-  {% if workout.source_entry %}<p class="btns"><a class="btn sm" href="{{ workout.source_entry.get_absolute_url }}"><i class="ph ph-note" aria-hidden="true"></i> From this entry</a></p>{% endif %}
-  {% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
-  {% for we in workout.exercises.all %}
-    <a class="row-link ex-head" href="{% url 'exercise:exercise_detail' we.exercise.pk %}"><h2>{{ we.exercise.name }}{% if workout.kcal %} <span class="muted small">~{{ we.kcal|floatformat:0 }} kcal</span>{% endif %}</h2><span class="chev"><i class="ph ph-caret-right" aria-hidden="true"></i></span></a>
-    <ol class="small">
-      {% for set in we.sets.all %}
-        <li>{{ set }}{% if set.kind != "normal" %} <span class="muted">({{ set.get_kind_display|lower }})</span>{% endif %}{% if set.rpe %} <span class="muted">RPE {{ set.rpe|floatformat:"-1" }}</span>{% endif %}{% if workout.kcal %} <span class="muted">· ~{{ set.kcal|floatformat:0 }} kcal</span>{% endif %}</li>
-      {% endfor %}
-    </ol>
-  {% endfor %}
-  {% if workout.kcal %}
-    <p class="muted small">Calories are estimates from typical effort levels and your body weight, counting about 4 seconds per rep. The total also counts rest between sets.</p>
-  {% elif not weight %}
-    <p class="muted small">Add your body weight in Settings to see estimated calories. <a class="btn sm" href="{% url 'settings' %}"><i class="ph ph-gear-six" aria-hidden="true"></i> Settings</a></p>
-  {% endif %}
-</section>
+<div class="split-layout ex-page wd-page wd-{{ v }}">
+  <div class="split-main">
+    {# The workout's cassette label, full width: band, when, and the meters. #}
+    <section class="card wcard labelcard wd-head cat-{{ workout.cat.slot }}">
+      <header class="lc-band">
+        <h1>{{ workout.name|default:"Workout" }}</h1>
+        <span class="lc-when"><span class="lc-day">{{ workout.local|date:"l j F" }}</span>{% include "exercise/_digits.html" with digits=workout.clock_digits cls="lc-clock" %}</span>
+      </header>
+      <div class="lc-meters wd-meters">
+        {% for s in workout.stats %}<div class="lcd lc-meter lc-{{ s.key }}"><span class="lc-v">{% if s.text %}{{ s.text }}{% elif s.value is None %}–{% else %}{{ s.value|floatformat:"-1" }}{% endif %}</span><span class="lc-l">{{ s.label }}</span></div>{% endfor %}
+      </div>
+      {% if workout.notes %}<p class="wd-notes">{{ workout.notes }}</p>{% endif %}
+    </section>
+
+    {% if v == "c" %}
+      {# C: one long label, each exercise a numbered line with its sets as chips. #}
+      <section class="card wcard labelcard wd-sheet cat-{{ workout.cat.slot }}">
+        <ol class="wd-lines">
+          {% for we in workout.exercises.all %}
+            <li>
+              <a class="wd-line-head" href="{% url 'exercise:exercise_detail' we.exercise.pk %}">
+                <span class="lc-num">{{ forloop.counter|stringformat:"02d" }}</span>
+                <span class="wd-name">{{ we.exercise.name }}</span>
+                {% if we.prs %}<span class="pr" title="{{ we.prs|join:', ' }}">PR</span>{% endif %}
+                {% if we.delta is not None %}<span class="wd-delta{% if we.delta < 0 %} is-down{% endif %}">{% if we.delta >= 0 %}+{% endif %}{{ we.delta|floatformat:"-1" }} kg</span>{% endif %}
+              </a>
+              <div class="wd-chips">
+                {% for r in we.rows %}<span class="chip{% if r.warm %} is-warm{% endif %}{% if r.top %} is-top{% endif %}" title="{% if r.warm %}Warm-up{% else %}Set {{ r.label }}{% endif %}{% if r.set.kcal %}, ~{{ r.set.kcal|floatformat:0 }} kcal{% endif %}">{{ r.set.summary }}</span>{% endfor %}
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    {% else %}
+      <div class="mealgrid wgrid wd-grid">
+        {% for we in workout.exercises.all %}
+          <section class="card wcard wd-ex cat-{{ workout.cat.slot }}{% if we.cardio %} is-cardio{% endif %}">
+            <a class="wd-ex-head" href="{% url 'exercise:exercise_detail' we.exercise.pk %}" title="{{ we.exercise.name }}: history and records">
+              <span class="lc-num">{{ forloop.counter|stringformat:"02d" }}</span>
+              <h2>{{ we.exercise.name }}</h2>
+              {% if we.prs %}<span class="pr" title="{{ we.prs|join:', ' }}">PR</span>{% endif %}
+              <i class="ph ph-caret-right" aria-hidden="true"></i>
+            </a>
+            {% if v == "b" and not we.cardio %}
+              {# B: a bar per set, height by weight, reps on the bar. #}
+              <div class="lcd wd-bars" role="img" aria-label="{% for r in we.rows %}{{ r.set.summary }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+                {% for r in we.rows %}
+                  <div class="wd-bar{% if r.warm %} is-warm{% endif %}{% if r.top %} is-top{% endif %}">
+                    <span class="wd-bar-kg">{{ r.set.weight_kg|floatformat:"-1" }}</span>
+                    <span class="wd-bar-fill" style="--h: {{ r.bar }}%"><b>{{ r.set.reps }}</b></span>
+                    <span class="wd-bar-n">{{ r.label }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              {# A: a sunk LCD set sheet. #}
+              <table class="lcd wd-table">
+                <thead><tr><th>set</th>{% if we.cardio %}<th>distance</th><th>time</th>{% else %}<th>kg</th><th>reps</th><th>e1RM</th>{% endif %}</tr></thead>
+                <tbody>
+                  {% for r in we.rows %}
+                    <tr class="{% if r.warm %}is-warm{% endif %}{% if r.top %} is-top{% endif %}">
+                      <td>{{ r.label }}</td>
+                      {% if we.cardio %}
+                        <td>{% if r.km %}{{ r.km|floatformat:"-2" }} km{% else %}–{% endif %}</td><td>{{ r.time|default:"–" }}</td>
+                      {% else %}
+                        <td>{{ r.set.weight_kg|floatformat:"-1"|default:"–" }}</td><td>{{ r.set.reps|default:"–" }}</td><td>{% if r.e1rm %}{{ r.e1rm|floatformat:1 }}{% else %}–{% endif %}</td>
+                      {% endif %}
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% endif %}
+            <footer class="wd-ex-foot">
+              {% if we.prev %}<span>Last time <b>{{ we.prev.best.summary }}</b> <span class="muted">{{ we.prev.workout.started_at|date:"j M" }}</span></span>{% else %}<span class="muted">First time</span>{% endif %}
+              {% if we.delta is not None %}<span class="wd-delta{% if we.delta < 0 %} is-down{% endif %}">{% if we.delta >= 0 %}+{% endif %}{{ we.delta|floatformat:"-1" }} kg e1RM</span>{% endif %}
+              {% if we.kcal %}<span class="muted">~{{ we.kcal|floatformat:0 }} kcal</span>{% endif %}
+            </footer>
+          </section>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="wd-side" aria-expanded="false" aria-label="Records, muscles and actions"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side" id="wd-side" aria-label="Records, muscles and actions">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <section class="card sidepanel recpanel">
+      <h2>Records this session</h2>
+      {% if workout.records %}
+        <div class="lcd reclcd wd-reclcd">
+          {% for r in workout.records %}<a class="rec-row" href="{% url 'exercise:exercise_detail' r.exercise.pk %}"><span class="rec-name">{{ r.exercise.name }}</span><span class="rec-val">{{ r.best.summary }}</span><span class="rec-meta">{{ r.label }}</span></a>{% endfor %}
+        </div>
+      {% else %}<p class="muted small">No new records this time.</p>{% endif %}
+    </section>
+    {% if workout.muscles %}
+      <section class="card sidepanel volpanel">
+        <h2>Muscles worked</h2>
+        <div class="lcd vollcd">
+          {% for m in workout.muscles %}<div class="vol-row cat-{{ m.slot }}"><span class="vol-name">{{ m.muscle }}</span><span class="wd-mbar"><i style="width: {{ m.pct }}%"></i></span><span class="vol-n">{{ m.sets }}</span></div>{% endfor %}
+        </div>
+        <p class="muted small vol-note">Working sets for each exercise's main muscle.</p>
+      </section>
+    {% endif %}
+    <section class="card sidepanel">
+      <h2>This workout</h2>
+      <p class="muted small">{{ workout.get_source_display }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}</p>
+      <p class="btns">
+        <a class="btn sm" href="{% url 'exercise:workout_edit' workout.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a>
+        {% if workout.source_entry %}<a class="btn sm" href="{{ workout.source_entry.get_absolute_url }}"><i class="ph ph-note" aria-hidden="true"></i> From this entry</a>{% endif %}
+        <a class="btn sm danger" href="{% url 'exercise:workout_delete' workout.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a>
+      </p>
+      {% if workout.kcal %}
+        <p class="muted small">Calories are estimates from typical effort levels and your body weight, counting about 4 seconds per rep. The total also counts rest between sets.</p>
+      {% elif not weight %}
+        <p class="muted small">Add your body weight in Settings to see estimated calories. <a class="btn sm" href="{% url 'settings' %}"><i class="ph ph-gear-six" aria-hidden="true"></i> Settings</a></p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
 {% endblock %}

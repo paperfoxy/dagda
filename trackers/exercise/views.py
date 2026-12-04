@@ -93,12 +93,14 @@ def workout_history(request):
 
 @require_GET
 def workout_detail(request, pk):
-    workout = get_object_or_404(
-        Workout.objects.prefetch_related("exercises__exercise", "exercises__sets"), pk=pk
-    )
+    get_object_or_404(Workout, pk=pk)
     weight = body_weight_kg(request.user)
-    annotate_workout(workout, weight)
-    return render(request, "exercise/workout_detail.html", {"workout": workout, "weight": weight})
+    workout = page.workout_detail(pk, weight, page.categories())
+    return render(
+        request,
+        "exercise/workout_detail.html",
+        {"workout": workout, "weight": weight, "v": request.GET.get("v", "a")},  # WIP mock switch
+    )
 
 
 @require_http_methods(["GET", "POST"])

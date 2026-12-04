@@ -454,3 +454,68 @@ def lift_progress(today: date) -> list[dict]:
             }
         )
     return out
+
+
+# Workout detail --------------------------------------------------------------------
+
+
+def workout_detail(workout_pk: int, weight: float | None, cats: dict) -> Workout:
+    """One workout dressed like its card, plus per-set rows, a comparison with the
+    previous session of each exercise, the muscles it worked and its records."""
+    w = _dress(Workout.objects.filter(pk=workout_pk), weight, cats)[0]
+    blocks = list(w.exercises.all())
+    tonnage = sum(
+        (s.weight_kg or 0) * (s.reps or 0)
+        for we in blocks for s in we.sets.all() if s.kind != Set.Kind.WARMUP
+    )  # fmt: skip
+    dist = sum(s.distance_m or 0 for we in blocks for s in we.sets.all())
+    secs = sum(s.duration_s or 0 for we in blocks for s in we.sets.all() if s.distance_m)
+    if not tonnage and dist and secs:
+        pace = records._clock(secs * 1000 / dist)
+        w.stats.append({"key": "vol", "label": "per km", "value": 0, "text": pace})
+    else:
+        w.stats.append({"key": "vol", "label": "kg lifted", "value": round(tonnage) or None})
+    muscles: Counter = Counter()
+    w.records = []
+    for we in blocks:
+        sets = list(we.sets.all())
+        top = max((s.weight_kg or 0 for s in sets), default=0)
+        best_e = max((records.e1rm(s.weight_kg, s.reps) or 0 for s in sets), default=0)
+        we.rows = []
+        work_n = 0
+        for s in sets:
+            warm = s.kind == Set.Kind.WARMUP
+            if not warm:
+                work_n += 1
+            e = records.e1rm(s.weight_kg, s.reps)
+            we.rows.append(
+                {
+                    "set": s,
+                    "label": "W" if warm else str(work_n),
+                    "warm": warm,
+                    "e1rm": e,
+                    "top": bool(e) and not warm and e == best_e,
+                    "bar": round((s.weight_kg or 0) / top * 100) if top else 0,
+                    "km": round(s.distance_m / 1000, 2) if s.distance_m else None,
+                    "time": records._clock(s.duration_s) if s.duration_s else None,
+                }
+            )
+        history = records.history(we.exercise)
+        mine = next((i for i, h in enumerate(history) if h.workout.pk == w.pk), None)
+        prev = history[mine - 1] if mine else None
+        we.prev = prev
+        we.delta = None
+        if prev and prev.e1rm and history[mine].e1rm:
+            we.delta = round(history[mine].e1rm - prev.e1rm, 1)
+        we.e1rm = history[mine].e1rm if mine is not None else None
+        found = muscle_of(we.exercise) if not we.cardio else None
+        if found:
+            muscles[(found[0], found[1])] += we.n
+        if we.prs:
+            w.records.append({"exercise": we.exercise, "label": ", ".join(we.prs), "best": we.best})
+    top = max(muscles.values(), default=1)
+    w.muscles = [
+        {"muscle": m, "slot": slot, "sets": n, "pct": round(n / top * 100)}
+        for (m, slot), n in muscles.most_common()
+    ]
+    return w
