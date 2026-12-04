@@ -10,5 +10,22 @@
     <span class="gym-title ew-4wk">4 wks</span>
     <div class="gym-total">{% include "exercise/_digits.html" with digits=w.gym.total_digits %}</div>
   </div>
-  <p class="ew-since">{% for d in w.since %}<span class="cat-{{ d.key }}"><i class="sw"></i>{{ d.key }} {% if d.days is None %}–{% else %}{{ d.days }}d{% endif %}</span>{% endfor %}</p>
+  {% if w.ds == "a" %}
+  {# A: the page's seven-segment readouts, labelled, under a "days since" title. #}
+  <hr class="groove ew-groove">
+  <div class="ew-ds-a">
+    <span class="gym-title">days since</span>
+    {% for d in w.since %}<div class="since-cell cat-{{ d.key }}">{% include "exercise/_digits.html" with digits=d.digits %}<span class="since-label">{{ d.key }}</span></div>{% endfor %}
+  </div>
+  {% elif w.ds == "b" %}
+  {# B: a coloured plate per split, the number big, the unit spelled out. #}
+  <div class="ew-ds-b">
+    {% for d in w.since %}<div class="dsb cat-{{ d.key }}"><span class="dsb-name">{{ d.key }}</span><span class="dsb-n">{% if d.days is None %}–{% else %}{{ d.days }}{% endif %}</span><span class="dsb-u">{% if d.days == 1 %}day ago{% elif d.days == 0 %}today{% else %}days ago{% endif %}</span></div>{% endfor %}
+  </div>
+  {% else %}
+  {# C: plain words, "Last push 5 days ago". #}
+  <ul class="ew-ds-c">
+    {% for d in w.since %}<li class="cat-{{ d.key }}"><i class="sw"></i><span>Last <b>{{ d.key }}</b></span><span class="dsc-when">{% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}yesterday{% else %}{{ d.days }} days ago{% endif %}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
 </div>

@@ -323,6 +323,7 @@ automatically. Set new_session only when the person says it was a separate worko
                 "heatmap": page.heatmap(today, week, page.categories()),
                 "gym": page.gym_tracker(week),
                 "since": page.days_since(today),
+                "ds": request.GET.get("ds", "a"),  # WIP mock switch
             },
         )
 
