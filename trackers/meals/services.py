@@ -10,6 +10,7 @@ from django.db.models import Count
 
 from trackers.meals.models import (
     NUTRIENTS,
+    Dish,
     Food,
     Meal,
     MealItem,
@@ -41,6 +42,7 @@ class ItemData:
     values: FoodValues | None = None  # only used if the food is new
     cooked_grams: float | None = None  # weight once cooked, when the amount is raw or dry
     estimate: bool = True
+    dish: str | None = None  # the dish it is part of ("Rice bowl"); None: on its own
 
 
 @dataclass
@@ -250,13 +252,61 @@ def log_meal(
             changed.append("notes")
         if changed:
             meal.save(update_fields=changed)
-    MealItem.objects.bulk_create(
-        MealItem(
-            meal=meal, food=food, grams=grams, servings=servings, cooked_grams=item.cooked_grams
+    dishes: dict[str, Dish] = {}
+    for (food, grams, servings), item in zip(resolved, items, strict=True):
+        if food.is_recipe:
+            _add_recipe_dish(meal, food, grams, servings, item.dish)
+            continue
+        dish = _dish(meal, item.dish, dishes) if item.dish else None
+        MealItem.objects.create(
+            meal=meal,
+            dish=dish,
+            food=food,
+            grams=grams,
+            servings=servings,
+            cooked_grams=item.cooked_grams,
         )
-        for (food, grams, servings), item in zip(resolved, items, strict=True)
-    )
     return meal, created
+
+
+def _dish(meal: Meal, name: str, made: dict[str, Dish]) -> Dish:
+    """The dish of that name in the meal: more food for "Porridge" joins it."""
+    name = " ".join(name.split())
+    key = normalise_name(name)
+    if key not in made:
+        existing = [d for d in meal.dishes.all() if d.key == key]
+        made[key] = existing[-1] if existing else Dish.objects.create(meal=meal, name=name)
+    return made[key]
+
+
+def recipe_share(recipe: Food, grams, servings) -> float:
+    """How much of the whole recipe an amount of it is (0.25 for a quarter)."""
+    whole_servings = recipe.recipe_servings or 1
+    if servings is not None:
+        return servings / whole_servings
+    whole_grams = (recipe.serving_grams or 0) * whole_servings
+    if not whole_grams:
+        raise ValueError(f"{recipe.name} has no known weight; give servings.")
+    return grams / whole_grams
+
+
+def _add_recipe_dish(meal: Meal, recipe: Food, grams, servings, name: str | None) -> Dish:
+    """Log a portion of a saved recipe as a dish with a copy of its ingredients,
+    scaled to the portion. The copy is the meal's own: later changes to the
+    recipe don't touch it, and it can be changed without touching the recipe."""
+    share = recipe_share(recipe, grams, servings)
+    dish = Dish.objects.create(meal=meal, name=name or recipe.name, recipe=recipe, portion=share)
+    for ingredient in recipe.ingredients.select_related("food"):
+        MealItem.objects.create(
+            meal=meal,
+            dish=dish,
+            food=ingredient.food,
+            grams=round(ingredient.grams * share, 1) if ingredient.grams is not None else None,
+            servings=(
+                round(ingredient.servings * share, 2) if ingredient.servings is not None else None
+            ),
+        )
+    return dish
 
 
 @transaction.atomic
@@ -333,7 +383,7 @@ def refresh_recipes_using(food: Food, _seen=None) -> None:
 def meals_between(start: date, end: date) -> list[Meal]:
     return list(
         Meal.objects.filter(date__gte=start, date__lte=end)
-        .prefetch_related("items__food")
+        .prefetch_related("items__food", "dishes")
         .order_by("date", "time", "id")
     )
 
@@ -348,9 +398,36 @@ def day_totals(day: date) -> MealTotals:
 
 
 def describe_meal(meal: Meal) -> str:
-    items = "; ".join(f"{item} ({item.nutrition().label()})" for item in meal.items.all())
+    parts = []
+    for group in meal.groups():
+        if group.dish is None:
+            item = group.items[0]
+            parts.append(f"{item} ({item.nutrition().label()})")
+        else:
+            foods = ", ".join(str(item) for item in group.items)
+            parts.append(f"{group.dish.name} [{foods}] ({group.nutrition().label()})")
     notes = f" ({meal.notes})" if meal.notes else ""
-    return f"[id {meal.pk}] {meal}{notes}: {items}. Total {meal.nutrition().label()}"
+    return f"[id {meal.pk}] {meal}{notes}: {'; '.join(parts)}. Total {meal.nutrition().label()}"
+
+
+def recent_dishes(today: date, name: str, *, days: int = 90, limit: int = 3) -> list[str]:
+    """Earlier versions of a dish, newest first, e.g.
+    "Rice bowl (Wed 02 Dec): 200 g rice, 150 g chicken breast"."""
+    key = normalise_name(name)
+    dishes = (
+        Dish.objects.filter(meal__date__gte=today - timedelta(days=days - 1), meal__date__lte=today)
+        .select_related("meal")
+        .prefetch_related("items__food")
+        .order_by("-meal__date", "-id")
+    )
+    lines = []
+    for dish in dishes:
+        if key in dish.key:
+            foods = ", ".join(str(item) for item in dish.items.all())
+            lines.append(f"{dish.name} ({dish.meal.date:%a %d %b}): {foods}")
+            if len(lines) == limit:
+                break
+    return lines
 
 
 def find_meals(
@@ -360,19 +437,39 @@ def find_meals(
     meals = meals_between(start, end)
     if food:
         key = normalise_name(food)
-        # A dish logged as its ingredients is found by the name in its notes.
+        # Match a food, a dish's name, or (for meals logged before dishes) the notes.
         meals = [
             m
             for m in meals
-            if key in normalise_name(m.notes) or any(key in i.food.key for i in m.items.all())
+            if key in normalise_name(m.notes)
+            or any(key in d.key for d in m.dishes.all())
+            or any(key in i.food.key for i in m.items.all())
         ]
     return meals
 
 
-def remove_item(meal: Meal, food_name: str) -> bool:
+def remove_item(meal: Meal, food_name: str, dish: str | None = None) -> bool:
     """Remove a food from a meal. Returns True if the meal became empty and was deleted."""
-    item = _item(meal, food_name)
+    item = _item(meal, food_name, dish)
+    parent = item.dish
     item.delete()
+    if parent is not None and not parent.items.exists():
+        parent.delete()
+    return _drop_if_empty(meal)
+
+
+def remove_dish(meal: Meal, name: str) -> bool:
+    """Remove a whole dish. Returns True if the meal became empty and was deleted."""
+    key = normalise_name(name)
+    dishes = [d for d in meal.dishes.all() if d.key == key]
+    if not dishes:
+        names = ", ".join(d.name for d in meal.dishes.all()) or "none"
+        raise ValueError(f"{name} is not a dish in that meal. Its dishes: {names}.")
+    dishes[-1].delete()
+    return _drop_if_empty(meal)
+
+
+def _drop_if_empty(meal: Meal) -> bool:
     if not meal.items.exists():
         meal.delete()
         return True
@@ -380,9 +477,9 @@ def remove_item(meal: Meal, food_name: str) -> bool:
 
 
 def set_item_amount(
-    meal: Meal, food_name: str, *, grams=None, servings=None, cooked_grams=None
+    meal: Meal, food_name: str, *, grams=None, servings=None, cooked_grams=None, dish=None
 ) -> MealItem:
-    item = _item(meal, food_name)
+    item = _item(meal, food_name, dish)
     if grams is None and servings is None and cooked_grams is None:
         raise ValueError(f"Give the new amount of {item.food.name} in grams or servings.")
     if grams is not None or servings is not None:
@@ -393,13 +490,20 @@ def set_item_amount(
     return item
 
 
-def _item(meal: Meal, food_name: str) -> MealItem:
+def _item(meal: Meal, food_name: str, dish: str | None = None) -> MealItem:
     key = normalise_name(food_name)
-    item = meal.items.filter(food__key=key).first()
-    if item is None:
+    items = list(meal.items.filter(food__key=key).select_related("dish", "food"))
+    if dish is not None:
+        dish_key = normalise_name(dish)
+        items = [i for i in items if i.dish and i.dish.key == dish_key]
+    if not items:
         names = ", ".join(i.food.name for i in meal.items.select_related("food"))
-        raise ValueError(f"{food_name} is not in that meal. It has: {names}.")
-    return item
+        where = f" {dish}" if dish else " that meal"
+        raise ValueError(f"{food_name} is not in{where}. It has: {names}.")
+    if len(items) > 1 and dish is None:
+        places = ", ".join(i.dish.name if i.dish else "on its own" for i in items)
+        raise ValueError(f"{items[0].food.name} is in more than one place ({places}); give dish.")
+    return items[0]
 
 
 def known_foods(limit: int = 40) -> list[Food]:

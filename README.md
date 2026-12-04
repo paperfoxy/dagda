@@ -124,8 +124,15 @@ Type what you ate ("porridge with 60 g oats and a banana for breakfast") and the
 tracker records it under breakfast, lunch, dinner or snack. Each food's nutrition is stored
 once, per 100 g or per serving (such as "1 egg"), and every meal's totals are worked out
 from it. Foods the model doesn't know get estimated values, marked with ~. Check and correct
-them under **Meals → Foods**, and every meal that used them updates. Homemade dishes can be
-saved as recipes from their ingredients and then logged by name.
+them under **Meals → Foods**, and every meal that used them updates.
+
+Food eaten together as one thing, such as porridge or a rice bowl, is a **dish**: its
+ingredients are listed under its name with a subtotal, while food eaten on its own (a
+banana) sits directly in the meal. Homemade dishes can be saved as **recipes** from their
+ingredients and then logged by name. Logging a recipe makes a dish with a copy of its
+ingredients scaled to the portion, so you can change that occasion ("extra berries")
+without touching the recipe, and changing the recipe never rewrites past meals. Meal
+planning, cooking mode and the food cupboard will build on dishes and recipes.
 
 ## Calorie estimates
 
@@ -184,6 +191,7 @@ How the current versions were reached:
 | | #21 | No size question for a banana; raw weights logged as cooked food | 0.4.0 |
 | | #22 | Raw weights use saved raw nutrition when cooking keeps it, else cooked; question choices from earlier meals | 0.5.0 |
 | | #23 | Ask what was in a mixed dish; refuse a weight the person never gave | 0.6.0 |
+| | #24 | Dishes: foods grouped under a name; recipes logged as a copied dish | 0.7.0 |
 
 ## Layout
 

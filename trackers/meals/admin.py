@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from trackers.meals.models import Food, Meal, MealItem, RecipeItem
+from trackers.meals.models import Dish, Food, Meal, MealItem, RecipeItem
 
 
 class RecipeItemInline(admin.TabularInline):
@@ -29,7 +29,7 @@ class FoodAdmin(admin.ModelAdmin):
 
 class MealItemInline(admin.TabularInline):
     model = MealItem
-    raw_id_fields = ("food",)
+    raw_id_fields = ("food", "dish")
     extra = 0
 
 
@@ -40,3 +40,18 @@ class MealAdmin(admin.ModelAdmin):
     date_hierarchy = "date"
     raw_id_fields = ("source_entry",)
     inlines = [MealItemInline]
+
+
+class DishItemInline(admin.TabularInline):
+    model = MealItem
+    fk_name = "dish"
+    raw_id_fields = ("food", "meal")
+    extra = 0
+
+
+@admin.register(Dish)
+class DishAdmin(admin.ModelAdmin):
+    list_display = ("name", "meal", "recipe", "portion")
+    search_fields = ("name",)
+    raw_id_fields = ("meal", "recipe")
+    inlines = [DishItemInline]

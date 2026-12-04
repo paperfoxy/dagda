@@ -4,6 +4,11 @@ Every nutrition number on a Food is for its basis: per 100 g, or per serving
 (such as "1 egg"). A meal item's totals are always worked out from its amount
 and the food's values, never stored, so correcting a food fixes every meal
 that used it.
+
+A meal holds items (one food each) and dishes. A dish ("Porridge") is a named
+group of items eaten together; a loose item (a banana) belongs to the meal
+alone. A dish made from a saved recipe gets a copy of the recipe's
+ingredients, so changing one occasion or the recipe never changes the other.
 """
 
 from __future__ import annotations
@@ -184,9 +189,75 @@ class Meal(models.Model):
             total = total + item.nutrition()
         return total
 
+    def groups(self) -> list[MealGroup]:
+        """The meal's dishes and loose items, in the order they were added."""
+        groups: list[MealGroup] = []
+        by_dish: dict[int, MealGroup] = {}
+        dishes = {d.pk: d for d in self.dishes.all()}
+        for item in self.items.all():
+            if item.dish_id is None:
+                groups.append(MealGroup(None, [item]))
+            elif item.dish_id in by_dish:
+                by_dish[item.dish_id].items.append(item)
+            else:
+                group = MealGroup(dishes.get(item.dish_id), [item])
+                by_dish[item.dish_id] = group
+                groups.append(group)
+        return groups
+
+
+@dataclass
+class MealGroup:
+    dish: Dish | None
+    items: list
+
+    def nutrition(self) -> Nutrition:
+        total = Nutrition()
+        for item in self.items:
+            total = total + item.nutrition()
+        return total
+
+
+class Dish(models.Model):
+    """Foods eaten together as one thing at a meal, such as a rice bowl."""
+
+    meal = models.ForeignKey(Meal, related_name="dishes", on_delete=models.CASCADE)
+    name = models.CharField(max_length=120)
+    recipe = models.ForeignKey(
+        Food,
+        null=True,
+        blank=True,
+        related_name="dishes",
+        on_delete=models.SET_NULL,
+        help_text="The saved recipe it was made from; its ingredients were copied.",
+    )
+    portion = models.FloatField(
+        null=True, blank=True, help_text="For a recipe dish: the share of the whole recipe eaten."
+    )
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name_plural = "dishes"
+
+    def __str__(self) -> str:
+        return self.name
+
+    @property
+    def key(self) -> str:
+        return normalise_name(self.name)
+
+    def nutrition(self) -> Nutrition:
+        total = Nutrition()
+        for item in self.items.all():
+            total = total + item.nutrition()
+        return total
+
 
 class MealItem(models.Model):
     meal = models.ForeignKey(Meal, related_name="items", on_delete=models.CASCADE)
+    dish = models.ForeignKey(
+        Dish, null=True, blank=True, related_name="items", on_delete=models.CASCADE
+    )
     food = models.ForeignKey(Food, related_name="meal_items", on_delete=models.PROTECT)
     grams = models.FloatField(null=True, blank=True)
     servings = models.FloatField(null=True, blank=True)

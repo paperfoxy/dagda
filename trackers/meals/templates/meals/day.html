@@ -30,13 +30,23 @@
     </div>
     <table class="session-table">
       <tbody>
-        {% for item in meal.items.all %}
-          {% with v=item.nutrition %}
-          <tr>
-            <td>{{ item.food.name }}{% if item.food.is_estimate %} <span class="muted" title="Estimated values">~</span>{% endif %} <span class="muted small">{{ item.amount_label }}</span></td>
-            <td>{{ v.kcal|floatformat:0 }} kcal</td>
-          </tr>
-          {% endwith %}
+        {% for group in meal.groups %}
+          {% if group.dish %}
+            {% with d=group.nutrition %}
+            <tr class="dish-row">
+              <td><strong>{{ group.dish.name }}</strong>{% if group.dish.recipe %} <span class="muted small">from recipe</span>{% endif %}</td>
+              <td><strong>{% if d.estimated %}~{% endif %}{{ d.kcal|floatformat:0 }} kcal</strong></td>
+            </tr>
+            {% endwith %}
+          {% endif %}
+          {% for item in group.items %}
+            {% with v=item.nutrition %}
+            <tr{% if group.dish %} class="dish-item"{% endif %}>
+              <td>{{ item.food.name }}{% if item.food.is_estimate %} <span class="muted" title="Estimated values">~</span>{% endif %} <span class="muted small">{{ item.amount_label }}</span></td>
+              <td>{{ v.kcal|floatformat:0 }} kcal</td>
+            </tr>
+            {% endwith %}
+          {% endfor %}
         {% endfor %}
       </tbody>
     </table>

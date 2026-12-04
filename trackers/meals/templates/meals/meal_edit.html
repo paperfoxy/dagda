@@ -21,7 +21,7 @@
     <tbody>
       {% for f in items %}
         <tr>
-          <td>{{ f.id }}{{ f.instance.food.name }} <span class="muted small">{{ f.instance.food.basis_label }}</span></td>
+          <td>{{ f.id }}{% if f.instance.dish %}<span class="muted small">{{ f.instance.dish.name }} ·</span> {% endif %}{{ f.instance.food.name }} <span class="muted small">{{ f.instance.food.basis_label }}</span></td>
           <td>{{ f.grams }}</td>
           <td>{{ f.servings }}</td>
           <td>{{ f.cooked_grams }}</td>
