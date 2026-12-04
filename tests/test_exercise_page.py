@@ -78,7 +78,7 @@ def test_gym_tracker_counts_lifting_days_not_runs():
     gym = page.gym_tracker(WEEK)
     assert gym["visits"] == 2
     assert gym["left"] == 2
-    assert gym["lamps"] == [True, True, False, False]
+    assert gym["lamps"] == ["lit", "lit", "", ""]
     assert gym["total"] == 3
 
 
@@ -185,6 +185,10 @@ def test_lamps_catch_fire_past_the_weekly_goal():
     for d in range(page.GYM_GOAL):
         _workout(WEEK + timedelta(days=d), "Push")
     assert page.gym_tracker(WEEK)["on_fire"] is False
-    _workout(WEEK + timedelta(days=page.GYM_GOAL), "Pull")
+    assert page.gym_tracker(WEEK)["lamps"] == ["lit"] * 4
+    _workout(WEEK + timedelta(days=4), "Pull")
     gym = page.gym_tracker(WEEK)
-    assert gym["on_fire"] is True and gym["lamps"] == [True] * (page.GYM_GOAL + 1)
+    assert gym["on_fire"] is True and gym["lamps"] == ["fire", "lit", "lit", "lit"]
+    _workout(WEEK + timedelta(days=5), "Legs")
+    _workout(WEEK + timedelta(days=6), "Push")
+    assert page.gym_tracker(WEEK)["lamps"] == ["fire", "fire", "fire", "lit"]

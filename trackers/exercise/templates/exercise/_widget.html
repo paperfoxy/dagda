@@ -6,7 +6,7 @@
   </div>
   <div class="ew-gym-row" aria-label="Gym visits: {{ w.gym.visits }} of {{ w.gym.goal }} this week, {{ w.gym.total }} in the last 4 weeks">
     <span class="gym-title">gym</span>
-    <div class="lamps lamps-row{% if w.gym.on_fire %} on-fire{% endif %}">{% for lit in w.gym.lamps %}<i class="lamp{% if lit %} lit{% endif %}"></i>{% endfor %}</div>
+    <div class="lamps lamps-row{% if w.gym.on_fire %} on-fire{% endif %}">{% for state in w.gym.lamps %}<i class="lamp{% if state %} lit{% endif %}{% if state == "fire" %} fire{% endif %}"></i>{% endfor %}</div>
     <span class="gym-title ew-4wk">4 wks</span>
     <div class="gym-total">{% include "exercise/_digits.html" with digits=w.gym.total_digits %}</div>
   </div>
