@@ -291,7 +291,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .day-title { margin: 14px 0 10px; }
 /* The days sit on a drum behind a sunk window: days towards the ends narrow as
    they turn away, and shading darkens the curve. Turning keeps the slide animation. */
-.drum { position: relative; flex: 1; min-width: 0; overflow: hidden; border-width: 6px; border-radius: 3px; background: var(--card); }
+.drum { position: relative; flex: 1; min-width: 0; overflow: hidden; border-width: 3px; border-radius: 3px; background: var(--card); }
 .drum .days { gap: 0; height: 100%; }
 .drum::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(to right, rgba(0,0,0,.22), rgba(0,0,0,0) 28%, rgba(0,0,0,0) 72%, rgba(0,0,0,.22)),
@@ -328,8 +328,8 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .housing { display: flex; flex-direction: column; gap: 10px; height: 100%; }
 .gauge-lcd, .sevenseg .cell, .drum { --bevel-dark: color-mix(in srgb, #000 28%, var(--card)); --bevel-light: color-mix(in srgb, #fff 45%, var(--card));
   border-style: solid; border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark);
-  box-shadow: inset 0 3px 10px rgba(0,0,0,.6); }
-.gauge-lcd { border-width: 7px; border-radius: 3px; }
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.25); }
+.gauge-lcd { border-width: 3px; border-radius: 4px; }
 .gauge-lcd { position: relative; padding: 12px 10px 10px; container-type: inline-size; }
 .meter { position: relative; display: flex; justify-content: flex-end; gap: 8px; height: 170px; }
 .flip .meter { flex-direction: row-reverse; }
@@ -423,9 +423,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .meal-foods .amount { white-space: nowrap; }
 @media (max-width: 640px) {
   .gauges { --gauge-gap: 8px; }
-  .drum { border-width: 4px; }
   .housing { gap: 6px; }
-  .gauge-lcd { border-width: 4px; }
   .sevenseg .cell { border-width: 1.5px; }
   .gauge-lcd { padding: 8px 5px 24px; }
   .meter { height: 130px; gap: 5px; }
@@ -485,7 +483,8 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .suggestion { margin: 10px 0 0; font-size: .9rem; color: var(--muted); }
 .quick-title { margin: 16px 0 8px; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .quickkeys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.quickkey { margin: 0; }
-.quickkey .key { width: 100%; padding: 10px 8px; font-weight: 700; text-align: center; cursor: pointer; border: 1px solid var(--border); border-radius: calc(var(--radius) * .6); background: var(--card); color: var(--text); }
+.quickkey { margin: 0; min-width: 0; }
+.quickkey .key { width: 100%; padding: 10px 8px; font-weight: 700; text-align: center; cursor: pointer; border: 1px solid var(--border); border-radius: calc(var(--radius) * .6); background: var(--card); color: var(--text);
+  height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quickkey.sent .key { animation: keysent .9s ease-out; }
 @keyframes keysent { 0% { background: var(--ok); color: var(--on-accent); } 100% { } }

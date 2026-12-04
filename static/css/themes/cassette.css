@@ -120,7 +120,7 @@ button.btn { color: var(--text); }
 .bell-panel a .muted { text-transform: none; letter-spacing: 0; font-weight: 500; color: #a8997a; }
 
 /* Day drum: flat printed days, no key travel; the end arrows stay as plastic keys. */
-.drum { border-style: solid; border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark); background: #e8dec4; }
+.drum { border-width: 6px; border-style: solid; border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark); background: #e8dec4; }
 .drum .daykey.day { background: linear-gradient(#efe6cf, #ddd1b3); color: #8a7a62; box-shadow: none; transform: none; }
 .drum .daykey.day.is-filled { background: linear-gradient(#3d958d, #2a6f69); color: #fff8ec; }
 .drum .daykey.day.is-today { background: linear-gradient(#ee6a2e, #c9471a); color: #fff8ec; }
@@ -158,3 +158,5 @@ button.btn { color: var(--text); }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 4px 0 #a8997a; text-transform: uppercase; letter-spacing: .06em; font-size: .8rem; }
 .quickkey .key:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #a8997a; }
 .week-key { color: var(--muted); }
+
+@media (max-width: 640px) { .drum, .gauge-lcd.lcd { border-width: 4px; } }

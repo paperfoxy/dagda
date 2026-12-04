@@ -91,3 +91,8 @@ button.danger:hover { background: var(--error); color: #000; }
 .roundkey { border-radius: 0; background: transparent; border-color: var(--border); color: var(--text); }
 .roundkey:hover, details[open] > .roundkey { background: var(--text); color: #000; text-shadow: none; }
 .alert-count { border-radius: 0; background: #ffcc33; color: #000; text-shadow: none; }
+
+/* Meals day panel: flat phosphor outlines instead of moulded bevels. */
+.gauge-lcd.lcd, .gauge-lcd, .sevenseg .cell, .drum { border: 1px solid var(--border); border-radius: 0; box-shadow: none; }
+.drum::after { background: linear-gradient(to right, rgba(0,0,0,.55), rgba(0,0,0,0) 28%, rgba(0,0,0,0) 72%, rgba(0,0,0,.55)); }
+.quickkey .key { letter-spacing: .04em; padding: 10px 4px; }
