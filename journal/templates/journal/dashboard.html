@@ -10,38 +10,5 @@
   {% if form.text.errors %}<p class="message error">{{ form.text.errors|join:" " }}</p>{% endif %}
 </section>
 
-{% if questions %}
-<section class="card inbox" id="questions">
-  <h2>Questions for you</h2>
-  {% for q in questions %}{% include "journal/_question.html" with next=request.path %}{% endfor %}
-</section>
-{% endif %}
-
-{% if widgets %}
-<div class="widgets">
-  {% for tracker, widget in widgets %}
-    <section class="card widget widget-{{ tracker.slug }}">
-      <h2><a href="{{ widget.url }}">{{ tracker.name }}</a>{% if widget.period %} <span class="muted small">{{ widget.period }}</span>{% endif %}</h2>
-      {% include widget.template with w=widget.context %}
-    </section>
-  {% endfor %}
-</div>
-{% endif %}
-
-<section class="card">
-  <h2>Recent entries</h2>
-  {% if entries %}
-    <ul class="entries">
-      {% for entry in entries %}
-        <li>
-          <a href="{{ entry.get_absolute_url }}">{{ entry.text|truncatechars:90 }}</a>
-          {% with st=entry.status %}<span class="status status-{{ st }}">{{ entry.status_label }}</span>{% endwith %}
-          <span class="muted small">{{ entry.created_at|date:"D j M, H:i" }}</span>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="muted">Nothing logged yet.</p>
-  {% endif %}
-</section>
+{% include "journal/_dashboard_live.html" %}
 {% endblock %}

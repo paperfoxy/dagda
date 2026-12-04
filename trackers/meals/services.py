@@ -267,7 +267,7 @@ def log_meal(
     dishes: dict[str, Dish] = {}
     for (food, grams, servings), item in zip(resolved, items, strict=True):
         if food.is_recipe:
-            _add_recipe_dish(meal, food, grams, servings, item.dish)
+            _add_recipe_dish(meal, food, grams, servings, item.dish, source_entry)
             continue
         dish = _dish(meal, item.dish, dishes) if item.dish else None
         MealItem.objects.create(
@@ -277,6 +277,7 @@ def log_meal(
             grams=grams,
             servings=servings,
             cooked_grams=item.cooked_grams,
+            source_entry=source_entry,
         )
     return meal, created
 
@@ -302,7 +303,9 @@ def recipe_share(recipe: Food, grams, servings) -> float:
     return grams / whole_grams
 
 
-def _add_recipe_dish(meal: Meal, recipe: Food, grams, servings, name: str | None) -> Dish:
+def _add_recipe_dish(
+    meal: Meal, recipe: Food, grams, servings, name: str | None, source_entry=None
+) -> Dish:
     """Log a portion of a saved recipe as a dish with a copy of its ingredients,
     scaled to the portion. The copy is the meal's own: later changes to the
     recipe don't touch it, and it can be changed without touching the recipe."""
@@ -317,6 +320,7 @@ def _add_recipe_dish(meal: Meal, recipe: Food, grams, servings, name: str | None
             servings=(
                 round(ingredient.servings * share, 2) if ingredient.servings is not None else None
             ),
+            source_entry=source_entry,
         )
     return dish
 
@@ -572,3 +576,24 @@ def _item(meal: Meal, food_name: str, dish: str | None = None) -> MealItem:
 
 def known_foods(limit: int = 40) -> list[Food]:
     return list(Food.objects.annotate(n=Count("meal_items")).order_by("-n", "name")[:limit])
+
+
+def entry_meals(entry) -> list[tuple[Meal, list[MealItem]]]:
+    """The meals an entry added food to, with the items it added."""
+    found: dict[int, tuple[Meal, list[MealItem]]] = {}
+    items = MealItem.objects.filter(source_entry=entry).select_related("meal", "food", "dish")
+    for item in items:
+        found.setdefault(item.meal_id, (item.meal, []))[1].append(item)
+    return list(found.values())
+
+
+@transaction.atomic
+def undo_entry(entry) -> int:
+    """Remove every item the entry added, then any dish or meal left empty.
+    Returns how many items were removed."""
+    items = MealItem.objects.filter(source_entry=entry)
+    meals = set(items.values_list("meal_id", flat=True))
+    removed, _ = items.delete()
+    Dish.objects.filter(meal_id__in=meals, items__isnull=True).delete()
+    Meal.objects.filter(id__in=meals, items__isnull=True).delete()
+    return removed

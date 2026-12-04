@@ -97,3 +97,13 @@ label.inline input { width: auto; }
 .widget-list { list-style: none; padding: 0; margin: 8px 0 0; }
 .widget-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
 .widgets > .card + .card { margin-top: 0; }
+.records { list-style: none; padding: 0; margin: 4px 0; }
+.records li { margin: 2px 0; }
+.records li .muted { margin-right: 4px; }
+.entry-actions { display: flex; gap: 16px; margin: 6px 0 0; }
+.entry-actions:empty { display: none; }
+.status-undone { color: var(--muted); text-decoration: line-through; }
+.card.history-entry { margin-top: 8px; }
+form.actions button { margin-top: 0; }
+#dashboard-live { margin-top: 16px; }
+#dashboard-live > :first-child { margin-top: 0; }

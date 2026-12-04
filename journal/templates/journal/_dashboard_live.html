@@ -1,0 +1,37 @@
+{% url 'dashboard' as dashboard_url %}<div id="dashboard-live"{% if working %} hx-get="{% url 'dashboard_live' %}" hx-trigger="every 3s [!document.querySelector('#dashboard-live :focus')]" hx-swap="outerHTML"{% endif %}>
+{% if questions %}
+<section class="card inbox" id="questions">
+  <h2>Questions for you</h2>
+  {% for q in questions %}{% include "journal/_question.html" with next=dashboard_url %}{% endfor %}
+</section>
+{% endif %}
+
+{% if widgets %}
+<div class="widgets">
+  {% for tracker, widget in widgets %}
+    <section class="card widget widget-{{ tracker.slug }}">
+      <h2><a href="{{ widget.url }}">{{ tracker.name }}</a>{% if widget.period %} <span class="muted small">{{ widget.period }}</span>{% endif %}</h2>
+      {% include widget.template with w=widget.context %}
+    </section>
+  {% endfor %}
+</div>
+{% endif %}
+
+<section class="card">
+  <h2>Recent entries</h2>
+  {% if entries %}
+    <ul class="entries">
+      {% for entry in entries %}
+        <li>
+          <a href="{{ entry.get_absolute_url }}">{{ entry.text|truncatechars:90 }}</a>
+          {% with st=entry.status %}<span class="status status-{{ st }}">{{ entry.status_label }}</span>{% endwith %}
+          <span class="muted small">{{ entry.created_at|date:"D j M, H:i" }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="small"><a href="{% url 'history' %}">All entries →</a></p>
+  {% else %}
+    <p class="muted">Nothing logged yet.</p>
+  {% endif %}
+</section>
+</div>

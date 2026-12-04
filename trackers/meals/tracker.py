@@ -7,7 +7,7 @@ from typing import Literal
 from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from agent.contract import Tool, ToolContext, ToolResult, Tracker, Widget
+from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, ESTIMATE, TIME_WORDS
 from trackers.meals import services
@@ -396,7 +396,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.9.0"
+    version = "0.10.0"
     description = "Food and drink: meals, snacks, foods' nutrition and recipes."
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
@@ -575,3 +575,20 @@ remove_dish or delete_meal. Never call log_meal to change or remove something.""
             period="Today",
             context={"total": totals.total, "meals": meals},
         )
+
+    def entry_records(self, entry) -> list[EntryRecord]:
+        return [
+            EntryRecord(
+                f"{meal.get_meal_type_display()}, {meal.date:%a %-d %b}: "
+                + ", ".join(_item_label(item) for item in items),
+                meal.get_absolute_url(),
+            )
+            for meal, items in services.entry_meals(entry)
+        ]
+
+    def undo_entry(self, entry) -> int:
+        return services.undo_entry(entry)
+
+
+def _item_label(item) -> str:
+    return f"{item} ({item.dish.name})" if item.dish else str(item)

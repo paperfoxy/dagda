@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
+from django.db import transaction
 from django.db.models import Count, Max
 from django.utils import timezone
 
@@ -76,7 +77,9 @@ def find_open_session(day: date, at: datetime, *, timed: bool, user=None):
     return candidates.order_by("-started_at").first()
 
 
-def _add_sets(workout: Workout, exercises: list[tuple[str, list[SetData]]]) -> None:
+def _add_sets(
+    workout: Workout, exercises: list[tuple[str, list[SetData]]], source_entry=None
+) -> None:
     next_order = (workout.exercises.aggregate(m=Max("order"))["m"] or 0) + 1
     for exercise_name, sets in exercises:
         exercise = get_or_create_exercise(exercise_name)
@@ -98,6 +101,7 @@ def _add_sets(workout: Workout, exercises: list[tuple[str, list[SetData]]]) -> N
                 duration_s=s.duration_s,
                 rpe=s.rpe,
                 notes=s.notes,
+                source_entry=source_entry,
             )
             for i, s in enumerate(sets, start=first)
         )
@@ -162,7 +166,7 @@ def log_workout(
             changed.append("duration_seconds")
         if changed:
             workout.save(update_fields=changed)
-    _add_sets(workout, exercises)
+    _add_sets(workout, exercises, source_entry)
     return workout, created
 
 
@@ -259,16 +263,23 @@ def recent_workouts(
     return list(qs.order_by("-started_at")[:20])
 
 
-def replace_sets(workout: Workout, exercise_name: str, sets: list[SetData]) -> WorkoutExercise:
-    """Swap an exercise's sets in a workout for new ones (adding the exercise if missing)."""
+def replace_sets(
+    workout: Workout, exercise_name: str, sets: list[SetData], source_entry=None
+) -> WorkoutExercise:
+    """Swap an exercise's sets in a workout for new ones (adding the exercise if missing).
+
+    Corrected sets keep the entry that first added them, so undoing that entry still
+    removes them; `source_entry` is only used for an exercise that wasn't there."""
     for s in sets:
         if s.is_empty():
             raise ValueError(f"A set of {exercise_name} has no reps, weight, distance or time.")
     exercise = get_or_create_exercise(exercise_name)
     we = workout.exercises.filter(exercise=exercise).first()
     if we is not None:
+        first = we.sets.first()
+        source_entry = first.source_entry if first else None
         we.sets.all().delete()
-    _add_sets(workout, [(exercise.name, sets)])
+    _add_sets(workout, [(exercise.name, sets)], source_entry)
     return workout.exercises.get(exercise=exercise)
 
 
@@ -291,3 +302,32 @@ def best_weight(exercise: str) -> float | None:
     return Set.objects.filter(
         workout_exercise__exercise__key=normalise_name(exercise), weight_kg__isnull=False
     ).aggregate(best=Max("weight_kg"))["best"]
+
+
+def entry_workouts(entry) -> list[tuple[Workout, list[WorkoutExercise]]]:
+    """The workouts an entry added sets to, with the exercises it added to."""
+    found: dict[int, tuple[Workout, list[WorkoutExercise]]] = {}
+    sets = Set.objects.filter(source_entry=entry).select_related(
+        "workout_exercise__workout", "workout_exercise__exercise"
+    )
+    for s in sets:
+        we = s.workout_exercise
+        workout, exercises = found.setdefault(we.workout_id, (we.workout, []))
+        if we not in exercises:
+            exercises.append(we)
+    return list(found.values())
+
+
+@transaction.atomic
+def undo_entry(entry) -> int:
+    """Remove every set the entry added, then any exercise or workout left empty.
+    Returns how many sets were removed."""
+    sets = Set.objects.filter(source_entry=entry)
+    touched = set(sets.values_list("workout_exercise_id", flat=True))
+    workouts = set(
+        WorkoutExercise.objects.filter(id__in=touched).values_list("workout_id", flat=True)
+    )
+    removed, _ = sets.delete()
+    WorkoutExercise.objects.filter(id__in=touched, sets__isnull=True).delete()
+    Workout.objects.filter(id__in=workouts, exercises__isnull=True).delete()
+    return removed

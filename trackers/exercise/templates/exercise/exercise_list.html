@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Exercises · Dagda{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="small actions"><a href="{% url 'exercise:workout_list' %}">All workouts</a><span></span></p>
+  <h1>Exercises</h1>
+  {% if exercises %}
+    <table class="session-table">
+      <thead><tr><th>Exercise</th><th>Last done</th></tr></thead>
+      <tbody>
+        {% for exercise in exercises %}
+          <tr>
+            <td><a href="{% url 'exercise:exercise_detail' exercise.pk %}">{{ exercise.name }}</a> <span class="muted small">{{ exercise.sessions }} session{{ exercise.sessions|pluralize }}</span></td>
+            <td>{{ exercise.last|date:"j M Y" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No exercises yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

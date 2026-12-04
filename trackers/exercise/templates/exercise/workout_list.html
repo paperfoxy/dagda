@@ -3,7 +3,7 @@
 {% block content %}
 <section class="card">
   <h1>History</h1>
-  <p class="small"><a href="{% url 'exercise:strong_import' %}">Import from Strong</a></p>
+  <p class="small entry-actions"><a href="{% url 'exercise:exercise_list' %}">Exercises and records</a><a href="{% url 'exercise:strong_import' %}">Import from Strong</a></p>
   {% if not weight and page.object_list %}
     <p class="muted small">Add your body weight in <a href="{% url 'settings' %}">Settings</a> to see estimated calories.</p>
   {% endif %}

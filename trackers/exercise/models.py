@@ -113,6 +113,14 @@ class Set(models.Model):
     rpe = models.FloatField(null=True, blank=True)
     notes = models.TextField(blank=True)
     external_key = models.CharField(max_length=240, null=True, blank=True, unique=True)
+    source_entry = models.ForeignKey(
+        "journal.Entry",
+        null=True,
+        blank=True,
+        related_name="sets",
+        on_delete=models.SET_NULL,
+        help_text="The entry that added it; undoing that entry removes it.",
+    )
 
     class Meta:
         ordering = ["workout_exercise", "order", "id"]

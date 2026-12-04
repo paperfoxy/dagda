@@ -277,6 +277,14 @@ class MealItem(models.Model):
         help_text="Weight once cooked, when the amount above is raw or dry. "
         "The nutrition still comes from the raw amount.",
     )
+    source_entry = models.ForeignKey(
+        "journal.Entry",
+        null=True,
+        blank=True,
+        related_name="meal_items",
+        on_delete=models.SET_NULL,
+        help_text="The entry that added it; undoing that entry removes it.",
+    )
 
     class Meta:
         ordering = ["id"]
