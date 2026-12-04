@@ -35,8 +35,8 @@
           <div class="gym-pair">
             <div class="gym-cell">
               <span class="gym-title">gym · {{ gym.goal }} a week</span>
-              <div class="lamps">{% for lit in gym.lamps %}<i class="lamp{% if lit %} lit{% endif %}"></i>{% endfor %}</div>
-              <p class="gym-note">{% if gym.left %}{{ gym.left }} more to go{% else %}goal hit{% endif %}</p>
+              <div class="lamps{% if gym.on_fire %} on-fire{% endif %}">{% for lit in gym.lamps %}<i class="lamp{% if lit %} lit{% endif %}"></i>{% endfor %}</div>
+              <p class="gym-note">{% if gym.left %}{{ gym.left }} more to go{% elif gym.on_fire %}on fire{% else %}goal hit{% endif %}</p>
             </div>
             <div class="gym-cell">
               <span class="gym-title">last 4 weeks</span>

@@ -193,6 +193,7 @@ def gym_tracker(selected: date) -> dict:
         "visits": this_week,
         "left": max(GYM_GOAL - this_week, 0),
         "lamps": [k < this_week for k in range(max(GYM_GOAL, this_week))],
+        "on_fire": this_week > GYM_GOAL,  # past the goal, the lit lamps burn
         "total": total,
         "total_digits": seven_seg(total, 2),
     }

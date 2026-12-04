@@ -692,3 +692,27 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .dsb-name { grid-column: 1 / -1; text-transform: uppercase; letter-spacing: .12em; font-size: .62rem; font-weight: 800; }
 .dsb-n { font-size: 1.6rem; font-weight: 800; line-height: 1; }
 .dsb-u { font-size: .62rem; color: var(--muted); text-align: right; }
+
+/* Past the weekly gym goal the lit lamps catch fire: a hot lens and a flickering
+   flame licking up out of each one. */
+.lamps.on-fire .lamp.lit { position: relative; overflow: visible;
+  background: radial-gradient(circle at 50% 60%, #fff6c2, #ffc23d 30%, #ff6a1a 62%, #b3200b 90%);
+  box-shadow: 0 0 10px #ff7a1a, 0 0 22px rgba(255, 90, 20, .55); animation: lamp-glow 1.3s ease-in-out infinite alternate; }
+.lamps.on-fire .lamp.lit::before, .lamps.on-fire .lamp.lit::after { content: ""; position: absolute; left: 50%; bottom: 45%; pointer-events: none;
+  border-radius: 50% 0 50% 50%; transform-origin: 50% 50%; filter: blur(.4px); }
+.lamps.on-fire .lamp.lit::before { width: 72%; height: 72%; margin-left: -36%; bottom: 52%;
+  background: radial-gradient(circle at 35% 65%, #ffe27a 0 18%, #ff8a1f 45%, rgba(230, 40, 10, .9) 80%);
+  animation: lamp-flame 0.9s ease-in-out infinite alternate; }
+.lamps.on-fire .lamp.lit::after { width: 40%; height: 40%; margin-left: -20%; bottom: 50%;
+  background: radial-gradient(circle at 35% 65%, #fffbe0 0 30%, #ffd04a 75%);
+  animation: lamp-flame 0.7s ease-in-out infinite alternate-reverse; }
+.lamps.on-fire .lamp.lit:nth-child(2n)::before { animation-delay: -.4s; }
+.lamps.on-fire .lamp.lit:nth-child(3n)::before { animation-delay: -.2s; }
+@keyframes lamp-flame {
+  0% { transform: scaleY(1.25) rotate(-45deg); }
+  50% { transform: translateX(-4%) scale(.92, 1.45) rotate(-43deg); }
+  100% { transform: translateX(4%) scale(1.04, 1.15) rotate(-47deg); }
+}
+@keyframes lamp-glow { to { box-shadow: 0 0 14px #ffae2b, 0 0 30px rgba(255, 60, 10, .7); } }
+@media (prefers-reduced-motion: reduce) { .lamps.on-fire .lamp.lit, .lamps.on-fire .lamp.lit::before, .lamps.on-fire .lamp.lit::after { animation: none; } }
+.lamps.on-fire:not(.lamps-row) { row-gap: 20px; padding-top: 16px; }
