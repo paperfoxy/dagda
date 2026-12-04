@@ -313,32 +313,22 @@ automatically. Set new_session only when the person says it was a separate worko
 
     def dashboard_widget(self, request, today: date) -> Widget:
         from journal.models import body_weight_kg
-        from trackers.exercise.calories import annotate_workout
+        from trackers.exercise import page
 
-        week_start = today - timedelta(days=today.weekday())
-        start = datetime.combine(week_start, time.min, timezone.get_current_timezone())
-        week = list(
-            Workout.objects.filter(started_at__gte=start).prefetch_related(
-                "exercises__exercise", "exercises__sets"
-            )
-        )
-        last = week[0] if week else Workout.objects.first()
-        weight = body_weight_kg(request.user)
-        minutes = 0
-        kcal = 0.0
-        for workout in week:
-            annotate_workout(workout, weight)
-            minutes += (workout.duration_seconds or 0) // 60
-            kcal += workout.kcal or 0
+        week = page.week_start(today)
+        cats = page.categories()
+        workouts = page.week_workouts(week, body_weight_kg(request.user), cats)
         return Widget(
             template="exercise/_widget.html",
             url=reverse("exercise:workout_list"),
             period="This week",
             context={
-                "week": week,
-                "minutes": minutes,
-                "kcal": kcal if weight else None,
-                "last": last,
+                "variant": request.GET.get("ew", "a"),  # WIP mock: options a, b, c
+                "workouts": workouts,
+                "heatmap": page.heatmap(today, week, cats),
+                "gym": page.gym_tracker(week),
+                "since": page.days_since(today),
+                "last": None if workouts else Workout.objects.first(),
             },
         )
 

@@ -222,3 +222,7 @@ button.btn { color: var(--text); }
 }
 @media (max-width: 1199px) and (prefers-reduced-motion: reduce) { body.side-open .split-layout .split-side, .tkey-cap { transition: none; } }
 :root { --cat-x1: var(--kcal); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-general: #6f8cff; }
+.card.widget-exercise { background: repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px), linear-gradient(#faf5e8, #ece3cc); }
+.ew-heatmap { border-width: 4px; }
+.ew-rows li.ew-band { background: linear-gradient(color-mix(in srgb, var(--cat) 85%, #fff), color-mix(in srgb, var(--cat) 80%, #000)); border: 1px solid rgba(0,0,0,.3); }
+.ew-since .sw { box-shadow: 0 0 5px var(--cat); }
