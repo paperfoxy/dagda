@@ -226,7 +226,8 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    version = "0.9.0"
+    version = "0.9.1"
+    menu_url = "exercise:workout_list"
     description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
     analyse_hint = "one task per workout session, with all its exercises, not one per exercise."
     guidance = """Exercise rules:

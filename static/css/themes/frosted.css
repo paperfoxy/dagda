@@ -7,9 +7,7 @@ body { font-family: "Inter", sans-serif; color: var(--text); min-height: 100vh; 
   radial-gradient(40rem 35rem at 30% 100%, rgba(59,130,246,.35), transparent 60%), var(--bg); background-attachment: fixed; }
 .topbar { background: rgba(20,12,45,.45); border-bottom: 1px solid var(--border); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); position: sticky; top: 0; z-index: 5; }
 .brand { color: #fff; font-weight: 700; letter-spacing: -.01em; }
-.nav a:not(.brand) { color: var(--muted); }
-.nav a:not(.brand):hover { color: #fff; }
-.nav a.badge { background: linear-gradient(135deg, #f472b6, #a855f7); color: #fff; }
+.topbar a.badge { background: linear-gradient(135deg, #f472b6, #a855f7); color: #fff; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%);
   box-shadow: 0 10px 30px rgba(10,0,40,.35), inset 0 1px 0 rgba(255,255,255,.12); }
 h1 { font-weight: 700; letter-spacing: -.02em; }
@@ -29,3 +27,9 @@ button.choice { background: rgba(255,255,255,.1); border: 1px solid var(--border
 .inbox { border-color: rgba(251,191,36,.45); }
 .widget-list li { border-top: 1px solid var(--border); }
 .totals strong { white-space: nowrap; font-size: 1.3rem; } button { white-space: nowrap; } .logbox { align-items: stretch; } .logbox button { align-self: flex-end; }
+/* Dagda menu: a frosted panel */
+.menu { background: rgba(30,18,64,.94); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 20px 40px rgba(10,0,40,.5); }
+.menu a { color: var(--text); border-radius: 10px; }
+.menu a:hover, .menu a:focus-visible { background: rgba(255,255,255,.1); }
+.menu a[aria-current="page"] { background: linear-gradient(135deg, #5b3aa8, #7c2f91); color: #fff; }
+.menu { background: #1e1240; }

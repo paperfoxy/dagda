@@ -7,7 +7,7 @@
   --accent: #2f6fdb;
   --error: #b42318;
   --ok: #18794e;
-  --warn: var(--warn);
+  --warn: #b54708;
   --on-accent: #ffffff; /* text on accent-coloured buttons */
   --radius: 8px;
   --font: system-ui, sans-serif;
@@ -28,8 +28,20 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.5 var(--font); background: var(--bg); color: var(--text); }
-.topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--card); }
-.brand { font-weight: 600; color: var(--text); text-decoration: none; }
+/* Top bar: questions on the left, the Dagda menu in the middle, you on the right. */
+.topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--card); position: relative; z-index: 10; }
+.topbar-right { justify-self: end; }
+.brand { font-weight: 600; font-size: 1.15rem; color: var(--text); text-decoration: none; }
+.appmenu { position: relative; }
+.appmenu > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; }
+.appmenu > summary::-webkit-details-marker { display: none; }
+.appmenu .caret { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; opacity: .6; transition: transform .15s; }
+.appmenu[open] .caret { transform: rotate(180deg); }
+.menu { position: absolute; top: calc(100% + 12px); left: 50%; transform: translateX(-50%); min-width: 200px; display: flex; flex-direction: column; padding: 6px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+.menu a { padding: 8px 12px; border-radius: calc(var(--radius) / 2); color: var(--text); text-decoration: none; white-space: nowrap; }
+.menu a:hover, .menu a:focus-visible { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.menu a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+@media (max-width: 600px) { .topbar { padding: 10px 12px; gap: 8px; } .logout .muted { display: none; } }
 .logout { display: flex; gap: 8px; align-items: center; margin: 0; }
 .muted { color: var(--muted); }
 .container { max-width: 720px; margin: 24px auto; padding: 0 16px; }
@@ -45,8 +57,6 @@ button.link { margin: 0; padding: 0; background: none; color: var(--accent); }
 .logbox button { margin-top: 0; }
 .message { padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); }
 .message.error { color: var(--error); border-color: var(--error); }
-.nav { display: flex; gap: 16px; align-items: baseline; }
-.nav a:not(.brand) { color: var(--muted); text-decoration: none; }
 .card + .card { margin-top: 16px; }
 h2 { font-size: 1.1rem; margin: 0 0 8px; }
 textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; resize: vertical; }
@@ -91,12 +101,11 @@ label.inline input { width: auto; }
 .totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
 .totals div { display: flex; flex-direction: column; }
 .edit-workout select { width: 100%; }
-.version { margin-left: -8px; font-variant-numeric: tabular-nums; }
 .inbox { border-color: var(--warn); }
 .question + .question { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
 .question p { margin: 0 0 6px; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.nav a.badge { color: var(--on-accent); background: var(--warn); border-radius: 999px; padding: 1px 8px; font-size: 0.8rem; }
+.topbar a.badge { color: var(--on-accent); background: var(--warn); border-radius: 999px; padding: 1px 8px; font-size: 0.8rem; text-decoration: none; white-space: nowrap; }
 .widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 16px; }
 .widgets + .card { margin-top: 16px; }
 .widget h2 a { color: inherit; text-decoration: none; }
@@ -115,9 +124,6 @@ label.inline input { width: auto; }
 form.actions button { margin-top: 0; }
 #dashboard-live { margin-top: 16px; }
 #dashboard-live > :first-child { margin-top: 0; }
-/* Top bar wraps on a phone rather than running off the screen. */
-.topbar { flex-wrap: wrap; gap: 8px 16px; }
-.nav { flex-wrap: wrap; row-gap: 4px; column-gap: 16px; }
 /* Theme picker in Settings */
 .themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 8px 0; }
 .theme-option { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
@@ -126,4 +132,3 @@ form.actions button { margin-top: 0; }
 .theme-option strong { display: block; }
 .swatches { display: flex; gap: 4px; margin: 4px 0; }
 .swatches span { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(128,128,128,.4); }
-@media (max-width: 600px) { .nav { column-gap: 12px; } .topbar { padding: 10px 12px; } }

@@ -185,15 +185,14 @@ every push to `main` and every pull request.
 
 ### Version
 
-The version shows next to "Dagda" at the top of every page, so you can tell when a
-pull has reached the running server. It is `0.<phase>.<PR>`: the major version stays 0
+The version is listed in Settings, so you can tell when a pull has reached the
+running server. It is `0.<phase>.<PR>`: the major version stays 0
 for now, the minor version is the roadmap phase, and the patch counts the pull requests
 merged in that phase, including the one that sets it. Every pull request bumps it in
 `dagda/__init__.py` and `pyproject.toml` (a test checks they match).
 
-Each tracker also has its own version (`version` on its `Tracker` class), shown beside
-the system version on that tracker's pages and listed on the Settings page. A new
-tracker starts at 0.1.0. A pull request that changes a tracker bumps it: the minor
+Each tracker also has its own version (`version` on its `Tracker` class), listed in
+Settings. A new tracker starts at 0.1.0. A pull request that changes a tracker bumps it: the minor
 version for a new feature or a change in behaviour (resetting the patch), the patch for
 a fix.
 
@@ -214,6 +213,7 @@ How the current versions were reached:
 | | #22 | Question choices from earlier workouts | 0.7.0 |
 | | #27 | Dashboard card: this week's sessions | 0.8.0 |
 | | #28 | Exercise pages with personal records; sets remember their entry (History, undo, re-run) | 0.9.0 |
+| | #30 | Listed in the Dagda menu | 0.9.1 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -228,6 +228,7 @@ How the current versions were reached:
 | | #26 | Raw/dry foods marked; rename dishes and move foods between them; rules grouped | 0.8.0 |
 | | #27 | Dashboard card: today's totals and meals | 0.9.0 |
 | | #28 | Meal items remember their entry: listed on History, undo and re-run | 0.10.0 |
+| | #30 | Listed in the Dagda menu | 0.10.1 |
 
 ## Layout
 
@@ -264,7 +265,8 @@ models, register it in the app's `AppConfig.ready()`, add the app to `INSTALLED_
 switch it on in `DAGDA_TRACKERS`. The registry refuses duplicate or badly named tools at
 start-up.
 
-To give the tracker a card on the dashboard, override `dashboard_widget(request, today)`
+Set `menu_url` to the URL name of the tracker's main page to list it in the Dagda menu
+(click "Dagda" at the top of any page). To give the tracker a card on the dashboard, override `dashboard_widget(request, today)`
 and return a `Widget` with a template, a link and the template's data (the template sees
 it as `w`). A card that raises is logged and left off, so it can't break the dashboard.
 For History, undo and re-run, override `entry_records(entry)` and `undo_entry(entry)`:

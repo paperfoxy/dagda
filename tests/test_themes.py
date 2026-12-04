@@ -58,3 +58,28 @@ def test_unknown_theme_is_refused(logged_in, user):
 def test_login_page_uses_the_remembered_theme(client):
     client.cookies[themes.COOKIE] = "frosted"
     assert "css/themes/frosted.css" in client.get(reverse("login")).content.decode()
+
+
+def test_dagda_menu_lists_pages_and_trackers(logged_in):
+    page = logged_in.get(reverse("meals:today")).content.decode()
+    menu = page[page.index('class="appmenu"') : page.index("</details>")]
+    for name in ("Dashboard", "History", "Meals", "Exercise", "Settings"):
+        assert f">{name}</a>" in menu
+    assert f'href="{reverse("meals:today")}" aria-current="page"' in menu
+    day = logged_in.get(reverse("meals:day", args=["2026-12-01"])).content.decode()
+    assert f'href="{reverse("meals:today")}" aria-current="page"' in day
+    home = logged_in.get(reverse("dashboard")).content.decode()
+    assert f'href="{reverse("dashboard")}" aria-current="page"' in home
+
+
+def test_no_menu_when_logged_out(client):
+    page = client.get(reverse("login")).content.decode()
+    assert "appmenu" not in page and 'class="brand"' in page
+
+
+def test_css_variables_are_not_defined_in_terms_of_themselves():
+    import re
+
+    for path in [STATIC / "css/dagda.css", *(STATIC / "css/themes").glob("*.css")]:
+        for name, value in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", path.read_text()):
+            assert f"var({name})" not in value, f"{path.name}: {name}"

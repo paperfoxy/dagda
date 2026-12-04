@@ -13,12 +13,19 @@ def test_version_matches_pyproject_and_scheme():
     assert re.fullmatch(r"0\.\d+\.\d+", __version__)
 
 
-def test_version_shows_when_logged_out(client):
-    assert f"v{__version__}" in client.get(reverse("login")).content.decode()
+def test_versions_show_only_in_settings(logged_in):
+    from agent.registry import registry
+
+    settings_page = logged_in.get(reverse("settings")).content.decode()
+    assert f"v{__version__}" in settings_page
+    for tracker in registry.all():
+        assert f"v{tracker.version}" in settings_page
+    for name in ("dashboard", "meals:today", "exercise:workout_list"):
+        assert f"v{__version__}" not in logged_in.get(reverse(name)).content.decode()
 
 
-def test_version_shows_when_logged_in(logged_in):
-    assert f"v{__version__}" in logged_in.get(reverse("dashboard")).content.decode()
+def test_version_hidden_when_logged_out(client):
+    assert f"v{__version__}" not in client.get(reverse("login")).content.decode()
 
 
 def test_every_tracker_has_a_version():
@@ -26,16 +33,6 @@ def test_every_tracker_has_a_version():
 
     for tracker in registry.all():
         assert re.fullmatch(r"\d+\.\d+\.\d+", tracker.version), tracker.slug
-
-
-def test_tracker_pages_show_the_tracker_version(logged_in):
-    from agent.registry import registry
-
-    meals = registry.get("meals")
-    page = logged_in.get(reverse("meals:today")).content.decode()
-    assert f"Meals v{meals.version}" in page
-    dashboard = logged_in.get(reverse("dashboard")).content.decode()
-    assert "Meals v" not in dashboard
 
 
 def test_settings_lists_versions(logged_in):

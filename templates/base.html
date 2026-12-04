@@ -8,21 +8,33 @@
   <link rel="stylesheet" href="{% static 'css/dagda.css' %}">
   {% if theme.css %}<link rel="stylesheet" href="{% static theme.css %}">{% endif %}
   <script src="{% static 'js/htmx-2.0.4.min.js' %}" defer></script>
+  <script src="{% static 'js/dagda.js' %}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body>
   <header class="topbar">
-    <nav class="nav">
-      <a class="brand" href="{% url 'dashboard' %}">Dagda</a><span class="version muted small" title="Dagda version">v{{ dagda_version }}{% if app_version %} · {{ app_name }} v{{ app_version }}{% endif %}</span>
-      {% if user.is_authenticated %}{% if open_questions %}<a href="{% url 'dashboard' %}#questions" class="badge" title="Questions waiting for you">{{ open_questions }} question{{ open_questions|pluralize }}</a>{% endif %}<a href="{% url 'history' %}">History</a><a href="{% url 'meals:today' %}">Meals</a><a href="{% url 'exercise:workout_list' %}">Exercise</a><a href="{% url 'settings' %}">Settings</a>{% endif %}
-    </nav>
+    <div class="topbar-side topbar-left">
+      {% if open_questions %}<a href="{% url 'dashboard' %}#questions" class="badge" title="Questions waiting for you">{{ open_questions }} question{{ open_questions|pluralize }}</a>{% endif %}
+    </div>
     {% if user.is_authenticated %}
-      <form method="post" action="{% url 'logout' %}" class="logout">
-        {% csrf_token %}
-        <span class="muted">{{ user.get_username }}</span>
-        <button type="submit" class="link">Log out</button>
-      </form>
+      <details class="appmenu">
+        <summary class="brand">Dagda<span class="caret" aria-hidden="true"></span></summary>
+        <nav class="nav menu" aria-label="Apps and pages">
+          {% for item in menu %}<a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.name }}</a>{% endfor %}
+        </nav>
+      </details>
+    {% else %}
+      <a class="brand" href="{% url 'dashboard' %}">Dagda</a>
     {% endif %}
+    <div class="topbar-side topbar-right">
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'logout' %}" class="logout">
+          {% csrf_token %}
+          <span class="muted">{{ user.get_username }}</span>
+          <button type="submit" class="link">Log out</button>
+        </form>
+      {% endif %}
+    </div>
   </header>
   <main class="container">
     {% for message in messages %}

@@ -7,10 +7,7 @@ body { font-family: "Inter", "DejaVu Sans", sans-serif; background:
 .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
   background: linear-gradient(to bottom, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
 .brand { color: #efe7d2; text-transform: uppercase; letter-spacing: .25em; font-weight: 800; }
-.version { color: var(--amber) !important; font-family: "JetBrains Mono", monospace; }
-.nav a:not(.brand) { color: #c9bda2; text-transform: uppercase; letter-spacing: .14em; font-size: .78rem; font-weight: 700; }
-.nav a:not(.brand):hover { color: var(--mustard); }
-.nav a.badge { background: var(--accent); color: #fff; border-radius: 3px; }
+.topbar a.badge { background: var(--accent); color: #fff; border-radius: 3px; }
 .logout .muted { color: #c9bda2; } .logout button.link { color: var(--mustard); }
 .card { background: linear-gradient(#f3ecd9, #e6dcc3); border: 2px solid #a8997a; border-radius: 10px;
   box-shadow: inset 0 2px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(0,0,0,.08), 0 3px 0 #a8997a, 0 6px 14px rgba(60,40,20,.18); }
@@ -39,4 +36,11 @@ button.choice { background: linear-gradient(#f0b24f, #d98e22); color: #2b2420; b
 .totals strong { white-space: nowrap; font-size: 1.3rem; } button { white-space: nowrap; } .logbox { align-items: stretch; } .logbox button { align-self: flex-end; }
 .widget .totals.compact { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .widget .totals.compact strong { font-size: 1.1rem; }
-@media (max-width: 600px) { .nav a:not(.brand) { letter-spacing: .06em; font-size: .72rem; } .brand { letter-spacing: .15em; } }
+/* Dagda menu: a dark panel hanging under the stripes */
+.brand { font-size: 1.2rem; }
+.appmenu .caret { border-top-color: var(--mustard); opacity: 1; }
+.menu { top: calc(100% + 24px); background: #2b2420; border: 2px solid #4a3f37; border-radius: 8px; box-shadow: 0 4px 0 #1a1512, 0 12px 24px rgba(40,25,10,.35); }
+.menu a { color: #e8dcc0; text-transform: uppercase; letter-spacing: .14em; font-size: .8rem; font-weight: 700; }
+.menu a:hover, .menu a:focus-visible { background: #3d332b; color: var(--mustard); }
+.menu a[aria-current="page"] { color: var(--amber); box-shadow: inset 3px 0 0 var(--accent); }
+@media (max-width: 600px) { .brand { letter-spacing: .18em; } }
