@@ -803,23 +803,12 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
   .mealstrip .daykey.day:not(.is-selected) .mtime { display: none; }
 }
 
-/* Exercises list (WIP: ?v=a tiles, b labels, c table) and the exercise page. */
-.exl-head { margin-top: 20px; }
-.exl-head .sw { width: 10px; height: 10px; border-radius: 50%; background: var(--cat); display: inline-block; }
-.exl-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
-.exl-tile { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; margin: 0; }
-.exl-tile:hover .exl-name { color: var(--accent); }
-.exl-name { font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.exl-lcd { grid-template-rows: 52px auto; }
-.exl-meta { display: flex; gap: 10px; align-items: center; font-size: .75rem; color: var(--muted); }
-.exl-meta .pr { margin-left: auto; }
-.exl-lines li { grid-template-columns: minmax(0, 1fr) auto auto 52px; }
-.exl-lines .lc-name { color: inherit; text-decoration: none; }
-.exl-lines .lc-pr { font-family: var(--mono); font-size: .72rem; color: var(--muted); text-align: right; }
+/* Exercises list: one sunk LCD table, coloured by split. The exercise page: label,
+   a chart of every session with record dots, a sessions sheet, records on the side. */
 .exl-table-wrap { padding: 6px 8px; overflow-x: auto; }
 .exl-table td:first-child, .exl-table th:first-child { width: auto; }
-.exl-table td:first-child a { color: var(--lcd-fg); text-decoration: none; }
-.exl-table .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cat); margin-right: 8px; box-shadow: 0 0 5px var(--cat); }
+.exl-table td:first-child a { display: inline-flex; align-items: baseline; color: var(--lcd-fg); text-decoration: none; }
+.exl-table .sw { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cat); margin-right: 8px; box-shadow: 0 0 5px var(--cat); }
 .exl-table td:nth-child(2) { text-transform: uppercase; font-size: .7rem; color: var(--lcd-dim); }
 .exl-spark { width: 90px; height: 22px; overflow: visible; }
 .exl-spark polyline { fill: none; vector-effect: non-scaling-stroke; }
@@ -836,7 +825,12 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .exd-sessions { margin-top: 16px; }
 .exd-sessions .wd-table td:first-child { width: auto; }
 .exd-sessions .wd-table td:first-child a { color: inherit; text-decoration: none; }
-.exl-tiles > .card, .exl-tiles > .card + .card { margin: 0; }
 .exd-sessions .wd-table th:first-child, .exd-sessions .wd-table td:first-child { width: auto; white-space: nowrap; }
 .exd-sessions .wd-table tr.is-top td:last-child::after { content: none; }
-@media (max-width: 520px) { .exl-table th:nth-child(2), .exl-table td:nth-child(2), .exl-table th:nth-child(5), .exl-table td:nth-child(5) { display: none; } }
+.exl-table td:nth-child(n+3) { white-space: nowrap; }
+.exl-table .th-short { display: none; }
+@media (max-width: 520px) {
+  .exl-table th:nth-child(2), .exl-table td:nth-child(2), .exl-table th:nth-child(5), .exl-table td:nth-child(5) { display: none; }
+  .exl-table { font-size: .78rem; } .exl-table td, .exl-table th { padding: 4px 3px; }
+  .exl-table .th-long { display: none; } .exl-table .th-short { display: inline; }
+}

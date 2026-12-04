@@ -530,7 +530,7 @@ EXERCISE_GROUPS = [
     ("cardio", "Cardio"),
     ("other", "Other"),
 ]
-SPARK_SESSIONS = 12  # sessions in an exercise tile's sparkline
+SPARK_SESSIONS = 12  # sessions in an exercise's sparkline on the Exercises list
 
 
 def _spark(values: list[float], height: float = 36, top: float = 4) -> str:
@@ -563,7 +563,7 @@ def _group(exercise: ExerciseType) -> tuple[str, str]:
 
 def exercise_cards() -> list[dict]:
     """Every exercise you've done, grouped push/pull/legs/cardio/other, most recent
-    first within a group, each with its sparkline, best set and last date."""
+    first within a group, each with its muscle, sparkline, best set and last date."""
     exercises = (
         ExerciseType.objects.annotate(
             sessions=Count("uses__workout", distinct=True), last=Max("uses__workout__started_at")
@@ -579,19 +579,12 @@ def exercise_cards() -> list[dict]:
         found = muscle_of(ex)
         ex.slot = slot
         ex.muscle = "cardio" if key == "cardio" else (found[0] if found else "")
-        ex.cardio = key == "cardio"
         ex.spark = _spark(values[-SPARK_SESSIONS:])
-        ex.now = values[-1] if values else None
-        ex.change = (
-            values[-1] - values[-min(len(values), SPARK_SESSIONS)] if len(values) > 1 else None
-        )
         ex.best = max(
             (s.best for s in hist if s.best),
             key=lambda s: (s.weight_kg or 0, s.distance_m or 0, s.reps or 0),
             default=None,
         )
-        ex.prs = sum(len(s.records) for s in hist)
-        ex.pips = range(min(ex.sessions, 10))
         groups[key].append(ex)
     return [
         {"key": key, "label": label, "slot": groups[key][0].slot, "exercises": groups[key]}

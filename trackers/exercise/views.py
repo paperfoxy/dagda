@@ -204,7 +204,7 @@ def exercise_list(request):
     return render(
         request,
         "exercise/exercise_list.html",
-        {"groups": page.exercise_cards(), "v": request.GET.get("v", "a")},  # WIP mock switch
+        {"groups": page.exercise_cards()},
     )
 
 
