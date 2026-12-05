@@ -113,7 +113,7 @@
         <div class="proggrid">
           {% for p in progress %}
             <a class="lcd prog cat-{{ p.slot }}" href="{% url 'exercise:exercise_detail' p.exercise.pk %}">
-              <span class="prog-name">{{ p.exercise.name }}</span>
+              <span class="prog-name mq" title="{{ p.exercise.name }}"><span class="mq-text">{{ p.exercise.name }}</span></span>
               {% for c in p.charts %}
                 <span class="prog-stat" data-stat-show="{{ c.key }}">
                   {% if c.chart %}
