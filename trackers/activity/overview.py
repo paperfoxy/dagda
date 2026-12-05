@@ -1,21 +1,21 @@
 """The Activity page: Gym and Out and about together, and whether each day was active.
 
-Top card: a combined 12-week heatmap (Gym + Out and about) on the left; daily rings on
-the right (steps outside, time active, calories burned inside), today's big with
-seven-seg readouts, and a small ring per day of the week. Steps stay empty until they
-arrive from the watch (Health Connect).
+Top card: a combined 12-week heatmap (Gym + Out and about) on the left; segmented LED rings
+on the right (steps outside, time active, calories burned inside) for the focus day with
+readouts beside, and a three-bar LED meter per day of the week. Each lap past a goal
+shifts the ring's hue. Steps stay empty until they arrive from the watch (Health Connect).
 """
 
 from __future__ import annotations
 
+import colorsys
 from datetime import date, timedelta
-from math import pi
+from math import cos, radians, sin
 
 from django.urls import reverse
 
 from dagda.days import bounds as day_bounds
 from dagda.days import day_of
-from dagda.segments import dashes, seven_seg
 from trackers.activity import page as out_page
 from trackers.activity.calories import annotate
 from trackers.activity.models import Activity
@@ -28,9 +28,7 @@ WEEK_SIDE = 3
 GYM_DEFAULT_MIN = 60  # a gym session with no recorded length
 RING_GOALS = {"steps": 10000, "active": 30, "kcal": 500}
 # Radii giving circumferences of 100, 75 and 50 in a 40x40 viewBox.
-RING_R = {"steps": 15.9155, "active": 11.9366, "kcal": 7.9577}
 RING_LABELS = {"steps": "steps", "active": "active min", "kcal": "kcal burned"}
-RING_WIDTH = {"steps": 5, "active": 3, "kcal": 3}
 
 
 def week_url(start: date) -> str:
@@ -77,8 +75,8 @@ def week_strip(selected: date, today: date) -> list[dict]:
 
 def heatmap(today: date, selected: date) -> list[dict]:
     """12 weeks, a column per week, Monday at the top. Each day carries what the
-    three mock colourings need: gym/out flags, minutes, and the first gym category
-    and out-and-about family."""
+    cells need: gym/out flags, minutes, and the first gym category and
+    out-and-about family (a day with both splits on the diagonal)."""
     first = out_page.week_start(today) - timedelta(weeks=HEATMAP_WEEKS - 1)
     gyms, outs = _range(first, out_page.week_start(today) + timedelta(days=6))
     cats = gym_page.categories()
@@ -118,8 +116,6 @@ def heatmap(today: date, selected: date) -> list[dict]:
     return weeks
 
 
-from math import cos, radians, sin
-
 SEG_R = {"steps": 43, "active": 33, "kcal": 23}  # LED rings in a 100x100 viewBox
 SEG_N = 30
 
@@ -130,8 +126,6 @@ def _arc(r: float, a0: float, a1: float) -> str:
     x1, y1 = 50 + r * sin(radians(a1)), 50 - r * cos(radians(a1))
     return f"M{x0:.2f} {y0:.2f}A{r} {r} 0 0 1 {x1:.2f} {y1:.2f}"
 
-
-import colorsys
 
 RING_BASE = {"steps": "#8fd0ff", "active": "#ffb340", "kcal": "#ff3b2f"}
 LAP_SHIFT = {"steps": 55, "active": 35, "kcal": -45}  # degrees of hue per extra lap
@@ -147,11 +141,11 @@ def lap_colour(key: str, lap: int) -> str:
     return "#" + "".join(f"{round(c * 255):02x}" for c in (r, g, b))
 
 
-def _segs(key: str, share: float, n: int = SEG_N, gap: float = 1.5, sweep: float = 360) -> list[dict]:
-    """`n` LED segments round a ring, lit up to `share` of the goal. A sweep under 360
-    leaves a gap at the bottom (the ring starts bottom-left and runs clockwise)."""
-    step = sweep / n
-    start = 0 if sweep >= 360 else 180 + (360 - sweep) / 2
+def _segs(key: str, share: float, n: int = SEG_N, gap: float = 1.5) -> list[dict]:
+    """`n` LED segments round a full ring from the top, clockwise, lit up to `share`
+    of the goal; segments on a lap past the goal carry that lap's colour."""
+    step = 360 / n
+    start = 0
     lit = round(min(share, 1) * n)
     # Past the goal the ring goes round again in a shifted hue, and again on a third lap
     # (Ben, 5 Dec). lv 0 = first lap, 1 = second, 2 = third and beyond.
@@ -169,10 +163,6 @@ def _segs(key: str, share: float, n: int = SEG_N, gap: float = 1.5, sweep: float
 
 
 def _ring(key: str, value: int | None) -> dict:
-    r = RING_R[key]
-    circ = 2 * pi * r
-    share = min((value or 0) / RING_GOALS[key], 1)
-    dash = round(circ * share, 2)
     raw = (value or 0) / RING_GOALS[key]
     lit = round(min(raw, 1.25) * 16)  # 16 LEDs reach the goal, 4 more past it
     return {
@@ -182,26 +172,16 @@ def _ring(key: str, value: int | None) -> dict:
         "pc": round(raw * 100),
         "lv": max(int(raw) - (0 if raw % 1 else 1), 0) if raw >= 1 else 0,
         "lc": lap_colour(key, max(int(raw) - (0 if raw % 1 else 1), 0)),
-        "angle": round(-50 + min(raw, 1.2) * 100 / 1.2 * 1.0, 1),  # VU needle, -50..+50 deg
         "segs": _segs(key, raw),
-        "segs16": _segs(key, raw, 16, 3),
-        "arc270": _segs(key, raw, 24, 1.2, 270),
         "leds": [{"on": i < lit, "over": i >= 16} for i in range(20)],
-        "r": r,
-        "dash": dash,
-        "gap": round(circ - dash + 0.01, 2),
-        "offset": round(circ / 4, 2),
-        "full": share >= 1,
+        "full": raw >= 1,
         "empty": not value,
     }
 
 
-def mock_steps(d: date, active_min: int) -> int:
-    """MOCK: made-up steps for screenshots until Health Connect sends real ones."""
-    return 4200 + (d.toordinal() * 7919) % 6500 + active_min * 60
-
-
-def day_rings(selected: date, today: date, weight: float | None, fake_steps: bool = False) -> list[dict]:
+def day_rings(selected: date, today: date, weight: float | None) -> list[dict]:
+    """A week of days, each with its steps / active / kcal values and LED rings. Steps
+    stay None until Health Connect sends them."""
     gyms, outs = _range(selected, selected + timedelta(days=6))
     gyms = list(gyms.prefetch_related("exercises__exercise", "exercises__sets"))
     outs = annotate(list(outs), weight)
@@ -214,11 +194,8 @@ def day_rings(selected: date, today: date, weight: float | None, fake_steps: boo
         o = [a for a in outs if day_of(a.started_at) == d]
         gym_min = sum(gym_minutes(w) for w in g)
         out_min = sum(a.minutes or 0 for a in o)
-        kcal = (
-            round(sum(w.kcal or 0 for w in g) + sum(a.kcal or 0 for a in o)) if weight else None
-        )
-        steps = mock_steps(d, gym_min + out_min) if fake_steps and d <= today else None
-        vals = {"steps": steps, "active": gym_min + out_min, "kcal": kcal}
+        kcal = round(sum(w.kcal or 0 for w in g) + sum(a.kcal or 0 for a in o)) if weight else None
+        vals = {"steps": None, "active": gym_min + out_min, "kcal": kcal}
         days.append(
             {
                 "day": d,
@@ -232,22 +209,6 @@ def day_rings(selected: date, today: date, weight: float | None, fake_steps: boo
             }
         )
     return days
-
-
-def readout(day: dict) -> list[dict]:
-    v = day["vals"]
-    out = []
-    for key, width in (("steps", 5), ("active", 3), ("kcal", 4)):
-        n = v[key]
-        out.append(
-            {
-                "key": key,
-                "label": RING_LABELS[key],
-                "goal": f"{RING_GOALS[key]:,}",
-                "digits": dashes(width) if n is None else seven_seg(min(n, 10**width - 1), width),
-            }
-        )
-    return out
 
 
 def week_split(rings: list[dict]) -> dict:

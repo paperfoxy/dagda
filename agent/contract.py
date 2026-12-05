@@ -86,7 +86,7 @@ class Widget:
     title: str = ""  # the card's heading, when it isn't the tracker's name
     icon: str = ""  # the heading's Phosphor icon, when it isn't the tracker's
     wide: bool = False  # takes two cards' width on wide screens
-    inner: dict[str, "Widget"] = field(default_factory=dict)  # nested cards, by tracker slug
+    inner: dict[str, Widget] = field(default_factory=dict)  # nested cards, by tracker slug
 
 
 @dataclass

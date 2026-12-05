@@ -20,8 +20,13 @@ def _page(client):
 def test_every_tracker_has_a_card_with_the_log_box(logged_in):
     page = _page(logged_in)
     assert "What happened?" in page
+    enabled = {t.slug for t in registry.enabled()}
     for tracker in registry.enabled():
-        assert f"widget-{tracker.slug}" in page
+        if tracker.dashboard_inside in enabled:
+            # Gym sits inside the Activity card, not on a card of its own (Ben, 5 Dec).
+            assert f"widget-{tracker.slug}" not in page
+        else:
+            assert f"widget-{tracker.slug}" in page
     assert "Gym visits: 0 of 4 this week" in page
 
 
@@ -61,7 +66,7 @@ def test_exercise_card_counts_days_since_an_older_workout(logged_in):
     )
     page = _page(logged_in)
     assert f"Last legs: {today.weekday() + 3} days ago" in page
-    assert "Gym visits: 0 of 4 this week, 1 in the last 4 weeks" in page
+    assert "Gym visits: 0 of 4 this week" in page  # the 4-week count left the card
 
 
 def test_a_broken_card_does_not_break_the_dashboard(logged_in, monkeypatch):
@@ -73,7 +78,7 @@ def test_a_broken_card_does_not_break_the_dashboard(logged_in, monkeypatch):
     monkeypatch.setattr(tracker, "dashboard_widget", boom)
     page = _page(logged_in)
     assert "widget-meals" not in page
-    assert "widget-exercise" in page
+    assert "widget-activity" in page
 
 
 def test_default_widget_is_none():
@@ -93,8 +98,18 @@ def test_default_widget_is_none():
 def test_meals_card_shows_gauges_and_comes_first(logged_in):
     page = _page(logged_in)
     assert 'class="meals-widget"' in page and "gauge-kcal" in page
-    assert page.index("widget-meals") < page.index("widget-exercise")
+    assert page.index("widget-meals") < page.index("widget-activity")
 
 
 def test_dashboard_cards_leak_no_template_comments(logged_in):
     assert "{#" not in logged_in.get("/").content.decode()
+
+
+def test_activity_card_holds_rings_heatmap_gym_and_out(logged_in):
+    page = _page(logged_in)
+    assert 'class="acd"' in page
+    assert "Today&#x27;s rings" in page or "Today's rings" in page
+    assert "over the last 4 weeks" in page
+    assert ">Gym</h3>" in page and ">Out and about</h3>" in page
+    assert "0 minutes out today" in page
+    assert "{#" not in page

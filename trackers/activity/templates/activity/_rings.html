@@ -1,2 +1,23 @@
-{# Three rings in a sunk LCD dish: steps (outer), active minutes, kcal burned (inner). Needs `d` (a day from overview.day_rings). #}
-<svg class="av-rings {{ cls }}" viewBox="0 0 40 40" aria-hidden="true">{% for r in d.rings %}<circle class="av-track r-{{ r.key }}" cx="20" cy="20" r="{{ r.r }}"/><circle class="av-arc r-{{ r.key }}{% if r.full %} is-full{% endif %}{% if r.empty %} is-empty{% endif %}" cx="20" cy="20" r="{{ r.r }}" stroke-dasharray="{{ r.dash }} {{ r.gap }}" stroke-dashoffset="{{ r.offset }}"/>{% endfor %}</svg>
+{% comment %} Activity page rings (Ben picked B1, 5 Dec): the focus day's LED rings in an LCD window with
+   readouts beside, then a three-bar LED meter per day of the week. Past a goal, each extra lap
+   shifts hue (overview.lap_colour). {% endcomment %}
+<div class="rv-b">
+  <div class="rv rv-b1 lcd hm-window">
+    <div class="b1-dish">
+      <svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lv %} lap{% endif %}"{% if s.lv %} style="--rl: {{ s.lc }}"{% endif %}/>{% endfor %}</g>{% endfor %}</svg>
+    </div>
+    <ul class="b1-read">
+      <li class="b1-day">{% if focus.today %}today{% else %}{{ focus.day|date:"l" }}{% endif %}</li>
+      {% for r in focus.rings %}<li class="r-{{ r.key }}"><i class="sw"></i><span class="b1-l">{{ r.label }}</span><span class="b1-v">{% if r.value is None %}–{% else %}{{ r.value }}{% endif %}</span><span class="b1-g">{% if r.key == "steps" %}/10k{% elif r.key == "active" %}/30{% else %}/500{% endif %}</span></li>{% endfor %}
+    </ul>
+  </div>
+{# The week: a little three-bar level meter per day (steps, active, kcal). #}
+<div class="rv-week">
+  {% for d in rings %}
+    <span class="rvw-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}" title="{{ d.day|date:'D j M' }}: {{ d.vals.active }} active min{% if d.vals.kcal %}, {{ d.vals.kcal }} kcal{% endif %}">
+      <span class="lcd rvw-bars">{% for r in d.rings %}<span class="rvw-bar r-{{ r.key }}"{% if r.lv %} style="--rl: {{ r.lc }}"{% endif %}>{% for l in r.leds|slice:"::2" %}<i class="{% if l.on %}on{% endif %}{% if l.over %} over{% endif %}"></i>{% endfor %}</span>{% endfor %}</span>
+      <span class="av-rday">{{ d.day|date:"D"|slice:":2" }}</span>
+    </span>
+  {% endfor %}
+</div>
+</div>

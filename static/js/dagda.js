@@ -710,14 +710,3 @@ document.addEventListener("click", (e) => {
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code.textContent.trim()).then(done, select);
   else select();
 });
-
-// Dashboard Activity card, style B mock: latching Gym / Out keys switch the inset.
-document.addEventListener("click", (e) => {
-  const key = e.target.closest("[data-av-tab]");
-  if (!key) return;
-  e.preventDefault(); e.stopPropagation();
-  const card = key.closest(".av-widget");
-  card.querySelectorAll("[data-av-tab]").forEach((k) => { const on = k === key; k.classList.toggle("is-on", on); k.setAttribute("aria-selected", on); });
-  card.querySelectorAll("[data-av-pane]").forEach((p) => { p.hidden = p.dataset.avPane !== key.dataset.avTab; });
-});
-

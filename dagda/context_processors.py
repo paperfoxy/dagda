@@ -62,6 +62,9 @@ def menu(request) -> list[MenuItem]:
     """The apps behind "Dagda" in the header: the dashboard, then each enabled tracker
     that has pages (Tracker.menu_url)."""
     items = [MenuItem("Dashboard", reverse("dashboard"), "house")]
+    # The Activity page sits over Gym and Out and about (Ben, 5 Dec).
+    if registry.get("activity") in registry.enabled():
+        items.append(MenuItem("Activity", reverse("activity_overview"), "heartbeat"))
     for tracker in registry.enabled():
         if tracker.menu_url:
             items.append(MenuItem(tracker.name, reverse(tracker.menu_url), tracker.icon))

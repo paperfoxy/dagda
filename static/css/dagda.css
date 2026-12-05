@@ -1663,48 +1663,12 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .oa-page .av-key .sw.av-both { background: linear-gradient(110deg, var(--av-gym) 0 50%, var(--av-out) 50%); }
 .oa-page .av-key .sw[class*="sw-"] { background: var(--cat); }
 
-/* Dashboard Activity card (Ben, 5 Dec): rings on top, Gym and Out and about nested inside.
-   Wide (two cards across) where there's room; the insets stack on a phone. */
+/* A widget can ask for two card widths (Widget.wide). */
 .widgets > .widget-wide { flex-basis: calc(var(--widget-width) * 2 + 16px); }
-.av-widget { display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 1; }
-.av-wtop { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; pointer-events: none; }
-.av-widget .av-today { gap: 12px; }
-.av-widget .av-rings.big { width: 96px; box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 0 4px var(--border); }
-.av-widget .av-rrow .sevenseg .cell { width: 12px; padding: 1.5px; }
-.av-widget .av-week7 { flex: 1; min-width: 220px; gap: 6px; }
-.av-widget .av-mini .av-rings { max-width: 36px; }
-.av-insets { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-.av-inset { position: relative; z-index: 2; border-radius: 8px; padding: 10px 12px 12px; background: color-mix(in srgb, #000 5%, var(--card));
-  box-shadow: inset 0 2px 4px rgba(0,0,0,.18), inset 0 -1px 0 rgba(255,255,255,.5); display: flex; flex-direction: column; gap: 10px; }
-.av-inset[hidden] { display: none; }
-.av-inset h3 { margin: 0; font-size: .78rem; text-transform: uppercase; letter-spacing: .14em; display: flex; align-items: baseline; gap: 8px; }
-.av-inset h3 a { color: inherit; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; pointer-events: auto; }
-.av-inset h3 a::after { content: ""; position: absolute; inset: 0; }
-.av-oweek { height: 116px; padding: 6px 8px 2px; gap: 4px; }
-.av-inset .oa-stats { gap: 6px; }
-.av-tabs { display: flex; gap: 8px; position: relative; z-index: 3; }
-.av-tabs .btn.is-on { transform: translateY(2px); box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }
 
-/* MOCK (5 Dec): cassette-futurism rings. Own colours, clear of the Gym ones. */
+/* Activity rings (Ben picked B1, 5 Dec): segmented LED rings in an LCD window. Own colours, clear of the Gym ones. */
 .av-ringside:has(.rv) { --r-steps: #8fd0ff; --r-active: #ffb340; --r-kcal: #ff3b2f; }
 .rv { min-width: 0; }
-/* A: three VU meters on a cream plate */
-.rv-plate { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
-.rv-brand { font-family: var(--head, inherit); font-size: .6rem; letter-spacing: .2em; color: var(--muted); font-weight: 800; }
-.vu-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.vu { display: flex; flex-direction: column; gap: 6px; }
-.vu-face { position: relative; aspect-ratio: 5 / 3.4; border-radius: 6px; overflow: hidden;
-  background: radial-gradient(ellipse at 50% 100%, #fff3c8 0%, #f2dc95 55%, #d9b965 100%);
-  border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; box-shadow: inset 0 2px 6px rgba(0,0,0,.35), inset 0 0 18px rgba(255,170,40,.45); }
-.vu-face svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.vu-scale { fill: none; stroke: #2b2420; stroke-width: 1.2; } .vu-red { fill: none; stroke: #c8261c; stroke-width: 3.5; }
-.vu-tick { stroke: #2b2420; stroke-width: 1; }
-.vu-name { font: 800 6px var(--head, sans-serif); letter-spacing: .14em; text-transform: uppercase; fill: #2b2420; text-anchor: middle; }
-.vu-needle { position: absolute; left: 50%; bottom: 10%; width: 1.5px; height: 78%; background: #1d211b; transform-origin: 50% 100%; transform: translateX(-50%) rotate(var(--a)); box-shadow: 1px 1px 1px rgba(0,0,0,.3); transition: transform .8s cubic-bezier(.3,1.6,.5,1); }
-.vu-pivot { position: absolute; left: 50%; bottom: calc(10% - 5px); width: 10px; height: 10px; border-radius: 50%; transform: translateX(-50%); background: #2b2420; }
-.vu-face::after { content: ""; position: absolute; inset: auto 0 0 0; height: 18%; background: linear-gradient(#3b3229, #1d1814); }
-.vu-read { display: flex; justify-content: space-between; align-items: baseline; background: var(--lcd-bg); border-radius: 4px; padding: 4px 8px; font-family: var(--mono); }
-.vu-v { color: var(--rc); font-size: 1.1rem; text-shadow: 0 0 6px var(--rc); } .vu-g { color: var(--lcd-dim); font-size: .6rem; }
 /* B: LED rings in a cassette window */
 .reel-window { position: relative; display: flex; gap: 14px; align-items: center; padding: 14px 16px 24px; border-radius: 10px;
   background: linear-gradient(160deg, #2a2f28, #141712); border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
@@ -1720,19 +1684,6 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .reel .hub { fill: #d8d2c0; stroke: #6d6656; stroke-width: 1.5; } .reel .hub-tooth { fill: #2b2420; }
 .reel-read { display: grid; gap: 6px; } .reel-read .gym-title { color: #b9ab8c; } .reel-read .av-rl { color: #efe7d2; }
 .reel-label { position: absolute; left: 16px; bottom: 5px; font: 800 .55rem var(--head, sans-serif); letter-spacing: .25em; color: #8a7a55; }
-/* C: tape-deck level meters */
-.rv-c { display: grid; gap: 10px; }
-.lvl { padding: 10px 12px; display: grid; gap: 8px; }
-.lvl-head { display: flex; justify-content: space-between; font-family: var(--mono); font-size: .62rem; color: var(--lcd-dim); }
-.lvl-scale { letter-spacing: .02em; }
-.lvl-row { display: grid; grid-template-columns: 30px 1fr 42px; align-items: center; gap: 8px; font-family: var(--mono); }
-.lvl-name { font-size: .7rem; color: var(--rc); } .lvl-v { font-size: .75rem; color: var(--lcd-fg); text-align: right; }
-.lvl-leds { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; }
-.lvl-leds i { height: 14px; border-radius: 1px; background: color-mix(in srgb, var(--rc) 12%, #1d211b); }
-.lvl-leds i.on { background: var(--rc); box-shadow: 0 0 5px var(--rc); }
-.lvl-leds i.over { background: color-mix(in srgb, #ff3b2f 18%, #1d211b); } .lvl-leds i.over.on { background: #ff3b2f; box-shadow: 0 0 6px #ff3b2f; }
-.lvl-leds i.goal { box-shadow: 2px 0 0 0 var(--lcd-fg); } .lvl-leds i.goal.on { box-shadow: 0 0 5px var(--rc), 2px 0 0 0 var(--lcd-fg); }
-.lvl-read { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 /* Week row: a little three-bar meter per day */
 .rv-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .rvw-day { display: grid; justify-items: center; gap: 3px; }
@@ -1741,42 +1692,21 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .rvw-bar { display: flex; flex-direction: column-reverse; gap: 1px; width: 7px; }
 .rvw-bar i { flex: 1; border-radius: 1px; background: color-mix(in srgb, var(--rc) 12%, #1d211b); }
 .rvw-bar i.on { background: var(--rc); box-shadow: 0 0 3px var(--rc); } .rvw-bar i.over.on { background: #ff3b2f; }
-.vu-v { white-space: nowrap; } .vu-g { white-space: nowrap; }
-/* MOCK B variants: softer, in the heatmap's own LCD. */
+
 .rv .reel .led { stroke-linecap: butt; }
 .rv-b1 { display: flex; gap: 14px; align-items: center; padding: 12px; }
-.b1-dish, .b3-dish { position: relative; flex: none; }
+.b1-dish { position: relative; flex: none; }
 .b1-dish .reel { width: 136px; display: block; }
-.rv-b1 .reel .led, .rv-b2 .reel .led, .rv-b3 .reel .led, .rvw-dish .reel .led { stroke: color-mix(in srgb, var(--rc) 10%, #262b23); }
-.rv-b1 .reel .led.on, .rv-b2 .reel .led.on, .rv-b3 .reel .led.on, .rvw-dish .reel .led.on { stroke: var(--rc); filter: drop-shadow(0 0 2.5px var(--rc)); }
-.b1-mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-family: var(--mono); color: var(--r-active); line-height: 1; }
-.b1-mid b { font-size: 1.35rem; text-shadow: 0 0 6px var(--r-active); } .b1-mid small { font-size: .5rem; color: var(--lcd-dim); text-transform: uppercase; letter-spacing: .1em; }
+.rv-b1 .reel .led { stroke: color-mix(in srgb, var(--rc) 10%, #262b23); }
+.rv-b1 .reel .led.on { stroke: var(--rc); filter: drop-shadow(0 0 2.5px var(--rc)); }
 .b1-read { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-family: var(--mono); flex: 1; min-width: 0; }
 .b1-read li { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 6px; align-items: baseline; }
 .b1-read .sw { width: 8px; height: 8px; background: var(--rc); box-shadow: 0 0 5px var(--rc); border-radius: 2px; }
 .b1-day { display: block !important; color: var(--lcd-dim); font-size: .62rem; text-transform: uppercase; letter-spacing: .14em; }
 .b1-l { font-size: .62rem; color: var(--lcd-dim); text-transform: uppercase; } .b1-v { color: var(--rc); font-size: 1.15rem; text-shadow: 0 0 6px var(--rc); text-align: right; } .b1-g { font-size: .6rem; color: var(--lcd-dim); }
-.rv-b2 { display: flex; gap: 14px; align-items: center; }
-.b2-dish { padding: 8px; border-radius: 50%; flex: none; } .b2-dish .reel { width: 124px; display: block; }
-.rv-b2 .reel .led { stroke-width: 7.5; }
-.rv-b3 { display: grid; gap: 10px; justify-items: center; }
-.b3-dish { padding: 8px 8px 0; width: 100%; box-sizing: border-box; display: flex; justify-content: center; }
-.b3-dish .reel { width: 150px; display: block; } .b3-dish .b1-mid { padding-top: 4px; }
-.b3-stats { width: 100%; } .b3-stats .lc-v { color: var(--rc); text-shadow: 0 0 6px var(--rc); }
-.rvw-dish { display: block; padding: 3px; border-radius: 50%; width: 100%; max-width: 46px; aspect-ratio: 1; box-sizing: border-box; }
-.rvw-dish .reel { width: 100%; display: block; } .rvw-dish .reel .led { stroke-width: 8; }
-.rvw-day.is-today .rvw-dish { box-shadow: 0 0 0 2px var(--accent); }
-/* The heatmap in a smoked cassette window, to match B. */
+/* The heatmap in the same LCD window as the rings. */
 .hm-window { position: relative; padding: 10px 10px 24px; border-radius: 10px; background: linear-gradient(160deg, #2a2f28, #141712); border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
-.hm-window::before { content: ""; position: absolute; inset: 6px; border-radius: 6px; background: linear-gradient(115deg, rgba(255,255,255,.07) 0 30%, transparent 30%); pointer-events: none; z-index: 2; }
 .hm-window .heatmap { background: transparent; border: 0; box-shadow: none; }
-.hm-window .reel-label { position: absolute; left: 14px; bottom: 5px; }
-.b1-window { padding-bottom: 26px; } .b1-window .reel-label { left: 14px; bottom: 6px; position: absolute; }
-.hm-window::before, .reel-window::before { display: none; }
-/* Past the goal: the second lap burns white-hot over the colour, and the readout says how many times over. */
-.rv .reel .led.on.lap { stroke: color-mix(in srgb, var(--rc) 35%, #fff); filter: drop-shadow(0 0 3px var(--rc)) drop-shadow(0 0 6px var(--rc)); }
-.b1-x { display: inline-block; margin-right: 4px; padding: 0 4px; border-radius: 3px; background: var(--rc); color: #1d211b; font-weight: 800; box-shadow: 0 0 6px var(--rc); }
-.rvw-bar i.over.on { background: color-mix(in srgb, var(--rc) 35%, #fff); box-shadow: 0 0 4px var(--rc); }
 .av-page:has(.rv) { --steps: #8fd0ff; }
 /* Ben (5 Dec): past the goal the lap shifts hue, not just brightness. */
 .av-ringside:has(.rv) .r-steps { --rl: #a27bff; } .av-ringside:has(.rv) .r-active { --rl: #e6ff3a; } .av-ringside:has(.rv) .r-kcal { --rl: #ff3ec8; }
