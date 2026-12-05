@@ -10,7 +10,7 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
-from dagda.env import env_bool, env_int, env_list, env_str
+from dagda.env import env_bool, env_float, env_int, env_list, env_str
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -188,6 +188,9 @@ DAGDA_TRACKERS = env_list("DAGDA_TRACKERS", default=["exercise", "activity", "me
 # Qwen3-style "thinking" before answering. Slower on CPU; worth it mainly for splitting.
 LLM_THINKING_ANALYSE = env_bool("LLM_THINKING_ANALYSE", default=False)
 LLM_THINKING_TASKS = env_bool("LLM_THINKING_TASKS", default=False)
+# Sent with every request, so brigit's own launch flags cannot change it. At 0.0 the
+# Qwen4 analyse step answered {"tasks":[]} to everything (5 Dec); 1.5 works.
+LLM_PRESENCE_PENALTY = env_float("LLM_PRESENCE_PENALTY", 1.5)
 LLM_LOG_CALLS = env_bool("LLM_LOG_CALLS", default=True)
 LLM_LOG_DAYS = env_int("LLM_LOG_DAYS", 30)
 # Dotted path to a factory returning an LLM client; empty means llama.cpp. Used by tests.

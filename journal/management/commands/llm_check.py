@@ -48,7 +48,13 @@ class Command(BaseCommand):
             self.stdout.write("No trackers enabled: check DAGDA_TRACKERS in .env.")
             return
         schema = plan_schema(slugs)
-        client = LlamaCppClient(base, settings.LLM_MODEL, settings.LLM_TIMEOUT_S)
+        client = LlamaCppClient(
+            base,
+            settings.LLM_MODEL,
+            settings.LLM_TIMEOUT_S,
+            presence_penalty=settings.LLM_PRESENCE_PENALTY,
+        )
+        self.stdout.write(f"Presence penalty sent: {settings.LLM_PRESENCE_PENALTY}")
         plain = messages[:-1] + [
             {
                 "role": "user",

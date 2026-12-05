@@ -69,6 +69,14 @@ def test_structured_sends_schema(monkeypatch):
     assert "model" not in sent["json"]
     # thinking on: no reasoning_effort, so the model's own default applies
     assert "reasoning_effort" not in sent["json"]
+    assert "presence_penalty" not in sent["json"]
+
+
+def test_presence_penalty_is_sent(monkeypatch):
+    payload = {"choices": [{"message": {"content": "{}"}}]}
+    sent = _patch(monkeypatch, FakeResponse(payload=payload))
+    LlamaCppClient("http://x/v1", presence_penalty=1.5).structured([], {}, thinking=False)
+    assert sent["json"]["presence_penalty"] == 1.5
 
 
 @pytest.mark.parametrize(
