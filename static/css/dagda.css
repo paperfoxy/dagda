@@ -1772,3 +1772,4 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .hm-window .heatmap { background: transparent; border: 0; box-shadow: none; }
 .hm-window .reel-label { position: absolute; left: 14px; bottom: 5px; }
 .b1-window { padding-bottom: 26px; } .b1-window .reel-label { left: 14px; bottom: 6px; position: absolute; }
+.hm-window::before, .reel-window::before { display: none; }
