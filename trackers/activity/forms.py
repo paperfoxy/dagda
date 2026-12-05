@@ -4,6 +4,7 @@ from django import forms
 from django.utils import timezone
 
 from dagda import days
+from trackers.activity import pace
 from trackers.activity.models import Activity
 
 
@@ -36,6 +37,20 @@ class ActivityForm(forms.ModelForm):
         a.duration_s = self.cleaned_data["duration_minutes"] * 60
         km = self.cleaned_data.get("distance_km")
         a.distance_m = km * 1000 if km else None
+        # A value you type is a measurement; one worked out from the other is redone
+        # from your new value (Ben, 5 Dec: estimates come from your usual pace).
+        time_typed = "duration_minutes" in self.changed_data
+        km_typed = "distance_km" in self.changed_data
+        if time_typed:
+            a.duration_estimated = False
+        if km_typed:
+            a.distance_estimated = False
+        if time_typed and a.distance_estimated:
+            a.distance_m, a.distance_estimated = None, False
+            pace.fill_in(a)
+        elif km_typed and a.duration_estimated and a.distance_m:
+            a.duration_s, a.duration_estimated = None, False
+            pace.fill_in(a)
         if commit:
             a.save()
         return a

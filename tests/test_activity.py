@@ -165,3 +165,64 @@ def test_out_and_about_page(logged_in):
     assert "Nothing that week" in old
     table = logged_in.get(reverse("activity:activity_all")).content.decode()
     assert "Hike" in table and "Run" in table
+
+
+# Learned pace (Ben, 5 Dec) ---------------------------------------------------------
+
+
+def _walks(*paces_min_per_km):
+    for i, p in enumerate(paces_min_per_km):
+        _at(i + 1, kind="walk", distance_m=4000, duration_s=round(p * 4 * 60))
+
+
+def test_usual_pace_is_the_median_of_recent_measured_ones():
+    from trackers.activity import pace
+
+    assert pace.usual_pace("walk").learned_from == 0  # typical pace until there are a few
+    _walks(10, 11, 12, 30)
+    _at(0, kind="walk", distance_m=9000, duration_s=600, distance_estimated=True)  # ignored
+    p = pace.usual_pace("stroll by the river")
+    assert p.learned_from == 4 and p.text() == "11:30 /km"
+    assert pace.usual_pace("bubble football") is None
+
+
+def test_only_a_distance_gets_a_time_from_your_pace():
+    _walks(10, 10, 10)
+    result = _run("log_activity", _ctx("walked 3 km"), kind="walk", distance_km=3)
+    assert result.ok and "time estimated from your usual pace" in result.message
+    a = Activity.objects.latest("created_at")
+    assert a.duration_s == 30 * 60 and a.duration_estimated and not a.distance_estimated
+    assert "~30 min" in services.describe(a)
+
+
+def test_only_a_time_gets_a_distance_from_your_pace():
+    result = _run("log_activity", _ctx("ran for 30 minutes"), kind="run", duration_minutes=30)
+    assert result.ok and "typical pace" in result.message  # nothing learned yet: 6:00 /km
+    a = Activity.objects.get()
+    assert a.distance_m == 5000 and a.distance_estimated
+
+
+def test_unpaced_kinds_still_need_a_length():
+    result = _run("log_activity", _ctx("climbed 5 routes"), kind="climbing", distance_km=1)
+    assert not result.ok and "how long" in result.message
+
+
+def test_correcting_the_measured_value_redoes_the_estimate():
+    _walks(10, 10, 10)
+    _run("log_activity", _ctx("walked 3 km"), kind="walk", distance_km=3)
+    a = Activity.objects.latest("created_at")
+    _run("update_activity", activity_id=a.pk, distance_km=5)
+    a.refresh_from_db()
+    assert a.distance_m == 5000 and a.duration_s == 50 * 60 and a.duration_estimated
+    _run("update_activity", activity_id=a.pk, duration_minutes=40)
+    a.refresh_from_db()
+    assert a.duration_s == 2400 and not a.estimated
+
+
+def test_estimates_never_count_as_bests():
+    from trackers.activity.page import bests
+
+    _at(1, kind="run", distance_m=5000, duration_s=1500)
+    _at(2, kind="run", distance_m=42000, duration_s=1800, distance_estimated=True)
+    row = next(b for b in bests() if b["fam"] == "run")
+    assert row["far"].distance_m == 5000 and row["fast"].distance_m == 5000

@@ -74,7 +74,7 @@ label per activity. The side third (a drawer below 1200px) has steps, bests and 
       {% if bests %}
         <div class="lcd"><table class="wd-table oa-bests">
           <thead><tr><th>kind</th><th>farthest</th><th>longest</th><th>fastest</th></tr></thead>
-          <tbody>{% for b in bests %}<tr><td><i class="sw fam-{{ b.fam }}"></i>{{ b.label }}</td><td>{% if b.far %}{{ b.far.km }} km{% else %}–{% endif %}</td><td>{{ b.long.minutes|default:"–" }} min</td><td>{% if b.fast %}{{ b.fast.pace }}{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+          <tbody>{% for b in bests %}<tr><td><i class="sw fam-{{ b.fam }}"></i>{{ b.label }}</td><td>{% if b.far %}{{ b.far.km }} km{% else %}–{% endif %}</td><td>{% if b.long %}{{ b.long.minutes }} min{% else %}–{% endif %}</td><td>{% if b.fast %}{{ b.fast.pace }}{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
         </table></div>
       {% else %}<p class="muted small">Bests show once you've logged something.</p>{% endif %}
     </section>
