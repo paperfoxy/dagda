@@ -92,7 +92,7 @@ def test_day_page(logged_in):
     assert "This week" in page and page.count('class="week-day') == 7
     assert "Left today" in page and "Quick add" in page
     # on Fold and phone the right third opens from the info key as a drawer
-    assert 'data-side-toggle aria-controls="meals-side"' in page and "data-side-close" in page
+    assert 'data-side-toggle aria-controls="meals-side"' in page and "data-side-close" not in page
     prev = (today - timedelta(days=1)).isoformat()
     assert f'hx-get="{reverse("meals:day", args=[prev])}"' in page
 

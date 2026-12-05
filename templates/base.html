@@ -32,7 +32,7 @@
     {% endif %}
     <div class="topbar-side topbar-right">
       {% if user.is_authenticated %}
-        <button type="button" class="roundkey bell-key{% if bell_count %} has-alert{% endif %}{% if new_alerts %} is-ping{% endif %}" data-q-open aria-controls="qpanel" title="Questions and alerts" aria-label="Questions and alerts{% if bell_count %}: {{ bell_count }} new{% endif %}">
+        <button type="button" class="roundkey bell-key{% if bell_count %} has-alert{% endif %}{% if new_alerts %} is-ping{% endif %}{% if alert_error %} has-error{% endif %}" data-q-open aria-controls="qpanel" title="Questions and alerts" aria-label="Questions and alerts{% if bell_count %}: {{ bell_count }} new{% endif %}">
           <i class="ph ph-bell" aria-hidden="true"></i><span class="alert-count" data-q-count data-alerts="{{ unread_alerts }}"{% if not bell_count %} hidden{% endif %}>{{ bell_count }}</span>
         </button>
         <details class="dropdown acctmenu">

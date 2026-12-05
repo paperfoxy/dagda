@@ -13,7 +13,7 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
-from journal.models import Clarification, Entry, Job
+from journal.models import Alert, Clarification, Entry, Job
 
 LEASE = timedelta(minutes=5)
 BACKOFF = [timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=10)]
@@ -72,6 +72,13 @@ def fail(job: Job, error: str, now=None) -> None:
         job.finished_at = now
         job.save()
         _skip_dependents(job, now)
+        # Ben: a failed task also lands in the bell drawer's Alerts tab; nothing else changes.
+        what = f"{job.tracker.title()} task" if job.tracker else "Reading your entry"
+        Alert.objects.create(
+            text=f"{what} failed: “{job.entry.text[:60]}”",
+            level=Alert.Level.ERROR,
+            url=job.entry.get_absolute_url(),
+        )
 
 
 def wait_for_answer(job: Job, now=None) -> None:

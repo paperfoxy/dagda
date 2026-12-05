@@ -17,7 +17,7 @@ from dagda import themes
 from dagda.context_processors import back_from
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
-from journal.models import TARGET_FIELDS, Clarification, Entry, Profile
+from journal.models import TARGET_FIELDS, Alert, Clarification, Entry, Profile
 
 logger = logging.getLogger(__name__)
 
@@ -373,8 +373,5 @@ def healthz(request: HttpRequest) -> JsonResponse:
 @require_http_methods(["POST"])
 def alerts_read(request: HttpRequest) -> HttpResponse:
     """Opening the bell's Alerts tab marks every alert read."""
-    kept = request.session.get("alerts", [])
-    for a in kept:
-        a["read"] = True
-    request.session["alerts"] = kept
+    Alert.objects.filter(read=False).update(read=True)
     return HttpResponse(status=204)

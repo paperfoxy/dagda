@@ -168,3 +168,18 @@ def test_undo_from_history_returns_to_history(logged_in, enqueue):
     response = logged_in.post(url)
     assert response.status_code == 302
     assert response.url == reverse("history") + "?page=2"
+
+
+def test_a_failed_task_sends_an_alert_and_nothing_else_changes(logged_in, enqueue):
+    from journal.models import Alert
+
+    entry = enqueue("pasta for tea")
+    job = Job.objects.create(entry=entry, kind=Job.Kind.TASK, tracker="meals")
+    queue.fail(job, "boom")
+    job.refresh_from_db()
+    assert job.status == Job.Status.FAILED and job.error == "boom"
+    alert = Alert.objects.get()
+    assert alert.level == "error" and "Meals task failed" in alert.text
+    assert alert.url == entry.get_absolute_url()
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert "has-error" in page and "Meals task failed" in page

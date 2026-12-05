@@ -98,31 +98,29 @@ def user_theme(request) -> str | None:
     return request.COOKIES.get(themes.COOKIE)
 
 
-ALERTS_KEPT = 30
+ALERTS_SHOWN = 30
 
 
 def alerts(request) -> dict:
-    """Confirmations ("Meal saved.") go to the bell's Alerts tab instead of a banner on the
-    page; errors still show on the page, next to what went wrong. Kept in the session,
-    newest first, last 30."""
+    """Confirmations ("Meal saved.") go to the bell drawer's Alerts tab instead of a banner
+    on the page; errors still show on the page, next to what went wrong. The worker adds
+    its own (a failed task). Newest first, last 30 shown."""
     from django.contrib import messages as dj_messages
-    from django.utils import timezone
 
-    kept = list(request.session.get("alerts", []))
+    from journal.models import Alert
+
     page = []
     new = 0
     for m in dj_messages.get_messages(request):
         if m.level >= dj_messages.WARNING:
             page.append(m)
         else:
-            kept.insert(0, {"text": str(m), "at": timezone.now().isoformat(), "read": False})
+            Alert.objects.create(text=str(m)[:300])
             new += 1
-    if new:
-        request.session["alerts"] = kept[:ALERTS_KEPT]
-    shown = [{**a, "when": timezone.datetime.fromisoformat(a["at"])} for a in kept]
     return {
         "page_messages": page,
-        "alert_list": shown,
-        "unread_alerts": sum(not a["read"] for a in kept),
+        "alert_list": list(Alert.objects.all()[:ALERTS_SHOWN]),
+        "unread_alerts": Alert.objects.filter(read=False).count(),
         "new_alerts": new,
+        "alert_error": Alert.objects.filter(read=False, level=Alert.Level.ERROR).exists(),
     }

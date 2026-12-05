@@ -252,7 +252,7 @@ document.addEventListener("dagda:logged", (event) => {
 })();
 
 /* Side third as a pop-out sheet on narrow screens: the floating info key opens it,
-   the close key, the backdrop or Escape shut it. */
+   a tap outside it or Escape shuts it. */
 (() => {
   const set = (open) => {
     document.body.classList.toggle("side-open", open);
@@ -260,7 +260,8 @@ document.addEventListener("dagda:logged", (event) => {
   };
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-side-toggle]")) set(!document.body.classList.contains("side-open"));
-    else if (e.target.closest("[data-side-close], .side-backdrop")) set(false);
+    // No close key (Ben): a tap anywhere outside the drawer shuts it.
+    else if (document.body.classList.contains("side-open") && !e.target.closest(".split-side > *")) { e.preventDefault(); set(false); }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
   window.addEventListener("resize", () => { if (window.innerWidth >= 1200) set(false); });
@@ -569,7 +570,7 @@ document.addEventListener("change", (e) => {
     const c = document.querySelector("[data-q-count]");
     if (!c || !(parseInt(c.dataset.alerts) || 0)) return;
     fetch(p.dataset.readUrl, { method: "POST", headers: { "X-CSRFToken": csrf() } });
-    c.dataset.alerts = 0; document.querySelector("[data-a-n]")?.remove(); setBell();
+    c.dataset.alerts = 0; document.querySelector("[data-a-n]")?.remove(); document.querySelectorAll(".bell-key.has-error").forEach((b) => b.classList.remove("has-error")); setBell();
     setTimeout(() => p.querySelectorAll(".qa.is-new").forEach((r) => r.classList.remove("is-new")), 1200);
   };
   document.addEventListener("click", (e) => {
