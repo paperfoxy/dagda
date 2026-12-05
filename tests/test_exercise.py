@@ -226,7 +226,7 @@ def test_strong_import_page_preview_then_confirm(logged_in):
     upload = SimpleUploadedFile("strong.csv", STRONG_CSV.encode(), content_type="text/csv")
     response = logged_in.post(url, {"csv_file": upload, "weight_unit": "kg", "distance_unit": "km"})
     assert response.status_code == 200
-    assert b"5 new sets" in response.content
+    assert b"<b>5</b><span>new sets</span>" in response.content
     assert Workout.objects.count() == 0
     response = logged_in.post(url, {"action": "confirm"})
     assert response.status_code == 302

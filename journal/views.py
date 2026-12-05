@@ -335,6 +335,13 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
         {
             "form": form,
             "themes": themes.THEMES,
+            "sections": [
+                ("you", "You", "user"),
+                ("targets", "Targets", "target"),
+                ("look", "Look", "palette"),
+                ("import", "Import", "upload-simple"),
+                ("about", "About", "cpu"),
+            ],
             "trackers": registry.all(),
             "enabled": registry.enabled(),
         },

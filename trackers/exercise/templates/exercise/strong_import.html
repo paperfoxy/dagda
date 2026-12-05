@@ -1,28 +1,61 @@
 {% extends "base.html" %}
 {% block title %}Import from Strong · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block back %}{% url 'settings' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>Import from Strong</h1>
-  <p class="small muted">In Strong: Settings, Export Strong data. Upload the CSV here as often as you like; only sets Dagda doesn't have yet are added. Both the current export and older ones work.</p>
+{% comment %}
+Strong import as a two-step deck: drop the CSV in, read the preview on an LCD (counts, then
+every problem as its own sub-card, nothing to expand), then Import. Uploading again only adds
+what Dagda doesn't have.
+{% endcomment %}
+<div class="si">
+  <section class="card"><div class="panel">
+    <div class="si-head">
+      <span class="st-import-icon"><i class="ph ph-barbell" aria-hidden="true"></i></span>
+      <div><h1 class="day-title">Import from Strong</h1>
+      <p class="muted small">In Strong: Settings, Export Strong data. Upload the CSV as often as you like; only sets Dagda doesn't have yet are added.</p></div>
+    </div>
+    <ol class="si-steps" aria-label="Steps"><li class="{% if not report %}is-on{% else %}is-done{% endif %}"><b>1</b> Choose file</li><li class="{% if report %}is-on{% endif %}"><b>2</b> Check</li><li><b>3</b> Import</li></ol>
+  </div></section>
+
   {% if report %}
-    <p><strong>Ready to import:</strong> {{ report.summary }}.</p>
+  <section class="card"><div class="panel">
+    <h2 class="st-h"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Ready to import</h2>
+    <div class="lcd en-stats si-stats">
+      <div><b>{{ report.workouts_new }}</b><span>new workout{{ report.workouts_new|pluralize }}</span></div>
+      <div><b>{{ report.sets_new }}</b><span>new set{{ report.sets_new|pluralize }}</span></div>
+      <div><b>{{ report.sets_changed }}</b><span>changed</span></div>
+      <div><b>{{ report.sets_unchanged }}</b><span>already here</span></div>
+      <div class="{% if report.rows_skipped %}si-warn{% endif %}"><b>{{ report.rows_skipped }}</b><span>rows skipped</span></div>
+    </div>
     {% if report.problems %}
-      <details><summary class="small">{{ report.problems|length }} problem{{ report.problems|length|pluralize }}</summary>
-        <ul class="small">{% for p in report.problems|slice:":20" %}<li>{{ p }}</li>{% endfor %}</ul>
-      </details>
+      <h3 class="si-sub">{{ report.problems|length }} problem{{ report.problems|length|pluralize }}{% if report.problems|length > 20 %}, first 20{% endif %}</h3>
+      <div class="en-subs si-problems">{% for p in report.problems|slice:":20" %}<div class="en-sub is-err"><span class="en-sub-head"><i class="ph ph-warning" aria-hidden="true"></i> skipped</span><span class="en-sub-msg">{{ p }}</span></div>{% endfor %}</div>
     {% endif %}
-    <form method="post">
+    <form method="post" class="si-go">
       {% csrf_token %}
       <input type="hidden" name="action" value="confirm">
-      <button type="submit">Import</button>
+      <button type="submit" class="btn primary mv-key big"><i class="ph ph-download-simple" aria-hidden="true"></i> Import {{ report.sets_new|add:report.sets_changed }} set{{ report.sets_new|add:report.sets_changed|pluralize }}</button>
+      <a class="btn mv-key" href="{% url 'exercise:strong_import' %}"><i class="ph ph-x" aria-hidden="true"></i> Cancel</a>
     </form>
+  </div></section>
   {% else %}
-    <form method="post" enctype="multipart/form-data">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <button type="submit">Preview</button>
-    </form>
+  <form method="post" enctype="multipart/form-data" class="card"><div class="panel">
+    {% csrf_token %}
+    <label class="lcd si-drop" data-drop>
+      <i class="ph ph-file-csv" aria-hidden="true"></i>
+      <span class="si-drop-main" data-drop-name>Drop your Strong CSV here</span>
+      <span class="si-drop-sub">or tap to choose a file</span>
+      <input type="file" name="csv_file" accept=".csv,text/csv" required>
+    </label>
+    {% for e in form.csv_file.errors %}<p class="message error">{{ e }}</p>{% endfor %}
+    <div class="si-units">
+      <div class="fe-basis" role="radiogroup" aria-label="Weights in"><span class="fe-cap">weights in</span>{% for v, l in form.fields.weight_unit.choices %}<label class="key fl-key fe-radio"><input type="radio" name="weight_unit" value="{{ v }}"{% if form.weight_unit.value|default:"kg" == v %} checked{% endif %}> {{ l }}</label>{% endfor %}</div>
+      <div class="fe-basis" role="radiogroup" aria-label="Distances in"><span class="fe-cap">distances in</span>{% for v, l in form.fields.distance_unit.choices %}<label class="key fl-key fe-radio"><input type="radio" name="distance_unit" value="{{ v }}"{% if form.distance_unit.value|default:"km" == v %} checked{% endif %}> {{ l }}</label>{% endfor %}</div>
+    </div>
+    <p class="muted small">Units only matter for older exports that don't name them.</p>
+    <div class="si-go"><button type="submit" class="btn primary mv-key big"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Check the file</button></div>
+  </div></form>
   {% endif %}
-</section>
+</div>
 {% endblock %}

@@ -1,19 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Log in · Dagda{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>Log in</h1>
-  {% if form.errors %}
-    <p class="message error">That username and password didn't match.</p>
-  {% endif %}
-  <form method="post" action="{% url 'login' %}">
+{% comment %}Login as one brushed panel: the mark and wordmark on the left (top on narrow screens), LCD inputs and a big key on the right.{% endcomment %}
+<section class="card lg"><div class="panel lg-panel">
+  <div class="lg-brand">
+    <span class="lg-mark">{% include "brand/mark.svg" %}</span>
+    <span class="lg-word">{% include "brand/wordmark.svg" %}</span>
+    <p class="muted small">Tell it what you ate, lifted and did.</p>
+  </div>
+  <form method="post" action="{% url 'login' %}" class="lg-form">
     {% csrf_token %}
-    <label for="id_username">Username</label>
-    <input type="text" name="username" id="id_username" autocomplete="username" autofocus required>
-    <label for="id_password">Password</label>
-    <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+    {% if form.errors %}<p class="message error"><i class="ph ph-warning" aria-hidden="true"></i> That username and password didn't match.</p>{% endif %}
+    <label class="lcd fe-box lg-box"><span class="lcd-label">username</span><input type="text" name="username" id="id_username" autocomplete="username" autofocus required></label>
+    <label class="lcd fe-box lg-box"><span class="lcd-label">password</span><input type="password" name="password" id="id_password" autocomplete="current-password" required></label>
     <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit">Log in</button>
+    <button type="submit" class="btn primary mv-key big"><i class="ph ph-sign-in" aria-hidden="true"></i> Log in</button>
   </form>
-</section>
+</div></section>
 {% endblock %}

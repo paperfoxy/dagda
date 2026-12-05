@@ -1,0 +1,8 @@
+<section class="card st-sec" id="st-you"><div class="panel">
+  <h2 class="st-h"><i class="ph ph-user" aria-hidden="true"></i> You</h2>
+  <div class="st-you">
+    <label class="lcd fe-box st-weight"><span class="lcd-label">body weight</span><span class="fe-in"><input type="number" step="0.1" name="body_weight_kg" value="{{ form.body_weight_kg.value|default_if_none:'' }}" inputmode="decimal"><small>kg</small></span></label>
+    <p class="muted small">Used to estimate calories burned on workouts. Leave blank to hide the estimates.</p>
+  </div>
+  {% for e in form.body_weight_kg.errors %}<p class="message error">{{ e }}</p>{% endfor %}
+</div></section>

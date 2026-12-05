@@ -1,0 +1,14 @@
+<section class="card st-sec" id="st-look"><div class="panel">
+  <h2 class="st-h"><i class="ph ph-palette" aria-hidden="true"></i> Look</h2>
+  <div class="st-themes" role="radiogroup" aria-label="Theme">
+    {% for t in themes %}
+      <label class="st-theme fe-radio">
+        <input type="radio" name="theme" value="{{ t.slug }}"{% if form.theme.value == t.slug %} checked{% endif %}>
+        <span class="st-screen" style="--s0: {{ t.swatches.0 }}; --s1: {{ t.swatches.1 }}; --s2: {{ t.swatches.2|default:t.swatches.1 }};{% if t.swatches.3 %} --s3: {{ t.swatches.3 }};{% endif %}" aria-hidden="true"><i class="bar"></i><i class="card1"></i><i class="card2"></i><i class="key"></i></span>
+        <span class="st-tname">{{ t.name }}</span>
+        <span class="muted small">{{ t.description }}</span>
+      </label>
+    {% endfor %}
+  </div>
+  {% for error in form.theme.errors %}<p class="message error">{{ error }}</p>{% endfor %}
+</div></section>
