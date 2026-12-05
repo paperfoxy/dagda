@@ -332,7 +332,7 @@ person names a day), then update_activity or delete_activity."""
             period="Today",
             title="Activity",
             icon="heartbeat",
-            wide=True,
+            wide=False,
             context={
                 "heatmap": overview.heatmap(today, week),
                 "focus": focus,
