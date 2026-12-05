@@ -1865,3 +1865,20 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .av-qside .lc-meter { display: flex; flex-direction: column; justify-content: center; padding: 2px 6px; }
 .av-qside .lc-v { font-size: 1.05rem; line-height: 1.1; } .av-qside .lc-l { font-size: .5rem; }
 .av-qgym .ew-since.av-qplates { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, 1fr); gap: 4px; }
+/* Ben, 23:28: square ring window sets the top row's height (heatmap squashes to it);
+   every LCD gets the usual padding; roomier out bar; plates retried. */
+.av-quad > .av-qring { aspect-ratio: 1; padding: 10px 12px; display: grid; place-items: center; }
+.av-qring .b1-dish, .av-qring .reel { width: 100%; height: 100%; max-height: 100%; }
+.av-quad > .av-qhm { min-height: 0; padding: 10px 12px; height: 100%; box-sizing: border-box; overflow: hidden; }
+.av-qhm-grid { min-height: 0; }
+.av-qhm .hm { height: auto; }
+.av-qbar, .av-qside .lc-meter { padding: 10px 12px; }
+.av-qout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; }
+.av-qbar { padding: 10px 16px; }
+.av-qbar .oa-stack { width: 60%; margin-inline: auto; }
+.av-qside .lc-meter { padding: 6px 10px; }
+/* Plates, take 2: name and "days ago" stacked on the left, the number big on the right. */
+.av-qplates .dsb { grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 4px 8px; }
+.av-qplates .dsb-name { grid-column: 1; grid-row: 1; font-size: .58rem; }
+.av-qplates .dsb-u { display: block; grid-column: 1; grid-row: 2; text-align: left; font-size: .5rem; line-height: 1.1; }
+.av-qplates .dsb-n { grid-column: 2; grid-row: 1 / span 2; font-size: 1.45rem; }
