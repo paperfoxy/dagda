@@ -311,6 +311,8 @@ How the current versions were reached:
 | | #47 | Meal edit in the new look; shared Change card; Delete flips to Confirm/Cancel; foods and recipes can be deleted | 0.17.0 |
 | | #48 | Day page info key: This week, Left today and quick add open as a drawer on Fold and phone | 0.18.0 |
 | | #52 | Recipe edit: LCD food search box (type to narrow, arrows + Enter, new food when nothing matches), framed ingredient rows; seven-segment kcal on recipe and meal edit rows | 0.19.0 |
+| | #55 | Meal logging checks saved recipes first (find_recipes) | 0.20.0 |
+| | #57 | Recipe ratings: stars out of 5 with notes on the recipe page, a Rating sort on the Recipes list, Rate it on the meal view | 0.21.0 |
 
 ## Layout
 

@@ -59,6 +59,27 @@ where the numbers came from and the Edit food and All foods keys.
       </div>
   </div></section>
 
+  {% if food.is_recipe %}
+    {# Your rating: tap 1 to 5 stars, add notes, Save. Every rating is kept with its date; the newest counts. #}
+    {% with latest=ratings.0 %}
+    <section class="card rt-card"><div class="panel">
+      <h2 class="st-h"><i class="ph ph-star" aria-hidden="true"></i> Your rating{% if latest %} <span class="muted small">{{ latest.stars }}/5 since {{ latest.created_at|date:"j M" }}</span>{% endif %}</h2>
+      <form method="post" action="{% url 'meals:recipe_rate' food.pk %}" class="rt-form">{% csrf_token %}
+        <div class="lcd rt-lcd">
+          <div class="rt-score"><b data-rt-score>{{ latest.stars|default:"–" }}</b><span>/5</span></div>
+          {% include "meals/_stars.html" with value=latest.stars|default:0 size="big" %}
+        </div>
+        <label class="lcd fe-box rt-notes"><span class="lcd-label">notes</span><textarea name="notes" rows="2" placeholder="What would you change next time?">{{ latest.notes }}</textarea></label>
+        <button type="submit" class="btn primary mv-key big rt-save"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Save rating</button>
+      </form>
+      {% if ratings|length > 1 or latest %}
+        <h3 class="si-sub">Every rating</h3>
+        <div class="rt-log">{% for r in ratings %}<div class="rt-row"><span class="rt-when">{{ r.created_at|date:"j M Y" }}</span>{% include "meals/_stars.html" with value=r.stars size="small" mode="show" %}<span class="rt-note">{% if r.notes %}{{ r.notes }}{% else %}<span class="muted">no notes</span>{% endif %}{% if r.dish %} <a class="muted small" href="{% url 'meals:meal' r.dish.meal.pk %}">from {{ r.dish.meal.get_meal_type_display|lower }} {{ r.dish.meal.date|date:"j M" }}</a>{% endif %}</span></div>{% endfor %}</div>
+      {% endif %}
+    </div></section>
+    {% endwith %}
+  {% endif %}
+
   {% if ingredients %}
     <section class="card sidepanel fv-ingredients">
       <h2>Ingredients <span class="muted small">whole recipe{% if food.recipe_servings %}, {{ food.recipe_servings|floatformat:"-1" }} servings{% endif %}</span></h2>

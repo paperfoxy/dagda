@@ -141,22 +141,29 @@ def entry_live(request: HttpRequest, pk: int) -> HttpResponse:
     return render(request, "journal/_entry_live.html", _entry_context(pk))
 
 
-def _task_events(calls: list, questions: list) -> list[dict]:
-    """A task's tool calls in order, each question placed after the call that asked it;
-    each becomes its own sub-card on the entry page (Ben: nothing to expand)."""
+def _task_events(calls: list, questions: list, llm_errors: list = ()) -> list[dict]:
+    """A task's tool calls in order, each question placed after the call that asked it,
+    and every failed call to brigit in time order among them; each becomes its own
+    sub-card on the entry page (Ben: nothing to expand, each failed call its own card)."""
     events, left = [], list(questions)
+    errors = sorted(llm_errors, key=lambda e: (e.created_at, e.id))
     for call in calls:
+        while errors and errors[0].created_at <= call.created_at:
+            events.append({"kind": "llm_error", "log": errors.pop(0)})
         tracker, _, name = call.tool.partition("__")
         events.append({"kind": "call", "call": call, "name": (name or tracker).replace("_", " ")})
         if name == "ask" and left:
             events.append({"kind": "question", "q": left.pop(0)})
+    events += [{"kind": "llm_error", "log": e} for e in errors]
     events += [{"kind": "question", "q": q} for q in left]
     return events
 
 
 def _entry_context(pk: int) -> dict:
     entry = get_object_or_404(Entry, pk=pk)
-    jobs = list(entry.jobs.prefetch_related("tool_calls", "depends_on", "clarifications"))
+    jobs = list(
+        entry.jobs.prefetch_related("tool_calls", "depends_on", "clarifications", "llm_calls")
+    )
     records = queue.entry_records(entry)
     tasks = [j for j in jobs if j.kind == "task"]
     for job in jobs:
@@ -170,7 +177,8 @@ def _entry_context(pk: int) -> dict:
         )
         job.calls = list(job.tool_calls.all())
         job.questions = list(job.clarifications.all())
-        job.events = _task_events(job.calls, job.questions)
+        job.llm_errors = [c for c in job.llm_calls.all() if c.error]
+        job.events = _task_events(job.calls, job.questions, job.llm_errors)
     calls = [c for j in jobs for c in j.calls]
     starts = [j.started_at for j in jobs if j.started_at]
     ends = [j.finished_at for j in jobs if j.finished_at]

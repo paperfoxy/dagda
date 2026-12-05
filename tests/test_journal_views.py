@@ -183,3 +183,17 @@ def test_a_failed_task_sends_an_alert_and_nothing_else_changes(logged_in, enqueu
     assert alert.url == entry.get_absolute_url()
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert "has-error" in page and "Meals task failed" in page
+
+
+def test_each_failed_call_and_the_failure_get_their_own_sub_card(logged_in, enqueue):
+    from journal.models import LLMCallLog
+
+    entry = enqueue("pasta for tea")
+    job = Job.objects.create(entry=entry, kind=Job.Kind.TASK, tracker="meals")
+    for n in (1, 2):
+        LLMCallLog.objects.create(job=job, kind="chat", error=f"timeout {n}")
+    queue.fail(job, "gave up after 2 tries")
+    page = logged_in.get(entry.get_absolute_url()).content.decode()
+    assert page.count("brigit call failed") == 2
+    assert "timeout 1" in page and "timeout 2" in page
+    assert page.count("en-fail") >= 1 and "gave up after 2 tries" in page

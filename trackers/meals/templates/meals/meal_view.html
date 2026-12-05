@@ -31,6 +31,14 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
               <span class="mvl-name">{% if g.dish.recipe %}<a class="stretch" href="{% url 'meals:food' g.dish.recipe.pk %}" title="Open the {{ g.dish.recipe.name }} recipe">{{ g.dish.name }}</a> <span class="dish-chip"><i class="ph ph-book-open" aria-hidden="true"></i> recipe</span>{% else %}{{ g.dish.name }}{% endif %}</span>
               <span class="mvl-kcal">{{ g.n.kcal|floatformat:0 }}</span>
             </div>
+            {% if g.dish.recipe %}{% with mine=g.dish.ratings.all.0 %}
+              <form method="post" action="{% url 'meals:recipe_rate' g.dish.recipe.pk %}" class="rt-quick">{% csrf_token %}
+                <input type="hidden" name="dish" value="{{ g.dish.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <span class="rt-quick-label">{% if mine %}You rated it{% else %}Rate it{% endif %}</span>
+                {% include "meals/_stars.html" with value=mine.stars|default:0 size="small" mode="send" %}
+                {% if not mine and g.dish.recipe.ratings.all.0 %}<span class="muted small">usually {{ g.dish.recipe.ratings.all.0.stars }}/5</span>{% endif %}
+              </form>
+            {% endwith %}{% endif %}
             {% if g.diffs %}
               <div class="dish-diff">
                 <p><i class="ph ph-git-diff" aria-hidden="true"></i> <b>Differs from the recipe</b> (scaled to this portion):

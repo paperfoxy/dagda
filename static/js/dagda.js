@@ -618,3 +618,11 @@ document.addEventListener("keydown", (e) => {
   const send = form.querySelector(".qc-send, .logbox button[type=submit]");
   form.requestSubmit(send || undefined);
 });
+
+/* Recipe rating: picking a star lights it and those before it, and the LCD score follows. */
+document.addEventListener("change", (e) => {
+  const stars = e.target.closest(".rt-pick"); if (!stars) return;
+  const n = parseInt(e.target.value) || 0;
+  stars.querySelectorAll(".rt-star").forEach((s, i) => s.classList.toggle("is-on", i < n));
+  const score = stars.closest("form")?.querySelector("[data-rt-score]"); if (score) score.textContent = n;
+});

@@ -329,3 +329,25 @@ class MealItem(models.Model):
         if self.servings == 1 and self.food.serving_label:
             return label  # "1 banana", not "1 × 1 banana"
         return f"{self.servings:g} × {label}"
+
+
+class RecipeRating(models.Model):
+    """How much you liked a recipe, out of 5, with notes. Every rating is kept (dated), so
+    the recipe page shows how your view changes; the latest one counts. Optionally tied to
+    the dish you were rating, when given from a meal. The meal planner reads these later."""
+
+    recipe = models.ForeignKey(
+        Food, related_name="ratings", on_delete=models.CASCADE, limit_choices_to={"is_recipe": True}
+    )
+    stars = models.PositiveSmallIntegerField()
+    notes = models.TextField(blank=True)
+    dish = models.ForeignKey(
+        Dish, null=True, blank=True, related_name="ratings", on_delete=models.SET_NULL
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.recipe.name}: {self.stars}/5"

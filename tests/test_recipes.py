@@ -296,3 +296,24 @@ def test_recipes_come_first_in_the_context_tools_and_prompt(foods):
     guidance = MealsTracker.change_guidance
     dishes = guidance[guidance.index("Dishes and recipes:") :]
     assert dishes.index("find_recipes") < dishes.index("find_meals")
+
+
+def test_rating_a_recipe_from_its_page_and_from_a_meal(logged_in, foods):
+    from trackers.meals.models import RecipeRating
+
+    _bowl(DAY - timedelta(days=1))
+    second = _bowl(DAY)
+    recipe = Food.objects.get(is_recipe=True)
+    url = reverse("meals:recipe_rate", args=[recipe.pk])
+    assert logged_in.post(url, {"stars": "3", "notes": "Bit dry"}).status_code == 302
+    logged_in.post(url, {"stars": "5", "dish": second.pk, "next": "/meals/"})
+    bad = logged_in.post(url, {"stars": "9"}, follow=True).content.decode()
+    assert "Pick 1 to 5 stars." in bad
+    latest, first = RecipeRating.objects.all()
+    assert (latest.stars, latest.dish, first.stars, first.notes) == (5, second, 3, "Bit dry")
+    page = logged_in.get(reverse("meals:food", args=[recipe.pk])).content.decode()
+    assert "Your rating" in page and "5/5 since" in page and "Bit dry" in page
+    listing = logged_in.get(reverse("meals:recipe_list"), {"s": "rating"}).content.decode()
+    assert 'title="5 out of 5"' in listing
+    meal = logged_in.get(reverse("meals:meal", args=[second.meal.pk])).content.decode()
+    assert "You rated it" in meal
