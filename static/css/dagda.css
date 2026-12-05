@@ -1354,3 +1354,7 @@ a.hx-chip:hover { color: var(--accent); }
 [data-theme="terminal"] .re-row:not(.re-add) { border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 0; background: transparent; }
 [data-theme="frosted"] .re-row:not(.re-add) { border-color: rgba(255,255,255,.14); background: rgba(255,255,255,.04); border-radius: 14px; }
 .re-row:not(.re-add):has(.re-remove input:checked) { border-style: dashed; }
+/* The add row uses the ingredient rows' columns (and their frame's inset) so its amount box lines up. */
+.re-row.re-add { grid-template-columns: minmax(0, 1fr) 130px 56px 44px; padding: 0 13px; }
+.re-add .re-pick { grid-column: 1; } .re-add > .re-amt { grid-column: 2; }
+@media (max-width: 700px) { .re-row.re-add { grid-template-columns: minmax(0, 1fr) 96px 44px 40px; } .re-add .re-pick { grid-column: 1 / -1; } .re-add > .re-amt { grid-row: 2; } }
