@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load meals_extras %}
 {% block title %}Edit {{ recipe.name }} · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block back %}{% url 'meals:food' recipe.pk as u %}{% include "includes/back.html" with url=u label=recipe.name %}{% endblock %}
@@ -28,7 +29,7 @@ logged keep their own copy.
           <div class="re-row" data-kcal-per="{% if r.per_g %}{{ r.per_g|stringformat:'f' }}{% else %}{% widthratio r.n.kcal r.amount 1 %}{% endif %}" data-p="{{ r.n.protein_g|stringformat:'f' }}" data-c="{{ r.n.carbs_g|stringformat:'f' }}" data-f="{{ r.n.fat_g|stringformat:'f' }}" data-amount="{{ r.amount|stringformat:'f' }}">
             <a class="re-name" href="{% url 'meals:food' r.item.food.pk %}">{{ r.item.food.name }}</a>
             <label class="lcd fe-box re-amt"><span class="fe-in"><input type="number" step="any" min="0" name="amount-{{ r.item.pk }}" value="{{ r.amount|floatformat:'-2' }}" inputmode="decimal" aria-label="{{ r.item.food.name }} amount"><small>{{ r.unit }}</small></span></label>
-            <span class="re-kcal">{{ r.n.kcal|floatformat:0 }}</span>
+            <span class="re-kcal" data-kcal="{{ r.n.kcal|floatformat:0 }}"><span class="sr-only">{{ r.n.kcal|floatformat:0 }} kcal</span>{% include "includes/sevenseg.html" with digits=r.n.kcal|segdigits cls="re-seg" %}</span>
             <label class="key fl-key fe-radio re-remove" title="Remove {{ r.item.food.name }}"><input type="checkbox" name="remove-{{ r.item.pk }}"><i class="ph ph-trash" aria-hidden="true"></i></label>
             <span class="mvl-bar">{% for b in r.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span>
           </div>

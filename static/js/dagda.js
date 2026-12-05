@@ -323,6 +323,19 @@ document.addEventListener("input", (e) => {
   document.addEventListener("DOMContentLoaded", all);
 })();
 
+/* Edit rows show kcal as seven-segment cells (includes/sevenseg.html); this relights them. */
+const SEG = { 0: "abcdef", 1: "bc", 2: "abdeg", 3: "abcdg", 4: "bcfg", 5: "acdfg", 6: "acdefg", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
+function setKcal(el, value) {
+  if (!el) return;
+  const cells = [...el.querySelectorAll(".sevenseg .cell")];
+  const n = Math.max(0, Math.round(value));
+  el.dataset.kcal = n;
+  const sr = el.querySelector(".sr-only"); if (sr) sr.textContent = `${n} kcal`;
+  if (!cells.length) { el.textContent = n; return; }
+  const text = String(Math.min(n, 10 ** cells.length - 1)).padStart(cells.length, " ");
+  cells.forEach((cell, i) => cell.querySelectorAll("polygon").forEach((poly, j) => poly.classList.toggle("on", (SEG[text[i]] || "").includes("abcdefg"[j]))));
+}
+
 /* Recipe edit: each row's kcal, the ring and the whole-recipe line follow the amounts. */
 document.addEventListener("input", (e) => {
   const form = e.target.closest("form[data-recipe-form]");
@@ -334,7 +347,7 @@ document.addEventListener("input", (e) => {
     const off = row.querySelector(".re-remove input")?.checked;
     const scale = off || !was ? 0 : now / was;
     const kcal = (parseFloat(row.dataset.kcalPer) || 0) * (row.dataset.kcalPer && was ? now : 0);
-    row.querySelector(".re-kcal").textContent = Math.round(scale ? kcal : 0);
+    setKcal(row.querySelector(".re-kcal"), scale ? kcal : 0);
     k += scale ? kcal : 0; p += (parseFloat(row.dataset.p) || 0) * scale; c += (parseFloat(row.dataset.c) || 0) * scale; f += (parseFloat(row.dataset.f) || 0) * scale;
   });
   const t = form.querySelector(".ring-kcal"); if (t) t.textContent = Math.round(k);
@@ -476,7 +489,7 @@ document.addEventListener("input", (e) => {
     const [k, amt] = !isNaN(g) && row.dataset.pgKcal !== "" ? ["pg", g] : !isNaN(s) && row.dataset.psKcal !== "" ? ["ps", s] : [null, 0];
     const v = (n) => (k && !off ? (parseFloat(row.dataset[`${k}${n}`]) || 0) * amt : 0);
     const kcal = v("Kcal"), p = v("P"), c = v("C"), f = v("F");
-    row.querySelector(".re-kcal").textContent = Math.round(kcal);
+    setKcal(row.querySelector(".re-kcal"), kcal);
     const en = { protein: p * 4, carbs: c * 4, fat: f * 9 }, sum = en.protein + en.carbs + en.fat;
     row.querySelectorAll(".mvl-bar i").forEach((i) => { const n = i.className.replace("bar-", ""); i.style.flexGrow = sum ? Math.round(en[n] * 100 / sum) : 0; });
     tot.kcal += kcal; tot.p += p; tot.c += c; tot.f += f;

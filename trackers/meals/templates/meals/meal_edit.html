@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load meals_extras %}
 {% block title %}Edit meal · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block back %}{% url 'meals:meal' meal.pk as u %}{% with l=meal.get_meal_type_display %}{% include "includes/back.html" with url=u label=l %}{% endwith %}{% endblock %}
@@ -38,7 +39,7 @@ the amounts as you type (static/js/dagda.js, [data-meal-form]). Dishes group the
               <a class="re-name" href="{% url 'meals:food' f.instance.food.pk %}">{{ f.instance.display_name }}<span class="fl-basis">{{ f.instance.food.basis_label }}{% if f.instance.cooked_grams %} · raw weight{% endif %}</span></a>
               <label class="lcd fe-box re-amt"><span class="fe-in"><input type="number" step="any" min="0" name="{{ f.grams.html_name }}" value="{% if f.grams.value is not None and f.grams.value != '' %}{{ f.grams.value|floatformat:'-1' }}{% endif %}" inputmode="decimal" aria-label="{{ f.instance.food.name }} grams" data-amt="g"><small>g</small></span></label>
               <label class="lcd fe-box re-amt"><span class="fe-in"><input type="number" step="any" min="0" name="{{ f.servings.html_name }}" value="{% if f.servings.value is not None and f.servings.value != '' %}{{ f.servings.value|floatformat:'-2' }}{% endif %}" inputmode="decimal" aria-label="{{ f.instance.food.name }} servings" data-amt="s"><small>×</small></span></label>
-              <span class="re-kcal">{{ f.n.kcal|floatformat:0 }}</span>
+              <span class="re-kcal" data-kcal="{{ f.n.kcal|floatformat:0 }}"><span class="sr-only">{{ f.n.kcal|floatformat:0 }} kcal</span>{% include "includes/sevenseg.html" with digits=f.n.kcal|segdigits cls="re-seg" %}</span>
               <label class="key fl-key fe-radio re-remove" title="Remove {{ f.instance.food.name }}"><input type="checkbox" name="{{ f.DELETE.html_name }}"{% if f.DELETE.value %} checked{% endif %}><i class="ph ph-trash" aria-hidden="true"></i></label>
               <span class="mvl-bar">{% for b in f.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span>
               {% if f.instance.cooked_grams %}<input type="hidden" name="{{ f.cooked_grams.html_name }}" value="{{ f.cooked_grams.value|default:'' }}">{% else %}<input type="hidden" name="{{ f.cooked_grams.html_name }}" value="">{% endif %}
