@@ -1,7 +1,7 @@
 """Personal records: the best sets and sessions for each exercise.
 
 Warm-up sets never count. Estimated one-rep max uses the Epley formula,
-weight × (1 + reps / 30), and only for sets of 1 to 12 reps, where it is
+weight × (1 + reps / 30), and only for sets of 1 to 15 reps (Ben's usual top rep count), where it is
 reasonably close.
 """
 
@@ -12,7 +12,7 @@ from datetime import datetime
 
 from trackers.exercise.models import ExerciseType, Set, Workout
 
-E1RM_MAX_REPS = 12
+E1RM_MAX_REPS = 15  # Ben trains up to 15 reps; Epley drifts more past that
 PACE_MIN_M = 1000  # pace records only for efforts of at least 1 km
 
 
