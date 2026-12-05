@@ -114,7 +114,7 @@ def test_recipe_page_list_and_edit(logged_in, foods):
     assert "Rice bowl" in listing and reverse("meals:food", args=[recipe.pk]) in listing
 
     url = reverse("meals:recipe_edit", args=[recipe.pk])
-    assert "A new food" in logged_in.get(url).content.decode()
+    assert "data-food-search" in logged_in.get(url).content.decode()
     rice, chicken = recipe.ingredients.order_by("food__name").reverse()
     data = {
         "servings": "2",
@@ -219,3 +219,20 @@ def test_a_recipe_deletes_even_with_dishes_which_keep_their_foods(logged_in, foo
     assert r.url == reverse("meals:recipe_list") and not Food.objects.filter(pk=recipe.pk).exists()
     dishes = Dish.objects.all()
     assert dishes.count() == 2 and all(d.recipe is None and d.items.count() == 2 for d in dishes)
+
+
+def test_food_search_narrows_by_every_word_and_skips_recipes(logged_in, foods):
+    _bowl(DAY - timedelta(days=1))
+    _bowl(DAY)
+    recipe = Food.objects.get(is_recipe=True)
+    _food("Chicken thigh")
+    url = reverse("meals:food_search")
+
+    def names(q, **kw):
+        return [r["name"] for r in logged_in.get(url, {"q": q, **kw}).json()["results"]]
+
+    assert recipe.name not in names("")
+    assert names("chick") == ["Chicken", "Chicken thigh"]  # used first, then by name
+    assert names("thigh chi") == ["Chicken thigh"]
+    assert names("zzz") == []
+    assert names("chick", exclude=foods["Chicken"].pk) == ["Chicken thigh"]

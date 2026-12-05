@@ -34,9 +34,7 @@ logged keep their own copy.
           </div>
         {% endfor %}
         <div class="re-row re-add">
-          <label class="lcd fe-box re-pick"><span class="lcd-label">add an ingredient</span>
-            <select name="add_food" data-new-food><option value="">Pick a saved food…</option><option value="new">+ A new food…</option>{% for f in foods %}<option value="{{ f.pk }}">{{ f.name }}</option>{% endfor %}</select>
-          </label>
+          <div class="re-pick">{% include "includes/food_search.html" with name="add_food" label="add an ingredient" exclude=recipe.pk new_dialog="new-food" %}</div>
           <label class="lcd fe-box re-amt"><span class="lcd-label">amount</span><span class="fe-in"><input type="number" step="any" min="0" name="add_amount" inputmode="decimal"><small>g</small></span></label>
         </div>
       </div>

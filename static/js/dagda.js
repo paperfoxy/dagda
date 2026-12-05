@@ -345,11 +345,103 @@ document.addEventListener("input", (e) => {
   if (per) per.textContent = `Whole recipe ${Math.round(k)} kcal · ${Math.round(k / s)} kcal a serving (${s} serving${s === 1 ? "" : "s"}).`;
 });
 
-/* Recipe edit: choosing "+ A new food…" opens the new-food dialog. */
-document.addEventListener("change", (e) => {
-  const sel = e.target.closest("select[data-new-food]");
-  if (sel && sel.value === "new") { document.getElementById("new-food")?.showModal(); sel.value = ""; }
-});
+/* LCD food search (includes/food_search.html): the box opens downwards into matching foods.
+   Typing narrows them (server search), arrows move, Enter or a tap picks one. With no
+   match, Enter or the "+ New food" row opens the new-food dialog with the name filled in. */
+(() => {
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const mark = (name, q) => {
+    let out = esc(name);
+    for (const w of q.split(/\s+/).filter(Boolean)) out = out.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "i"), "<mark>$1</mark>");
+    return out;
+  };
+  const state = new WeakMap();
+  const open = (box, on) => {
+    box.classList.toggle("is-open", on);
+    box.querySelector(".fs-list").hidden = !on;
+    box.querySelector(".fs-input").setAttribute("aria-expanded", on);
+  };
+  const highlight = (box, i) => {
+    const rows = [...box.querySelectorAll(".fs-opt")];
+    if (!rows.length) return;
+    const s = state.get(box); s.i = (i + rows.length) % rows.length;
+    rows.forEach((r, n) => r.setAttribute("aria-selected", n === s.i));
+    rows[s.i].scrollIntoView({ block: "nearest" });
+  };
+  const pick = (box, row) => {
+    const input = box.querySelector(".fs-input");
+    if (row.dataset.new !== undefined) {
+      const dlg = document.getElementById(box.dataset.newDialog);
+      const nm = dlg?.querySelector('input[name="name"]');
+      if (nm) nm.value = input.value.trim();
+      const amt = box.closest("form")?.querySelector('input[name="add_amount"]')?.value, nfa = dlg?.querySelector('input[name="nf_amount"]');
+      if (nfa && amt) nfa.value = amt;
+      open(box, false); dlg?.showModal(); dlg?.querySelector('input[name="nf_amount"]')?.focus();
+      return;
+    }
+    box.querySelector(".fs-value").value = row.dataset.pk;
+    input.value = row.dataset.name;
+    box.classList.add("is-picked");
+    box.querySelector(".fs-clear").hidden = false;
+    open(box, false);
+    box.closest("form")?.querySelector('input[name="add_amount"]')?.focus();
+  };
+  const load = async (box) => {
+    const input = box.querySelector(".fs-input");
+    const q = input.value.trim();
+    const s = state.get(box) || {}; state.set(box, s);
+    const seq = (s.seq = (s.seq || 0) + 1);
+    const url = new URL(box.dataset.url, location.href);
+    url.searchParams.set("q", q);
+    if (box.dataset.exclude) url.searchParams.set("exclude", box.dataset.exclude);
+    const data = await (await fetch(url)).json();
+    if (seq !== s.seq) return;
+    const list = box.querySelector(".fs-list");
+    let html = data.results.map((f) => `<li class="fs-opt" role="option" data-pk="${f.pk}" data-name="${esc(f.name)}"><span class="fs-name">${mark(f.name, q)}${f.est ? ' <span class="fl-est">~</span>' : ""}</span><span class="fs-kcal">${f.kcal}<small> kcal / ${esc(f.per)}</small></span></li>`).join("");
+    if (data.more) html += `<li class="fs-more" aria-hidden="true">${data.more} more, keep typing</li>`;
+    if (box.dataset.newDialog && q) html += `<li class="fs-opt fs-new" role="option" data-new><i class="ph ph-plus" aria-hidden="true"></i> New food “${esc(q)}”${data.results.length ? "" : '<small> nothing saved matches, Enter to add it</small>'}</li>`;
+    if (!html) html = '<li class="fs-more">No saved foods yet</li>';
+    list.innerHTML = html;
+    s.i = 0; open(box, true); highlight(box, 0);
+  };
+  document.addEventListener("focusin", (e) => { const box = e.target.closest?.("[data-food-search]"); if (box && e.target.matches(".fs-input")) load(box); });
+  document.addEventListener("input", (e) => {
+    const box = e.target.closest("[data-food-search]");
+    if (!box || !e.target.matches(".fs-input")) return;
+    box.querySelector(".fs-value").value = ""; box.classList.remove("is-picked");
+    box.querySelector(".fs-clear").hidden = !e.target.value;
+    load(box);
+  });
+  document.addEventListener("keydown", (e) => {
+    const box = e.target.closest?.("[data-food-search]");
+    if (!box || !e.target.matches(".fs-input")) return;
+    const s = state.get(box) || {};
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!box.classList.contains("is-open")) return load(box);
+      highlight(box, (s.i ?? -1) + (e.key === "ArrowDown" ? 1 : -1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const row = box.querySelectorAll(".fs-opt")[s.i ?? 0];
+      if (box.classList.contains("is-open") && row) pick(box, row);
+    } else if (e.key === "Escape" && box.classList.contains("is-open")) { e.preventDefault(); open(box, false); }
+  });
+  document.addEventListener("mousedown", (e) => {
+    const row = e.target.closest(".fs-opt");
+    if (row) { e.preventDefault(); pick(row.closest("[data-food-search]"), row); return; }
+    document.querySelectorAll("[data-food-search].is-open").forEach((b) => { if (!b.contains(e.target)) open(b, false); });
+  });
+  document.addEventListener("mouseover", (e) => {
+    const row = e.target.closest(".fs-opt"); if (!row) return;
+    const box = row.closest("[data-food-search]");
+    highlight(box, [...box.querySelectorAll(".fs-opt")].indexOf(row));
+  });
+  document.addEventListener("click", (e) => {
+    const clr = e.target.closest(".fs-clear"); if (!clr) return;
+    const box = clr.closest("[data-food-search]"), input = box.querySelector(".fs-input");
+    input.value = ""; box.querySelector(".fs-value").value = ""; box.classList.remove("is-picked"); clr.hidden = true; input.focus(); load(box);
+  });
+})();
 document.addEventListener("click", (e) => { if (e.target.closest("[data-dialog-close]")) e.target.closest("dialog")?.close(); });
 
 /* Delete keys flip in place into Confirm and Cancel; Cancel, Escape or a click
