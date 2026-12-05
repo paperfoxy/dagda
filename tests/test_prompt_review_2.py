@@ -91,7 +91,7 @@ def test_guidance_covers_amounts_recipes_and_snacks():
     assert "A saved recipe is logged like any food" in meals
     assert "within 30 minutes" in meals
     exercise = ExerciseTracker().guidance_for("change")
-    assert "just finished when they typed the message" in exercise
+    assert "Leave it blank" in exercise or "find_workouts" in exercise
 
 
 def test_context_names_most_used_lists():

@@ -192,7 +192,7 @@ def test_unclear_entry_question_in_drawer_and_entry_page(enqueue, logged_in):
     drain(ScriptedLLM([guesses]))
     page = logged_in.get(reverse("dashboard")).content.decode()
     drawer = page[page.index('id="qpanel"') : page.index("</dialog>")]
-    assert "What did you mean?" in drawer and 'value="Log a bowl of soup (meals)"' in drawer
+    assert "What did you mean?" in drawer and 'value="Log a bowl of soup (Meals)"' in drawer
     assert "BRIGIT" in drawer and "Dismiss, log nothing" in drawer
     detail = logged_in.get(entry.get_absolute_url()).content.decode()
     assert "couldn't tell what this meant" in detail and "What did you mean?" in detail

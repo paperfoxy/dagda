@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from agent.amounts import gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
-from agent.prompts import DATE_WORDS, TIME_WORDS
+from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE, TIME_WORDS
 from dagda import days
 from trackers.exercise import services
 from trackers.exercise.models import Set, Workout
@@ -44,7 +44,7 @@ class LogWorkoutArgs(BaseModel):
         default=None,
         description=f"{TIME_WORDS}. Leave out unless the person says when they trained",
     )
-    name: str = Field(default="", description="Short workout title, e.g. 'Push day' or 'Run'")
+    name: str = Field(default="", description="Short workout title, e.g. 'Push day' or 'Treadmill'")
     duration_minutes: float | None = Field(
         default=None, ge=0, le=1440, description="Length of the whole workout, if known"
     )
@@ -238,17 +238,21 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Gym"
-    version = "0.23.0"
+    version = "0.24.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     description = (
-        "Gym sessions: anything done at the gym, strength sets (reps, weight) and gym "
-        "cardio (treadmill, exercise bike, rower, cross trainer). Anything with weights."
+        "Workouts: strength sets (reps, weights, dumbbells, bodyweight) wherever they "
+        "happen, home included, and anything done at the gym, gym cardio too (treadmill, "
+        "exercise bike, rower, cross trainer)."
     )
     analyse_hint = (
         "one task per workout session, with all its exercises, not one per exercise. "
-        "Only for the gym: a walk, run or ride elsewhere goes to the activity tracker."
+        "Anything the person says was at the gym goes here, whatever it is."
     )
+    # Ben, 5 Dec: Gym never guesses a number. It asks, or leaves it blank.
+    fallback_choice = LEAVE_BLANK
+    fallback_rule = LEAVE_BLANK_RULE
     guidance = """Gym rules:
 - Workouts are found by id: find_workouts shows each one as [id N].
 - Sets are shown as "3 × 8 reps @ 60 kg" (three sets of 8 reps at 60 kg)."""
@@ -257,12 +261,12 @@ class ExerciseTracker(Tracker):
 - Weights are in kg. Convert pounds (1 lb = 0.4536 kg).
 - Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
 - "3x8 at 60" means three sets of 8 reps at 60 kg: three items in sets.
-- This tracker is only for the gym. A walk, run, ride or sport away from the gym is \
-not logged here.
+- Strength sets are logged here wherever they happened (dumbbells at home too). A \
+walk, run, ride or sport away from the gym is not logged here.
 - For gym cardio (treadmill, exercise bike, rower) use one set with the distance_km \
 and duration_minutes the person gave. If either is missing, call ask_user first, e.g. \
 "How far and how long was the treadmill run?". If they answer only one, log only that \
-one; never invent the other.
+one and leave the other blank.
 - For a strength exercise, ask for any missing sets, reps or weight (for a weighted \
 lift) before logging it.
 - For a gym session (strength exercises) with no length given, ask how long the \
@@ -272,15 +276,12 @@ sets and reps of bench, at what weight, and how long was the session?".
 - For a question's choices, call find_workouts with that exercise and days 90 and \
 offer up to 3 of the person's earlier results for it, written like "5 km in 27:00" or \
 "3 × 8 reps @ 60 kg" (with the session length, e.g. "3 × 8 reps @ 60 kg, 50 min", \
-when you also ask that). If there are none, give no choices. Never log numbers from an \
-earlier workout unless the person picks them or says "same as last time".
+when you also ask that). Never log numbers from an earlier workout unless the person \
+picks them or says "same as last time".
 - log_workout refuses when neither the message nor an answer has any number: ask \
 first.
 - To correct or delete a workout, call find_workouts first (with date when the person \
-names a day), then use delete_workout, update_workout, replace_sets or remove_exercise \
-with its id. Never call log_workout to correct or delete something.
-- Leave out start_time unless the person says when they trained; the workout is then \
-taken as just finished when they typed the message.
+names a day), then delete_workout, update_workout, replace_sets or remove_exercise.
 - Exercises recorded within a few hours on the same day join one session \
 automatically. Set new_session only when the person says it was a separate workout."""
 

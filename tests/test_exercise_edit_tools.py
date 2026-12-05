@@ -107,7 +107,7 @@ def test_prompts_forbid_logging_as_a_stand_in():
     from agent.prompts import CHANGE_RULES
 
     assert "never record something new to stand for a correction or deletion" in CHANGE_RULES
-    assert "Never call log_workout to correct or delete" in ExerciseTracker.change_guidance
+    assert "call find_workouts first" in ExerciseTracker.change_guidance
 
 
 def test_analyse_prompt_offers_edit_and_delete(enqueue):
@@ -148,7 +148,7 @@ def test_analyse_without_the_schema_grammar(enqueue, settings):
     first = client.calls[0]
     assert first["kind"] == "chat" and first["tools"] == []
     assert "Reply with JSON only" in first["messages"][0]["content"]
-    assert "- activity:" in first["messages"][1]["content"]
+    assert "- activity (Out and about):" in first["messages"][1]["content"]
 
 
 def test_ask_tasks_get_ask_rules_only(enqueue):

@@ -68,7 +68,7 @@ def test_full_pipeline_with_dependent_ask_task(enqueue):
     assert [t["function"]["name"] for t in ask_call["tools"]] == ["find_workouts", "ask_user"]
     # the analyse prompt carried the date and the tracker list
     assert "Current date and time" in client.calls[0]["messages"][1]["content"]
-    assert "- exercise:" in client.calls[0]["messages"][1]["content"]
+    assert "- exercise (Gym):" in client.calls[0]["messages"][1]["content"]
 
 
 def test_blocked_task_waits_for_its_input(enqueue):
@@ -106,10 +106,11 @@ def test_empty_plan_asks_what_was_meant(enqueue):
     q = job.clarifications.get()
     assert "bowl o soop" in q.question
     # duplicates and over-long guesses go; never more than 3 buttons
+    # brackets name the tracker as the person sees it
     assert q.choices == [
-        "Log a bowl of soup (meals)",
-        "Record a walk (activity)",
-        "Log leg day (exercise)",
+        "Log a bowl of soup (Meals)",
+        "Record a walk (Out and about)",
+        "Log leg day (Gym)",
     ]
 
 
@@ -120,7 +121,7 @@ def test_guesses_on_the_first_reply_skip_the_recheck(enqueue):
     process_one(client)
     assert len(client.calls) == 1
     q = entry.jobs.get().clarifications.get()
-    assert q.choices == ["Log a shopping trip (activity)"]
+    assert q.choices == ["Log a shopping trip (Out and about)"]
 
 
 def test_no_sensible_guesses_still_asks(enqueue):

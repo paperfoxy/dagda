@@ -16,6 +16,8 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel
 
+from agent.prompts import ESTIMATE, ESTIMATE_RULE
+
 if TYPE_CHECKING:
     from django.http import HttpRequest
 
@@ -66,7 +68,7 @@ class ToolResult:
 
 @dataclass
 class Tool:
-    name: str  # e.g. "log_workout"; the registry exposes it as "exercise__log_workout"
+    name: str  # e.g. "log_workout", as the model calls it
     description: str
     args: type[BaseModel]
     handler: Callable[[ToolContext, Any], ToolResult]
@@ -154,6 +156,10 @@ class Tracker(ABC):
     change_guidance: str = ""  # extra rules only for "change" tasks (they have write tools)
     ask_guidance: str = ""  # extra rules only for "ask" tasks (read tools only)
     analyse_hint: str = ""  # how the analyse step should split work for this tracker
+    # The last button on every question this tracker's tasks ask, and the rule that
+    # tells brigit what it means. Gym swaps in LEAVE_BLANK: it never guesses.
+    fallback_choice: str = ESTIMATE
+    fallback_rule: str = ESTIMATE_RULE
     menu_url: str = ""  # URL name of its main page, listed in the Dagda menu ("meals:today")
     icon: str = "squares-four"  # Phosphor icon name (phosphoricons.com) for menus and cards
     dashboard_order: int = 100  # lower comes first (leftmost) among the dashboard cards
