@@ -19,13 +19,13 @@ from django.utils import timezone
 from dagda.days import bounds as day_bounds
 from dagda.days import day_of
 from dagda.segments import clock, dashes, seven_seg
+from journal.models import activity_goals
 from trackers.exercise import records
 from trackers.exercise.calories import annotate_workout, is_cardio
 from trackers.exercise.models import ExerciseType, Set, Workout
 
 WEEK_SIDE = 3  # weeks shown either side of the selected one on the drum
 HEATMAP_WEEKS = 12
-GYM_GOAL = 4  # gym visits a week
 GYM_WINDOW_WEEKS = 4  # "last 4 weeks" counts the selected week and the 3 before it
 SPLITS = ("push", "pull", "legs")
 SPARE_SLOTS = 3  # colours for other often-used names: x1, x2, x3
@@ -172,7 +172,9 @@ def heatmap(today: date, selected: date, cats: dict) -> list[dict]:
 
 def gym_tracker(selected: date) -> dict:
     """Gym visits (days with a lifted workout) in the selected week against the goal,
-    and the total over the selected week and the 3 before it."""
+    and the total over the selected week and the 3 before it. The goal (visits a week)
+    is set in Settings (activity_goals)."""
+    goal = activity_goals()["gym"]
     first = selected - timedelta(weeks=GYM_WINDOW_WEEKS - 1)
     visit_days: set[date] = set()
     workouts = _between(first, selected + timedelta(days=6)).prefetch_related(
@@ -184,16 +186,15 @@ def gym_tracker(selected: date) -> dict:
     this_week = sum(1 for d in visit_days if d >= selected)
     total = len(visit_days)
     return {
-        "goal": GYM_GOAL,
+        "goal": goal,
         "visits": this_week,
-        "left": max(GYM_GOAL - this_week, 0),
+        "left": max(goal - this_week, 0),
         # One lamp per goal visit. Past the goal the lamps catch fire in order, one
         # per extra visit: 5 visits = first lamp on fire, the other three lit.
         "lamps": [
-            "fire" if k < this_week - GYM_GOAL else "lit" if k < this_week else ""
-            for k in range(GYM_GOAL)
+            "fire" if k < this_week - goal else "lit" if k < this_week else "" for k in range(goal)
         ],
-        "on_fire": this_week > GYM_GOAL,
+        "on_fire": this_week > goal,
         "total": total,
         "total_digits": seven_seg(total, 2),
     }

@@ -16,12 +16,12 @@ from django.utils import timezone
 from dagda.days import bounds as day_bounds
 from dagda.days import day_of
 from dagda.segments import clock
+from journal.models import activity_goals
 from trackers.activity.calories import annotate
 from trackers.activity.models import Activity
 
 WEEK_SIDE = 3  # weeks either side of the selected one on the drum
 HEATMAP_WEEKS = 12
-STEP_GOAL = 10000
 BEST_DAYS = 30
 
 # Kinds are grouped into a few families, each with its own colour (.fam-<key>).
@@ -226,9 +226,16 @@ def week_activities(selected: date, weight: float | None) -> list[Activity]:
     return dress(list(_between(selected, selected + timedelta(days=6))), weight)
 
 
+def _short(n: int) -> str:
+    """10000 -> "10k", 7500 -> "7.5k", 800 -> "800"."""
+    return f"{n / 1000:g}k" if n >= 1000 else str(n)
+
+
 def week_steps(selected: date, today: date) -> dict:
     """Steps per day of the selected week. Empty until steps come in from the watch
-    (Health Connect, Phase 6); the panel shows the goal line and dashes until then."""
+    (Health Connect, Phase 6); the panel shows the goal line and dashes until then.
+    The goal is set in Settings (activity_goals)."""
+    step_goal = activity_goals()["steps"]
     days = [
         {
             "day": selected + timedelta(days=i),
@@ -238,16 +245,16 @@ def week_steps(selected: date, today: date) -> dict:
         }
         for i in range(7)
     ]
-    peak = STEP_GOAL * 1.1
+    peak = step_goal * 1.1
     for d in days:
         d["pc"] = round((d["n"] or 0) / peak * 100)
-        d["hit"] = (d["n"] or 0) >= STEP_GOAL
+        d["hit"] = (d["n"] or 0) >= step_goal
         d["k"] = f"{d['n'] / 1000:.1f}k" if d["n"] else ""
     known = [d["n"] for d in days if d["n"] is not None]
     return {
         "days": days,
-        "goal_pc": round(STEP_GOAL / peak * 100),
-        "goal_label": f"{STEP_GOAL // 1000}k",
+        "goal_pc": round(step_goal / peak * 100),
+        "goal_label": _short(step_goal),
         "avg": round(sum(known) / len(known)) if known else None,
     }
 

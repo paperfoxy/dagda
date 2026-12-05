@@ -20,7 +20,7 @@ from dagda.security import access_status
 from devices import views as device_views
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
-from journal.models import TARGET_FIELDS, Alert, Clarification, Entry, Job, Profile
+from journal.models import GOAL_FIELDS, TARGET_FIELDS, Alert, Clarification, Entry, Job, Profile
 
 logger = logging.getLogger(__name__)
 
@@ -391,7 +391,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             "body_weight_kg": profile.body_weight_kg,
             "theme": themes.get(profile.theme).slug,
             "day_starts_late": profile.day_starts_late,
-            **{name: getattr(profile, name) for name in TARGET_FIELDS},
+            **{name: getattr(profile, name) for name in (*TARGET_FIELDS, *GOAL_FIELDS)},
         },
     )
     alert_errors = alert_settings.save(request.POST) if request.method == "POST" else []
@@ -399,7 +399,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
         profile.body_weight_kg = form.cleaned_data["body_weight_kg"]
         profile.theme = form.cleaned_data["theme"] or profile.theme
         profile.day_starts_late = form.cleaned_data["day_starts_late"]
-        for name in TARGET_FIELDS:
+        for name in (*TARGET_FIELDS, *GOAL_FIELDS):
             if form.cleaned_data[name] is not None:  # left blank: keep the current one
                 setattr(profile, name, form.cleaned_data[name])
         profile.save()
@@ -418,6 +418,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             "sections": [
                 ("you", "You", "user"),
                 ("targets", "Targets", "target"),
+                ("goals", "Activity goals", "heartbeat"),
                 ("look", "Look", "palette"),
                 ("alerts", "Alerts", "bell-ringing"),
                 ("devices", "Devices", "plugs-connected"),

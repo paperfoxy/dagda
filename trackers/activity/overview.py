@@ -16,6 +16,7 @@ from django.urls import reverse
 
 from dagda.days import bounds as day_bounds
 from dagda.days import day_of
+from journal.models import activity_goals
 from trackers.activity import page as out_page
 from trackers.activity.calories import annotate
 from trackers.activity.models import Activity
@@ -26,7 +27,6 @@ from trackers.exercise.models import Workout
 HEATMAP_WEEKS = 12
 WEEK_SIDE = 3
 GYM_DEFAULT_MIN = 60  # a gym session with no recorded length
-RING_GOALS = {"steps": 10000, "active": 30, "kcal": 500}
 # Radii giving circumferences of 100, 75 and 50 in a 40x40 viewBox.
 RING_LABELS = {"steps": "steps", "active": "active min", "kcal": "kcal burned"}
 
@@ -162,13 +162,15 @@ def _segs(key: str, share: float, n: int = SEG_N, gap: float = 1.5) -> list[dict
     ]
 
 
-def _ring(key: str, value: int | None) -> dict:
-    raw = (value or 0) / RING_GOALS[key]
+def _ring(key: str, value: int | None, goal: int) -> dict:
+    raw = (value or 0) / goal
     lit = round(min(raw, 1.25) * 16)  # 16 LEDs reach the goal, 4 more past it
     return {
         "key": key,
         "label": RING_LABELS[key],
         "value": value,
+        "goal": goal,
+        "goal_label": out_page._short(goal) if key == "steps" else str(goal),
         "pc": round(raw * 100),
         "lv": max(int(raw) - (0 if raw % 1 else 1), 0) if raw >= 1 else 0,
         "lc": lap_colour(key, max(int(raw) - (0 if raw % 1 else 1), 0)),
@@ -181,7 +183,8 @@ def _ring(key: str, value: int | None) -> dict:
 
 def day_rings(selected: date, today: date, weight: float | None) -> list[dict]:
     """A week of days, each with its steps / active / kcal values and LED rings. Steps
-    stay None until Health Connect sends them."""
+    stay None until Health Connect sends them. Goals come from Settings (activity_goals)."""
+    goals = activity_goals()
     gyms, outs = _range(selected, selected + timedelta(days=6))
     gyms = list(gyms.prefetch_related("exercises__exercise", "exercises__sets"))
     outs = annotate(list(outs), weight)
@@ -202,10 +205,10 @@ def day_rings(selected: date, today: date, weight: float | None) -> list[dict]:
                 "vals": vals,
                 "gym_min": gym_min,
                 "out_min": out_min,
-                "rings": [_ring(k, vals[k]) for k in ("steps", "active", "kcal")],
+                "rings": [_ring(k, vals[k], goals[k]) for k in ("steps", "active", "kcal")],
                 "today": d == today,
                 "future": d > today,
-                "closed": vals["active"] >= RING_GOALS["active"],
+                "closed": vals["active"] >= goals["active"],
             }
         )
     return days
