@@ -164,8 +164,10 @@ A quick action's entry can be undone but not re-run. Trackers declare quick acti
 Every alert shows in the bell drawer's Alerts tab. Alert types that are switched on in
 **Settings → Alerts** are also pushed to ntfy by the worker. Quiet hours (pushes wait and
 arrive as one message when they end) and a daily cap are both off until set there. At
-launch there is one type, **brigit has a question**, sent when a question has waited a
-few minutes (2 by default). Trackers declare more with `alert_types()`: a name, on or off
+launch only **brigit has a question** is on (sent when a question has waited 2 minutes).
+These can push too but start off: **A task failed**, **brigit unreachable** (15 minutes),
+**Entries stuck in the queue** (30 minutes, e.g. the worker stopped), **No workout lately**
+(4 days, not before 17:00) and **No meals logged** (by 20:00). Trackers declare more with `alert_types()`: a name, on or off
 by default, numbers that can be changed in Settings, and an optional `check(now, params)`
 the worker runs every minute.
 
@@ -345,6 +347,8 @@ How the current versions were reached:
 | | #47 | Workout edit in the new look (set sheets per exercise); shared Change card; Delete flips to Confirm/Cancel | 0.16.0 |
 | | #51 | Strong import in the new look (steps, drop box, LCD preview with problems as cards) | 0.17.0 |
 | | #58 | Won't log a workout when no number was given; asks a gym session's length; find_workouts matches part of a name and shows the length | 0.18.0 |
+| | #60 | Lift progress stat keys switch the charts between 1RM, top set, volume and reps | 0.19.0 |
+| | Phase 5 | "No workout lately" alert type (off by default) | 0.20.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -373,7 +377,7 @@ How the current versions were reached:
 | | #55 | Meal logging checks saved recipes first (find_recipes) | 0.20.0 |
 | | #57 | Recipe ratings: stars out of 5 with notes on the recipe page, a Rating sort on the Recipes list, Rate it on the meal view | 0.21.0 |
 | | #58 | Rules reordered with recipes first; estimate answer on a recipe question; branded food asked about; food changes can't break logged meals; recipe edit adds per-serving foods in servings; moved meals merge | 0.22.0 |
-| | Phase 5 | `meals.log` quick action for the device API | 0.23.0 |
+| | Phase 5 | `meals.log` quick action for the device API; "No meals logged" alert type (off by default) | 0.23.0 |
 
 ## Layout
 

@@ -666,6 +666,11 @@ remove_dish or delete_meal. Never call log_meal to change or remove something.""
 
         return QUICK_ACTIONS
 
+    def alert_types(self):
+        from trackers.meals.alerts import ALERT_TYPES
+
+        return ALERT_TYPES
+
 
 def _item_label(item) -> str:
     return f"{item} ({item.dish.name})" if item.dish else str(item)

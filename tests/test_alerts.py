@@ -149,3 +149,74 @@ def test_settings_bad_cap_is_refused(logged_in, db):
 def test_send_test(logged_in, ntfy):
     logged_in.post(reverse("alerts_test"))
     assert ntfy.call_count == 1 and PushLog.objects.get().test is True
+
+
+def test_other_types_exist_and_start_off(db):
+    for key in (
+        "dagda.task_failed",
+        "dagda.brigit_down",
+        "dagda.stuck",
+        "exercise.no_workout",
+        "meals.nothing_logged",
+    ):
+        d = service.find(key)
+        assert d is not None and service.setting(d)[0] is False, key
+
+
+def _turn_on(key, **params):
+    AlertSetting.objects.create(key=key, enabled=True, params=params)
+
+
+def test_failed_task_pushes_only_when_switched_on(ntfy, enqueue):
+    from journal import queue
+
+    job = enqueue("x").jobs.get()
+    queue.fail(job, "boom")
+    assert Alert.objects.get().push == ""  # still in the bell
+    _turn_on("dagda.task_failed")
+    queue.fail(enqueue("y").jobs.get(), "boom")
+    service.deliver(_at(12))
+    assert ntfy.call_count == 1
+
+
+def test_brigit_down_after_the_set_minutes(ntfy, db):
+    from alerts import core
+
+    _turn_on("dagda.brigit_down", minutes=15)
+    began = timezone.now()
+    core.llm_failed(began)
+    service.tick(began + timedelta(minutes=5))
+    assert ntfy.call_count == 0
+    service.tick(began + timedelta(minutes=16))
+    service.tick(began + timedelta(minutes=20))
+    assert ntfy.call_count == 1
+    core.llm_ok()
+    assert core._brigit_down(began + timedelta(hours=1), {"minutes": 15}) == []
+
+
+def test_stuck_entries(ntfy, enqueue):
+    from journal.models import Job
+
+    _turn_on("dagda.stuck", minutes=30)
+    enqueue("x")
+    Job.objects.update(created_at=timezone.now() - timedelta(minutes=45))
+    service.tick(timezone.now())
+    assert ntfy.call_count == 1 and "worker" in ntfy.call_args.kwargs["json"]["message"]
+
+
+def test_no_workout_nudge(ntfy, db):
+    from trackers.exercise.models import Workout
+
+    _turn_on("exercise.no_workout", days=4, hour=17)
+    Workout.objects.create(started_at=timezone.now() - timedelta(days=6))
+    service.tick(_at(9))
+    assert ntfy.call_count == 0  # before 17:00
+    service.tick(_at(18))
+    service.tick(_at(19))
+    assert ntfy.call_count == 1  # once a day
+
+
+def test_nothing_logged_reminder(ntfy, db):
+    _turn_on("meals.nothing_logged", hour=20)
+    service.tick(_at(21))
+    assert ntfy.call_count == 1

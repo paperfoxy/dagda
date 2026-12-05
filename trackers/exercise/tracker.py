@@ -236,7 +236,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    version = "0.19.0"
+    version = "0.20.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
@@ -361,3 +361,8 @@ automatically. Set new_session only when the person says it was a separate worko
 
     def undo_entry(self, entry) -> int:
         return services.undo_entry(entry)
+
+    def alert_types(self):
+        from trackers.exercise.alerts import ALERT_TYPES
+
+        return ALERT_TYPES
