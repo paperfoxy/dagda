@@ -3,23 +3,58 @@
 {% block main_class %}wide{% endblock %}
 {% block back %}{% url 'activity:activity_list' as u %}{% include "includes/back.html" with url=u label="Out and about" %}{% endblock %}
 {% block content %}
-<div class="ex-page wd-page">
+<div class="split-layout ex-page wd-page oa-detail">
   <div class="split-main">
+    {# The activity's cassette label, full width: band, when, effort and notes, meters. #}
     <section class="card wcard labelcard wd-head oa-card fam-{{ activity.fam }}">
-      <header class="lc-band"><h1>{{ activity.title }}</h1></header>
-      <p class="muted">{{ activity.day|date:"l j F" }}, {{ activity.started_at|time:"H:i" }}{% if activity.effort %} · {{ activity.get_effort_display|lower }}{% endif %}</p>
-      <div class="lc-meters wd-meters">
-        <div class="lcd lc-meter"><span class="lc-v">{% if activity.duration_estimated %}~{% endif %}{{ activity.minutes|default:"–" }}</span><span class="lc-l">min</span></div>
-        <div class="lcd lc-meter"><span class="lc-v">{% if activity.distance_estimated %}~{% endif %}{{ activity.km|default:"–" }}</span><span class="lc-l">km</span></div>
-        <div class="lcd lc-meter"><span class="lc-v">{% if activity.estimated and activity.pace %}~{% endif %}{{ activity.pace|default:"–" }}</span><span class="lc-l">pace</span></div>
-        <div class="lcd lc-meter"><span class="lc-v">{% if activity.kcal %}{{ activity.kcal|floatformat:0 }}{% else %}–{% endif %}</span><span class="lc-l">kcal</span></div>
-      </div>
+      <header class="lc-band">
+        <h1><i class="ph ph-{{ activity.icon }}" aria-hidden="true"></i> {{ activity.title }}</h1>
+        <span class="lc-when"><span class="lc-day">{{ activity.day|date:"l j F" }}</span>{% include "exercise/_digits.html" with digits=activity.clock_digits cls="lc-clock" %}</span>
+      </header>
+      <p class="oa-line">{% if activity.effort %}<span class="oa-effort oa-{{ activity.effort }}">{{ activity.effort }}</span>{% endif %}{% if activity.notes %}{{ activity.notes }}{% elif not activity.effort %}<span class="muted">No notes.</span>{% endif %}</p>
+      {% include "activity/_meters.html" %}
       {% if activity.estimated %}<p class="muted small">~ {% if activity.distance_estimated %}Distance{% else %}Time{% endif %} worked out from your usual pace. Edit it if you know the real one.</p>{% endif %}
-      {% if activity.notes %}<p>{{ activity.notes }}</p>{% endif %}
-      {% if activity.source_entry %}<p class="muted small">From <a class="btn" href="{% url 'entry_detail' activity.source_entry.pk %}">“{{ activity.source_entry.text|truncatechars:80 }}”</a></p>{% endif %}
     </section>
+
+    {% if usual %}
+      {# This pace against the usual one for the kind. #}
+      <section class="card oa-pacecard fam-{{ activity.fam }}">
+        <h2>Pace</h2>
+        <div class="oa-pacegrid">
+          <div class="lcd lc-meter oa-stat"><span class="lc-v">{% if activity.pace %}{% if activity.estimated %}~{% endif %}{{ activity.pace_parts.0 }}{% else %}–{% endif %}</span><span class="lc-l">this {% if activity.pace %}{{ activity.pace_parts.1 }}{% endif %}</span></div>
+          <div class="lcd lc-meter oa-stat"><span class="lc-v">{{ usual.usual.text|cut:" /km"|cut:" km/h" }}</span><span class="lc-l">usual {% if usual.usual.fam == "ride" %}km/h{% else %}/km{% endif %}</span></div>
+          <div class="lcd lc-meter oa-stat {% if usual.faster %}is-up{% elif usual.faster is False %}is-down{% endif %}"><span class="lc-v">{% if usual.delta and usual.faster is not None %}{% if usual.faster %}−{% else %}+{% endif %}{{ usual.delta|cut:" /km"|cut:" km/h" }}{% else %}–{% endif %}</span><span class="lc-l">{% if usual.faster is None %}vs usual{% elif usual.faster %}faster{% else %}slower{% endif %}</span></div>
+        </div>
+        <p class="muted small">{% if usual.usual.learned_from %}Usual pace is the middle of your last {{ usual.usual.learned_from }} {{ activity.fam }}s with a real time and distance.{% else %}A typical pace until you've logged 3 {{ activity.fam }}s with a real time and distance.{% endif %}{% if activity.estimated %} This one was worked out from it, so it isn't compared.{% endif %}</p>
+      </section>
+    {% endif %}
   </div>
-  {% url 'activity:activity_edit' activity.pk as edit_url %}{% url 'activity:activity_delete' activity.pk as delete_url %}
-  {% include "includes/change_card.html" with title="Change this activity" edit_url=edit_url edit_label="Edit activity" delete_url=delete_url %}
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="oa-side" aria-expanded="false" aria-label="Bests and actions"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side" id="oa-side" aria-label="Bests and actions">
+    {% url 'activity:activity_edit' activity.pk as edit_url %}{% url 'activity:activity_delete' activity.pk as delete_url %}
+    {% include "includes/change_card.html" with title="Change this activity" edit_url=edit_url edit_label="Edit activity" delete_url=delete_url %}
+    {% if best %}
+      <section class="card sidepanel">
+        <h2>Your {{ best.label|lower }} bests</h2>
+        <div class="lcd reclcd">
+          {% if best.far %}<a class="rec-row" href="{{ best.far.get_absolute_url }}"><span class="rec-name">Farthest</span><span class="rec-val">{{ best.far.km }} km</span><span class="rec-meta">{{ best.far.day|date:"j M" }}{% if best.far.pk == activity.pk %} · this one{% endif %}</span></a>{% endif %}
+          {% if best.long %}<a class="rec-row" href="{{ best.long.get_absolute_url }}"><span class="rec-name">Longest</span><span class="rec-val">{{ best.long.minutes }} min</span><span class="rec-meta">{{ best.long.day|date:"j M" }}{% if best.long.pk == activity.pk %} · this one{% endif %}</span></a>{% endif %}
+          {% if best.fast %}<a class="rec-row" href="{{ best.fast.get_absolute_url }}"><span class="rec-name">Fastest</span><span class="rec-val">{{ best.fast.pace }}</span><span class="rec-meta">{{ best.fast.day|date:"j M" }}{% if best.fast.pk == activity.pk %} · this one{% endif %}</span></a>{% endif %}
+          {% if not best.far and not best.long and not best.fast %}<p class="muted small">None yet.</p>{% endif %}
+        </div>
+      </section>
+    {% endif %}
+    <section class="card sidepanel">
+      <h2>About this activity</h2>
+      {% if activity.source_entry %}<p class="btns"><a class="btn sm" href="{% url 'entry_detail' activity.source_entry.pk %}"><i class="ph ph-note" aria-hidden="true"></i> From this entry</a></p>{% endif %}
+      {% if activity.kcal %}
+        <p class="muted small">Calories are an estimate from the kind of activity, its effort or pace, its length and your body weight.</p>
+      {% elif not weight %}
+        <p class="muted small">Add your body weight in Settings to see estimated calories. <a class="btn sm" href="{% url 'settings' %}"><i class="ph ph-gear-six" aria-hidden="true"></i> Settings</a></p>
+      {% endif %}
+    </section>
+  </aside>
 </div>
 {% endblock %}
