@@ -17,9 +17,9 @@
             <tr class="fam-{{ a.fam }} has-stretch">
               <td><a class="stretch" href="{{ a.get_absolute_url }}"><i class="sw"></i>{{ a.title }}</a></td>
               <td>{{ a.day|date:"D j M" }} {{ a.started_at|time:"H:i" }}</td>
-              <td>{{ a.minutes|default:"" }}</td>
-              <td>{{ a.km|default:"" }}</td>
-              <td>{{ a.pace }}</td>
+              <td>{% if a.duration_estimated %}~{% endif %}{{ a.minutes|default:"" }}</td>
+              <td>{% if a.distance_estimated %}~{% endif %}{{ a.km|default:"" }}</td>
+              <td>{% if a.estimated and a.pace %}~{% endif %}{{ a.pace }}</td>
               <td>{% if a.kcal %}{{ a.kcal|floatformat:0 }}{% endif %}</td>
             </tr>
           {% endfor %}

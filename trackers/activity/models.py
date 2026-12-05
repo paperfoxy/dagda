@@ -30,6 +30,10 @@ class Activity(models.Model):
     started_at = models.DateTimeField()
     duration_s = models.PositiveIntegerField(null=True, blank=True)
     distance_m = models.FloatField(null=True, blank=True)
+    # Ben (5 Dec): for paced kinds, a missing time or distance is worked out from your
+    # usual pace. Estimated values show with ~ and never feed back into the pace.
+    duration_estimated = models.BooleanField(default=False)
+    distance_estimated = models.BooleanField(default=False)
     effort = models.CharField(max_length=16, choices=Effort.choices, blank=True)
     notes = models.TextField(blank=True)
     source = models.CharField(max_length=16, choices=Source.choices, default=Source.TYPED)
@@ -76,6 +80,10 @@ class Activity(models.Model):
     @property
     def km(self) -> float | None:
         return round(self.distance_m / 1000, 2) if self.distance_m else None
+
+    @property
+    def estimated(self) -> bool:
+        return self.duration_estimated or self.distance_estimated
 
     @property
     def pace(self) -> str:

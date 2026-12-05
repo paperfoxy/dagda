@@ -253,15 +253,21 @@ def bests() -> list[dict]:
         mine = [a for a in acts if family(a.kind) == key]
         if not mine:
             continue
-        far = max(mine, key=lambda a: a.distance_m or 0)
+        # Estimated times and distances never count as bests.
+        far = max(mine, key=lambda a: 0 if a.distance_estimated else a.distance_m or 0)
+        long = max(mine, key=lambda a: 0 if a.duration_estimated else a.duration_s or 0)
         row = {
             "fam": key,
             "label": label,
-            "far": far if far.distance_m else None,
-            "long": max(mine, key=lambda a: a.duration_s or 0),
+            "far": far if far.distance_m and not far.distance_estimated else None,
+            "long": long if long.duration_s and not long.duration_estimated else None,
             "fast": None,
         }
-        timed = [a for a in mine if a.distance_m and a.distance_m >= 1000 and a.duration_s]
+        timed = [
+            a
+            for a in mine
+            if a.distance_m and a.distance_m >= 1000 and a.duration_s and not a.estimated
+        ]
         if timed and key in PACED:
             row["fast"] = min(timed, key=lambda a: a.duration_s / a.distance_m)
         out.append(row)

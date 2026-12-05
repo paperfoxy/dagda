@@ -296,8 +296,14 @@ bottom corner.
 Activities away from the gym: walks, runs, bike rides, hikes, climbing, sport, or a day out
 and about in town. Each one has a kind, a start, a length, a distance when it fits, and an
 effort word (easy, moderate, hard) if you gave one. With no start time, the activity is taken
-as just finished when you typed it, so the start is worked back from its length. brigit asks
-for the length (and the distance for a walk, run, ride or hike) when you leave it out.
+as just finished when you typed it, so the start is worked back from its length.
+
+Walks, hikes, runs and rides learn your pace: the median of your last 10 with both a real
+time and distance. Give only one of the two and Dagda works out the other from that pace
+(from a typical pace until there are 3 of that kind), marked with ~ and left out of your bests
+and of the pace it learns. Type the real value later and it becomes a measurement; correct
+the one you gave and the estimate is redone. brigit asks only when neither was given. Other
+kinds still need a length.
 Anything done at the gym, treadmill and exercise bike included, stays in Gym.
 
 The Out and about page (`/activity/out/`) shows one week at a time on a drum, like the Gym
@@ -408,6 +414,7 @@ How the current versions were reached:
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
+| | #64 | Learns your pace on walks, hikes, runs and rides; only a time or a distance fills in the other as an estimate (~) | 0.3.0 |
 
 ## Layout
 

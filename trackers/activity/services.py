@@ -16,9 +16,9 @@ def describe(activity: Activity) -> str:
     when = timezone.localtime(activity.started_at)
     parts = [f"{activity.title} on {day_of(when):%a %d %b}, {when:%H:%M}"]
     if activity.minutes:
-        parts.append(f"{activity.minutes} min")
+        parts.append(f"{'~' if activity.duration_estimated else ''}{activity.minutes} min")
     if activity.km:
-        parts.append(f"{activity.km:g} km")
+        parts.append(f"{'~' if activity.distance_estimated else ''}{activity.km:g} km")
     if activity.effort:
         parts.append(activity.effort)
     text = ", ".join(parts)

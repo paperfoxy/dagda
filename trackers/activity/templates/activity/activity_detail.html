@@ -9,11 +9,12 @@
       <header class="lc-band"><h1>{{ activity.title }}</h1></header>
       <p class="muted">{{ activity.day|date:"l j F" }}, {{ activity.started_at|time:"H:i" }}{% if activity.effort %} · {{ activity.get_effort_display|lower }}{% endif %}</p>
       <div class="lc-meters wd-meters">
-        <div class="lcd lc-meter"><span class="lc-v">{{ activity.minutes|default:"–" }}</span><span class="lc-l">min</span></div>
-        <div class="lcd lc-meter"><span class="lc-v">{{ activity.km|default:"–" }}</span><span class="lc-l">km</span></div>
-        <div class="lcd lc-meter"><span class="lc-v">{{ activity.pace|default:"–" }}</span><span class="lc-l">pace</span></div>
+        <div class="lcd lc-meter"><span class="lc-v">{% if activity.duration_estimated %}~{% endif %}{{ activity.minutes|default:"–" }}</span><span class="lc-l">min</span></div>
+        <div class="lcd lc-meter"><span class="lc-v">{% if activity.distance_estimated %}~{% endif %}{{ activity.km|default:"–" }}</span><span class="lc-l">km</span></div>
+        <div class="lcd lc-meter"><span class="lc-v">{% if activity.estimated and activity.pace %}~{% endif %}{{ activity.pace|default:"–" }}</span><span class="lc-l">pace</span></div>
         <div class="lcd lc-meter"><span class="lc-v">{% if activity.kcal %}{{ activity.kcal|floatformat:0 }}{% else %}–{% endif %}</span><span class="lc-l">kcal</span></div>
       </div>
+      {% if activity.estimated %}<p class="muted small">~ {% if activity.distance_estimated %}Distance{% else %}Time{% endif %} worked out from your usual pace. Edit it if you know the real one.</p>{% endif %}
       {% if activity.notes %}<p>{{ activity.notes }}</p>{% endif %}
       {% if activity.source_entry %}<p class="muted small">From <a class="btn" href="{% url 'entry_detail' activity.source_entry.pk %}">“{{ activity.source_entry.text|truncatechars:80 }}”</a></p>{% endif %}
     </section>
