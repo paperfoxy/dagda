@@ -77,25 +77,16 @@ def _thinking_fields(thinking: bool) -> dict[str, Any]:
 
 
 class LlamaCppClient:
-    def __init__(
-        self,
-        base_url: str,
-        model: str = "",
-        timeout: float = 120,
-        presence_penalty: float | None = None,
-    ) -> None:
+    def __init__(self, base_url: str, model: str = "", timeout: float = 120) -> None:
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model = model
         self.timeout = timeout
-        self.presence_penalty = presence_penalty
         self.last_response: dict[str, Any] | None = None  # raw JSON of the last reply
 
     def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
         self.last_response = None
         if self.model:
             payload["model"] = self.model
-        if self.presence_penalty is not None:
-            payload["presence_penalty"] = self.presence_penalty
         try:
             response = requests.post(self.url, json=payload, timeout=self.timeout)
         except (requests.ConnectionError, requests.Timeout) as exc:
@@ -254,9 +245,4 @@ def get_client() -> LLMClient:
     factory = getattr(settings, "DAGDA_LLM_CLIENT", "")
     if factory:
         return import_string(factory)()
-    return LlamaCppClient(
-        settings.LLM_BASE_URL,
-        settings.LLM_MODEL,
-        settings.LLM_TIMEOUT_S,
-        presence_penalty=settings.LLM_PRESENCE_PENALTY,
-    )
+    return LlamaCppClient(settings.LLM_BASE_URL, settings.LLM_MODEL, settings.LLM_TIMEOUT_S)
