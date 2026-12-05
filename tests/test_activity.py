@@ -226,3 +226,13 @@ def test_estimates_never_count_as_bests():
     _at(2, kind="run", distance_m=42000, duration_s=1800, distance_estimated=True)
     row = next(b for b in bests() if b["fam"] == "run")
     assert row["far"].distance_m == 5000 and row["fast"].distance_m == 5000
+
+
+def test_detail_page_uses_the_two_thirds_layout(client, django_user_model):
+    client.force_login(django_user_model.objects.create_user("ben", password="x"))
+    _walks(10, 10, 10)
+    a = _at(0, kind="walk", distance_m=3000, duration_s=1500)
+    html = client.get(a.get_absolute_url()).content.decode()
+    assert "split-layout" in html and "split-side" in html
+    assert "Change this activity" in html and "Your walks bests" in html
+    assert "faster" in html  # 8:20 /km against a usual 10:00 /km

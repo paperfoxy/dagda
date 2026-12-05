@@ -88,6 +88,29 @@ def fill_in(activity: Activity) -> str:
     return f"time estimated from {pace.source()}"
 
 
+def compare(activity: Activity) -> dict | None:
+    """This activity's pace against the usual one, for the detail page. None for
+    unpaced kinds, or when the activity has no pace of its own."""
+    usual = usual_pace(activity.kind, exclude_pk=activity.pk)
+    if usual is None:
+        return None
+    out = {"usual": usual, "delta": "", "faster": None}
+    if activity.duration_s and activity.distance_m and not activity.estimated:
+        mine = activity.duration_s / (activity.distance_m / 1000)
+        if usual.fam == "ride":
+            diff = 3600 / mine - 3600 / usual.s_per_km
+            out["faster"] = diff > 0
+            out["delta"] = f"{abs(diff):.1f} km/h"
+        else:
+            diff = round(usual.s_per_km - mine)
+            out["faster"] = diff > 0
+            minutes, seconds = divmod(abs(diff), 60)
+            out["delta"] = f"{minutes}:{seconds:02d} /km" if minutes else f"{seconds}s /km"
+        if out["delta"] in ("0.0 km/h", "0s /km"):
+            out["faster"] = None
+    return out
+
+
 def summary() -> list[str]:
     """One line per paced family that has a learned pace, for brigit's context."""
     out = []

@@ -97,3 +97,9 @@ class Activity(models.Model):
         per_km = self.duration_s / (self.distance_m / 1000)
         minutes, seconds = divmod(round(per_km), 60)
         return f"{minutes}:{seconds:02d} /km"
+
+    @property
+    def pace_parts(self) -> tuple[str, str]:
+        """The pace split into its number and unit for a meter: ("6:05", "/km")."""
+        value, _, unit = self.pace.partition(" ")
+        return value, unit or "pace"
