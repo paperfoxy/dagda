@@ -209,7 +209,7 @@ def test_history_page_loads_through_htmx(client, django_user_model, monkeypatch)
 
 
 def test_lamps_catch_fire_past_the_weekly_goal():
-    for d in range(page.GYM_GOAL):
+    for d in range(4):
         _workout(WEEK + timedelta(days=d), "Push")
     assert page.gym_tracker(WEEK)["on_fire"] is False
     assert page.gym_tracker(WEEK)["lamps"] == ["lit"] * 4

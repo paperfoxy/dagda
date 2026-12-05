@@ -265,7 +265,7 @@ def test_rings_shift_hue_on_each_lap_past_the_goal():
     assert overview.lap_colour("active", 0) == overview.RING_BASE["active"]
     one, two = overview.lap_colour("active", 1), overview.lap_colour("active", 2)
     assert len({overview.RING_BASE["active"], one, two}) == 3
-    ring = overview._ring("active", 75)  # 2.5 laps of a 30 minute goal
+    ring = overview._ring("active", 75, 30)  # 2.5 laps of a 30 minute goal
     assert all(s["on"] for s in ring["segs"])
     assert {s["lv"] for s in ring["segs"]} == {1, 2}
     assert ring["value"] == 75 and ring["full"]
@@ -277,3 +277,31 @@ def test_steps_stay_empty_until_health_connect():
     today = days.today()
     rings = overview.day_rings(today - timedelta(days=today.weekday()), today, None)
     assert all(d["vals"]["steps"] is None for d in rings)
+
+
+def test_activity_goals_are_set_in_settings(client, django_user_model):
+    from journal.models import Profile, activity_goals
+    from trackers.activity import overview
+    from trackers.exercise import page as gym_page
+
+    assert activity_goals() == {"steps": 10000, "active": 30, "kcal": 500, "gym": 4}
+    user = django_user_model.objects.create_user("ben", password="pass")
+    client.force_login(user)
+    html = client.get("/settings/").content.decode()
+    assert 'id="st-goals"' in html and 'name="gym_visits_goal" value="4"' in html
+    assert "{#" not in html
+    client.post(
+        "/settings/",
+        {
+            "steps_goal": 8000,
+            "active_min_goal": 45,
+            "kcal_burned_goal": 600,
+            "gym_visits_goal": 3,
+            "theme": Profile.objects.get(user=user).theme,
+        },
+    )
+    assert activity_goals(user) == {"steps": 8000, "active": 45, "kcal": 600, "gym": 3}
+    today = days.today()
+    ring = overview.day_rings(today - timedelta(days=today.weekday()), today, None)[0]
+    assert [r["goal_label"] for r in ring["rings"]] == ["8k", "45", "600"]
+    assert len(gym_page.gym_tracker(today)["lamps"]) == 3

@@ -32,5 +32,15 @@ class ProfileForm(forms.Form):
         label="Carbs (g)", min_value=0, max_value=2000, required=False
     )
     fat_target_g = forms.IntegerField(label="Fat (g)", min_value=0, max_value=1000, required=False)
+    steps_goal = forms.IntegerField(label="Steps", min_value=100, max_value=100000, required=False)
+    active_min_goal = forms.IntegerField(
+        label="Active minutes", min_value=1, max_value=740, required=False
+    )
+    kcal_burned_goal = forms.IntegerField(
+        label="Calories burned (kcal)", min_value=10, max_value=10000, required=False
+    )
+    gym_visits_goal = forms.IntegerField(
+        label="Gym visits a week", min_value=1, max_value=7, required=False
+    )
     day_starts_late = forms.BooleanField(label="Day starts at 5am", required=False)
     theme = forms.ChoiceField(choices=themes.choices, widget=forms.RadioSelect, required=False)

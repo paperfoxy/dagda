@@ -1766,3 +1766,10 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .acd-nums { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; }
 .acd-nums .lc-meter { display: flex; flex-direction: column; justify-content: center; padding: 6px 10px; }
 .acd-nums .lc-v { font-size: 1.05rem; line-height: 1.1; } .acd-nums .lc-l { font-size: .5rem; }
+
+/* Settings: Activity goals, each box in its ring's colour (steps sky, active amber, kcal red, gym orange). */
+.st-goals .ag-steps .lcd-label, .st-goals .ag-steps input { color: #8fd0ff; }
+.st-goals .ag-active .lcd-label, .st-goals .ag-active input { color: #ffb340; }
+.st-goals .ag-kcal .lcd-label, .st-goals .ag-kcal input { color: #ff3b2f; }
+.st-goals .ag-gym .lcd-label, .st-goals .ag-gym input { color: #ff8a3d; }
+.st-goals .st-check { grid-column: 1 / -1; }

@@ -271,6 +271,12 @@ class Profile(models.Model):
     protein_target_g = models.PositiveIntegerField(default=150)
     carbs_target_g = models.PositiveIntegerField(default=250)
     fat_target_g = models.PositiveIntegerField(default=70)
+    # Activity goals (Ben, 5 Dec): the Activity rings and the Gym lamps. Set by hand in
+    # Settings for now; analysis and goals will adjust them later.
+    steps_goal = models.PositiveIntegerField(default=10000)
+    active_min_goal = models.PositiveIntegerField(default=30)
+    kcal_burned_goal = models.PositiveIntegerField(default=500)
+    gym_visits_goal = models.PositiveSmallIntegerField(default=4)
     theme = models.CharField(
         max_length=32, blank=True, help_text="How Dagda looks; see dagda/themes.py."
     )
@@ -292,6 +298,7 @@ class Profile(models.Model):
 
 
 TARGET_FIELDS = ("kcal_target", "protein_target_g", "carbs_target_g", "fat_target_g")
+GOAL_FIELDS = ("steps_goal", "active_min_goal", "kcal_burned_goal", "gym_visits_goal")
 
 
 def nutrition_targets(user=None) -> dict[str, int]:
@@ -305,6 +312,21 @@ def nutrition_targets(user=None) -> dict[str, int]:
         "protein": profile.protein_target_g,
         "carbs": profile.carbs_target_g,
         "fat": profile.fat_target_g,
+    }
+
+
+def activity_goals(user=None) -> dict[str, int]:
+    """Activity goals: steps, active minutes and kcal burned a day, gym visits a week.
+    The user's, else the latest profile's, else the defaults (Dagda is single-user)."""
+    profile = None
+    if user is not None and getattr(user, "pk", None):
+        profile = Profile.objects.filter(user=user).first()
+    profile = profile or Profile.objects.order_by("-updated_at").first() or Profile()
+    return {
+        "steps": profile.steps_goal,
+        "active": profile.active_min_goal,
+        "kcal": profile.kcal_burned_goal,
+        "gym": profile.gym_visits_goal,
     }
 
 
