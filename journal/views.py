@@ -119,15 +119,13 @@ def dismiss_question(request: HttpRequest, pk: int) -> HttpResponse:
 
 @require_GET
 def entry_detail(request: HttpRequest, pk: int) -> HttpResponse:
-    context = _entry_context(pk, _variant(request))
-    context["head"] = request.GET.get("h", "0")  # MOCK: B ticket heading iterations
-    return render(request, "journal/entry_detail.html", context)
+    return render(request, "journal/entry_detail.html", _entry_context(pk))
 
 
 @require_GET
 def entry_live(request: HttpRequest, pk: int) -> HttpResponse:
     """The entry page's changing part, polled while Dagda works on it."""
-    return render(request, "journal/_entry_live.html", _entry_context(pk, _variant(request)))
+    return render(request, "journal/_entry_live.html", _entry_context(pk))
 
 
 def _task_events(calls: list, questions: list) -> list[dict]:
@@ -143,12 +141,7 @@ def _task_events(calls: list, questions: list) -> list[dict]:
     return events
 
 
-def _variant(request) -> str:
-    """MOCK: ?v=a|b|c picks the entry page's tasks layout."""
-    return request.GET.get("v") if request.GET.get("v") in ("a", "b", "c") else "a"
-
-
-def _entry_context(pk: int, variant: str = "a") -> dict:
+def _entry_context(pk: int) -> dict:
     entry = get_object_or_404(Entry, pk=pk)
     jobs = list(entry.jobs.prefetch_related("tool_calls", "depends_on", "clarifications"))
     records = queue.entry_records(entry)
@@ -179,7 +172,6 @@ def _entry_context(pk: int, variant: str = "a") -> dict:
         "n_errors": sum(1 for c in calls if not c.ok),
         "n_questions": sum(len(j.questions) for j in jobs),
         "took": round((max(ends) - min(starts)).total_seconds()) if starts and ends else None,
-        "variant": variant,
         **_action_hints(sum(len(items) for _, items in records)),
     }
 

@@ -1,4 +1,4 @@
-<div id="entry-live" class="split-layout en en-{{ variant }}"{% if processing %} hx-get="{% url 'entry_live' entry.pk %}{% if variant != 'a' %}?v={{ variant }}{% endif %}" hx-trigger="every 3s [!document.querySelector('#entry-live :focus')]" hx-swap="outerHTML"{% endif %}>
+<div id="entry-live" class="split-layout en"{% if processing %} hx-get="{% url 'entry_live' entry.pk %}" hx-trigger="every 3s [!document.querySelector('#entry-live :focus')]" hx-swap="outerHTML"{% endif %}>
   <div class="split-main">
     <section class="card en-head"><div class="panel">
       <div class="en-meta"><span class="meal-clock en-clock">{{ entry.created_at|time:"H:i" }}</span><span class="en-date">{{ entry.created_at|date:"l j F Y" }}</span><span class="hx-lamp lamp-{{ entry.status }}"><i aria-hidden="true"></i>{{ entry.status_label }}</span></div>
@@ -20,7 +20,7 @@
     <section class="card"><p class="muted small">{% if entry.status == "undone" %}Undone {{ entry.undone_at|date:"D j M, H:i" }}.{% else %}Nothing was added.{% endif %}</p></section>
     {% endif %}
 
-    {% if tasks %}{% include "journal/_entry_tasks_"|add:variant|add:".html" %}{% endif %}
+    {% if tasks %}{% include "journal/_entry_tasks.html" %}{% endif %}
   </div>
 
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="en-side" aria-expanded="false" aria-label="Undo, re-run and how it went"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
