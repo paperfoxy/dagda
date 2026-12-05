@@ -1778,3 +1778,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .b1-x { display: inline-block; margin-right: 4px; padding: 0 4px; border-radius: 3px; background: var(--rc); color: #1d211b; font-weight: 800; box-shadow: 0 0 6px var(--rc); }
 .rvw-bar i.over.on { background: color-mix(in srgb, var(--rc) 35%, #fff); box-shadow: 0 0 4px var(--rc); }
 .av-page:has(.rv) { --steps: #8fd0ff; }
+/* Ben (5 Dec): past the goal the lap shifts hue, not just brightness. */
+.av-ringside:has(.rv) .r-steps { --rl: #a27bff; } .av-ringside:has(.rv) .r-active { --rl: #e6ff3a; } .av-ringside:has(.rv) .r-kcal { --rl: #ff3ec8; }
+.rv .reel .led.on.lap { stroke: var(--rl); filter: drop-shadow(0 0 2.5px var(--rl)); }
+.rvw-bar i.over.on { background: var(--rl); box-shadow: 0 0 3px var(--rl); }
