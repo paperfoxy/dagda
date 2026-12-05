@@ -1686,7 +1686,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .av-tabs .btn.is-on { transform: translateY(2px); box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }
 
 /* MOCK (5 Dec): cassette-futurism rings. Own colours, clear of the Gym ones. */
-.av-ringside:has(.rv) { --r-steps: #e8f4ff; --r-active: #ffb340; --r-kcal: #ff3b2f; }
+.av-ringside:has(.rv) { --r-steps: #8fd0ff; --r-active: #ffb340; --r-kcal: #ff3b2f; }
 .rv { min-width: 0; }
 /* A: three VU meters on a cream plate */
 .rv-plate { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
@@ -1777,4 +1777,4 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .rv .reel .led.on.lap { stroke: color-mix(in srgb, var(--rc) 35%, #fff); filter: drop-shadow(0 0 3px var(--rc)) drop-shadow(0 0 6px var(--rc)); }
 .b1-x { display: inline-block; margin-right: 4px; padding: 0 4px; border-radius: 3px; background: var(--rc); color: #1d211b; font-weight: 800; box-shadow: 0 0 6px var(--rc); }
 .rvw-bar i.over.on { background: color-mix(in srgb, var(--rc) 35%, #fff); box-shadow: 0 0 4px var(--rc); }
-.av-page:has(.rv) { --steps: #e8f4ff; }
+.av-page:has(.rv) { --steps: #8fd0ff; }
