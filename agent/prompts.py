@@ -14,9 +14,9 @@ ANALYSE_SYSTEM = """You split a person's message into small tasks for trackers.
 
 Rules:
 - Each task belongs to exactly one tracker from the list.
-- Task type "change" records something new, or corrects or deletes something already \
+- mode "change" records something new, or corrects or deletes something already \
 recorded (e.g. "delete leg day on 26 Nov", "the bench was 70 not 60").
-- Task type "ask" answers a question about the recorded data.
+- mode "ask" answers a question about the recorded data.
 - Follow each tracker's note on how to split its tasks.
 - Write each instruction as one short sentence that makes sense on its own and keeps \
 every detail the task needs: amounts, times and dates. Never add details the person \
@@ -54,8 +54,15 @@ def with_clarification(text: str, answer: str) -> str:
     return f"{text}\n(Asked what they meant, the person said: {answer})"
 
 
-# The answer that lets a task estimate; always offered on a question.
+# The last button on every question a task asks: most trackers let brigit estimate,
+# Gym never guesses (Ben, 5 Dec), so its questions end with LEAVE_BLANK instead.
 ESTIMATE = "Use your best estimate"
+ESTIMATE_RULE = 'If the answer is "Use your best estimate", estimate.'
+LEAVE_BLANK = "Leave it blank"
+LEAVE_BLANK_RULE = (
+    'If the answer is "Leave it blank", save without that number. Never fill in a number yourself.'
+)
+FALLBACKS = (ESTIMATE, LEAVE_BLANK)
 
 TASK_SYSTEM = """You are the {name} tracker in Dagda, a personal life log.
 
@@ -74,9 +81,8 @@ CHANGE_RULES = """- Never invent numbers the person did not give unless your rul
 default is fine. Ask instead: call ask_user before saving that item, with one short \
 question. One question can cover several missing numbers. Choices come only from \
 the records: answers the person gave before, or a saved recipe as written (your rules \
-below say where to find them). "Use your best estimate" and a box for any answer are \
-always shown. If the answer is \
-"Use your best estimate", estimate.
+below say where to find them). "{fallback}" and a box for any answer are always \
+shown. {fallback_rule}
 - To correct or delete a record, look it up first to get its id, then use \
 that id.
 - If none of your tools can do the task, say so. Never use another tool as a stand-in \
@@ -95,12 +101,20 @@ def analyse_user(*, now_text: str, trackers_text: str, message: str) -> str:
     return f"Trackers:\n{trackers_text}\n\nCurrent date and time: {now_text}\n\nMessage:\n{message}"
 
 
-def task_system(*, name: str, mode: str, guidance: str) -> str:
+def task_system(
+    *,
+    name: str,
+    mode: str,
+    guidance: str,
+    fallback: str = ESTIMATE,
+    fallback_rule: str = ESTIMATE_RULE,
+) -> str:
+    change_rules = CHANGE_RULES.format(fallback=fallback, fallback_rule=fallback_rule)
     return TASK_SYSTEM.format(
         name=name,
         dates=DATE_WORDS,
         times=TIME_WORDS,
-        mode_rules=ASK_RULES if mode == "ask" else CHANGE_RULES,
+        mode_rules=ASK_RULES if mode == "ask" else change_rules,
         guidance=f"\n{guidance}" if guidance else "",
     )
 

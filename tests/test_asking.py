@@ -42,11 +42,10 @@ def test_meals_asks_about_vague_portions_of_dense_food():
 def test_exercise_asks_about_a_walk_with_no_numbers():
     guidance = ExerciseTracker().guidance_for("change")
     assert "If either is missing, call ask_user first" in guidance
-    assert "never invent the other" in guidance
+    assert "leave the other blank" in guidance
     assert "ask for any missing sets, reps or weight" in guidance
     assert "same as last time" in guidance
     assert "call find_workouts with that exercise and days 90" in guidance
-    assert "If there are none, give no choices" in guidance
 
 
 def test_walk_asks_then_logs_the_answer(enqueue):
@@ -93,19 +92,20 @@ def test_meals_uses_raw_nutrition_only_when_saved_and_unchanged_by_cooking():
     assert "Never save a new raw food just to log it" in guidance
 
 
-def test_estimate_is_always_offered_last(enqueue):
-    from agent.runner import ESTIMATE
+def test_gym_questions_end_with_leave_it_blank(enqueue):
+    """Ben (5 Dec): Gym never guesses, so its last button is "Leave it blank"."""
+    from agent.prompts import LEAVE_BLANK
 
-    entry = enqueue("went for a run")
+    entry = enqueue("treadmill run")
     drain(
         ScriptedLLM(
             [
-                plan(task(1, "Record a run today")),
+                plan(task(1, "Record a treadmill run today")),
                 AssistantMessage(
                     tool_calls=[
                         call(
                             "ask_user",
-                            question="How far and how long was the run?",
+                            question="How far and how long was the treadmill run?",
                             choices=["5 km in 27:00", "use your best estimate", "8 km in 45:00"],
                         )
                     ]
@@ -114,7 +114,7 @@ def test_estimate_is_always_offered_last(enqueue):
         )
     )
     question = Clarification.objects.get(job__entry=entry)
-    assert question.choices == ["5 km in 27:00", "8 km in 45:00", ESTIMATE]
+    assert question.choices == ["5 km in 27:00", "8 km in 45:00", LEAVE_BLANK]
 
 
 def test_new_food_field_allows_estimates_for_plain_food_only():
@@ -211,4 +211,4 @@ def test_meal_rules_are_grouped_and_cover_adding_and_saving_dishes():
     assert positions == sorted(positions)
     assert "Adding food is always log_meal" in guidance
     assert "copy the dish's foods and amounts into save_recipe" in guidance
-    assert "Never call log_meal to change or remove something" in guidance
+    assert "call find_meals first" in guidance

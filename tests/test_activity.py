@@ -80,7 +80,9 @@ def test_routing_keeps_gym_and_out_and_about_apart():
     from trackers.exercise.tracker import ExerciseTracker
 
     assert "gym" in ExerciseTracker().description.lower()
-    assert "never weights" in ActivityTracker().description.lower()
+    assert "home included" in ExerciseTracker().description
+    assert "at the gym goes here, whatever it is" in ExerciseTracker().analyse_hint
+    assert "never sets and reps or weights, even at home" in ActivityTracker().description
 
 
 def test_pages(logged_in, user):

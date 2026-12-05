@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from agent.contract import ToolContext
-from agent.prompts import ESTIMATE
+from agent.prompts import ESTIMATE, FALLBACKS
 
 # Numbers that say when, not how much: 07:30, 7pm, 7.30 am, 2026-12-05, the 5th.
 # Left alone on purpose: "at 7" (could be "bench at 70") and 3/4 (could be a portion).
@@ -21,14 +21,46 @@ def has_amount(text: str) -> bool:
     return bool(re.search(r"\d", _WHEN.sub(" ", text)))
 
 
+def _answers(ctx: ToolContext) -> list[str]:
+    """Answers to this task's own questions."""
+    if ctx.job is None:
+        return []
+    return list(ctx.job.clarifications.filter(status="answered").values_list("answer", flat=True))
+
+
+def _entry_text(ctx: ToolContext) -> str:
+    """The entry, plus what the person said when brigit asked what they meant (that
+    answer is part of what the task reads, so "200 g rice" there is an amount given)."""
+    from journal.models import Clarification, Job
+
+    meant = Clarification.objects.filter(
+        job__entry=ctx.entry, job__kind=Job.Kind.ANALYSE, status="answered"
+    ).values_list("answer", flat=True)
+    return " ".join([ctx.entry.text, *meant])
+
+
+def _is(answer: str, choice: str) -> bool:
+    return answer.strip().casefold() == choice.casefold()
+
+
 def gave_numbers(ctx: ToolContext) -> bool:
-    """Whether the person gave any amount, in the entry or in an answer to a
-    question, or asked for an estimate. Without that, a number is only a guess."""
+    """Whether the person gave any amount, in the entry (with what they said they
+    meant, if brigit asked) or in an answer to this task's questions, or picked a
+    question's last button (estimate, or leave it blank). Without that, a number is
+    only a guess."""
     if ctx.entry is None:
         return True  # not from a typed entry (tests, imports): nothing to check
-    if has_amount(ctx.entry.text):
+    if has_amount(_entry_text(ctx)):
         return True
-    if ctx.job is None:
+    return any(has_amount(a) or any(_is(a, choice) for choice in FALLBACKS) for a in _answers(ctx))
+
+
+def chose_estimate(ctx: ToolContext) -> bool:
+    """Whether the person answered this task's question with "Use your best estimate"
+    and gave no amount of their own, so any length brigit saves is its estimate."""
+    if ctx.entry is None or ctx.job is None:
         return False
-    answers = ctx.job.clarifications.filter(status="answered").values_list("answer", flat=True)
-    return any(has_amount(a) or a.strip().casefold() == ESTIMATE.casefold() for a in answers)
+    answers = _answers(ctx)
+    if not any(_is(a, ESTIMATE) for a in answers):
+        return False
+    return not has_amount(_entry_text(ctx)) and not any(has_amount(a) for a in answers)

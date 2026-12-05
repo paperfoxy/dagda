@@ -433,7 +433,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.25.0"
+    version = "0.26.0"
     menu_url = "meals:today"
     icon = "fork-knife"
     dashboard_order = 10  # first card, on the left
@@ -475,7 +475,7 @@ a change for this time ("extra berries") is made to that dish, never to the reci
 save it as a new food with guessed nutrition. Call ask_user for what was in it and \
 roughly how much, e.g. "What was in the rice bowl, and roughly how much of each?". For \
 choices, offer up to 3 of the earlier_dishes from find_meals, written like "200 g \
-rice, 150 g chicken, 80 g broccoli". If there are none, give no choices. Then log each \
+rice, 150 g chicken, 80 g broccoli". Then log each \
 ingredient as its own item, following the rules here, with dish set to the dish name \
 ("Rice bowl"). If the answer is "Use your best estimate", log a typical version as \
 separate ingredients (e.g. rice, a protein, vegetables) with estimated amounts and the \
@@ -515,7 +515,7 @@ cola" once saved) is also servings 1.
 - For anything else with no amount, or a vague amount ("a bowl", "a plate", "some"), \
 call ask_user for the portion first, e.g. "How much pasta was in the bowl?". For its \
 choices, call find_meals with that food and days 90 and offer up to 3 of its \
-earlier_amounts (e.g. "250 g"). If there are none, give no choices. Ask about all the \
+earlier_amounts (e.g. "250 g"). Ask about all the \
 unclear portions of a meal in one question.
 - Small extras with no amount (oil, butter, sauce, dressing, cheese) are vague \
 amounts too: ask about them in the same question as the rest of the meal.
@@ -539,8 +539,6 @@ weight: a saved cooked one if there is one, else a new one named like "cooked pa
 with cooked nutrition per 100 g. Never save a new raw food just to log it.
 
 Meal and time:
-- Leave out time unless the person says when they ate; the food is then taken as \
-eaten when they typed the message.
 - Set meal from what the person says, else judge it from the food and the time \
 together: a cooked main at 16:30 is an early dinner, porridge at 11:30 is a late \
 breakfast, a biscuit or a drink on its own is a snack. Leave meal out only if you \
@@ -555,7 +553,7 @@ dish name of a dish already in that meal joins the dish ("add honey to my porrid
 - To change or remove something, call find_meals first (with date when the person \
 names a day), then use its id: update_meal (type, day, time, notes), change_item (an \
 amount, or to_dish to move a food into or out of a dish), rename_dish, remove_item, \
-remove_dish or delete_meal. Never call log_meal to change or remove something."""
+remove_dish or delete_meal."""
 
     def tools(self) -> list[Tool]:
         return [

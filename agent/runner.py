@@ -36,7 +36,6 @@ MAX_TASK_ROUNDS = 10
 MAX_TASKS = 8
 MAX_QUESTIONS = 3  # ask_user calls per task, so a confused model can't keep asking
 ASK_USER = "ask_user"
-ESTIMATE = prompts.ESTIMATE
 MAX_CHOICES = 3  # earlier answers offered as buttons, before the estimate choice
 
 
@@ -57,7 +56,7 @@ class AskUserArgs(BaseModel):
         max_length=MAX_CHOICES + 1,
         description="Up to 3 choices from the records: answers the person gave before for "
         "the same thing, or a saved recipe as written. Leave empty if there are none; "
-        '"Use your best estimate" and a box for any answer are always shown',
+        "the last answer from your rules and a box for any answer are always shown",
     )
 
 
@@ -104,19 +103,21 @@ _GUESS = re.compile(r"^(?:log|record)\b.*\(([^()]+)\)$", re.IGNORECASE)
 
 
 def _tracker_aliases() -> dict[str, str]:
-    """Names brigit might put in a guess's brackets, to the tracker slug."""
+    """Names brigit might put in a guess's brackets, to the tracker's display name."""
     aliases: dict[str, str] = {}
     for tracker in registry.enabled():
         for name in (tracker.slug, tracker.name):
             name = name.casefold()
-            aliases[name] = aliases[name.removesuffix("s")] = tracker.slug
+            aliases[name] = aliases[name.removesuffix("s")] = tracker.name
     return aliases
 
 
 def clean_guesses(guesses: list[str]) -> list[str]:
     """Up to 3 distinct, short guesses, ready to be choice buttons. Only something a
     tracker can log counts: "Log <what> (<tracker>)". Lookups ("Find apples in meal
-    history") and made-up trackers ("meal/shopping") are dropped, not shown."""
+    history") and made-up trackers ("meal/shopping") are dropped, not shown. The
+    brackets get the name the person sees ("Gym", not "exercise"); the analyse step
+    reads either name when the guess comes back as the answer."""
     aliases = _tracker_aliases()
     out: list[str] = []
     for guess in guesses:
@@ -124,10 +125,10 @@ def clean_guesses(guesses: list[str]) -> list[str]:
         match = _GUESS.match(guess)
         if not match or len(guess) > MAX_GUESS_LEN:
             continue
-        slug = aliases.get(match.group(1).strip().casefold())
-        if slug is None:
+        name = aliases.get(match.group(1).strip().casefold())
+        if name is None:
             continue
-        guess = f"{guess[: match.start(1) - 1].rstrip()} ({slug})"
+        guess = f"{guess[: match.start(1) - 1].rstrip()} ({name})"
         if guess.casefold() not in {g.casefold() for g in out}:
             out.append(guess)
     return out[:MAX_GUESSES]
@@ -181,7 +182,8 @@ def _validate_plan(plan: Plan, slugs: set[str]) -> None:
 
 
 def _tracker_line(tracker) -> str:
-    line = f"- {tracker.slug}: {tracker.description}"
+    named = f" ({tracker.name})" if tracker.name.casefold() != tracker.slug else ""
+    line = f"- {tracker.slug}{named}: {tracker.description}"
     if tracker.analyse_hint:
         line += f" Splitting: {tracker.analyse_hint}"
     tools = ", ".join(tool.name for tool in tracker.tools())
@@ -355,7 +357,9 @@ def _run_tool(job: Job, ctx: ToolContext, name: str, raw_args: str) -> ToolResul
     return result
 
 
-def _ask_user(job: Job, tool_call) -> tuple[ToolResult, Clarification | None]:
+def _ask_user(
+    job: Job, tool_call, fallback: str = prompts.ESTIMATE
+) -> tuple[ToolResult, Clarification | None]:
     """Turn an ask_user call into a question in the inbox. Returns the tool result
     to send back now (only on a problem) and the new question, if one was made."""
     started = time.monotonic()
@@ -370,17 +374,17 @@ def _ask_user(job: Job, tool_call) -> tuple[ToolResult, Clarification | None]:
         if job.clarifications.count() >= MAX_QUESTIONS:
             result = ToolResult(
                 False,
-                f"You have already asked {MAX_QUESTIONS} questions. Use your best estimate "
-                "or say what is missing.",
+                f"You have already asked {MAX_QUESTIONS} questions. Do the task with what "
+                "you have, or say what is missing.",
             )
         else:
-            # Earlier answers first, then the estimate choice, which is always offered.
+            # Earlier answers first, then the tracker's last button (estimate, or leave
+            # it blank), which is always offered.
+            last = {choice.casefold() for choice in prompts.FALLBACKS}
             choices = [
-                c.strip()
-                for c in args.choices
-                if c.strip() and c.strip().casefold() != ESTIMATE.casefold()
+                c.strip() for c in args.choices if c.strip() and c.strip().casefold() not in last
             ][:MAX_CHOICES]
-            choices.append(ESTIMATE)
+            choices.append(fallback)
             question = Clarification.objects.create(
                 job=job,
                 question=args.question.strip(),
@@ -422,7 +426,11 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
         {
             "role": "system",
             "content": prompts.task_system(
-                name=tracker.name, mode=job.mode, guidance=tracker.guidance_for(job.mode)
+                name=tracker.name,
+                mode=job.mode,
+                guidance=tracker.guidance_for(job.mode),
+                fallback=tracker.fallback_choice,
+                fallback_rule=tracker.fallback_rule,
             ),
         },
         {
@@ -462,7 +470,9 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
                 messages[-1]["tool_calls"] = messages[-1]["tool_calls"][:n]
                 break
             if tool_call.name == ASK_USER:
-                result, question = _ask_user(job, tool_call)
+                tracker = registry.get(job.tracker)
+                fallback = tracker.fallback_choice if tracker else prompts.ESTIMATE
+                result, question = _ask_user(job, tool_call, fallback)
                 if question is not None:
                     asked = question
                     continue  # its result is the person's answer, added when they reply

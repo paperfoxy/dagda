@@ -26,12 +26,14 @@ network.
    conversation and the task carries on. Dismissing a question finishes the task with
    whatever it had already recorded. Other tasks from the entry carry on meanwhile; ones
    that depend on the paused task wait. A task can ask at most 3 questions. Dagda asks
-   rather than guessing portions, workout numbers and the nutrition of pre-made food,
+   rather than guessing portions, workout numbers and the nutrition of pre-made food.
    Its answer buttons are your own earlier answers for the same thing (up to 3 past runs
-   or portions, say), plus "Use your best estimate" and a box for any answer.
-   Meals won't log a weight in grams, and Gym won't log a workout, unless the entry
-   or an answer has a number in it (times and dates don't count), so nothing can be
-   guessed silently.
+   or portions, say), plus "Use your best estimate" and a box for any answer. Gym
+   never guesses, so its last button is "Leave it blank" instead. An estimate picked
+   on Out and about is marked with a ~.
+   Meals won't log a weight in grams, and Gym and Out and about won't log without a
+   number, unless the entry, what you said when asked what you meant, or an answer has
+   one (times and dates don't count), so nothing can be guessed silently.
 6. The entry page shows each task, its result and the tool calls it made, and updates
    itself while Dagda works (as does the dashboard). Records created from an entry link
    back to it.
@@ -389,6 +391,7 @@ How the current versions were reached:
 | | #62 | Renamed Exercise to Gym (pages at /gym/); only things done at the gym, walks and rides elsewhere go to Out and about; the heatmap's catch-all colour is "other" | 0.21.0 |
 | | #63 | The day starts at 5am: workouts after midnight count to the evening before | 0.22.0 |
 | | #71 | Sets remember the task that added them, so stopping one task undoes only its sets | 0.23.0 |
+| | #75 | Never guesses: questions end with "Leave it blank"; strength sets at home are Gym too; anything said to be at the gym goes here | 0.24.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -420,12 +423,14 @@ How the current versions were reached:
 | | Phase 5 | `meals.log` quick action for the device API; "No meals logged" alert type (off by default) | 0.23.0 |
 | | #63 | The day starts at 5am: a 1am snack counts to the day before and sits last on its day | 0.24.0 |
 | | #71 | Meal items remember the task that added them, so stopping one task undoes only its food | 0.25.0 |
+| | #75 | Fix: an amount given when asked what you meant counts; shorter rules | 0.26.0 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
 | | #64 | Learns your pace on walks, hikes, runs and rides; only a time or a distance fills in the other as an estimate (~) | 0.3.0 |
 | | #68 | Fix: label meters no longer push each other off the card (two rows on a narrow card); the activity page uses the two-thirds layout, with pace against your usual, bests for the kind and the Change card | 0.3.1 |
 | | #71 | Activities remember the task that added them, so stopping one task undoes only its activities | 0.4.0 |
+| | #75 | "Use your best estimate" gives a typical length, marked with a ~; sets and reps at home go to Gym | 0.5.0 |
 
 ## Layout
 

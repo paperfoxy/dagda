@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from agent.amounts import gave_numbers
+from agent.amounts import chose_estimate, gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
@@ -149,6 +149,11 @@ def _log_activity(ctx: ToolContext, args: LogActivityArgs) -> ToolResult:
         notes=args.notes,
         source_entry=ctx.entry,
     )
+    if chose_estimate(ctx):
+        # The person tapped "Use your best estimate": what brigit gave is a guess, so
+        # it shows with a ~ and the pace is not learned from it.
+        activity.duration_estimated = activity.duration_s is not None
+        activity.distance_estimated = activity.distance_m is not None
     estimated = pace.fill_in(activity)
     if start is None and day == ctx.today:
         # No time given: it has just finished, so work back from when it was typed.
@@ -217,40 +222,36 @@ def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
 class ActivityTracker(Tracker):
     slug = "activity"
     name = "Out and about"
-    version = "0.4.0"
+    version = "0.5.0"
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30
     description = (
         "Activity away from the gym: walks, runs, bike rides, hikes, climbing, sport and "
-        "games, swimming, time out and about. Never weights or gym machines."
+        "games, swimming, time out and about. Never anything at the gym, and never sets "
+        "and reps or weights, even at home."
     )
-    analyse_hint = (
-        "one task per activity. A run, ride or walk goes here unless the person says it "
-        "was at the gym or on a gym machine (treadmill, exercise bike, rower)."
-    )
+    analyse_hint = "one task per activity."
     guidance = """Out and about rules:
-- These are activities away from the gym. Anything at the gym, or with weights, is \
-not for this tracker.
 - Activities are found by id: find_activities shows each one as [id N]."""
-    change_guidance = """- Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
+    change_guidance = """- Only activities away from the gym. Anything at the gym, or sets with \
+weights, is not for this tracker.
+- Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
 - Walks, hikes, runs and rides: if the person gave either how long or how far, log it \
 with just that one and leave the other out. Dagda works out the other from their \
 usual pace and marks it as an estimate. Never make up the missing one yourself. If \
-they gave neither, call ask_user first, e.g. "How long was the walk, or how far?".
+they gave neither, call ask_user first, e.g. "How long was the walk, or how far?". If \
+they answer "Use your best estimate", give a typical length from their earlier ones \
+of that kind (Dagda marks it as an estimate).
 - Any other activity needs its length. If the person did not say how long it took, \
 call ask_user first, e.g. "How long was the football?".
 - For a question's choices, call find_activities with that kind and days 90 and \
-offer up to 3 of the person's earlier ones, written like "45 min" or "3.2 km". If \
-there are none, give no choices.
+offer up to 3 of the person's earlier ones, written like "45 min" or "3.2 km".
 - A vague answer such as "a couple of hours" or "most of the afternoon" is fine: turn \
 it into minutes (120, 180).
-- Leave out start_time unless the person says when it started; it is then worked \
-back from when they typed the message.
 - Set effort only when the person says how hard it felt ("easy", "tough", "knackered").
 - To correct or delete an activity, call find_activities first (with date when the \
-person names a day), then use update_activity or delete_activity with its id. Never \
-call log_activity to correct something."""
+person names a day), then update_activity or delete_activity."""
 
     def tools(self) -> list[Tool]:
         return [
