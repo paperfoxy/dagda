@@ -128,18 +128,13 @@ where the numbers came from and the Edit food and All foods keys.
         <p class="fv-dim">Updated {{ food.updated_at|date:"j M Y" }}</p>
       </div>
     </section>
-    <section class="card sidepanel mv-actions">
-      <h2>{% if food.is_recipe %}This recipe{% else %}This food{% endif %}</h2>
-      <div class="mv-bigkeys">
-        {% if food.is_recipe %}
-        <a class="btn primary mv-key big" href="{% url 'meals:recipe_edit' food.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit recipe</a>
-        <a class="btn mv-key" href="{% url 'meals:recipe_list' %}"><i class="ph ph-book-open" aria-hidden="true"></i> All recipes</a>
-        {% else %}
-        <a class="btn primary mv-key big" href="{% url 'meals:food_edit' food.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit food</a>
-        <a class="btn mv-key" href="{% url 'meals:food_list' %}"><i class="ph ph-list" aria-hidden="true"></i> All foods</a>
-        {% endif %}
-      </div>
-    </section>
+    {% if food.is_recipe %}
+    {% url 'meals:recipe_edit' food.pk as edit_url %}{% url 'meals:recipe_list' as list_url %}{% if not in_use %}{% url 'meals:food_delete' food.pk as del_url %}{% endif %}
+    {% include "includes/change_card.html" with title="Change this recipe" edit_url=edit_url edit_label="Edit recipe" list_url=list_url list_label="All recipes" delete_url=del_url delete_label="Delete" list_icon="book-open" note=in_use %}
+    {% else %}
+    {% url 'meals:food_edit' food.pk as edit_url %}{% url 'meals:food_list' as list_url %}{% if not in_use %}{% url 'meals:food_delete' food.pk as del_url %}{% endif %}
+    {% include "includes/change_card.html" with title="Change this food" edit_url=edit_url edit_label="Edit food" list_url=list_url list_label="All foods" delete_url=del_url delete_label="Delete" note=in_use %}
+    {% endif %}
   </aside>
 </div>
 {% endblock %}

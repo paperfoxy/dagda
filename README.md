@@ -285,6 +285,7 @@ How the current versions were reached:
 | | #33 | Back links, buttons and clickable cards; workouts list renamed | 0.9.2 |
 | | #36 | Exercise page redesign: week drum, heatmap, gym tracker, workout labels, records, volume and lift progress; seated rows no longer count as rowing | 0.10.0 |
 | | #42 | Fix: Strong import reads the current export layout (Workout, Exercise, Set, units in headers, timezone) | 0.14.1 |
+| | #47 | Workout edit in the new look (set sheets per exercise); shared Change card; Delete flips to Confirm/Cancel | 0.16.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -305,6 +306,7 @@ How the current versions were reached:
 | | #35 | Dashboard card shows the day page gauges and comes first | 0.12.0 |
 | | #44 | Food page, Foods list and food edit in the new look | 0.15.0 |
 | | #45 | Every dish a version of a recipe: recipe pages, list, edit, update to match | 0.16.0 |
+| | #47 | Meal edit in the new look; shared Change card; Delete flips to Confirm/Cancel; foods and recipes can be deleted | 0.17.0 |
 
 ## Layout
 

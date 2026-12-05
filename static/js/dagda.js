@@ -351,3 +351,76 @@ document.addEventListener("change", (e) => {
   if (sel && sel.value === "new") { document.getElementById("new-food")?.showModal(); sel.value = ""; }
 });
 document.addEventListener("click", (e) => { if (e.target.closest("[data-dialog-close]")) e.target.closest("dialog")?.close(); });
+
+/* Delete keys flip in place into Confirm and Cancel; Cancel, Escape or a click
+   elsewhere flips them back. */
+(() => {
+  const flip = (form, open) => {
+    form.querySelector("[data-confirm-ask]").hidden = open;
+    form.querySelector(".ck-pair").hidden = !open;
+    form.classList.toggle("is-asking", open);
+    if (open) form.querySelector(".ck-yes")?.focus();
+  };
+  document.addEventListener("click", (e) => {
+    const ask = e.target.closest("[data-confirm-ask]");
+    const cancel = e.target.closest("[data-confirm-cancel]");
+    if (ask) flip(ask.closest("[data-confirm]"), true);
+    else if (cancel) flip(cancel.closest("[data-confirm]"), false);
+    document.querySelectorAll("[data-confirm].is-asking").forEach((f) => { if (!f.contains(e.target)) flip(f, false); });
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll("[data-confirm].is-asking").forEach((f) => flip(f, false)); });
+})();
+
+/* Meal edit: each row's kcal and bar, and the ring, follow the amounts. A row takes
+   grams or servings, whichever box has a number. */
+document.addEventListener("input", (e) => {
+  const form = e.target.closest("form[data-meal-form]");
+  if (!form) return;
+  const tot = { kcal: 0, p: 0, c: 0, f: 0 };
+  form.querySelectorAll(".me-row").forEach((row) => {
+    const g = parseFloat(row.querySelector("[data-amt=g]").value);
+    const s = parseFloat(row.querySelector("[data-amt=s]").value);
+    const off = row.querySelector(".re-remove input")?.checked;
+    const [k, amt] = !isNaN(g) && row.dataset.pgKcal !== "" ? ["pg", g] : !isNaN(s) && row.dataset.psKcal !== "" ? ["ps", s] : [null, 0];
+    const v = (n) => (k && !off ? (parseFloat(row.dataset[`${k}${n}`]) || 0) * amt : 0);
+    const kcal = v("Kcal"), p = v("P"), c = v("C"), f = v("F");
+    row.querySelector(".re-kcal").textContent = Math.round(kcal);
+    const en = { protein: p * 4, carbs: c * 4, fat: f * 9 }, sum = en.protein + en.carbs + en.fat;
+    row.querySelectorAll(".mvl-bar i").forEach((i) => { const n = i.className.replace("bar-", ""); i.style.flexGrow = sum ? Math.round(en[n] * 100 / sum) : 0; });
+    tot.kcal += kcal; tot.p += p; tot.c += c; tot.f += f;
+  });
+  const ringForm = form; // reuse the food-edit ring drawing by faking its inputs
+  const fake = { kcal: tot.kcal, protein_g: tot.p, carbs_g: tot.c, fat_g: tot.f };
+  const ORDER = ["protein", "carbs", "fat"], GAP = 1.6;
+  const en = { protein: fake.protein_g * 4, carbs: fake.carbs_g * 4, fat: fake.fat_g * 9 }, total = en.protein + en.carbs + en.fat;
+  const split = Object.fromEntries(ORDER.map((n) => [n, total ? Math.round(en[n] * 100 / total) : 0]));
+  const gap = ORDER.filter((n) => split[n]).length > 1 ? GAP : 0;
+  const svg = ringForm.querySelector(".ring");
+  if (svg) {
+    svg.querySelectorAll(".ring-arc").forEach((c) => c.remove());
+    let start = 0;
+    for (const n of ORDER) {
+      if (split[n]) {
+        const dash = Math.max(split[n] - gap, 0);
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("class", `ring-arc ring-${n}`);
+        for (const [a, val] of [["cx", 21], ["cy", 21], ["r", 15.9155]]) c.setAttribute(a, val);
+        c.setAttribute("stroke-dasharray", `${dash} ${100 - dash}`);
+        c.setAttribute("stroke-dashoffset", (((25 - start - gap / 2) % 100) + 100) % 100);
+        svg.insertBefore(c, svg.querySelector("text"));
+      }
+      start += split[n];
+    }
+    svg.querySelector(".ring-kcal").textContent = Math.round(tot.kcal);
+  }
+  const key = ringForm.querySelectorAll(".ring-key li");
+  if (key.length === 3) { key[0].lastChild.textContent = `P ${Math.round(tot.p)}g`; key[1].lastChild.textContent = `C ${Math.round(tot.c)}g`; key[2].lastChild.textContent = `F ${Math.round(tot.f)}g`; }
+});
+
+/* Workout edit: "+ Set" shows the exercise's blank row. */
+document.addEventListener("click", (e) => {
+  const add = e.target.closest("[data-add-set]");
+  if (!add) return;
+  const row = add.closest("[data-we]").querySelector(".we-new[hidden]");
+  if (row) { row.hidden = false; row.querySelector("input[type=number]")?.focus(); add.hidden = true; }
+});

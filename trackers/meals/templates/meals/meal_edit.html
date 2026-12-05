@@ -1,37 +1,64 @@
 {% extends "base.html" %}
 {% block title %}Edit meal · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block back %}{% url 'meals:meal' meal.pk as u %}{% with l=meal.get_meal_type_display %}{% include "includes/back.html" with url=u label=l %}{% endwith %}{% endblock %}
 {% block content %}
-<form method="post" class="card edit-workout">
-  {% csrf_token %}
-  <h1>Edit {{ meal.get_meal_type_display|lower }}</h1>
-  {{ form.non_field_errors }}
-  <div class="grid">
-    {% for field in form %}
-      <div class="{% if field.name == 'notes' %}wide{% endif %}">
-        {{ field.label_tag }}{{ field }}
-        {% for error in field.errors %}<p class="message error">{{ error }}</p>{% endfor %}
+{% comment %}
+Edit a meal: its type as keys, when it was in sunk LCD boxes, and each food as a row with
+its amounts in LCD boxes, a live kcal and energy bar, and a remove key. The ring follows
+the amounts as you type (static/js/dagda.js, [data-meal-form]). Dishes group their foods.
+{% endcomment %}
+<div class="split-layout mv fe me">
+  <div class="split-main">
+  <form method="post" class="card mealcard-full" data-meal-form><div class="panel">
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="message error">{{ e }}</p>{% endfor %}
+    {% for e in items.non_form_errors %}<p class="message error">{{ e }}</p>{% endfor %}
+    {{ items.management_form }}
+
+    <div class="fe-basis me-types" role="radiogroup" aria-label="Meal">
+      {% for value, label in types %}<label class="key fl-key fe-radio"><input type="radio" name="meal_type" value="{{ value }}"{% if form.meal_type.value == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
+    </div>
+    <div class="me-when">
+      <label class="lcd fe-box"><span class="lcd-label">day</span><input type="date" name="date" value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" required></label>
+      <label class="lcd fe-box me-clock"><span class="lcd-label">time</span><input type="time" name="time" value="{% if form.time.value %}{{ form.time.value|time:'H:i'|default:form.time.value }}{% endif %}"></label>
+    </div>
+    {% for field in form %}{% for e in field.errors %}<p class="message error">{{ field.label }}: {{ e }}</p>{% endfor %}{% endfor %}
+
+    <div class="fe-body">
+      <div class="re-list me-list">
+        <div class="re-head me-head"><span>food</span><span>grams</span><span>servings</span><span>kcal</span><span></span></div>
+        {% for g in groups %}
+          {% if g.dish %}<div class="me-dish"><span>{{ g.dish.name }}</span>{% if g.dish.recipe %}<span class="dish-chip"><i class="ph ph-book-open" aria-hidden="true"></i> recipe</span>{% endif %}</div>{% endif %}
+          {% for f in g.forms %}
+            <div class="re-row me-row{% if g.dish %} mvl-in{% endif %}"
+                 data-pg-kcal="{{ f.per_g.kcal|stringformat:'f' }}" data-pg-p="{{ f.per_g.protein_g|stringformat:'f' }}" data-pg-c="{{ f.per_g.carbs_g|stringformat:'f' }}" data-pg-f="{{ f.per_g.fat_g|stringformat:'f' }}"
+                 data-ps-kcal="{{ f.per_s.kcal|stringformat:'f' }}" data-ps-p="{{ f.per_s.protein_g|stringformat:'f' }}" data-ps-c="{{ f.per_s.carbs_g|stringformat:'f' }}" data-ps-f="{{ f.per_s.fat_g|stringformat:'f' }}">
+              {{ f.id }}
+              <a class="re-name" href="{% url 'meals:food' f.instance.food.pk %}">{{ f.instance.display_name }}<span class="fl-basis">{{ f.instance.food.basis_label }}{% if f.instance.cooked_grams %} · raw weight{% endif %}</span></a>
+              <label class="lcd fe-box re-amt"><span class="fe-in"><input type="number" step="any" min="0" name="{{ f.grams.html_name }}" value="{% if f.grams.value is not None and f.grams.value != '' %}{{ f.grams.value|floatformat:'-1' }}{% endif %}" inputmode="decimal" aria-label="{{ f.instance.food.name }} grams" data-amt="g"><small>g</small></span></label>
+              <label class="lcd fe-box re-amt"><span class="fe-in"><input type="number" step="any" min="0" name="{{ f.servings.html_name }}" value="{% if f.servings.value is not None and f.servings.value != '' %}{{ f.servings.value|floatformat:'-2' }}{% endif %}" inputmode="decimal" aria-label="{{ f.instance.food.name }} servings" data-amt="s"><small>×</small></span></label>
+              <span class="re-kcal">{{ f.n.kcal|floatformat:0 }}</span>
+              <label class="key fl-key fe-radio re-remove" title="Remove {{ f.instance.food.name }}"><input type="checkbox" name="{{ f.DELETE.html_name }}"{% if f.DELETE.value %} checked{% endif %}><i class="ph ph-trash" aria-hidden="true"></i></label>
+              <span class="mvl-bar">{% for b in f.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span>
+              {% if f.instance.cooked_grams %}<input type="hidden" name="{{ f.cooked_grams.html_name }}" value="{{ f.cooked_grams.value|default:'' }}">{% else %}<input type="hidden" name="{{ f.cooked_grams.html_name }}" value="">{% endif %}
+              {% if f.errors %}<p class="message error me-err">{% for e in f.non_field_errors %}{{ e }} {% endfor %}{% for field in f %}{% for e in field.errors %}{{ field.label }}: {{ e }} {% endfor %}{% endfor %}</p>{% endif %}
+            </div>
+          {% endfor %}
+        {% endfor %}
+        <p class="muted small">To add a food, type it on the dashboard, e.g. "add a banana to breakfast".</p>
+        <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
       </div>
-    {% endfor %}
+      <div class="mv-readout">
+        <div class="lcd meal-lcd mv-ring">{% include "meals/_ring.html" %}</div>
+      </div>
+    </div>
+
+    <div class="mv-bigkeys fe-keys">
+      <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save meal</button>
+      <a class="btn mv-key" href="{% url 'meals:meal' meal.pk %}">Cancel</a>
+    </div>
+  </div></form>
   </div>
-  {{ items.management_form }}
-  {{ items.non_form_errors }}
-  <table class="sets-table">
-    <thead><tr><th>Food</th><th>Grams</th><th>Servings</th><th title="Weight once cooked, when grams are raw or dry">Cooked g</th><th>Del</th></tr></thead>
-    <tbody>
-      {% for f in items %}
-        <tr>
-          <td>{{ f.id }}{% if f.instance.dish %}<span class="muted small">{{ f.instance.dish.name }} ·</span> {% endif %}{{ f.instance.food.name }} <span class="muted small">{{ f.instance.food.basis_label }}</span></td>
-          <td>{{ f.grams }}</td>
-          <td>{{ f.servings }}</td>
-          <td>{{ f.cooked_grams }}</td>
-          <td>{{ f.DELETE }}</td>
-        </tr>
-        {% if f.errors %}<tr><td colspan="5"><p class="message error">{% for e in f.non_field_errors %}{{ e }} {% endfor %}{% for field in f %}{% for e in field.errors %}{{ field.label }}: {{ e }} {% endfor %}{% endfor %}</p></td></tr>{% endif %}
-      {% endfor %}
-    </tbody>
-  </table>
-  <p class="muted small">To add a food, type it on the dashboard, e.g. "add a banana to breakfast".</p>
-  <button type="submit">Save</button>
-</form>
+</div>
 {% endblock %}

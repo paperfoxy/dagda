@@ -13,6 +13,7 @@ urlpatterns = [
     path("foods/", views.food_list, name="food_list"),
     path("foods/<int:pk>/", views.food_view, name="food"),
     path("foods/<int:pk>/edit/", views.food_edit, name="food_edit"),
+    path("foods/<int:pk>/delete/", views.food_delete, name="food_delete"),
     path("recipes/", views.recipe_list, name="recipe_list"),
     path("recipes/<int:pk>/edit/", views.recipe_edit, name="recipe_edit"),
     path("recipes/<int:pk>/add-food/", views.recipe_add_food, name="recipe_add_food"),
