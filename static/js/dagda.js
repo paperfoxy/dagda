@@ -694,6 +694,31 @@ document.addEventListener("change", (e) => {
   });
 })();
 
+/* LCD names too long for their window (Lift progress) slide to show the rest.
+   Measured, because whether a name fits depends on the screen, the theme's font and
+   whether the side drawer is open, so each name is watched for size changes. */
+(() => {
+  const measure = (box) => {
+    box.classList.remove("is-long");
+    const dist = box.scrollWidth - box.clientWidth;
+    if (!box.clientWidth || dist <= 1) return;
+    box.style.setProperty("--mq-dist", `${dist + 2}px`);
+    // Each pass rests 20% at both ends and slides for 60%. Alternating passes join
+    // those rests, so a pass of at least 7.5s gives a 3 second pause every cycle;
+    // the slide runs at about 25px a second or faster.
+    box.style.setProperty("--mq-time", `${Math.max(7.5, dist / 25 / 0.6).toFixed(1)}s`);
+    box.classList.add("is-long");
+  };
+  const seen = new WeakSet();
+  const watch = window.ResizeObserver && new ResizeObserver((entries) => entries.forEach((e) => measure(e.target)));
+  const all = () => document.querySelectorAll(".mq").forEach((box) => {
+    measure(box);
+    if (watch && !seen.has(box)) { seen.add(box); watch.observe(box); }
+  });
+  document.addEventListener("DOMContentLoaded", () => { all(); document.fonts?.ready.then(all); });
+  document.addEventListener("htmx:afterSettle", all);
+})();
+
 // Copy key beside a new device token (Settings → Devices). The clipboard API needs
 // HTTPS, so plain http on the home network falls back to selecting the text.
 document.addEventListener("click", (e) => {
