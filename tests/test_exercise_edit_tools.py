@@ -127,7 +127,8 @@ def test_analyse_prompt_keeps_a_session_as_one_task(enqueue):
     assert "one task per workout session" in client.calls[0]["messages"][1]["content"]
 
 
-def test_analyse_schema_limits_trackers_to_enabled_ones(enqueue):
+def test_analyse_schema_limits_trackers_to_enabled_ones(enqueue, settings):
+    settings.LLM_ANALYSE_SCHEMA = True
     enqueue("ran 5k")
     client = ScriptedLLM([plan()] * 2)
     drain(client)
@@ -141,8 +142,7 @@ def test_analyse_schema_limits_trackers_to_enabled_ones(enqueue):
 def test_analyse_without_the_schema_grammar(enqueue, settings):
     """For Qwen4: with the grammar and thinking off it answered {"tasks":[]} to
     "went on a walk" (5 Dec); asked in the prompt only, it records the walk."""
-    settings.LLM_ANALYSE_SCHEMA = False
-    enqueue("ran 5k")
+    enqueue("ran 5k")  # LLM_ANALYSE_SCHEMA is off by default
     client = ScriptedLLM([plan()] * 2)
     drain(client)
     first = client.calls[0]
