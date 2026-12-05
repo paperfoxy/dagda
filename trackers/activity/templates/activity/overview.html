@@ -54,11 +54,6 @@ burned inside). Below, the week's gym sessions and activities as their own cards
           </div>
         </div>
       </div>
-      {% if hm == "a" %}
-        <ul class="ring-key ex-key oa-key av-key"><li><i class="sw av-gym"></i>gym</li><li><i class="sw av-out"></i>out and about</li><li><i class="sw av-both"></i>both</li></ul>
-      {% else %}
-        <ul class="ring-key ex-key oa-key av-key">{% for c in gym_cats %}<li><i class="sw sw-{{ c.slot }}"></i>{{ c.label }}</li>{% endfor %}{% for key, label in families %}<li><i class="sw fam-{{ key }}"></i>{{ label }}</li>{% endfor %}</ul>
-      {% endif %}
     </div></section>
 
     {% if not items %}
