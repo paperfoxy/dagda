@@ -5,10 +5,5 @@
     <span class="lc-when"><span class="lc-day">{{ a.day|date:"D j M" }}</span>{% include "exercise/_digits.html" with digits=a.clock_digits cls="lc-clock" %}</span>
   </header>
   <p class="oa-line">{% if a.effort %}<span class="oa-effort oa-{{ a.effort }}">{{ a.effort }}</span>{% endif %}{% if a.notes %}{{ a.notes }}{% elif not a.effort %}<span class="muted">–</span>{% endif %}</p>
-  <div class="lc-meters oa-meters">
-    <div class="lcd lc-meter"><span class="lc-v">{% if a.duration_estimated %}~{% endif %}{{ a.minutes|default:"–" }}</span><span class="lc-l">min</span></div>
-    <div class="lcd lc-meter"><span class="lc-v">{% if a.distance_estimated %}~{% endif %}{{ a.km|default:"–" }}</span><span class="lc-l">km</span></div>
-    <div class="lcd lc-meter"><span class="lc-v">{% if a.estimated and a.pace %}~{% endif %}{{ a.pace|default:"–" }}</span><span class="lc-l">pace</span></div>
-    <div class="lcd lc-meter"><span class="lc-v">{% if a.kcal %}{{ a.kcal|floatformat:0 }}{% else %}–{% endif %}</span><span class="lc-l">kcal</span></div>
-  </div>
+  {% include "activity/_meters.html" %}
 </section>

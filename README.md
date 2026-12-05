@@ -415,6 +415,7 @@ How the current versions were reached:
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
 | | #64 | Learns your pace on walks, hikes, runs and rides; only a time or a distance fills in the other as an estimate (~) | 0.3.0 |
+| | #68 | Fix: label meters no longer push each other off the card (two rows on a narrow card); the activity page uses the two-thirds layout, with pace against your usual, bests for the kind and the Change card | 0.3.1 |
 
 ## Layout
 

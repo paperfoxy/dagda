@@ -1,0 +1,7 @@
+{# The four meters of an activity label: min, km, pace, kcal. ~ marks an estimate. #}
+<div class="lc-meters oa-meters">
+  <div class="lcd lc-meter"><span class="lc-v">{% if a.duration_estimated %}~{% endif %}{{ a.minutes|default:"–" }}</span><span class="lc-l">min</span></div>
+  <div class="lcd lc-meter"><span class="lc-v">{% if a.distance_estimated %}~{% endif %}{{ a.km|default:"–" }}</span><span class="lc-l">km</span></div>
+  <div class="lcd lc-meter"><span class="lc-v">{% if a.pace %}{% if a.estimated %}~{% endif %}{{ a.pace_parts.0 }}{% else %}–{% endif %}</span><span class="lc-l">{% if a.pace %}{{ a.pace_parts.1 }}{% else %}pace{% endif %}</span></div>
+  <div class="lcd lc-meter"><span class="lc-v">{% if a.kcal %}{{ a.kcal|floatformat:0 }}{% else %}–{% endif %}</span><span class="lc-l">kcal</span></div>
+</div>

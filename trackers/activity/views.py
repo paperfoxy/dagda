@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from dagda import days
 from journal.models import body_weight_kg
-from trackers.activity import page
+from trackers.activity import pace, page
 from trackers.activity.forms import ActivityForm
 from trackers.activity.models import Activity
 
@@ -54,7 +54,18 @@ def activity_all(request):
 def activity_detail(request, pk):
     activity = get_object_or_404(Activity, pk=pk)
     page.dress([activity], body_weight_kg(request.user))
-    return render(request, "activity/activity_detail.html", {"activity": activity})
+    best = next((b for b in page.bests() if b["fam"] == activity.fam), None)
+    return render(
+        request,
+        "activity/activity_detail.html",
+        {
+            "activity": activity,
+            "a": activity,
+            "usual": pace.compare(activity),
+            "best": best,
+            "weight": body_weight_kg(request.user),
+        },
+    )
 
 
 @require_http_methods(["GET", "POST"])
