@@ -67,6 +67,8 @@ def workout_list(request):
             "volume": page.week_volume(workouts),
             "volume_target": page.WEEK_SET_TARGET,
             "progress": page.lift_progress(today),
+            "progress_stats": page.PROGRESS_STATS,
+            "statkeys_mock": request.GET.get("k", "a"),
         },
     )
 

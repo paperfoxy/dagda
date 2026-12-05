@@ -397,9 +397,41 @@ def week_volume(workouts: list[Workout]) -> list[dict]:
     return rows
 
 
+# The stats the Lift progress keys switch between: key, key label, unit, what it plots.
+PROGRESS_STATS = [
+    ("e1rm", "1RM", "kg", "Best estimated 1RM each week, from sets of up to 15 reps"),
+    ("top", "Top", "kg", "Heaviest working set each week"),
+    ("volume", "Vol", "kg", "Volume each week: weight × reps over every working set"),
+    ("reps", "Reps", "reps", "Most reps in one working set each week"),
+]
+
+
+def _chart(weeks: dict[int, float]) -> dict:
+    """One stat's weekly values as SVG polyline points in a 100 x 40 box."""
+    lo_v, hi_v = min(weeks.values()), max(weeks.values())
+    span = (hi_v - lo_v) or 1
+    ordered = sorted(weeks.items())
+    pts = [
+        (round(w * 100 / (PROGRESS_WEEKS - 1), 1), round(36 - (v - lo_v) / span * 32, 1))
+        for w, v in ordered
+    ]
+    now, change = ordered[-1][1], ordered[-1][1] - ordered[0][1]
+    return {
+        "points": " ".join(f"{x},{y}" for x, y in pts),
+        "now": _num(now),
+        "change": ("+" if change >= 0 else "−") + _num(abs(change)),
+        "down": change < 0,
+    }
+
+
+def _num(v: float) -> str:
+    """Whole numbers past 100 (volume, big lifts), one decimal below."""
+    return f"{v:,.0f}" if v >= 100 or v == int(v) else f"{v:.1f}"
+
+
 def lift_progress(today: date) -> list[dict]:
-    """Estimated 1RM by week over the last 12 weeks for the most-used weighted lifts,
-    as SVG polyline points in a 100 x 40 box."""
+    """Each PROGRESS_STATS stat by week over the last 12 weeks for the most-used
+    weighted lifts. The same lifts show whichever stat is picked."""
     first = week_start(today) - timedelta(weeks=PROGRESS_WEEKS - 1)
     lo, _ = _bounds(first, today)
     sets = (
@@ -409,21 +441,23 @@ def lift_progress(today: date) -> list[dict]:
         .exclude(kind=Set.Kind.WARMUP)
         .select_related("workout_exercise__exercise", "workout_exercise__workout")
     )
-    best: dict[int, dict[int, float]] = {}
+    stats: dict[int, dict[str, dict[int, float]]] = {}
     uses: Counter = Counter()
     names: dict[int, ExerciseType] = {}
     for s in sets:
-        value = records.e1rm(s.weight_kg, s.reps)
-        if not value:
-            continue
         ex = s.workout_exercise.exercise
         week = (
             week_start(timezone.localtime(s.workout_exercise.workout.started_at).date()) - first
         ).days // 7
         names[ex.pk] = ex
         uses[ex.pk] += 1
-        best.setdefault(ex.pk, {})
-        best[ex.pk][week] = max(best[ex.pk].get(week, 0), value)
+        mine = stats.setdefault(ex.pk, {key: {} for key, *_ in PROGRESS_STATS})
+        e = records.e1rm(s.weight_kg, s.reps)
+        if e:
+            mine["e1rm"][week] = max(mine["e1rm"].get(week, 0), e)
+        mine["top"][week] = max(mine["top"].get(week, 0), s.weight_kg)
+        mine["volume"][week] = mine["volume"].get(week, 0) + s.weight_kg * s.reps
+        mine["reps"][week] = max(mine["reps"].get(week, 0), s.reps)
 
     def rank(pk):
         key = names[pk].key
@@ -431,26 +465,20 @@ def lift_progress(today: date) -> list[dict]:
         return (main is None, main or 0, -uses[pk])
 
     out = []
-    for pk in sorted((pk for pk in best if len(best[pk]) >= 2), key=rank)[:PROGRESS_LIFTS]:
-        weeks = best[pk]
-        lo_v, hi_v = min(weeks.values()), max(weeks.values())
-        span = (hi_v - lo_v) or 1
-        pts = [
-            (round(w * 100 / (PROGRESS_WEEKS - 1), 1), round(36 - (v - lo_v) / span * 32, 1))
-            for w, v in sorted(weeks.items())
-        ]
-        values = [v for _, v in sorted(weeks.items())]
+    for pk in sorted((pk for pk in stats if len(stats[pk]["top"]) >= 2), key=rank)[
+        :PROGRESS_LIFTS
+    ]:
         found = muscle_of(names[pk])
+        charts = []
+        for key, _, unit, _ in PROGRESS_STATS:
+            weeks = stats[pk][key]
+            chart = _chart(weeks) if len(weeks) >= 2 else None
+            charts.append({"key": key, "unit": unit, "chart": chart})
         out.append(
             {
                 "exercise": names[pk],
                 "slot": found[1] if found else "general",
-                "points": " ".join(f"{x},{y}" for x, y in pts),
-                "last": pts[-1],
-                "now": values[-1],
-                "change": values[-1] - values[0],
-                "low": lo_v,
-                "high": hi_v,
+                "charts": charts,
             }
         )
     return out

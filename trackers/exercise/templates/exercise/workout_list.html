@@ -104,22 +104,39 @@
       <p class="muted small vol-note">Working sets, counted for each exercise's main muscle. The tick marks {{ volume_target }} a week.</p>
     </section>
 
-    <section class="card sidepanel progpanel">
-      <h2><a class="panel-key" href="{% url 'exercise:exercise_list' %}" title="Every exercise and its records">Lift progress <i class="ph ph-caret-right" aria-hidden="true"></i></a></h2>
+    <section class="card sidepanel progpanel" data-statpanel data-stat="e1rm">
+      <div class="prog-head">
+        <h2><a class="panel-key" href="{% url 'exercise:exercise_list' %}" title="Every exercise and its records">Lift progress <i class="ph ph-caret-right" aria-hidden="true"></i></a></h2>
+        {% if progress %}
+          {# Interlocked deck keys: pressing one latches it down and pops the others up. #}
+          <div class="statkeys sk-{{ statkeys_mock }}" role="radiogroup" aria-label="What the charts show">
+            {% for key, label, unit, title in progress_stats %}<button type="button" class="statkey" role="radio" data-stat-key="{{ key }}" aria-checked="{% if forloop.first %}true{% else %}false{% endif %}" title="{{ title }}"><span class="sk-led" aria-hidden="true"></span><span class="sk-label">{{ label }}</span></button>{% endfor %}
+          </div>
+        {% endif %}
+      </div>
       {% if progress %}
         <div class="proggrid">
           {% for p in progress %}
-            <a class="lcd prog cat-{{ p.slot }}" href="{% url 'exercise:exercise_detail' p.exercise.pk %}" title="Estimated 1RM by week, last 12 weeks">
+            <a class="lcd prog cat-{{ p.slot }}" href="{% url 'exercise:exercise_detail' p.exercise.pk %}">
               <span class="prog-name">{{ p.exercise.name }}</span>
-              <svg class="prog-chart" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-                <polyline class="prog-grid" points="0,4 100,4"/><polyline class="prog-grid" points="0,36 100,36"/>
-                <polyline class="prog-line" points="{{ p.points }}"/>
-              </svg>
-              <span class="prog-now">{{ p.now|floatformat:1 }}<small>kg</small></span>
-              <span class="prog-change{% if p.change < 0 %} is-down{% endif %}">{% if p.change >= 0 %}+{% endif %}{{ p.change|floatformat:1 }}</span>
+              {% for c in p.charts %}
+                <span class="prog-stat" data-stat-show="{{ c.key }}">
+                  {% if c.chart %}
+                    <svg class="prog-chart" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                      <polyline class="prog-grid" points="0,4 100,4"/><polyline class="prog-grid" points="0,36 100,36"/>
+                      <polyline class="prog-line" points="{{ c.chart.points }}"/>
+                    </svg>
+                    <span class="prog-now">{{ c.chart.now }}<small>{{ c.unit }}</small></span>
+                    <span class="prog-change{% if c.chart.down %} is-down{% endif %}">{{ c.chart.change }}</span>
+                  {% else %}
+                    <span class="prog-none">Needs two weeks</span>
+                  {% endif %}
+                </span>
+              {% endfor %}
             </a>
           {% endfor %}
         </div>
+        <p class="muted small prog-note">{% for key, label, unit, title in progress_stats %}<span data-stat-show="{{ key }}">{{ title }}, last 12 weeks.</span>{% endfor %}</p>
       {% else %}<p class="muted small">Lift the same exercise in two different weeks to see a trend.</p>{% endif %}
     </section>
   </aside>

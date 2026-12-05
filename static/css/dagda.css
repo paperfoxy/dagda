@@ -592,6 +592,25 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .vol-bar::after { content: ""; position: absolute; left: var(--target); top: -3px; bottom: -3px; border-left: 2px solid var(--lcd-fg); opacity: .8; }
 .vol-n { text-align: right; font-weight: 700; }
 .vol-note { margin: 8px 0 0; }
+/* Stat keys switch what the charts plot; only the picked stat's chart, readout and note show. */
+.prog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.prog-head h2 { margin: 0; }
+[data-statpanel] [data-stat-show] { display: none; }
+[data-statpanel][data-stat="e1rm"] [data-stat-show="e1rm"], [data-statpanel][data-stat="top"] [data-stat-show="top"],
+[data-statpanel][data-stat="volume"] [data-stat-show="volume"], [data-statpanel][data-stat="reps"] [data-stat-show="reps"] { display: contents; }
+.prog-none { grid-column: 1 / -1; grid-row: 2 / span 2; align-self: center; font-size: .7rem; color: var(--lcd-dim); text-transform: uppercase; }
+.prog-note { margin: 8px 0 0; }
+.statkeys { display: inline-flex; gap: 6px; }
+.statkey { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 5px 9px; font: 700 .68rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  background: var(--card); color: var(--muted); border: 1px solid var(--border); border-radius: calc(var(--radius) * .5); cursor: pointer; box-shadow: none; }
+.statkey[aria-checked="true"] { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+.statkey .sk-led { display: none; }
+/* A: one joined bank of keys. B: separate keys. */
+.statkeys.sk-a { gap: 0; }
+.statkeys.sk-a .statkey { border-radius: 0; margin-left: -1px; }
+.statkeys.sk-a .statkey:first-child { border-radius: calc(var(--radius) * .5) 0 0 calc(var(--radius) * .5); margin-left: 0; }
+.statkeys.sk-a .statkey:last-child { border-radius: 0 calc(var(--radius) * .5) calc(var(--radius) * .5) 0; }
+.statkeys.sk-a .statkey[aria-checked="true"] { position: relative; z-index: 1; }
 .proggrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .prog { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 46px auto; gap: 4px 8px; padding: 8px 10px; text-decoration: none; color: var(--lcd-fg); font-family: var(--mono); }
 .prog-name { grid-column: 1 / -1; font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--lcd-dim); text-transform: uppercase; }
