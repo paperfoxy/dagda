@@ -693,3 +693,20 @@ document.addEventListener("change", (e) => {
     if (saved) document.querySelectorAll("[data-statpanel]").forEach((p) => pick(p, saved));
   });
 })();
+
+// Copy key beside a new device token (Settings → Devices). The clipboard API needs
+// HTTPS, so plain http on the home network falls back to selecting the text.
+document.addEventListener("click", (e) => {
+  const key = e.target.closest("[data-copy]");
+  if (!key) return;
+  const code = key.closest("[data-copy-wrap]")?.querySelector("[data-copy-text]");
+  if (!code) return;
+  const done = () => { const label = key.querySelector("span"); if (label) label.textContent = "Copied"; };
+  const select = () => {
+    const range = document.createRange(); range.selectNodeContents(code);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    try { if (document.execCommand("copy")) done(); } catch (_) {}
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code.textContent.trim()).then(done, select);
+  else select();
+});

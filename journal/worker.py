@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from agent.llm import LLMClient, LLMUnavailable, get_client
 from agent.runner import run_job
+from alerts import service as alerts
 from journal import queue
 
 logger = logging.getLogger(__name__)
@@ -58,6 +59,10 @@ def run_forever(
             if released:
                 logger.warning("Returned %d stale job(s) to the queue.", released)
             queue.prune_llm_logs()
+            try:
+                alerts.tick()  # alert checks, then ntfy pushes (quiet hours, daily cap)
+            except Exception:
+                logger.exception("Alerts tick failed")
             last_stale_check = time.monotonic()
         try:
             worked = process_one(client, name)

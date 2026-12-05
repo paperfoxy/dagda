@@ -1,0 +1,23 @@
+# Dagda's worker on the live VM: runs brigit jobs, alert checks and ntfy pushes.
+[Unit]
+Description=Dagda worker
+After=network-online.target dagda-web.service
+Wants=network-online.target
+
+[Service]
+User=dagda
+Group=dagda
+WorkingDirectory=/opt/dagda
+ExecStart=/opt/dagda/.venv/bin/python manage.py run_worker
+Restart=on-failure
+RestartSec=10
+# The worker stops cleanly on SIGTERM; give a running LLM call time to finish.
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/dagda
+
+[Install]
+WantedBy=multi-user.target

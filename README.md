@@ -82,7 +82,16 @@ git-ignored `.env` file next to `manage.py`.
 | `DAGDA_DEBUG` | `false` | Turn on only for local development. |
 | `DAGDA_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated, e.g. `coeus.lan`. |
 | `DAGDA_CSRF_TRUSTED_ORIGINS` | empty | Full origins, e.g. `http://coeus.lan:8000`. |
-| `DAGDA_SECURE_COOKIES` | `false` | Set to `true` once Dagda is served over HTTPS. |
+| `DAGDA_PUBLIC_URL` | empty | The `https://` address Pangolin serves, e.g. `https://dagda.paperfox.uk`. Adds it to the two lists above and trusts the proxy's HTTPS header. Dagda won't start with it set and `DAGDA_DEBUG` on. |
+| `DAGDA_BEHIND_PROXY` | on with a public URL | Trust `X-Forwarded-Proto` / `X-Forwarded-For` from the proxy. |
+| `DAGDA_SECURE_COOKIES` | `false` | Cookies are already Secure on every HTTPS visit; `true` forces them on plain http too (the LAN address then can't log in). |
+| `DAGDA_SESSION_DAYS` | `30` | How long a login lasts. |
+| `DAGDA_LOGIN_MAX_FAILURES` | `5` | Wrong passwords from one address before it is locked out… |
+| `DAGDA_LOGIN_LOCK_MINUTES` | `15` | …for this long. |
+| `DAGDA_API_RATE_PER_MINUTE` | `30` | Requests per minute per device token. |
+| `NTFY_URL` | empty | ntfy server for phone alerts, e.g. `https://ntfy.paperfox.uk`. |
+| `NTFY_TOPIC` | empty | e.g. `dagda`. Both must be set for pushes. |
+| `NTFY_TOKEN` | empty | Access token, if the server needs one (or `NTFY_USER` and `NTFY_PASSWORD`). |
 | `DAGDA_DB_PATH` | `./db.sqlite3` | Keep it outside the checkout in production. |
 | `DAGDA_STATIC_ROOT` | `./staticfiles` | Where `collectstatic` writes. |
 | `DAGDA_TIME_ZONE` | `Europe/London` | Used for "today" everywhere. |
@@ -101,11 +110,15 @@ worker can share the database.
 
 ## Running in production
 
+The live VM setup (systemd units, install and update scripts, the Pangolin resource and
+its `/api` bypass rule) is in [deploy/README.md](deploy/README.md). The short version:
+
 On the server (e.g. coeus):
 
 ```bash
 uv sync --no-dev
 uv run python manage.py migrate
+uv run python manage.py createcachetable     # rate limits and login lockouts live here
 uv run python manage.py collectstatic --noinput
 uv run gunicorn dagda.wsgi --bind 0.0.0.0:8000 --workers 2
 uv run python manage.py run_worker   # a second long-running service
@@ -118,6 +131,43 @@ SIGTERM, and jobs left running by a crashed worker go back to the queue after 5 
 Static files are served by WhiteNoise, so no separate web server is needed on the LAN.
 `GET /healthz` returns `{"status": "ok"}` for monitoring. Back up the database with
 `sqlite3 <db> ".backup <file>"` rather than copying the file while Dagda is running.
+
+## Outside access
+
+Dagda can be reached from outside through Pangolin. HTTPS ends at Pangolin, whose own
+sign-in sits in front of Dagda's login, so the site needs both. The device API under
+`/api/` is the only path Pangolin lets through without its sign-in, and it accepts nothing
+without a device token. DEBUG must be off, cookies are Secure on HTTPS visits, and an
+address is locked out for 15 minutes after 5 wrong passwords. **Settings → Outside access**
+shows each safeguard as a lamp.
+
+## Device API
+
+For the phone's automations and home-made hardware. Make a token per device in
+**Settings → Devices** (shown once; only a hash is kept) and choose what it may do; revoke
+it there too. Send it as `Authorization: Bearer dgd_...`. Replies are small JSON.
+
+| Call | Does |
+| --- | --- |
+| `GET /api/` | Which device the token is, and what it may do |
+| `POST /api/entries` `{"text": "..."}` | Queues the text for brigit, exactly like the log box (202) |
+| `GET /api/entries/<id>` | That entry's status, what it added, and any open questions |
+| `POST /api/quick/<action>` `{...}` | A fixed action straight into a tracker, no LLM (201) |
+
+Entries from devices show in History with the device's name, and undo like any other.
+A quick action's entry can be undone but not re-run. Trackers declare quick actions in
+`quick_actions()`; the first is `meals.log`, `{"food": "Porridge", "servings": 1}` (or
+`grams`), which logs a saved food or recipe and refuses anything Dagda doesn't know yet.
+
+## Alerts
+
+Every alert shows in the bell drawer's Alerts tab. Alert types that are switched on in
+**Settings → Alerts** are also pushed to ntfy by the worker. Quiet hours (pushes wait and
+arrive as one message when they end) and a daily cap are both off until set there. At
+launch there is one type, **brigit has a question**, sent when a question has waited a
+few minutes (2 by default). Trackers declare more with `alert_types()`: a name, on or off
+by default, numbers that can be changed in Settings, and an optional `check(now, params)`
+the worker runs every minute.
 
 ## Importing from Strong
 
@@ -323,6 +373,7 @@ How the current versions were reached:
 | | #55 | Meal logging checks saved recipes first (find_recipes) | 0.20.0 |
 | | #57 | Recipe ratings: stars out of 5 with notes on the recipe page, a Rating sort on the Recipes list, Rate it on the meal view | 0.21.0 |
 | | #58 | Rules reordered with recipes first; estimate answer on a recipe question; branded food asked about; food changes can't break logged meals; recipe edit adds per-serving foods in servings; moved meals merge | 0.22.0 |
+| | Phase 5 | `meals.log` quick action for the device API | 0.23.0 |
 
 ## Layout
 
@@ -330,6 +381,9 @@ How the current versions were reached:
 dagda/      project settings (read from the environment), URLs, WSGI
 agent/      tracker contract and registry, LLM client, prompts, analyse step and task loop
 journal/    entries, jobs, the queue, the worker, the dashboard and entry pages
+devices/    device tokens and the /api/ endpoints
+alerts/     alert types, settings, ntfy delivery
+deploy/     systemd units and scripts for the live VM
 trackers/   one Django app per tracker (exercise, meals)
 templates/  base layout and login page
 static/     CSS, and htmx 2.0.4 (vendored, so pages need nothing from the internet)
@@ -343,8 +397,8 @@ tests/      pytest suite
    exercise with Strong CSV import
 2. Meals rebuild
 3. Clarifying questions that pause and resume a job
-4. Interface: one dashboard, entry history with undo, recipe ratings (this phase)
-5. Outside access, a device API and ntfy alerts
+4. Interface: one dashboard, entry history with undo, recipe ratings
+5. Outside access, a device API and ntfy alerts (this phase)
 6. Body tracking: steps, sleep, weight, water
 7. Calendar (CalDAV sync)
 8. Household: inventory, shopping, chores

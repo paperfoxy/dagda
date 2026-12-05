@@ -1,5 +1,5 @@
 {% comment %}Undo and Re-run for one history entry; each flips in place to Confirm / Cancel.{% endcomment %}
 <div class="hx-keys">
   {% if row.records %}{% url 'entry_action' row.entry.pk 'undo' as undo_url %}{% with u=undo_url|add:"?"|add:from_here %}{% include "includes/confirm_key.html" with url=u label="Undo" icon="arrow-counter-clockwise" danger=True hint=row.undo_hint %}{% endwith %}{% endif %}
-  {% if not row.entry.is_active %}{% url 'entry_action' row.entry.pk 'rerun' as rerun_url %}{% with u=rerun_url|add:"?"|add:from_here %}{% include "includes/confirm_key.html" with url=u label="Re-run" icon="arrows-clockwise" hint=row.rerun_hint %}{% endwith %}{% endif %}
+  {% if not row.entry.is_active and row.entry.source != "quick" %}{% url 'entry_action' row.entry.pk 'rerun' as rerun_url %}{% with u=rerun_url|add:"?"|add:from_here %}{% include "includes/confirm_key.html" with url=u label="Re-run" icon="arrows-clockwise" hint=row.rerun_hint %}{% endwith %}{% endif %}
 </div>

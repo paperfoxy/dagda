@@ -1,0 +1,10 @@
+{% comment %}Outside access (Phase 5): read-only lamps for each safeguard. Green: holds. Amber: fine on the home network, needed once public. Red: fix before going public.{% endcomment %}
+<section class="card st-sec" id="st-access"><div class="panel">
+  <h2 class="st-h"><i class="ph ph-globe-hemisphere-west" aria-hidden="true"></i> Outside access</h2>
+  <div class="lcd st-versions ac-list">
+    {% for row in access %}
+      <div class="st-ver ac-row{% if row.ok is None %} is-amber{% elif not row.ok %} is-bad{% endif %}" title="{{ row.note }}"><span><i class="st-led" aria-hidden="true"></i>{{ row.label }}</span><b>{{ row.value }}</b></div>
+    {% endfor %}
+  </div>
+  <p class="muted small">Set in .env on the server. See the README's “Outside access” section for the Pangolin setup.</p>
+</div></section>

@@ -21,9 +21,9 @@ LEASE = timedelta(minutes=10)
 BACKOFF = [timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=10)]
 
 
-def enqueue_entry(text: str, *, source: str = Entry.Source.WEB, user=None) -> Entry:
+def enqueue_entry(text: str, *, source: str = Entry.Source.WEB, user=None, device=None) -> Entry:
     with transaction.atomic():
-        entry = Entry.objects.create(text=text, source=source, user=user)
+        entry = Entry.objects.create(text=text, source=source, user=user, device=device)
         Job.objects.create(entry=entry, kind=Job.Kind.ANALYSE, status=Job.Status.QUEUED)
     return entry
 
@@ -263,6 +263,8 @@ def rerun(entry: Entry) -> int:
     """Remove what the entry added and read it again from the start, as if it had
     just been typed (its original time still counts as when things happened).
     Its old tasks, questions and logs are deleted. Returns how many records went."""
+    if entry.source == Entry.Source.QUICK:
+        raise ValueError("A quick action has nothing for brigit to read. Undo it instead.")
     with transaction.atomic():
         if entry.jobs.filter(status=Job.Status.RUNNING).exists():
             raise ValueError(BUSY)

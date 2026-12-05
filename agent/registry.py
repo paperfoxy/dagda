@@ -8,7 +8,7 @@ from typing import Any
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
-from agent.contract import Tool, Tracker
+from agent.contract import AlertType, QuickAction, Tool, Tracker
 from agent.schema import compact_schema
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
@@ -37,6 +37,16 @@ class Registry:
                 raise ImproperlyConfigured(f"Tool {slug}.{tool.name} needs a description.")
             tool.args.model_json_schema()  # fails loudly on a broken schema
             seen.add(tool.name)
+        for group, items in (
+            ("Quick action", tracker.quick_actions()),
+            ("Alert type", tracker.alert_types()),
+        ):
+            names: set[str] = set()
+            for item in items:
+                name = item.name if isinstance(item, QuickAction) else item.key
+                if not NAME_RE.match(name or "") or name in names:
+                    raise ImproperlyConfigured(f"{group} {name!r} in {slug!r} is not valid.")
+                names.add(name)
         self._trackers[slug] = tracker
 
     def unregister(self, slug: str) -> None:
@@ -91,3 +101,16 @@ class Registry:
 
 
 registry = Registry()
+
+
+def quick_actions() -> dict[str, tuple[Tracker, QuickAction]]:
+    """Every enabled tracker's quick actions, by full name ("meals.log")."""
+    return {
+        f"{tracker.slug}.{action.name}": (tracker, action)
+        for tracker in registry.enabled()
+        for action in tracker.quick_actions()
+    }
+
+
+def tracker_alert_types() -> list[tuple[Tracker, AlertType]]:
+    return [(t, a) for t in registry.enabled() for a in t.alert_types()]
