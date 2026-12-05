@@ -664,3 +664,32 @@ document.addEventListener("change", (e) => {
   stars.querySelectorAll(".rt-star").forEach((s, i) => s.classList.toggle("is-on", i < n));
   const score = stars.closest("form")?.querySelector("[data-rt-score]"); if (score) score.textContent = n;
 });
+
+/* Stat keys (Lift progress): pressing one latches it down, pops the others up and
+   switches what every chart in the panel plots. The pick is remembered. */
+(() => {
+  const STORE = "dagda.liftStat";
+  const pick = (panel, stat) => {
+    if (!panel.querySelector(`[data-stat-key="${stat}"]`)) return;
+    panel.dataset.stat = stat;
+    panel.querySelectorAll("[data-stat-key]").forEach((k) => k.setAttribute("aria-checked", String(k.dataset.statKey === stat)));
+  };
+  document.addEventListener("click", (e) => {
+    const key = e.target.closest("[data-stat-key]");
+    if (!key) return;
+    pick(key.closest("[data-statpanel]"), key.dataset.statKey);
+    try { localStorage.setItem(STORE, key.dataset.statKey); } catch (_) {}
+  });
+  document.addEventListener("keydown", (e) => {
+    const key = e.target.closest("[data-stat-key]");
+    if (!key || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const keys = [...key.parentElement.querySelectorAll("[data-stat-key]")];
+    const next = keys[(keys.indexOf(key) + (e.key === "ArrowRight" ? 1 : keys.length - 1)) % keys.length];
+    next.focus(); next.click(); e.preventDefault();
+  });
+  document.addEventListener("DOMContentLoaded", () => {
+    let saved = null;
+    try { saved = localStorage.getItem(STORE); } catch (_) {}
+    if (saved) document.querySelectorAll("[data-statpanel]").forEach((p) => pick(p, saved));
+  });
+})();

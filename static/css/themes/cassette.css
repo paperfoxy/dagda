@@ -221,3 +221,15 @@ button.btn { color: var(--text); }
 .mvl-kcal { font-family: "JetBrains Mono", monospace; }
 .mv-entry { background: rgba(0,0,0,.05); box-shadow: inset 0 2px 4px rgba(0,0,0,.15); }
 .share-bar .this { filter: drop-shadow(0 0 4px var(--seg-on)); }
+
+/* Lift progress stat keys: an interlocked transport-key bank in a dark tray, like a
+   tape deck's: the picked key latches down and its amber lamp lights. */
+.statkeys { padding: 3px; gap: 2px; background: #2b2420; border-radius: 6px; box-shadow: inset 0 2px 4px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.5); }
+.statkeys .statkey, .statkeys .statkey:first-child, .statkeys .statkey:last-child { margin: 0; border-radius: 3px; }
+.statkey { flex-direction: column; gap: 4px; padding: 5px 9px 4px; background: linear-gradient(#f6efdc, #d9ceb1); color: #5d5040; border: 1px solid #8a7b5e; border-radius: 4px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 4px 0 #8a7b5e; transition: transform .08s, box-shadow .08s; letter-spacing: .1em; font-size: .62rem; }
+.statkey .sk-led { display: block; width: 14px; height: 4px; border-radius: 2px; background: #6b5a3c; box-shadow: inset 0 1px 1px rgba(0,0,0,.5); }
+.statkey:hover, .statkey:focus-visible { color: var(--accent); }
+.statkey:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #8a7b5e; }
+.statkey[aria-checked="true"] { transform: translateY(3px); color: var(--text); border-color: #8a7b5e; background: linear-gradient(#e4dbc2, #cfc3a4); box-shadow: inset 0 2px 4px rgba(0,0,0,.3), 0 1px 0 #7a6a50; }
+.statkey[aria-checked="true"] .sk-led { background: var(--amber); box-shadow: 0 0 6px var(--amber), 0 0 2px #fff3d0 inset; }
