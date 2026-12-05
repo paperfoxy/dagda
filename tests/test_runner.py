@@ -82,11 +82,47 @@ def test_blocked_task_waits_for_its_input(enqueue):
 
 def test_empty_plan_means_nothing_to_record(enqueue):
     entry = enqueue("hello")
-    process_one(ScriptedLLM([plan()]))
+    client = ScriptedLLM([plan(), plan()])
+    process_one(client)
     job = entry.jobs.get()
     assert job.status == Job.Status.DONE
     assert job.result == "Nothing to record."
     assert entry.status == "done"
+    # an empty list is checked once before the entry closes
+    assert len(client.calls) == 2
+    assert "Your task list is empty" in client.calls[1]["messages"][-1]["content"]
+
+
+def test_empty_plan_recheck_can_find_tasks(enqueue):
+    """The 5 Dec bug: brigit answered {"tasks":[]} to a meal. The recheck gives it a
+    second look before the entry closes with nothing logged."""
+    entry = enqueue("2 eggs and toast for breakfast")
+    client = ScriptedLLM(
+        ['{"tasks":[]}', plan(task(1, "Log 2 eggs and toast for breakfast", tracker="meals"))]
+    )
+    process_one(client)
+    assert entry.jobs.get(kind="analyse").result == "Split into 1 task."
+    assert entry.jobs.get(kind="task").tracker == "meals"
+
+
+def test_plan_schema_requires_the_task_list():
+    from agent.runner import plan_schema
+
+    schema = plan_schema({"meals"})
+    assert schema["required"] == ["tasks"]
+    task_schema = schema["$defs"]["PlannedTask"]
+    assert task_schema["properties"]["tracker"]["enum"] == ["meals"]
+
+
+def test_analyse_fails_loudly_with_no_trackers(enqueue, settings):
+    settings.DAGDA_TRACKERS = ["gym"]  # a slug that does not exist
+    entry = enqueue("bench 3x8 at 60")
+    client = ScriptedLLM([])
+    process_one(client)
+    job = entry.jobs.get()
+    assert job.status == Job.Status.FAILED
+    assert "DAGDA_TRACKERS" in job.error
+    assert client.calls == []
 
 
 def test_invalid_plan_gets_one_retry(enqueue):

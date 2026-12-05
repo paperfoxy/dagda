@@ -66,6 +66,16 @@ class LLMClient(Protocol):
     ) -> str: ...
 
 
+def _thinking_fields(thinking: bool) -> dict[str, Any]:
+    """Both ways llama.cpp takes the thinking switch: the chat template's own
+    enable_thinking, and the standard reasoning_effort ("none" turns it off),
+    which newer builds read even when a template names the switch differently."""
+    fields: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": thinking}}
+    if not thinking:
+        fields["reasoning_effort"] = "none"
+    return fields
+
+
 class LlamaCppClient:
     def __init__(self, base_url: str, model: str = "", timeout: float = 120) -> None:
         self.url = base_url.rstrip("/") + "/chat/completions"
@@ -105,7 +115,7 @@ class LlamaCppClient:
         payload: dict[str, Any] = {
             "messages": messages,
             "temperature": 0.2,
-            "chat_template_kwargs": {"enable_thinking": thinking},
+            **_thinking_fields(thinking),
         }
         if tools:
             payload["tools"] = tools
@@ -127,7 +137,7 @@ class LlamaCppClient:
         payload = {
             "messages": messages,
             "temperature": 0.1,
-            "chat_template_kwargs": {"enable_thinking": thinking},
+            **_thinking_fields(thinking),
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {"name": "result", "schema": schema, "strict": True},
