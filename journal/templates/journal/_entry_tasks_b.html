@@ -1,10 +1,23 @@
 {% comment %}B: one cassette-label card per task; its tool calls and questions are dark LCD sub-cards in a grid under the instruction.{% endcomment %}
 {% for job in tasks %}
-  <section class="card en-ticket tone-{% if job.status == 'done' %}ok{% elif job.status == 'needs_input' %}needs_input{% else %}failed{% endif %}">
-    <header class="en-band"><span class="en-num">{{ job.plan_ref|default:forloop.counter|stringformat:"02d" }}</span><span class="en-tracker"><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i> {{ job.label }}</span>{% for dep in job.depends_on.all %}<span class="en-after">after {{ dep.plan_ref|stringformat:"02d" }}</span>{% endfor %}<span class="hx-lamp lamp-{{ job.status }}"><i aria-hidden="true"></i>{{ job.get_status_display|lower }}</span></header>
-    <p class="en-instr">{{ job.instruction }}</p>
+  <section class="card en-ticket eh-{{ head }} tone-{% if job.status == 'done' %}ok{% elif job.status == 'needs_input' %}needs_input{% else %}failed{% endif %}">
+    {% with n=job.plan_ref|default:forloop.counter|stringformat:"02d" %}
+    {% if head == "1" %}
+    <header class="eh1 lcd"><span class="eh1-n">{{ n }}</span><span class="eh1-t"><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i>{{ job.label }}</span>{% for dep in job.depends_on.all %}<span class="eh1-after">after {{ dep.plan_ref|stringformat:"02d" }}</span>{% endfor %}<span class="eh1-st"><i></i>{{ job.get_status_display|lower }}</span>{% if job.secs is not None %}<span class="eh1-s">{{ job.secs }}s</span>{% endif %}</header>
+    {% elif head == "2" %}
+    <header class="eh2"><span class="eh2-tab"><b>{{ n }}</b><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i>{{ job.label }}</span><span class="hx-lamp lamp-{{ job.status }}"><i aria-hidden="true"></i>{{ job.get_status_display|lower }}</span>{% if job.secs is not None %}<span class="en-ms">{{ job.secs }}s</span>{% endif %}</header>
+    <h3 class="eh-title">{{ job.instruction }}</h3>{% for dep in job.depends_on.all %}<p class="eh-after"><i class="ph ph-arrow-bend-down-right" aria-hidden="true"></i> after {{ dep.plan_ref|stringformat:"02d" }}</p>{% endfor %}
+    {% elif head == "3" %}
+    <header class="eh3"><span class="eh3-n lcd">{{ n }}</span><div class="eh3-body"><h3 class="eh-title">{{ job.instruction }}</h3><p class="eh3-meta"><span class="en-tracker"><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i> {{ job.label }}</span>{% for dep in job.depends_on.all %}<span class="en-after">after {{ dep.plan_ref|stringformat:"02d" }}</span>{% endfor %}<span class="hx-lamp lamp-{{ job.status }}"><i aria-hidden="true"></i>{{ job.get_status_display|lower }}</span>{% if job.secs is not None %}<span class="en-ms">{{ job.secs }}s</span>{% endif %}</p></div></header>
+    {% elif head == "4" %}
+    <header class="eh4"><span class="eh4-l">TASK {{ n }} · {{ job.label|upper }}{% for dep in job.depends_on.all %} · AFTER {{ dep.plan_ref|stringformat:"02d" }}{% endfor %}</span><span class="eh4-dots" aria-hidden="true"></span><span class="eh4-r">{{ job.get_status_display|upper }}{% if job.secs is not None %} {{ job.secs }}S{% endif %}</span></header>
+    {% else %}
+    <header class="en-band"><span class="en-num">{{ n }}</span><span class="en-tracker"><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i> {{ job.label }}</span>{% for dep in job.depends_on.all %}<span class="en-after">after {{ dep.plan_ref|stringformat:"02d" }}</span>{% endfor %}<span class="hx-lamp lamp-{{ job.status }}"><i aria-hidden="true"></i>{{ job.get_status_display|lower }}</span></header>
+    {% endif %}
+    {% endwith %}
+    {% if head != "2" and head != "3" %}<p class="en-instr">{{ job.instruction }}</p>{% endif %}
     {% if job.events %}<div class="en-subs en-subs-lcd">{% for ev in job.events %}{% include "journal/_entry_event.html" %}{% endfor %}</div>{% endif %}
-    {% if job.result %}<p class="en-result"><i class="ph ph-check" aria-hidden="true"></i> {{ job.result }}{% if job.secs is not None %} <span class="en-ms">{{ job.secs }}s</span>{% endif %}</p>{% endif %}
+    {% if job.result %}<p class="en-result"><i class="ph ph-check" aria-hidden="true"></i> {{ job.result }}{% if job.secs is not None and head == "0" %} <span class="en-ms">{{ job.secs }}s</span>{% endif %}</p>{% endif %}
     {% if job.error %}<p class="message error">{{ job.error }}</p>{% endif %}
   </section>
 {% endfor %}

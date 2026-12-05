@@ -119,7 +119,9 @@ def dismiss_question(request: HttpRequest, pk: int) -> HttpResponse:
 
 @require_GET
 def entry_detail(request: HttpRequest, pk: int) -> HttpResponse:
-    return render(request, "journal/entry_detail.html", _entry_context(pk, _variant(request)))
+    context = _entry_context(pk, _variant(request))
+    context["head"] = request.GET.get("h", "0")  # MOCK: B ticket heading iterations
+    return render(request, "journal/entry_detail.html", context)
 
 
 @require_GET
