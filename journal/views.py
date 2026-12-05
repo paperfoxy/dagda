@@ -1,4 +1,5 @@
 import logging
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
@@ -139,21 +140,97 @@ def _entry_context(pk: int) -> dict:
     }
 
 
+HISTORY_FILTERS = [
+    ("", "All", "list"),
+    ("needs_input", "Needs input", "question"),
+    ("failed", "Failed", "warning"),
+    ("undone", "Undone", "arrow-counter-clockwise"),
+]
+HISTORY_DAYS = 14
+
+
+def _filter_of(status: str) -> str:
+    """Which History filter an entry's status falls under ("" for none)."""
+    if status in ("failed", "partial"):
+        return "failed"
+    return status if status in ("needs_input", "undone") else ""
+
+
 @require_GET
 def history(request: HttpRequest) -> HttpResponse:
-    entries = Entry.objects.prefetch_related("jobs")
+    """Everything logged, newest first, a day at a time, with what each entry added and
+    Undo / Re-run keys that flip to Confirm. Side third: filters and the last two weeks."""
+    variant = request.GET.get("v", "a") if request.GET.get("v") in ("a", "b", "c") else "a"
+    wanted = request.GET.get("s", "")
+    entries = list(Entry.objects.prefetch_related("jobs"))
+    counts = {key: 0 for key, _, _ in HISTORY_FILTERS}
+    today = timezone.localdate()
+    chart = {today - timedelta(days=i): {"ok": 0, "bad": 0} for i in range(HISTORY_DAYS)}
+    for entry in entries:
+        entry.st = entry.status
+        entry.bucket = _filter_of(entry.st)
+        counts[""] += 1
+        if entry.bucket:
+            counts[entry.bucket] += 1
+        day = timezone.localtime(entry.created_at).date()
+        if day in chart:
+            chart[day]["bad" if entry.bucket else "ok"] += 1
+    if wanted in counts and wanted:
+        entries = [e for e in entries if e.bucket == wanted]
     page = Paginator(entries, 25).get_page(request.GET.get("page"))
-    rows = [
-        {
-            "entry": entry,
-            "records": queue.entry_records(entry),
-            "day": timezone.localtime(entry.created_at).date(),
-        }
-        for entry in page.object_list
-    ]
+    rows = []
+    for entry in page.object_list:
+        records = queue.entry_records(entry)
+        n = sum(len(items) for _, items in records)
+        what = f"{n} record{'s' if n != 1 else ''}"
+        rows.append(
+            {
+                "entry": entry,
+                "records": records,
+                "n": n,
+                "day": timezone.localtime(entry.created_at).date(),
+                "undo_hint": f"Removes {what}. The entry stays, marked undone.",
+                "rerun_hint": (
+                    f"Removes {what}, then brigit reads it again."
+                    if n
+                    else "brigit reads it again from the start."
+                ),
+            }
+        )
+    keep = "&".join(
+        x for x in (f"v={variant}" if variant != "a" else "", f"s={wanted}" if wanted else "") if x
+    )
     from_here = "from=history" + (f"&page={page.number}" if page.number > 1 else "")
+    peak = max([d["ok"] + d["bad"] for d in chart.values()] + [1])
+    bars = [
+        {
+            "day": day,
+            "ok": d["ok"],
+            "bad": d["bad"],
+            "h_ok": round(d["ok"] * 100 / peak),
+            "h_bad": round(d["bad"] * 100 / peak),
+            "today": day == today,
+        }
+        for day, d in sorted(chart.items())
+    ]
+    filters = [
+        {"key": key, "label": label, "icon": icon, "n": counts[key], "on": key == wanted}
+        for key, label, icon in HISTORY_FILTERS
+    ]
     return render(
-        request, "journal/history.html", {"page": page, "rows": rows, "from_here": from_here}
+        request,
+        f"journal/history_{variant}.html" if variant != "a" else "journal/history.html",
+        {
+            "page": page,
+            "rows": rows,
+            "from_here": from_here,
+            "keep": keep,
+            "variant": variant,
+            "wanted": wanted,
+            "filters": filters,
+            "bars": bars,
+            "week_total": sum(b["ok"] + b["bad"] for b in bars[-7:]),
+        },
     )
 
 

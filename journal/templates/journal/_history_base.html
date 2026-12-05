@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}History · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
+{% block content %}
+<div class="split-layout hx hx-{{ variant }}">
+  <div class="split-main">
+    <section class="card hx-head">
+      <h1>History</h1>
+      <p class="muted small">Everything you've logged, newest first, with what each entry added. Undo removes what it added; Re-run has brigit read it again.</p>
+      <nav class="hx-filters-inline" aria-label="Filter">{% for f in filters %}<a class="fl-key{% if f.on %} is-down{% endif %}" href="?{% if variant != 'a' %}v={{ variant }}&{% endif %}{% if f.key %}s={{ f.key }}{% endif %}"><i class="ph ph-{{ f.icon }}" aria-hidden="true"></i> {{ f.label }}{% if f.key and f.n %} <b>{{ f.n }}</b>{% endif %}</a>{% endfor %}</nav>
+    </section>
+    {% if not rows %}<section class="card"><p class="muted">{% if wanted %}Nothing here.{% else %}Nothing logged yet.{% endif %}</p></section>{% endif %}
+    {% block list %}{% endblock %}
+    {% if page.paginator.num_pages > 1 %}
+      <p class="btns spread hx-pages">
+        {% if page.has_previous %}<a class="btn" href="?{% if keep %}{{ keep }}&{% endif %}page={{ page.previous_page_number }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Newer</a>{% else %}<span></span>{% endif %}
+        <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn" href="?{% if keep %}{{ keep }}&{% endif %}page={{ page.next_page_number }}">Older <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% else %}<span></span>{% endif %}
+      </p>
+    {% endif %}
+  </div>
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="hx-side" aria-expanded="false" aria-label="Filters and the last two weeks"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="hx-side" aria-label="Filters and the last two weeks">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <section class="card sidepanel">
+      <h2>Show</h2>
+      <div class="hx-filters">{% for f in filters %}<a class="fl-key{% if f.on %} is-down{% endif %}" href="?{% if variant != 'a' %}v={{ variant }}&{% endif %}{% if f.key %}s={{ f.key }}{% endif %}"><i class="ph ph-{{ f.icon }}" aria-hidden="true"></i> {{ f.label }} <b>{{ f.n }}</b></a>{% endfor %}</div>
+    </section>
+    <section class="card sidepanel">
+      <h2>Last two weeks</h2>
+      <div class="lcd hx-chart">
+        {% for b in bars %}<div class="hx-day{% if b.today %} is-today{% endif %}" title="{{ b.day|date:'D j M' }}: {{ b.ok|add:b.bad }} entries"><span class="hx-bars"><i class="bad" style="height: {{ b.h_bad }}%"></i><i class="ok" style="height: {{ b.h_ok }}%"></i></span><span class="hx-dl">{{ b.day|date:"D"|slice:":1" }}</span></div>{% endfor %}
+      </div>
+      <p class="hx-legend"><span><i class="ok"></i> fine</span><span><i class="bad"></i> needs a look</span><span class="hx-wk"><b>{{ week_total }}</b> this week</span></p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

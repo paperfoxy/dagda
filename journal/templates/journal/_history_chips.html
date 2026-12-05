@@ -1,0 +1,3 @@
+{% comment %}What an entry added, as tracker chips that open the record.{% endcomment %}
+{% if row.records %}<ul class="hx-chips">{% for tracker, items in row.records %}{% for record in items %}<li>{% if record.url %}<a class="hx-chip" href="{{ record.url }}">{% else %}<span class="hx-chip">{% endif %}<i class="ph ph-{{ tracker.icon }}" aria-hidden="true"></i> {{ record.label }}{% if record.url %}</a>{% else %}</span>{% endif %}</li>{% endfor %}{% endfor %}</ul>
+{% elif row.entry.st == "done" %}<p class="muted small hx-none">Nothing was added.</p>{% endif %}

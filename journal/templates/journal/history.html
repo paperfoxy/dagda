@@ -1,37 +1,20 @@
-{% extends "base.html" %}
-{% block title %}History · Dagda{% endblock %}
-{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
-{% block content %}
-<section class="card">
-  <h1>History</h1>
-  <p class="muted small">Everything you've logged, newest first, with what each entry added.</p>
-  {% if not rows %}<p class="muted">Nothing logged yet.</p>{% endif %}
-</section>
-
+{% extends "journal/_history_base.html" %}
+{% comment %}A: one panel per day; each entry a row with an amber clock LCD, the entry, its record chips, a status lamp, and the keys.{% endcomment %}
+{% block list %}
 {% regroup rows by day as days %}
 {% for day in days %}
-  <h2 class="month">{{ day.grouper|date:"l j F" }}</h2>
-  {% for row in day.list %}{% with entry=row.entry records=row.records %}
-    <section class="card history-entry tap has-stretch">
-      <div class="session-head">
-        <a class="stretch" href="{{ entry.get_absolute_url }}?{{ from_here }}"><strong>{{ entry.text|truncatechars:120 }}</strong></a>
-        <span class="small">{% with st=entry.status %}<span class="status status-{{ st }}">{{ entry.status_label }}</span>{% endwith %} <span class="muted">{{ entry.created_at|time:"H:i" }}</span></span>
-      </div>
-      {% include "journal/_records.html" %}
-      {% if not records and entry.status == "done" %}<p class="muted small">Nothing was added.</p>{% endif %}
-      <p class="btns">
-        {% if records %}<a class="btn sm" href="{% url 'entry_action' entry.pk 'undo' %}?{{ from_here }}"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Undo</a>{% endif %}
-        {% if not entry.is_active %}<a class="btn sm" href="{% url 'entry_action' entry.pk 'rerun' %}?{{ from_here }}"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Re-run</a>{% endif %}
-      </p>
-    </section>
-  {% endwith %}{% endfor %}
+  <section class="card hx-daycard"><div class="panel">
+    <h2 class="hx-dayname">{{ day.grouper|date:"l" }} <span>{{ day.grouper|date:"j F" }}</span></h2>
+    {% for row in day.list %}
+      <article class="hx-row has-stretch">
+        <span class="meal-clock hx-clock">{{ row.entry.created_at|time:"H:i" }}</span>
+        <div class="hx-body">
+          <a class="stretch hx-text" href="{{ row.entry.get_absolute_url }}?{{ from_here }}">“{{ row.entry.text|truncatechars:160 }}”</a>
+          {% include "journal/_history_chips.html" %}
+        </div>
+        <div class="hx-side-col">{% include "journal/_history_lamp.html" %}{% include "journal/_history_keys.html" %}</div>
+      </article>
+    {% endfor %}
+  </div></section>
 {% endfor %}
-
-{% if page.paginator.num_pages > 1 %}
-  <p class="btns spread">
-    {% if page.has_previous %}<a class="btn" href="?page={{ page.previous_page_number }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Newer</a>{% else %}<span></span>{% endif %}
-    <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a class="btn" href="?page={{ page.next_page_number }}">Older <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% else %}<span></span>{% endif %}
-  </p>
-{% endif %}
 {% endblock %}

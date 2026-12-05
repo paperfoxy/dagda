@@ -1,0 +1,21 @@
+{% extends "journal/_history_base.html" %}
+{% comment %}C: a timeline. Times down a rail on the left, a node per entry lit in its status colour, the entry as a bubble.{% endcomment %}
+{% block list %}
+{% regroup rows by day as days %}
+<section class="card hx-timeline">
+{% for day in days %}
+  <h2 class="hx-tday"><span>{{ day.grouper|date:"D j M" }}</span></h2>
+  {% for row in day.list %}
+    <article class="hx-tl tone-{{ row.entry.bucket|default:'ok' }}">
+      <span class="hx-ttime">{{ row.entry.created_at|time:"H:i" }}</span>
+      <span class="hx-node" aria-hidden="true"></span>
+      <div class="hx-bubble has-stretch">
+        <div class="hx-bubble-top"><a class="stretch hx-text" href="{{ row.entry.get_absolute_url }}?{{ from_here }}">“{{ row.entry.text|truncatechars:160 }}”</a>{% include "journal/_history_lamp.html" %}</div>
+        {% include "journal/_history_chips.html" %}
+        {% include "journal/_history_keys.html" %}
+      </div>
+    </article>
+  {% endfor %}
+{% endfor %}
+</section>
+{% endblock %}
