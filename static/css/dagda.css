@@ -1787,98 +1787,52 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .rv .reel .led.on.lap2 { stroke: var(--rl2); filter: drop-shadow(0 0 2.5px var(--rl2)); }
 .rvw-bar.blv2 i.over.on { background: var(--rl2); box-shadow: 0 0 3px var(--rl2); }
 .split-main > .av-go { margin: 16px 0; justify-content: flex-start; } .split-main > .av-go .btn { flex: 1; justify-content: center; }
-/* Dashboard Activity card in the new ring style (mock). */
-.rv-dash { --r-steps: #8fd0ff; --r-active: #ffb340; --r-kcal: #ff3b2f; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: center; }
-.rv-dash .r-steps { --rc: var(--r-steps); } .rv-dash .r-active { --rc: var(--r-active); } .rv-dash .r-kcal { --rc: var(--r-kcal); }
-.rv-dash .rv-b1 { padding: 8px 10px 22px; gap: 10px; }
-.rv-dash .b1-dish .reel { width: 92px; }
-.rv-dash .b1-v { font-size: .95rem; }
-.rv-dash .rv-week { gap: 4px; } .rv-dash .rvw-bars { height: 44px; padding: 3px 4px; }
-.rv-dash .reel .led { stroke: color-mix(in srgb, var(--rc) 10%, #262b23); } .rv-dash .reel .led.on { stroke: var(--rc); filter: drop-shadow(0 0 2px var(--rc)); }
-.rv-dash .reel .led.on.lap { stroke: var(--rl); filter: drop-shadow(0 0 2px var(--rl)); }
-@media (max-width: 640px) { .rv-dash { grid-template-columns: 1fr; } }
-.since-plates { width: 100%; }
-/* A normal-width Activity card stacks the week row under the window. */
-.widget:not(.widget-wide) .rv-dash { grid-template-columns: 1fr; }
-.widget:not(.widget-wide) .rv-dash .rv-week { justify-content: space-between; }
-/* Dashboard Activity card top (Ben, 5 Dec): combined heatmap beside today's rings. */
-.av-dtop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
-.av-dtop .ew-heatmap { height: auto; min-height: 116px; }
-.av-dtop .rv-b1 { padding: 8px 12px; gap: 12px; }
-.av-dtop .b1-dish .reel { width: 96px; }
-.av-dtop .b1-v { font-size: .95rem; }
-.av-dtop .r-steps { --rc: #8fd0ff; } .av-dtop .r-active { --rc: #ffb340; } .av-dtop .r-kcal { --rc: #ff3b2f; }
-.av-dtop .reel .led { stroke: color-mix(in srgb, var(--rc) 10%, #262b23); }
-@media (max-width: 640px) { .av-dtop { grid-template-columns: 1fr; } }
-.av-dtop .b1-l { white-space: nowrap; }
-.av-dtop .b1-read { flex: 1; min-width: 0; }
-.av-dtop .rv-b1 { flex-direction: row; }
-.av-dtop .b1-read li { grid-template-columns: 10px minmax(0, 1fr) auto auto; }
-.av-dtop .b1-l { overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1000px) { .av-dtop .b1-dish .reel { width: 80px; } .av-dtop .b1-g { display: none; } }
-.av-dtop .reel .led.on { stroke: var(--rc); } .av-dtop .reel .led.on.lap { stroke: var(--rl); }
-/* Trimmed card (Ben, 5 Dec): ring alone, today's out bar beside the streak. */
-.av-dtop { grid-template-columns: minmax(0, 1fr) auto; }
-.av-dtop .rv-b1 { justify-content: center; padding: 8px; }
-.av-dtop .b1-dish .reel { width: 112px; }
-.av-otoday { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: stretch; }
-.av-otoday .av-oweek { height: auto; min-height: 96px; }
-.av-otoday .oa-stats { grid-template-columns: 1fr; display: grid; }
-@media (max-width: 640px) { .av-dtop { grid-template-columns: 1fr; } }
-.av-otoday { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.av-otoday .oa-col { width: 100%; } .av-otoday .oa-stack { width: 70%; margin-inline: auto; }
-.av-otoday .lc-meter { justify-content: center; } .av-otoday .lc-v { font-size: 2rem; }
-.av-otoday .oa-week { grid-template-columns: 1fr; display: grid; }
-/* Activity card (Ben's sketch, 5 Dec): a normal-width card, four panels in a 2x2, each sized
-   tight to what it holds. No blank space. */
-.av-quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.av-q { position: relative; z-index: 2; pointer-events: auto; text-decoration: none; color: inherit; min-width: 0; }
-.av-quad .r-steps { --rc: #8fd0ff; } .av-quad .r-active { --rc: #ffb340; } .av-quad .r-kcal { --rc: #ff3b2f; }
-.av-quad .reel .led { stroke: color-mix(in srgb, var(--rc) 10%, #262b23); } .av-quad .reel .led.on { stroke: var(--rc); } .av-quad .reel .led.on.lap { stroke: var(--rl); }
-/* Ring: fills its window. */
-.av-qring { display: block; padding: 6px; }
-.av-qring .b1-dish, .av-qring .reel { display: block; width: 100%; height: auto; }
-/* 4-week heatmap: square-ish cells, caption tucked under. */
-.av-qhm { display: flex; flex-direction: column; gap: 3px; padding: 6px 8px 4px; height: auto; }
-.av-qhm-grid { flex: 1; display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: 3px; }
-.av-qhm .hm-rows, .av-qhm .hm-col { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; }
-.av-qhm .hm-rows { font-size: .45rem; color: var(--lcd-dim); align-items: center; }
-.av-qhm .hm { min-height: 0; }
-.av-qcap { align-self: flex-end; font-family: var(--mono); font-size: .6rem; line-height: 1; color: var(--lcd-fg); text-transform: uppercase; letter-spacing: .08em; text-shadow: 0 0 5px currentColor, 0 0 2px currentColor; }
-/* Sub-cards with titles. */
-.av-sub { display: flex; flex-direction: column; gap: 6px; padding: 7px 8px 8px; border-radius: 8px;
+/* Dashboard Activity card (Ben, 5 Dec; rebuilt from its parts list). A normal-width card
+   holding four parts in a 2x2 grid:
+     1 Rings   - LCD, square: today's steps / active / kcal LED rings, filling it.
+     2 Heatmap - LCD, same height as Rings: last 4 weeks of the combined heatmap, "4 WKS" under it.
+     3 Gym     - titled sub-card: three days-since plates stacked, four gym lamps in a column beside them.
+     4 Out     - titled sub-card: today's minutes as one bar in its own LCD, beside two small LCDs
+                 stacked (streak, today's minutes). */
+.acd { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.acd-part { position: relative; z-index: 2; min-width: 0; pointer-events: auto; color: inherit; text-decoration: none; }
+.acd .lcd { padding: 10px 12px; }
+
+/* 1 Rings */
+.acd-rings { aspect-ratio: 1; display: grid; place-items: center; }
+.acd-rings svg.reel { display: block; width: 100%; height: 100%; }
+.acd-rings .r-steps { --rc: #8fd0ff; } .acd-rings .r-active { --rc: #ffb340; } .acd-rings .r-kcal { --rc: #ff3b2f; }
+.acd-rings .led { fill: none; stroke-width: 6; stroke: color-mix(in srgb, var(--rc) 10%, #262b23); }
+.acd-rings .led.on { stroke: var(--rc); } .acd-rings .led.on.lap { stroke: var(--rl); }
+
+/* 2 Heatmap */
+.acd-hm { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.acd-hm.heatmap { min-height: 0; display: flex; }
+.acd-hm-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: 3px; }
+.acd-hm-grid .hm-rows, .acd-hm-grid .hm-col { display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.acd-hm-grid .hm-rows { font-size: .45rem; color: var(--lcd-dim); align-items: center; }
+.acd-cap { align-self: flex-end; font-family: var(--mono); font-size: .6rem; line-height: 1; letter-spacing: .08em; text-transform: uppercase; color: var(--lcd-fg); }
+
+/* 3 and 4: titled sub-cards */
+.acd-sub { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 8px;
   background: color-mix(in srgb, #000 5%, var(--card)); box-shadow: inset 0 2px 4px rgba(0,0,0,.18), inset 0 -1px 0 rgba(255,255,255,.5); }
-.av-sub h3 { margin: 0; font-size: .62rem; text-transform: uppercase; letter-spacing: .12em; display: flex; gap: 5px; align-items: center; white-space: nowrap; overflow: hidden; }
-.av-qgym { align-items: stretch; }
-.av-qgym-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
-.av-qplates { display: grid; grid-template-rows: repeat(3, 1fr); gap: 4px; width: 100%; }
-.av-qplates .dsb { grid-template-columns: 1fr auto; align-items: center; padding: 2px 6px; }
-.av-qplates .dsb-name { grid-column: 1; font-size: .55rem; }
-.av-qplates .dsb-n { grid-column: 2; grid-row: 1; font-size: 1.05rem; }
-.av-qplates .dsb-u { display: none; }
-.av-qlamps { display: grid; grid-template-columns: 18px; grid-auto-rows: 1fr; gap: 4px; align-content: space-between; flex: none; }
-.av-qlamps .lamp { width: 18px; border-width: 2px; align-self: center; }
-.av-qout { flex: 1; display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 6px; }
-.av-qbar { display: flex; justify-content: center; padding: 4px; min-height: 0; }
-.av-qbar .oa-stack { width: 100%; height: 100%; }
-.av-qside { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; }
-.av-qside .lc-meter { display: flex; flex-direction: column; justify-content: center; padding: 2px 6px; }
-.av-qside .lc-v { font-size: 1.05rem; line-height: 1.1; } .av-qside .lc-l { font-size: .5rem; }
-.av-qgym .ew-since.av-qplates { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, 1fr); gap: 4px; }
-/* Ben, 23:28: square ring window sets the top row's height (heatmap squashes to it);
-   every LCD gets the usual padding; roomier out bar; plates retried. */
-.av-quad > .av-qring { aspect-ratio: 1; padding: 10px 12px; display: grid; place-items: center; }
-.av-qring .b1-dish, .av-qring .reel { width: 100%; height: 100%; max-height: 100%; }
-.av-quad > .av-qhm { min-height: 0; padding: 10px 12px; height: 100%; box-sizing: border-box; overflow: hidden; }
-.av-qhm-grid { min-height: 0; }
-.av-qhm .hm { height: auto; }
-.av-qbar, .av-qside .lc-meter { padding: 10px 12px; }
-.av-qout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; }
-.av-qbar { padding: 10px 16px; }
-.av-qbar .oa-stack { width: 60%; margin-inline: auto; }
-.av-qside .lc-meter { padding: 6px 10px; }
-/* Plates, take 2: name and "days ago" stacked on the left, the number big on the right. */
-.av-qplates .dsb { grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 4px 8px; }
-.av-qplates .dsb-name { grid-column: 1; grid-row: 1; font-size: .58rem; }
-.av-qplates .dsb-u { display: block; grid-column: 1; grid-row: 2; text-align: left; font-size: .5rem; line-height: 1.1; }
-.av-qplates .dsb-n { grid-column: 2; grid-row: 1 / span 2; font-size: 1.45rem; }
+.acd-sub h3 { margin: 0; display: flex; gap: 5px; align-items: center; font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.acd-body { flex: 1; display: grid; gap: 6px; min-height: 0; }
+
+/* 3 Gym */
+.acd-gym .acd-body { grid-template-columns: minmax(0, 1fr) 18px; }
+.acd-plates { display: grid; grid-template-rows: repeat(3, 1fr); gap: 4px; }
+.acd-plates .dsb { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 4px 8px; }
+.acd-plates .dsb-name { grid-column: 1; grid-row: 1; font-size: .58rem; }
+.acd-plates .dsb-u { grid-column: 1; grid-row: 2; font-size: .5rem; line-height: 1.1; text-align: left; }
+.acd-plates .dsb-n { grid-column: 2; grid-row: 1 / span 2; font-size: 1.45rem; }
+.acd-lamps { display: grid; grid-template-columns: 18px; grid-template-rows: repeat(4, 1fr); gap: 0; padding: 0; align-items: center; justify-items: center; }
+.acd-lamps .lamp { width: 18px; border-width: 2px; }
+
+/* 4 Out and about */
+.acd-out .acd-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+.acd-bar { display: flex; justify-content: center; min-height: 0; padding: 10px 16px; }
+.acd-bar .oa-stack { width: 60%; height: 100%; }
+.acd-nums { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; }
+.acd-nums .lc-meter { display: flex; flex-direction: column; justify-content: center; padding: 6px 10px; }
+.acd-nums .lc-v { font-size: 1.05rem; line-height: 1.1; } .acd-nums .lc-l { font-size: .5rem; }

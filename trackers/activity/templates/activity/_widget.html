@@ -1,34 +1,32 @@
-{# Activity card, Ben's sketch 5 Dec: rings | 4-week heatmap; Gym plates + lamps | today's bar, streak and minutes out. #}
-<div class="av-widget av-quad">
-  <a class="lcd rv rv-b1 av-q av-qring" href="{{ w.url }}" aria-label="Today's rings">
-    <div class="b1-dish"><svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in w.focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lv %} lap{% endif %}"{% if s.lv %} style="--rl: {{ s.lc }}"{% endif %}/>{% endfor %}</g>{% endfor %}</svg></div>
+{# Dashboard Activity card: four parts (Rings, Heatmap, Gym, Out). The parts list is in dagda.css above .acd. #}
+<div class="acd">
+  <a class="acd-part lcd acd-rings" href="{{ w.url }}" aria-label="Today's rings">
+    <svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in w.focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lv %} lap{% endif %}"{% if s.lv %} style="--rl: {{ s.lc }}"{% endif %}/>{% endfor %}</g>{% endfor %}</svg>
   </a>
-  <a class="lcd heatmap av-hm av-hm-c av-q av-qhm" href="{{ w.url }}" aria-label="Gym and out and about over the last 4 weeks">
-    <div class="av-qhm-grid">
+  <a class="acd-part lcd heatmap av-hm acd-hm" href="{{ w.url }}" aria-label="Gym and out and about over the last 4 weeks">
+    <div class="acd-hm-grid">
       <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
       {% for col in w.heatmap|slice:"-4:" %}<div class="hm-col{% if col.selected %} is-selected{% endif %}">{% for d in col.days %}<i class="hm{% if d.both %} av-mix hm-{{ d.gym.0 }} fam-{{ d.out.0 }}{% elif d.gym %} hm-{{ d.gym.0 }}{% elif d.out %} oa-hm fam-{{ d.out.0 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</div>{% endfor %}
     </div>
-    <span class="av-qcap">4 wks</span>
+    <span class="acd-cap">4 wks</span>
   </a>
   {% if inner.exercise %}{% with g=inner.exercise.context %}
-  <a class="av-q av-sub av-qgym ex-widget" href="{{ inner.exercise.url }}">
+  <a class="acd-part acd-sub acd-gym" href="{{ inner.exercise.url }}">
     <h3><i class="ph ph-barbell" aria-hidden="true"></i>Gym</h3>
-    <div class="av-qgym-body">
-    <div class="ew-since av-qplates">
-      {% for d in g.since %}<div class="dsb cat-{{ d.key }}" aria-label="Last {{ d.key }}: {% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}yesterday{% else %}{{ d.days }} days ago{% endif %}"><span class="dsb-name">{{ d.key }}</span><span class="dsb-n">{% if d.days is None %}–{% else %}{{ d.days }}{% endif %}</span><span class="dsb-u">{% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}day ago{% else %}days ago{% endif %}</span></div>{% endfor %}
-    </div>
-    <div class="lamps av-qlamps{% if g.gym.on_fire %} on-fire{% endif %}" aria-label="Gym visits: {{ g.gym.visits }} of {{ g.gym.goal }} this week">{% for state in g.gym.lamps %}<i class="lamp{% if state %} lit{% endif %}{% if state == "fire" %} fire{% endif %}"></i>{% endfor %}</div>
+    <div class="acd-body">
+      <div class="acd-plates">{% for d in g.since %}<div class="dsb cat-{{ d.key }}" aria-label="Last {{ d.key }}: {% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}yesterday{% else %}{{ d.days }} days ago{% endif %}"><span class="dsb-name">{{ d.key }}</span><span class="dsb-n">{% if d.days is None %}–{% else %}{{ d.days }}{% endif %}</span><span class="dsb-u">{% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}day ago{% else %}days ago{% endif %}</span></div>{% endfor %}</div>
+      <div class="lamps acd-lamps{% if g.gym.on_fire %} on-fire{% endif %}" aria-label="Gym visits: {{ g.gym.visits }} of {{ g.gym.goal }} this week">{% for state in g.gym.lamps %}<i class="lamp{% if state %} lit{% endif %}{% if state == "fire" %} fire{% endif %}"></i>{% endfor %}</div>
     </div>
   </a>
   {% endwith %}{% endif %}
-  <a class="av-q av-sub av-qoutcard" href="{{ w.out_url }}">
+  <a class="acd-part acd-sub acd-out" href="{{ w.out_url }}">
     <h3><i class="ph ph-person-simple-hike" aria-hidden="true"></i>Out and about</h3>
-    <div class="av-qout">
-    {% with d=w.chart.0 %}<div class="lcd av-qbar"><div class="oa-stack">{% for p in d.parts %}<i class="fam-{{ p.fam }}" style="height: {{ p.pc }}%"></i>{% endfor %}</div></div>
-    <div class="av-qside">
-      {% for m in w.stats %}<div class="lcd lc-meter oa-stat"><span class="lc-v">{{ m.value }}</span><span class="lc-l">{{ m.label }}</span></div>{% endfor %}
-      <div class="lcd lc-meter oa-stat"><span class="lc-v">{{ d.total }}m</span><span class="lc-l">today</span></div>
+    {% with d=w.chart.0 %}<div class="acd-body">
+      <div class="lcd acd-bar" role="img" aria-label="{{ d.total }} minutes out today"><div class="oa-stack">{% for p in d.parts %}<i class="fam-{{ p.fam }}" style="height: {{ p.pc }}%"></i>{% endfor %}</div></div>
+      <div class="acd-nums">
+        {% for m in w.stats %}<div class="lcd lc-meter"><span class="lc-v">{{ m.value }}</span><span class="lc-l">{{ m.label }}</span></div>{% endfor %}
+        <div class="lcd lc-meter"><span class="lc-v">{{ d.total }}m</span><span class="lc-l">today</span></div>
+      </div>
     </div>{% endwith %}
-    </div>
   </a>
 </div>
