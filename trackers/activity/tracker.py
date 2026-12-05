@@ -337,8 +337,9 @@ person names a day), then update_activity or delete_activity."""
                 "heatmap": overview.heatmap(today, week),
                 "focus": focus,
                 "readout": overview.readout(focus),
+                "url": reverse("activity_overview"),
                 "out_url": reverse("activity:activity_list"),
-                "chart": [d for d in page.week_chart(week, today) if d["today"]],
+                "chart": page.week_chart(today - timedelta(days=2), today)[:3],
                 "stats": [m for m in page.week_stats(week, today) if m["key"] == "streak"],
             },
         )

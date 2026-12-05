@@ -1,35 +1,27 @@
-{# The Activity card (Ben, 5 Dec): combined heatmap + today's rings, then Gym and Out and about. #}
-<div class="av-widget">
-  <div class="av-wtop av-dtop">
-    <div class="lcd heatmap av-hm av-hm-c ew-heatmap" role="img" aria-label="Gym and out and about over the last 12 weeks">
+{# Activity card, Ben's sketch 5 Dec: rings | 4-week heatmap; Gym plates + lamps | last 3 days out + streak. #}
+<div class="av-widget av-quad">
+  <a class="lcd rv rv-b1 av-q av-qring" href="{{ w.url }}" aria-label="Today's rings">
+    <div class="b1-dish"><svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in w.focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lv %} lap{% endif %}"{% if s.lv %} style="--rl: {{ s.lc }}"{% endif %}/>{% endfor %}</g>{% endfor %}</svg></div>
+  </a>
+  <a class="lcd heatmap av-hm av-hm-c av-q av-qhm" href="{{ w.url }}" aria-label="Gym and out and about over the last 4 weeks">
+    <div class="av-qhm-grid">
       <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
-      {% for col in w.heatmap %}<div class="hm-col{% if col.selected %} is-selected{% endif %}">{% for d in col.days %}<i class="hm{% if d.both %} av-mix hm-{{ d.gym.0 }} fam-{{ d.out.0 }}{% elif d.gym %} hm-{{ d.gym.0 }}{% elif d.out %} oa-hm fam-{{ d.out.0 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</div>{% endfor %}
+      {% for col in w.heatmap|slice:"-4:" %}<div class="hm-col{% if col.selected %} is-selected{% endif %}">{% for d in col.days %}<i class="hm{% if d.both %} av-mix hm-{{ d.gym.0 }} fam-{{ d.out.0 }}{% elif d.gym %} hm-{{ d.gym.0 }}{% elif d.out %} oa-hm fam-{{ d.out.0 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</div>{% endfor %}
     </div>
-    <div class="rv rv-b1 lcd">
-      <div class="b1-dish"><svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in w.focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lv %} lap{% endif %}"{% if s.lv %} style="--rl: {{ s.lc }}"{% endif %}/>{% endfor %}</g>{% endfor %}</svg></div>
+    <span class="av-qcap">4 wks</span>
+  </a>
+  {% if inner.exercise %}{% with g=inner.exercise.context %}
+  <a class="av-q av-qgym ex-widget" href="{{ inner.exercise.url }}" aria-label="Gym">
+    <div class="ew-since av-qplates">
+      {% for d in g.since %}<div class="dsb cat-{{ d.key }}" aria-label="Last {{ d.key }}: {% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}yesterday{% else %}{{ d.days }} days ago{% endif %}"><span class="dsb-name">{{ d.key }}</span><span class="dsb-n">{% if d.days is None %}–{% else %}{{ d.days }}{% endif %}</span><span class="dsb-u">{% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}day ago{% else %}days ago{% endif %}</span></div>{% endfor %}
     </div>
-  </div>
-  <div class="av-insets">
-    {% if inner.exercise %}{% with g=inner.exercise.context %}
-      <section class="av-inset ex-widget">
-        <h3><a href="{{ inner.exercise.url }}"><i class="ph ph-barbell" aria-hidden="true"></i>Gym</a> <span class="muted small">this week</span></h3>
-        <div class="ew-gym-row" aria-label="Gym visits: {{ g.gym.visits }} of {{ g.gym.goal }} this week">
-          <span class="gym-title">gym</span>
-          <div class="lamps lamps-row{% if g.gym.on_fire %} on-fire{% endif %}">{% for state in g.gym.lamps %}<i class="lamp{% if state %} lit{% endif %}{% if state == "fire" %} fire{% endif %}"></i>{% endfor %}</div>
-        </div>
-        <div class="ew-since">
-          {% for d in g.since %}<div class="dsb cat-{{ d.key }}" aria-label="Last {{ d.key }}: {% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}yesterday{% else %}{{ d.days }} days ago{% endif %}"><span class="dsb-name">{{ d.key }}</span><span class="dsb-n">{% if d.days is None %}–{% else %}{{ d.days }}{% endif %}</span><span class="dsb-u">{% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}day ago{% else %}days ago{% endif %}</span></div>{% endfor %}
-        </div>
-      </section>
-    {% endwith %}{% endif %}
-    <section class="av-inset">
-      <h3><a href="{{ w.out_url }}"><i class="ph ph-person-simple-hike" aria-hidden="true"></i>Out and about</a> <span class="muted small">today</span></h3>
-      <div class="av-otoday">
-      <div class="lcd oa-week av-oweek" role="img" aria-label="Minutes out today">
-        {% for d in w.chart %}<div class="oa-col{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}"><div class="oa-stack">{% for p in d.parts %}<i class="fam-{{ p.fam }}" style="height: {{ p.pc }}%"></i>{% endfor %}</div><span class="oa-dl">{{ d.day|date:"D"|slice:":1" }}</span><span class="oa-dm">{% if d.total %}{{ d.total }}{% endif %}</span></div>{% endfor %}
-      </div>
-      <div class="oa-stats">{% for m in w.stats %}<div class="lcd lc-meter oa-stat{% if m.cls %} is-{{ m.cls }}{% endif %}"><span class="lc-v">{{ m.value }}</span><span class="lc-l">{{ m.label }}</span></div>{% endfor %}</div>
-      </div>
-    </section>
-  </div>
+    <div class="lamps av-qlamps{% if g.gym.on_fire %} on-fire{% endif %}" aria-label="Gym visits: {{ g.gym.visits }} of {{ g.gym.goal }} this week">{% for state in g.gym.lamps %}<i class="lamp{% if state %} lit{% endif %}{% if state == "fire" %} fire{% endif %}"></i>{% endfor %}</div>
+  </a>
+  {% endwith %}{% endif %}
+  <a class="lcd av-q av-qout" href="{{ w.out_url }}" aria-label="Minutes out over the last three days">
+    <div class="oa-week av-qbars">
+      {% for d in w.chart %}<div class="oa-col{% if d.today %} is-today{% endif %}"><div class="oa-stack">{% for p in d.parts %}<i class="fam-{{ p.fam }}" style="height: {{ p.pc }}%"></i>{% endfor %}</div><span class="oa-dl">{{ d.day|date:"D"|slice:":1" }}</span><span class="oa-dm">{% if d.total %}{{ d.total }}{% endif %}</span></div>{% endfor %}
+    </div>
+    {% for m in w.stats %}<div class="lc-meter oa-stat av-qstreak"><span class="lc-v">{{ m.value }}</span><span class="lc-l">{{ m.label }}</span></div>{% endfor %}
+  </a>
 </div>
