@@ -8,7 +8,8 @@ It sends the real analyse prompt a few ways and prints what came back, so a
 model that answers {"tasks": []} shows which part is to blame (on 5 Dec, Qwen4
 did that only with the schema grammar and thinking off: set LLM_ANALYSE_SCHEMA by
 which of A and B works and is faster). An empty list from the way Dagda sends it
-gets the same recheck Dagda does, so the guesses it would offer show too.
+gets the same recheck Dagda does (none when it came with guesses), and the guess
+buttons Dagda would show are printed.
 --quick sends only the way Dagda sends it now (C with thinking on can take minutes).
 Nothing is saved.
 """
@@ -117,7 +118,11 @@ class Command(BaseCommand):
             return
         if plan.tasks:
             return
-        self.stdout.write("   empty list: sending the recheck Dagda sends")
+        if plan.guesses:  # Dagda skips the recheck then: it only repeats them
+            buttons = clean_guesses(plan.guesses)
+            self.stdout.write(f"   Dagda would ask what you meant, buttons: {buttons}")
+            return
+        self.stdout.write("   empty list, no guesses: sending the recheck Dagda sends")
         msgs = [
             *messages,
             {"role": "assistant", "content": content},

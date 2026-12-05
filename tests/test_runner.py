@@ -84,7 +84,17 @@ def test_empty_plan_asks_what_was_meant(enqueue):
     """Ben (5 Dec): nonsense to brigit is never logged as nothing in silence. After
     the recheck, the entry waits on a question with brigit's guesses as buttons."""
     entry = enqueue("bowl o soop")
-    guesses = ["Log a bowl of soup (meal)", "log a bowl of soup (meal)", "x" * 200, "A", "B", "C"]
+    guesses = [
+        "Log a bowl of soup (meal)",  # singular tracker name: shown as the real one
+        "log a bowl of soup (Meals)",  # a repeat
+        "Log " + "x" * 200 + " (meals)",  # too long
+        "Find soups in meal history (meals)",  # a lookup, not something to log
+        "Log a purchase (meal/shopping)",  # no such tracker
+        "Log a walk to the soup shop",  # no tracker named
+        "Record a walk (activity)",
+        "Log leg day (exercise)",
+        "Log a run (activity)",
+    ]
     client = ScriptedLLM([plan(), json.dumps({"tasks": [], "guesses": guesses})])
     process_one(client)
     job = entry.jobs.get()
@@ -96,14 +106,35 @@ def test_empty_plan_asks_what_was_meant(enqueue):
     q = job.clarifications.get()
     assert "bowl o soop" in q.question
     # duplicates and over-long guesses go; never more than 3 buttons
-    assert q.choices == ["Log a bowl of soup (meal)", "A", "B"]
+    assert q.choices == [
+        "Log a bowl of soup (meals)",
+        "Record a walk (activity)",
+        "Log leg day (exercise)",
+    ]
+
+
+def test_guesses_on_the_first_reply_skip_the_recheck(enqueue):
+    """Ben's llm_check (5 Dec): the recheck only repeated the guesses, 30-90 s later."""
+    entry = enqueue("haberdashery")
+    client = ScriptedLLM([json.dumps({"tasks": [], "guesses": ["Log a shopping trip (activity)"]})])
+    process_one(client)
+    assert len(client.calls) == 1
+    q = entry.jobs.get().clarifications.get()
+    assert q.choices == ["Log a shopping trip (activity)"]
+
+
+def test_no_sensible_guesses_still_asks(enqueue):
+    entry = enqueue("haberdashery")
+    process_one(ScriptedLLM([json.dumps({"tasks": [], "guesses": ["Ask about apples (meals)"]})]))
+    q = entry.jobs.get().clarifications.get()
+    assert q.choices == []  # just the text box and Dismiss
 
 
 def test_picking_a_guess_reads_the_entry_again(enqueue):
     entry = enqueue("bowl o soop")
-    process_one(ScriptedLLM([plan(), json.dumps({"tasks": [], "guesses": ["Log soup (meal)"]})]))
+    process_one(ScriptedLLM([json.dumps({"tasks": [], "guesses": ["Log soup (meals)"]})]))
     q = entry.jobs.get().clarifications.get()
-    queue.answer(q, "Log soup (meal)")
+    queue.answer(q, "Log soup (meals)")
     client = ScriptedLLM([plan(task(1, "Record a bowl of soup", tracker="meals"))])
     process_one(client)
     analyse = entry.jobs.get(kind="analyse")
@@ -111,7 +142,7 @@ def test_picking_a_guess_reads_the_entry_again(enqueue):
     sent = client.calls[0]["messages"]
     assert len(sent) == 2  # a fresh read, not the old conversation
     assert (
-        "bowl o soop\n(Asked what they meant, the person said: Log soup (meal))"
+        "bowl o soop\n(Asked what they meant, the person said: Log soup (meals))"
         in (sent[-1]["content"])
     )
     assert entry.jobs.get(kind="task").instruction == "Record a bowl of soup"

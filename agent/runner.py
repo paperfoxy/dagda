@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from typing import Literal
 
@@ -99,13 +100,34 @@ MAX_GUESSES = 3
 MAX_GUESS_LEN = 80
 
 
+_GUESS = re.compile(r"^(?:log|record)\b.*\(([^()]+)\)$", re.IGNORECASE)
+
+
+def _tracker_aliases() -> dict[str, str]:
+    """Names brigit might put in a guess's brackets, to the tracker slug."""
+    aliases: dict[str, str] = {}
+    for tracker in registry.enabled():
+        for name in (tracker.slug, tracker.name):
+            name = name.casefold()
+            aliases[name] = aliases[name.removesuffix("s")] = tracker.slug
+    return aliases
+
+
 def clean_guesses(guesses: list[str]) -> list[str]:
-    """Up to 3 distinct, short guesses, ready to be choice buttons."""
+    """Up to 3 distinct, short guesses, ready to be choice buttons. Only something a
+    tracker can log counts: "Log <what> (<tracker>)". Lookups ("Find apples in meal
+    history") and made-up trackers ("meal/shopping") are dropped, not shown."""
+    aliases = _tracker_aliases()
     out: list[str] = []
     for guess in guesses:
         guess = " ".join(str(guess).split())
-        if not guess or len(guess) > MAX_GUESS_LEN:
+        match = _GUESS.match(guess)
+        if not match or len(guess) > MAX_GUESS_LEN:
             continue
+        slug = aliases.get(match.group(1).strip().casefold())
+        if slug is None:
+            continue
+        guess = f"{guess[: match.start(1) - 1].rstrip()} ({slug})"
         if guess.casefold() not in {g.casefold() for g in out}:
             out.append(guess)
     return out[:MAX_GUESSES]
@@ -231,7 +253,9 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
                 raise JobFailed(f"The model's task list was invalid twice: {exc}") from exc
             messages.append({"role": "user", "content": f"That was not valid: {exc}. Reply again."})
             continue
-        if plan.tasks or checked_empty or not job.entry.text.strip():
+        # Guesses mean brigit read it and found nothing: a recheck only repeats them
+        # and costs another 30 to 90 s on brigit.
+        if plan.tasks or plan.guesses or checked_empty or not job.entry.text.strip():
             break
         # An empty list is rare and easy to get wrong silently: ask once more.
         checked_empty = True
