@@ -1,3 +1,4 @@
+import json
 import logging
 from datetime import timedelta
 
@@ -16,7 +17,7 @@ from dagda import themes
 from dagda.context_processors import back_from
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
-from journal.models import TARGET_FIELDS, Clarification, Entry, Profile
+from journal.models import TARGET_FIELDS, Alert, Clarification, Entry, Profile
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +87,16 @@ def _widgets(request: HttpRequest) -> list[tuple[Tracker, Widget]]:
 
 
 def _back(request: HttpRequest, clarification: Clarification):
+    if request.headers.get("HX-Request"):
+        # From the bell's panel: send back the remaining questions; the bell count follows.
+        questions = list(
+            Clarification.objects.filter(status=Clarification.Status.OPEN).select_related(
+                "job__entry"
+            )
+        )
+        response = render(request, "journal/_qpanel_list.html", {"questions": questions})
+        response["HX-Trigger"] = json.dumps({"questions-changed": {"count": len(questions)}})
+        return response
     target = request.POST.get("next") or ""
     if target.startswith("/") and not target.startswith("//"):
         return redirect(target)
@@ -101,7 +112,8 @@ def answer_question(request: HttpRequest, pk: int) -> HttpResponse:
     except ValueError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, "Thanks. Dagda is carrying on.")
+        if not request.headers.get("HX-Request"):
+            messages.success(request, "Thanks. Dagda is carrying on.")
     return _back(request, clarification)
 
 
@@ -113,7 +125,8 @@ def dismiss_question(request: HttpRequest, pk: int) -> HttpResponse:
     except ValueError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, "Question dismissed.")
+        if not request.headers.get("HX-Request"):
+            messages.success(request, "Question dismissed.")
     return _back(request, clarification)
 
 
@@ -355,3 +368,10 @@ def healthz(request: HttpRequest) -> JsonResponse:
     with connection.cursor() as cursor:
         cursor.execute("SELECT 1")
     return JsonResponse({"status": "ok"})
+
+
+@require_http_methods(["POST"])
+def alerts_read(request: HttpRequest) -> HttpResponse:
+    """Opening the bell's Alerts tab marks every alert read."""
+    Alert.objects.filter(read=False).update(read=True)
+    return HttpResponse(status=204)

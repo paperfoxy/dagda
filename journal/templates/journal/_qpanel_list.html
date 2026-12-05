@@ -1,0 +1,27 @@
+<div class="qp-list" id="qp-list">
+  <div class="lcd qp-count"><b>{{ questions|length }}</b><span>{% if questions|length == 1 %}question waits{% else %}questions wait{% endif %} for you</span><i class="qp-lamp{% if questions %} is-warn{% endif %}" aria-hidden="true"></i></div>
+  {% for q in questions %}
+  <article class="qc" id="qc-{{ q.pk }}">
+    <header class="qc-head">
+      <span class="qc-tag">{{ q.job.tracker|upper }}</span>
+      <span class="qc-dots" aria-hidden="true"></span>
+      <span class="qc-age">{{ q.created_at|timesince }} ago</span>
+    </header>
+    <p class="qc-q">{{ q.question }}</p>
+    <a class="qc-from" href="{{ q.job.entry.get_absolute_url }}"><i class="ph ph-quotes" aria-hidden="true"></i> {{ q.job.entry.text|truncatechars:90 }}</a>
+    <form method="post" action="{% url 'answer_question' q.pk %}" class="qc-answer" hx-post="{% url 'answer_question' q.pk %}" hx-target="#qp-list" hx-swap="outerHTML swap:280ms" data-q-card="qc-{{ q.pk }}">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% if q.choices %}<div class="qc-choices">{% for choice in q.choices %}<button type="submit" name="answer" value="{{ choice }}" class="key fl-key qc-choice">{{ choice }}</button>{% endfor %}</div>{% endif %}
+      <label class="lcd qc-line"><span class="lcd-label">{% if q.choices %}or type an answer{% else %}your answer{% endif %}</span>
+        <span class="qc-type"><input type="text" name="text" autocomplete="off" aria-label="Answer"><button type="submit" class="qc-send" aria-label="Send answer"><i class="ph ph-pen-nib" aria-hidden="true"></i></button></span>
+      </label>
+    </form>
+    <form method="post" action="{% url 'dismiss_question' q.pk %}" class="qc-dismiss" hx-post="{% url 'dismiss_question' q.pk %}" hx-target="#qp-list" hx-swap="outerHTML swap:280ms" data-q-card="qc-{{ q.pk }}">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="btn sm" title="Keep what was already recorded"><i class="ph ph-x" aria-hidden="true"></i> Dismiss, keep what's recorded</button>
+    </form>
+  </article>
+  {% empty %}
+  <div class="qp-empty"><i class="ph ph-check-circle" aria-hidden="true"></i><p>Nothing needs you right now.</p></div>
+  {% endfor %}
+</div>

@@ -89,10 +89,22 @@ def test_bell_lists_open_questions(logged_in, enqueue):
     job = Job.objects.create(entry=entry, kind=Job.Kind.TASK, status=Job.Status.NEEDS_INPUT)
     q = Clarification.objects.create(job=job, question="How much pasta?", tool_call_id="c1")
     page = logged_in.get(reverse("history")).content.decode()
-    bell = page[page.index('class="dropdown bellmenu"') :]
-    bell = bell[: bell.index("</details>")]
-    assert "has-alert" in bell and "How much pasta?" in bell
-    assert f'href="{reverse("dashboard")}#question-{q.pk}"' in bell
+    start = page.index("bell-key")
+    bell = page[start : page.index("</button>", start)]
+    assert "has-alert" in bell and ">1</span>" in bell
+    drawer = page[page.index('id="qpanel"') : page.index("</dialog>")]
+    assert f'id="qc-{q.pk}"' in drawer and "How much pasta?" in drawer
+
+
+def test_confirmations_go_to_the_alerts_tab_not_the_page(logged_in):
+    response = logged_in.post(reverse("settings"), {"theme": "cassette"}, follow=True)
+    page = response.content.decode()
+    assert 'class="message success"' not in page
+    alerts = page[page.index("qp-pane-alerts") : page.index("</dialog>")]
+    assert "Settings saved." in alerts and "is-ping" in page
+    assert logged_in.post(reverse("alerts_read")).status_code == 204
+    again = logged_in.get(reverse("dashboard")).content.decode()
+    assert 'data-alerts="0"' in again and "Settings saved." in again
 
 
 def test_back_key_is_in_the_header(logged_in):

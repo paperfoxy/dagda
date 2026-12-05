@@ -261,3 +261,24 @@ def body_weight_kg(user=None) -> float | None:
             return own.body_weight_kg
     first = profiles.order_by("-updated_at").first()
     return first.body_weight_kg if first else None
+
+
+class Alert(models.Model):
+    """A line in the bell drawer's Alerts tab: a confirmation from the site ("Meal saved."),
+    or something the worker wants you to know (a task that failed)."""
+
+    class Level(models.TextChoices):
+        OK = "ok", "OK"
+        ERROR = "error", "Error"
+
+    text = models.CharField(max_length=300)
+    level = models.CharField(max_length=8, choices=Level.choices, default=Level.OK)
+    url = models.CharField(max_length=200, blank=True)
+    read = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return self.text

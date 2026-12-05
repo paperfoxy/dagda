@@ -122,8 +122,10 @@ def test_inbox_answer_and_dismiss_pages(enqueue, logged_in):
     entry, _ = _start(enqueue, _ask())
     question = Clarification.objects.get()
     page = logged_in.get(reverse("dashboard")).content.decode()
-    assert "Questions for you" in page and "How big was the bowl of pasta?" in page
-    assert 'value="250 g"' in page and '<span class="alert-count">1</span>' in page
+    assert "Questions for you" not in page  # no dashboard card: they live in the bell's drawer
+    drawer = page[page.index('id="qpanel"') : page.index("</dialog>")]
+    assert "How big was the bowl of pasta?" in drawer and 'value="250 g"' in drawer
+    assert 'data-q-count data-alerts="0">1</span>' in page
     detail = logged_in.get(entry.get_absolute_url()).content.decode()
     assert "How big was the bowl of pasta?" in detail
     response = logged_in.post(
@@ -132,7 +134,8 @@ def test_inbox_answer_and_dismiss_pages(enqueue, logged_in):
     assert response.status_code == 302 and response["Location"] == "/"
     question.refresh_from_db()
     assert question.status == "answered" and question.answer == "350 g"
-    assert "Questions for you" not in logged_in.get(reverse("dashboard")).content.decode()
+    after = logged_in.get(reverse("dashboard")).content.decode()
+    assert "How big was the bowl of pasta?" not in after
     again = logged_in.post(reverse("dismiss_question", args=[question.pk]), follow=True)
     assert "already answered" in again.content.decode()
 
