@@ -32,7 +32,8 @@ def _bench_history():
 def test_e1rm():
     assert records.e1rm(100, 1) == 100
     assert records.e1rm(60, 8) == pytest.approx(76)
-    assert records.e1rm(60, 15) is None
+    assert records.e1rm(60, 15) == pytest.approx(90)  # 15 reps is the cut-off
+    assert records.e1rm(60, 16) is None
     assert records.e1rm(None, 8) is None
 
 
