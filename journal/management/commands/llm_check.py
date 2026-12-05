@@ -5,7 +5,8 @@
 
 It sends the real analyse prompt a few ways and prints what came back, so a
 model that answers {"tasks": []} shows which part is to blame (on 5 Dec, Qwen4
-did that only with the schema grammar and thinking off, which C still tries).
+did that only with the schema grammar and thinking off: set LLM_ANALYSE_SCHEMA by
+which of A and B works and is faster).
 Nothing is saved.
 """
 
@@ -49,18 +50,25 @@ class Command(BaseCommand):
             return
         schema = plan_schema(slugs)
         client = LlamaCppClient(base, settings.LLM_MODEL, settings.LLM_TIMEOUT_S)
+        on = settings.LLM_ANALYSE_SCHEMA
         variants = [
             (
-                "A. As Dagda sends it (JSON asked for in the prompt, thinking off)",
+                "A. Schema grammar, thinking off (LLM_ANALYSE_SCHEMA=true)"
+                + (" <- what Dagda sends now" if on else ""),
+                lambda: client.structured(messages, schema, thinking=False),
+            ),
+            (
+                "B. JSON in the prompt only, thinking off (LLM_ANALYSE_SCHEMA=false)"
+                + ("" if on else " <- what Dagda sends now"),
                 lambda: client.chat(messages, [], thinking=False).content,
             ),
             (
-                "B. JSON in the prompt, thinking on",
-                lambda: client.chat(messages, [], thinking=True).content,
-            ),
-            (
-                "C. JSON forced with a schema grammar, thinking off (before 0.5.9)",
-                lambda: client.structured(messages, schema, thinking=False),
+                "C. Thinking on (LLM_THINKING_ANALYSE=true)",
+                lambda: (
+                    client.structured(messages, schema, thinking=True)
+                    if on
+                    else client.chat(messages, [], thinking=True).content
+                ),
             ),
         ]
         for title, send in variants:

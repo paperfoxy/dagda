@@ -187,6 +187,11 @@ LLM_TIMEOUT_S = env_int("LLM_TIMEOUT_S", 300)
 DAGDA_TRACKERS = env_list("DAGDA_TRACKERS", default=["exercise", "activity", "meals"])
 # Qwen3-style "thinking" before answering. Slower on CPU; worth it mainly for splitting.
 LLM_THINKING_ANALYSE = env_bool("LLM_THINKING_ANALYSE", default=False)
+# Force the analyse reply into the plan's JSON schema with a llama.cpp grammar.
+# Qwen3.6 is fine and faster with it. Qwen4 answered {"tasks":[]} to short entries
+# with it and thinking off (5 Dec), so set false for Qwen4: the JSON shape is then
+# only asked for in the prompt, and the reply is validated the same way.
+LLM_ANALYSE_SCHEMA = env_bool("LLM_ANALYSE_SCHEMA", default=True)
 LLM_THINKING_TASKS = env_bool("LLM_THINKING_TASKS", default=False)
 LLM_LOG_CALLS = env_bool("LLM_LOG_CALLS", default=True)
 LLM_LOG_DAYS = env_int("LLM_LOG_DAYS", 30)

@@ -23,8 +23,9 @@ def test_every_llm_call_is_logged(enqueue):
     )
     drain(client)
     logs = list(LLMCallLog.objects.filter(job__entry=entry))
-    assert [log.kind for log in logs] == ["chat", "chat", "chat"]
+    assert [log.kind for log in logs] == ["structured", "chat", "chat"]
     assert "bench 3x8 at 60" in logs[0].request["messages"][1]["content"]
+    assert logs[0].request["schema"]
     assert logs[1].tool_calls[0]["function"]["name"] == "log_workout"
     assert logs[1].request["tools"]
     assert logs[2].content == "Logged bench."

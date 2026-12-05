@@ -161,16 +161,19 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
     messages, slugs = analyse_messages(job.entry.text, job.entry.created_at or now)
     if not slugs:
         raise JobFailed("No trackers are enabled: check DAGDA_TRACKERS in .env.")
+    schema = plan_schema(slugs)
     thinking = settings.LLM_THINKING_ANALYSE
 
     plan: Plan | None = None
     checked_empty = False
     attempt = 0
     while True:
-        # The JSON shape is asked for in the prompt, not forced with a grammar: with
-        # the grammar and thinking off, Qwen4 answered {"tasks":[]} to short entries
-        # like "went on a walk" (5 Dec). The reply is still validated below.
-        raw = client.chat(messages, [], thinking=thinking).content
+        # The JSON shape is always in the prompt; LLM_ANALYSE_SCHEMA also forces it
+        # with a grammar (see settings for which models want that).
+        if settings.LLM_ANALYSE_SCHEMA:
+            raw = client.structured(messages, schema, thinking=thinking)
+        else:
+            raw = client.chat(messages, [], thinking=thinking).content
         messages.append({"role": "assistant", "content": raw})
         try:
             plan = Plan.model_validate_json(_json_part(raw))
