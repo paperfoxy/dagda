@@ -1567,6 +1567,10 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .fam-walk { --fam: var(--fam-walk); } .fam-hike { --fam: var(--fam-hike); } .fam-run { --fam: var(--fam-run); }
 .fam-ride { --fam: var(--fam-ride); } .fam-sport { --fam: var(--fam-sport); } .fam-climb { --fam: var(--fam-climb); }
 .fam-other { --fam: var(--fam-other); }
+.fam2-walk { --fam2: var(--fam-walk); } .fam2-hike { --fam2: var(--fam-hike); } .fam2-run { --fam2: var(--fam-run); }
+.fam2-ride { --fam2: var(--fam-ride); } .fam2-sport { --fam2: var(--fam-sport); } .fam2-climb { --fam2: var(--fam-climb); }
+.fam2-other { --fam2: var(--fam-other); }
+.oa-hm.oa-split { background: linear-gradient(110deg, var(--fam) 0 50%, var(--fam2) 50%) !important; box-shadow: 0 0 6px color-mix(in srgb, var(--fam) 50%, var(--fam2)); }
 .sw[class*="fam-"], tr[class*="fam-"] .sw { background: var(--fam); }
 .oa-card { --cat: var(--fam); }
 .oa-card .lc-band h2 i { vertical-align: -2px; }

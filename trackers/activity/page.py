@@ -120,7 +120,8 @@ def week_strip(selected: date, today: date) -> list[dict]:
 
 def heatmap(today: date, selected: date) -> list[dict]:
     """The 12 weeks up to this one, a column per week, Monday at the top, each day in
-    the colour of its first activity's kind."""
+    the colour of its first activity's kind, split on the diagonal when it had two
+    different kinds."""
     first = week_start(today) - timedelta(weeks=HEATMAP_WEEKS - 1)
     by_day: dict[date, list[str]] = {}
     for a in _between(first, week_start(today) + timedelta(days=6)).order_by("started_at"):
@@ -131,8 +132,14 @@ def heatmap(today: date, selected: date) -> list[dict]:
         days = []
         for r in range(7):
             d = start + timedelta(days=r)
+            fams = list(dict.fromkeys(by_day.get(d, [])))[:2]
             days.append(
-                {"fam": (by_day.get(d) or [""])[0], "future": d > today, "today": d == today}
+                {
+                    "fam": fams[0] if fams else "",
+                    "fam2": fams[1] if len(fams) > 1 else "",
+                    "future": d > today,
+                    "today": d == today,
+                }
             )
         weeks.append(
             {"start": start, "days": days, "selected": start == selected, "url": week_url(start)}
