@@ -1272,26 +1272,11 @@ a.hx-chip:hover { color: var(--accent); }
 .st-jump .fl-key { justify-content: flex-start; }
 .st-top .day-title { margin: 0; }
 @media (max-width: 1199px) { .st .split-main { padding-bottom: 80px; } }
-/* b: selector keys, one section at a time */
-.st-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.st-b:has(.st-tab input[value="you"]:checked) .st-sec:not(#st-you),
-.st-b:has(.st-tab input[value="targets"]:checked) .st-sec:not(#st-targets),
-.st-b:has(.st-tab input[value="look"]:checked) .st-sec:not(#st-look),
-.st-b:has(.st-tab input[value="import"]:checked) .st-sec:not(#st-import),
-.st-b:has(.st-tab input[value="about"]:checked) .st-sec:not(#st-about) { display: none; }
-.st-b.split-layout, .st-c.split-layout { grid-template-columns: minmax(0, 1fr); }
-.st-b .split-main { max-width: 900px; margin: 0 auto; width: 100%; }
-/* c: tiles */
-.st-c .st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.st-c #st-look { grid-column: 1 / -1; }
-.st-c #st-about { margin-top: 0; }
-@media (max-width: 900px) { .st-c .st-grid { grid-template-columns: minmax(0, 1fr); } }
 .st-targets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .st-targets .fe-kcal { grid-column: auto; }
 @media (max-width: 760px) { .st-targets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .st-save { position: static; }
 .st-targets .fe-num input { font-size: 1.7rem; }
-.st-c #st-about { margin-top: 16px; }
 
 /* Strong import: steps, a drop box, then the preview on an LCD with problems as sub-cards. */
 .si { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }

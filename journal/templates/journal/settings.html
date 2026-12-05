@@ -3,14 +3,11 @@
 {% block main_class %}wide{% endblock %}
 {% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
 {% block content %}
-{% comment %}MOCK: ?v=a long page with a jump panel | b selector keys, one section at a time | c tile grid.{% endcomment %}
-<div class="split-layout st st-{{ variant }}">
+{% comment %}One long page of sections; the side third holds Jump to keys, Strong import and Versions (a drawer on narrow screens). New sections (alerts, device tokens) go in the main column and the jump list.{% endcomment %}
+<div class="split-layout st">
   <div class="split-main">
     <section class="card st-top"><div class="panel">
       <h1 class="day-title">Settings</h1>
-      {% if variant == "b" %}
-      <nav class="st-tabs" role="tablist">{% for key, label, icon in sections %}<label class="key fl-key fe-radio st-tab"><input type="radio" name="st-tab" value="{{ key }}"{% if forloop.first %} checked{% endif %}><i class="ph ph-{{ icon }}" aria-hidden="true"></i> {{ label }}</label>{% endfor %}</nav>
-      {% endif %}
     </div></section>
     <form method="post" id="settings-form" class="st-form">
       {% csrf_token %}
@@ -18,14 +15,10 @@
         {% include "journal/settings/_you.html" %}
         {% include "journal/settings/_targets.html" %}
         {% include "journal/settings/_look.html" %}
-        {% if variant != "a" %}{% include "journal/settings/_import.html" %}{% endif %}
-        {% if variant == "b" %}{% include "journal/settings/_about.html" %}{% endif %}
       </div>
       <div class="st-save"><button type="submit" class="btn primary mv-key big"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Save settings</button></div>
     </form>
-    {% if variant == "c" %}{% include "journal/settings/_about.html" %}{% endif %}
   </div>
-  {% if variant == "a" %}
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="st-side" aria-expanded="false" aria-label="Sections, import and versions"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
   <aside class="split-side mv-side" id="st-side" aria-label="Sections, import and versions">
@@ -37,6 +30,5 @@
     {% include "journal/settings/_import.html" %}
     {% include "journal/settings/_about.html" %}
   </aside>
-  {% endif %}
 </div>
 {% endblock %}
