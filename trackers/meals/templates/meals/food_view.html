@@ -129,11 +129,11 @@ where the numbers came from and the Edit food and All foods keys.
       </div>
     </section>
     {% if food.is_recipe %}
-    {% url 'meals:recipe_edit' food.pk as edit_url %}{% url 'meals:recipe_list' as list_url %}
-    {% include "includes/change_card.html" with title="Change this recipe" edit_url=edit_url edit_label="Edit recipe" list_url=list_url list_label="All recipes" list_icon="book-open" %}
+    {% url 'meals:recipe_edit' food.pk as edit_url %}{% url 'meals:recipe_list' as list_url %}{% if not in_use %}{% url 'meals:food_delete' food.pk as del_url %}{% endif %}
+    {% include "includes/change_card.html" with title="Change this recipe" edit_url=edit_url edit_label="Edit recipe" list_url=list_url list_label="All recipes" delete_url=del_url delete_label="Delete" list_icon="book-open" note=in_use %}
     {% else %}
-    {% url 'meals:food_edit' food.pk as edit_url %}{% url 'meals:food_list' as list_url %}
-    {% include "includes/change_card.html" with title="Change this food" edit_url=edit_url edit_label="Edit food" list_url=list_url list_label="All foods" %}
+    {% url 'meals:food_edit' food.pk as edit_url %}{% url 'meals:food_list' as list_url %}{% if not in_use %}{% url 'meals:food_delete' food.pk as del_url %}{% endif %}
+    {% include "includes/change_card.html" with title="Change this food" edit_url=edit_url edit_label="Edit food" list_url=list_url list_label="All foods" delete_url=del_url delete_label="Delete" note=in_use %}
     {% endif %}
   </aside>
 </div>

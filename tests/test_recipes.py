@@ -189,3 +189,32 @@ def test_find_meals_lists_a_saved_recipe_for_the_question(foods):
     assert len(result.data["earlier_dishes"]) == 2
     # The prompt tells brigit to still ask, offering the recipe as written.
     assert "your usual" in MealsTracker.change_guidance
+
+
+def test_an_unused_food_deletes_from_its_change_card(logged_in, foods):
+    page = logged_in.get(reverse("meals:food", args=[foods["Sauce"].pk])).content.decode()
+    assert "Change this food" in page and "data-confirm" in page
+    assert logged_in.get(reverse("meals:food_delete", args=[foods["Sauce"].pk])).status_code == 302
+    assert Food.objects.filter(pk=foods["Sauce"].pk).exists()  # a GET only goes back
+    r = logged_in.post(reverse("meals:food_delete", args=[foods["Sauce"].pk]))
+    assert r.url == reverse("meals:food_list") and not Food.objects.filter(name="Sauce").exists()
+
+
+def test_a_food_in_use_has_no_delete_and_cannot_be_deleted(logged_in, foods):
+    _bowl(DAY)
+    rice = foods["Rice"]
+    page = logged_in.get(reverse("meals:food", args=[rice.pk])).content.decode()
+    assert "data-confirm" not in page and "Used in 1 meal, so it can" in page
+    logged_in.post(reverse("meals:food_delete", args=[rice.pk]))
+    assert Food.objects.filter(pk=rice.pk).exists()
+
+
+def test_a_recipe_with_dishes_is_kept_but_an_unused_one_deletes(logged_in, foods):
+    _bowl(DAY - timedelta(days=7))
+    _bowl(DAY)
+    recipe = Food.objects.get(is_recipe=True)
+    page = logged_in.get(reverse("meals:food", args=[recipe.pk])).content.decode()
+    assert "Change this recipe" in page and "Used in 2 dishes" in page
+    Dish.objects.all().delete()
+    r = logged_in.post(reverse("meals:food_delete", args=[recipe.pk]))
+    assert r.url == reverse("meals:recipe_list") and not Food.objects.filter(pk=recipe.pk).exists()

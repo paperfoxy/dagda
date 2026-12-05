@@ -487,6 +487,39 @@ def meal_delete(request, pk: int):
     return redirect("meals:day", day.isoformat())
 
 
+def food_in_use(food: Food) -> str:
+    """Where a food or recipe is still used, as a short phrase, or "" when it can be
+    deleted. Past meals and recipes hold on to their foods, so those must go first."""
+    parts = []
+    meals = food.meal_items.values("meal").distinct().count()
+    if meals:
+        parts.append(f"{meals} meal{'s' if meals != 1 else ''}")
+    dishes = food.dishes.count() if food.is_recipe else 0
+    if dishes:
+        parts.append(f"{dishes} dish{'es' if dishes != 1 else ''}")
+    recipes = food.used_in.count()
+    if recipes:
+        parts.append(f"{recipes} recipe{'s' if recipes != 1 else ''}")
+    return ", ".join(parts)
+
+
+def food_delete(request, pk: int):
+    """Delete a food or recipe nothing uses any more. A GET goes back to its page,
+    where Delete flips to Confirm."""
+    food = get_object_or_404(Food, pk=pk)
+    if request.method != "POST":
+        return redirect("meals:food", food.pk)
+    in_use = food_in_use(food)
+    if in_use:
+        messages.error(request, f"{food.name} is still used in {in_use}, so it can't be deleted.")
+        return redirect("meals:food", food.pk)
+    recipe = food.is_recipe
+    name = food.name
+    food.delete()
+    messages.success(request, f"{name} deleted.")
+    return redirect("meals:recipe_list" if recipe else "meals:food_list")
+
+
 @require_GET
 def food_list(request):
     """Every saved food with its values, energy split and how much you use it.
@@ -687,6 +720,7 @@ def food_view(request, pk: int):
         "meals/food_view.html",
         {
             "food": food,
+            "in_use": food_in_use(food),
             "portions": portions,
             "chosen": chosen,
             "portion": portion,
