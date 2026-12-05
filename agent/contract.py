@@ -125,6 +125,7 @@ class AlertEvent:
     url: str = ""
     dedupe: str = ""
     error: bool = False
+    in_bell: bool = True  # False when the bell already shows it (a question): push only
 
 
 @dataclass

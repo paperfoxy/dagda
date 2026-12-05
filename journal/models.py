@@ -310,9 +310,17 @@ class Alert(models.Model):
     kind = models.CharField(max_length=64, blank=True, db_index=True)
     dedupe = models.CharField(max_length=80, blank=True)
     push = models.CharField(max_length=8, choices=Push.choices, blank=True, default="")
+    # False for a push that repeats something the bell already shows elsewhere (a question
+    # is in the Questions tab), so it isn't listed twice.
+    in_bell = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]
 
     def __str__(self) -> str:
         return self.text
+
+    @classmethod
+    def bell(cls):
+        """The alerts the bell drawer's Alerts tab lists and counts."""
+        return cls.objects.filter(in_bell=True)

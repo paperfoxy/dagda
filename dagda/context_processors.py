@@ -119,8 +119,8 @@ def alerts(request) -> dict:
             new += 1
     return {
         "page_messages": page,
-        "alert_list": list(Alert.objects.all()[:ALERTS_SHOWN]),
-        "unread_alerts": Alert.objects.filter(read=False).count(),
+        "alert_list": list(Alert.bell()[:ALERTS_SHOWN]),
+        "unread_alerts": Alert.bell().filter(read=False).count(),
         "new_alerts": new,
-        "alert_error": Alert.objects.filter(read=False, level=Alert.Level.ERROR).exists(),
+        "alert_error": Alert.bell().filter(read=False, level=Alert.Level.ERROR).exists(),
     }
