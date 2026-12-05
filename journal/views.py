@@ -15,7 +15,7 @@ from agent.contract import Tracker, Widget
 from agent.registry import registry
 from agent.runner import ASK_USER
 from dagda import themes
-from dagda.context_processors import back_from
+from dagda.context_processors import ALERTS_SHOWN, back_from
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
 from journal.models import TARGET_FIELDS, Alert, Clarification, Entry, Profile
@@ -375,6 +375,32 @@ def healthz(request: HttpRequest) -> JsonResponse:
     with connection.cursor() as cursor:
         cursor.execute("SELECT 1")
     return JsonResponse({"status": "ok"})
+
+
+@require_GET
+def bell_state(request: HttpRequest) -> JsonResponse:
+    """What the bell and its drawer show, polled so a new question or alert turns up
+    without a reload: open question ids, unread alerts, and both lists ready to swap in."""
+    questions = list(
+        Clarification.objects.filter(status=Clarification.Status.OPEN).select_related("job__entry")
+    )
+    # Not context_processors.alerts: that would turn this page's pending messages into alerts.
+    state = {
+        "alert_list": list(Alert.objects.all()[:ALERTS_SHOWN]),
+        "unread_alerts": Alert.objects.filter(read=False).count(),
+        "alert_error": Alert.objects.filter(read=False, level=Alert.Level.ERROR).exists(),
+    }
+    return JsonResponse(
+        {
+            "questions": [q.pk for q in questions],
+            "alerts": state["unread_alerts"],
+            "error": state["alert_error"],
+            "questions_html": render(
+                request, "journal/_qpanel_list.html", {"questions": questions}
+            ).content.decode(),
+            "alerts_html": render(request, "journal/_qpanel_alerts.html", state).content.decode(),
+        }
+    )
 
 
 @require_http_methods(["POST"])

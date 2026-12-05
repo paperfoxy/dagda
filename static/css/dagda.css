@@ -1376,7 +1376,7 @@ a.hx-chip:hover { color: var(--accent); }
 .qp-tabs { display: flex; gap: 6px; flex: 1; }
 .qp-tab { margin: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; }
 .qp[data-tab="questions"] [data-q-tab="questions"], .qp[data-tab="alerts"] [data-q-tab="alerts"] { transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(0,0,0,.25); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
-.qp-n { font-family: var(--mono); font-size: .75rem; min-width: 20px; padding: 1px 5px; border-radius: 10px; background: var(--lcd-bg); color: var(--lcd-fg); text-align: center; }
+.qp-n { display: inline-grid; place-items: center; box-sizing: border-box; height: 20px; line-height: 1; letter-spacing: 0; text-indent: 0; font-family: var(--mono); font-size: .75rem; font-variant-numeric: tabular-nums; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--lcd-bg); color: var(--lcd-fg); text-align: center; }
 .qp-n.is-new { background: var(--accent); color: var(--on-accent, #fff); }
 .qp-pane { display: none; min-height: 0; flex: 1; flex-direction: column; }
 .qp[data-tab="questions"] .qp-pane-questions, .qp[data-tab="alerts"] .qp-pane-alerts { display: flex; }

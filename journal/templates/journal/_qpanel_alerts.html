@@ -1,0 +1,7 @@
+<div class="qp-list" id="qa-list">
+  {% for a in alert_list %}
+  {% with t=a.created_at|timesince %}<{% if a.url %}a href="{{ a.url }}"{% else %}div{% endif %} class="qa qa-{{ a.level }}{% if not a.read %} is-new{% endif %}"><i class="qa-lamp" aria-hidden="true"></i><span class="qa-text">{{ a.text }}</span><span class="qa-when">{% if t|slice:":2" == "0 " or t|slice:":2" == "0 " %}just now{% else %}{{ t }} ago{% endif %}</span></{% if a.url %}a{% else %}div{% endif %}>{% endwith %}
+  {% empty %}
+  <div class="qp-empty"><i class="ph ph-bell-simple-slash" aria-hidden="true"></i><p>No alerts yet. Things you save show up here.</p></div>
+  {% endfor %}
+</div>

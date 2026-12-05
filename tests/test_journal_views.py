@@ -197,3 +197,20 @@ def test_each_failed_call_and_the_failure_get_their_own_sub_card(logged_in, enqu
     assert page.count("brigit call failed") == 2
     assert "timeout 1" in page and "timeout 2" in page
     assert page.count("en-fail") >= 1 and "gave up after 2 tries" in page
+
+
+def test_the_bell_state_lists_new_questions_and_alerts_without_a_reload(logged_in, enqueue):
+    from journal.models import Alert, Clarification
+
+    entry = enqueue("pasta for tea")
+    job = Job.objects.create(entry=entry, kind=Job.Kind.TASK, tracker="meals")
+    q = Clarification.objects.create(job=job, question="How much pasta?", choices=["100 g"])
+    Alert.objects.create(text="Meal saved.")
+    state = logged_in.get(reverse("bell_state")).json()
+    assert state["questions"] == [q.pk] and state["alerts"] == 1 and not state["error"]
+    assert (
+        'id="qp-list"' in state["questions_html"] and "How much pasta?" in state["questions_html"]
+    )
+    assert 'id="qa-list"' in state["alerts_html"] and "Meal saved." in state["alerts_html"]
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert reverse("bell_state") in page and 'id="qa-list"' in page

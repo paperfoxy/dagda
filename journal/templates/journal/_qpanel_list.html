@@ -5,7 +5,7 @@
     <header class="qc-head">
       <span class="qc-tag">{{ q.job.tracker|upper }}</span>
       <span class="qc-dots" aria-hidden="true"></span>
-      <span class="qc-age">{{ q.created_at|timesince }} ago</span>
+      {% with t=q.created_at|timesince %}<span class="qc-age">{% if t|slice:":2" == "0 " or t|slice:":2" == "0 " %}just now{% else %}{{ t }} ago{% endif %}</span>{% endwith %}
     </header>
     <p class="qc-q">{{ q.question }}</p>
     <a class="qc-from" href="{{ q.job.entry.get_absolute_url }}"><i class="ph ph-quotes" aria-hidden="true"></i> {{ q.job.entry.text|truncatechars:90 }}</a>
