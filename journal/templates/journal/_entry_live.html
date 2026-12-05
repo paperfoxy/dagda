@@ -4,7 +4,8 @@
       <div class="en-meta"><span class="meal-clock en-clock">{{ entry.created_at|time:"H:i" }}</span><span class="en-date">{{ entry.created_at|date:"l j F Y" }}</span>{% if entry.device %}<span class="fl-tag hx-dev"><i class="ph ph-plugs-connected" aria-hidden="true"></i> {{ entry.device.name }}{% if entry.source == "quick" %} · quick{% endif %}</span>{% endif %}<span class="hx-lamp lamp-{{ entry.status }}"><i aria-hidden="true"></i>{{ entry.status_label }}</span></div>
       <h1 class="en-quote">“{{ entry.text }}”</h1>
       {% for job in analyse_jobs %}
-        {% if job.status == "done" %}<p class="en-read"><i class="ph ph-brain" aria-hidden="true"></i> {{ job.result }}</p>
+        {% if job.status == "done" %}<p class="en-read"><i class="ph ph-brain" aria-hidden="true"></i> {{ job.result }}</p>{% if job.questions %}<div class="en-subs en-head-subs">{% for ev in job.events %}{% include "journal/_entry_event.html" %}{% endfor %}</div>{% endif %}
+        {% elif job.status == "needs_input" %}<p class="en-read"><i class="ph ph-brain" aria-hidden="true"></i> brigit couldn't tell what this meant.</p><div class="en-subs en-head-subs">{% for ev in job.events %}{% include "journal/_entry_event.html" %}{% endfor %}</div>
         {% elif job.status == "failed" %}<div class="en-subs en-head-subs">{% for ev in job.events %}{% include "journal/_entry_event.html" %}{% endfor %}{% include "journal/_entry_fail.html" with what="couldn't read this entry" %}</div>
         {% else %}<p class="en-read"><i class="ph ph-brain" aria-hidden="true"></i> Working out what to do ({{ job.get_status_display|lower }})…</p>{% endif %}
       {% endfor %}

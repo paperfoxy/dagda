@@ -80,17 +80,60 @@ def test_blocked_task_waits_for_its_input(enqueue):
     assert list(second.depends_on.values_list("plan_ref", flat=True)) == [1]
 
 
-def test_empty_plan_means_nothing_to_record(enqueue):
-    entry = enqueue("hello")
-    client = ScriptedLLM([plan(), plan()])
+def test_empty_plan_asks_what_was_meant(enqueue):
+    """Ben (5 Dec): nonsense to brigit is never logged as nothing in silence. After
+    the recheck, the entry waits on a question with brigit's guesses as buttons."""
+    entry = enqueue("bowl o soop")
+    guesses = ["Log a bowl of soup (meal)", "log a bowl of soup (meal)", "x" * 200, "A", "B", "C"]
+    client = ScriptedLLM([plan(), json.dumps({"tasks": [], "guesses": guesses})])
     process_one(client)
+    job = entry.jobs.get()
+    assert job.status == Job.Status.NEEDS_INPUT
+    assert entry.status == "needs_input"
+    # an empty list is checked once before asking
+    assert len(client.calls) == 2
+    assert "Your task list is empty" in client.calls[1]["messages"][-1]["content"]
+    q = job.clarifications.get()
+    assert "bowl o soop" in q.question
+    # duplicates and over-long guesses go; never more than 3 buttons
+    assert q.choices == ["Log a bowl of soup (meal)", "A", "B"]
+
+
+def test_picking_a_guess_reads_the_entry_again(enqueue):
+    entry = enqueue("bowl o soop")
+    process_one(ScriptedLLM([plan(), json.dumps({"tasks": [], "guesses": ["Log soup (meal)"]})]))
+    q = entry.jobs.get().clarifications.get()
+    queue.answer(q, "Log soup (meal)")
+    client = ScriptedLLM([plan(task(1, "Record a bowl of soup", tracker="meals"))])
+    process_one(client)
+    analyse = entry.jobs.get(kind="analyse")
+    assert analyse.result == "Split into 1 task."
+    sent = client.calls[0]["messages"]
+    assert len(sent) == 2  # a fresh read, not the old conversation
+    assert (
+        "bowl o soop\n(Asked what they meant, the person said: Log soup (meal))"
+        in (sent[-1]["content"])
+    )
+    assert entry.jobs.get(kind="task").instruction == "Record a bowl of soup"
+
+
+def test_still_nothing_after_the_answer_closes_without_asking_again(enqueue):
+    entry = enqueue("zzz")
+    process_one(ScriptedLLM([plan(), plan()]))
+    queue.answer(entry.jobs.get().clarifications.get(), "nothing, ignore it")
+    process_one(ScriptedLLM([plan(), plan()]))
     job = entry.jobs.get()
     assert job.status == Job.Status.DONE
     assert job.result == "Nothing to record."
+    assert job.clarifications.count() == 1
+
+
+def test_dismissing_the_unclear_question_logs_nothing(enqueue):
+    entry = enqueue("zzz")
+    process_one(ScriptedLLM([plan(), plan()]))
+    queue.dismiss(entry.jobs.get().clarifications.get())
+    assert entry.jobs.get().status == Job.Status.DONE
     assert entry.status == "done"
-    # an empty list is checked once before the entry closes
-    assert len(client.calls) == 2
-    assert "Your task list is empty" in client.calls[1]["messages"][-1]["content"]
 
 
 def test_empty_plan_recheck_can_find_tasks(enqueue):

@@ -114,7 +114,7 @@ def test_run_worker_once(enqueue, settings, capsys):
     entry = enqueue("hello there")
     call_command("run_worker", "--once")
     assert "Processed 1 job(s)." in capsys.readouterr().out
-    assert entry.jobs.get().result == "Nothing to record."
+    assert entry.jobs.get().clarifications.get().choices == []
     assert llm_fakes  # imported for the dotted path
 
 

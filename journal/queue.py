@@ -116,14 +116,19 @@ def answer(clarification: Clarification, text: str, now=None) -> None:
         clarification.answer = text
         clarification.answered_at = now
         clarification.save()
-        job.messages = [
-            *job.messages,
-            {
-                "role": "tool",
-                "tool_call_id": clarification.tool_call_id,
-                "content": json.dumps({"ok": True, "message": f"The person answered: {text}"}),
-            },
-        ]
+        if job.kind == Job.Kind.ANALYSE:
+            # "What did you mean?": the entry is read again with the answer added
+            # (agent.runner.entry_text), so nothing goes on the old conversation.
+            job.messages = []
+        else:
+            job.messages = [
+                *job.messages,
+                {
+                    "role": "tool",
+                    "tool_call_id": clarification.tool_call_id,
+                    "content": json.dumps({"ok": True, "message": f"The person answered: {text}"}),
+                },
+            ]
         job.status = Job.Status.QUEUED
         job.attempts = 0  # attempts count LLM outages, not questions
         job.available_at = None
