@@ -7,9 +7,10 @@ from typing import Literal
 from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from agent.amounts import gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
-from agent.prompts import DATE_WORDS, ESTIMATE, TIME_WORDS
+from agent.prompts import DATE_WORDS, TIME_WORDS
 from trackers.meals import services
 from trackers.meals.models import Food, Meal
 
@@ -61,7 +62,7 @@ class ItemArgs(BaseModel):
     new_food: NutritionArgs | None = Field(
         default=None,
         description="Only for a food that is not known yet: its nutrition. An estimate is "
-        "fine for plain food, never for pre-made food",
+        "fine for plain food; for pre-made food only if the person chose the estimate",
     )
 
     @model_validator(mode="before")
@@ -177,7 +178,7 @@ class UpdateMealArgs(BaseModel):
     meal_id: int = Field(description="The id from find_meals")
     meal: MealType | None = Field(default=None, description="New meal type")
     date: str | None = Field(default=None, description=f"New day: {DATE_WORDS}")
-    time: str | None = Field(default=None, description=f"New time: {TIME_WORDS}")
+    time: str | None = Field(default=None, description=f'New time: {TIME_WORDS}, or "" to clear it')
     notes: str | None = Field(default=None, description="New notes, replacing the old ones")
 
 
@@ -249,22 +250,9 @@ def _recipe_line(recipe: Food) -> str:
     return f"{recipe.name} (makes {makes:g} serving{'s' if makes != 1 else ''}): {', '.join(parts)}"
 
 
-def _person_gave_amounts(ctx: ToolContext) -> bool:
-    """Whether the person gave any number, in the entry or in an answer to a
-    question, or asked for an estimate. Without that, a weight is only a guess."""
-    if ctx.entry is None:
-        return True  # not from a typed entry (tests, imports): nothing to check
-    if re.search(r"\d", ctx.entry.text):
-        return True
-    if ctx.job is None:
-        return False
-    answers = ctx.job.clarifications.filter(status="answered").values_list("answer", flat=True)
-    return any(re.search(r"\d", a) or a.strip().casefold() == ESTIMATE.casefold() for a in answers)
-
-
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
     guessed = [item.food for item in args.items if item.grams is not None]
-    if guessed and not _person_gave_amounts(ctx):
+    if guessed and not gave_numbers(ctx):
         return ToolResult(
             False,
             f"The person gave no amount for {guessed[0]}, so its weight would be a guess. "
@@ -369,7 +357,12 @@ def _find_recipes(ctx: ToolContext, args: FindRecipesArgs) -> ToolResult:
 
 
 def _matching_foods(name: str) -> list[Food]:
-    return list(Food.objects.filter(key__contains=" ".join(name.lower().split()))[:15])
+    """Foods whose name has every word of name, in any order ("chicken breast cooked"
+    finds "Cooked chicken breast"), like find_recipes."""
+    foods = Food.objects.all()
+    for word in name.lower().split():
+        foods = foods.filter(key__contains=word)
+    return list(foods.order_by("name")[:15])
 
 
 def _find_foods(ctx: ToolContext, args: FindFoodsArgs) -> ToolResult:
@@ -392,11 +385,13 @@ def _update_meal(ctx: ToolContext, args: UpdateMealArgs) -> ToolResult:
         meal.meal_type = args.meal
     if args.date:
         meal.date = resolve_date(args.date, ctx.today)
-    if args.time:
-        meal.time = _parse_time(args.time)
+    if args.time is not None:
+        meal.time = _parse_time(args.time)  # "" clears it
     if args.notes is not None:
         meal.notes = args.notes
     meal.save()
+    # A breakfast moved onto a day that already has one joins it (one a day).
+    meal = services.merge_into_open_meal(meal)
     return ToolResult(True, f"Updated {services.describe_meal(meal)}", {"meal_id": meal.pk})
 
 
@@ -437,7 +432,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.21.0"
+    version = "0.22.0"
     menu_url = "meals:today"
     icon = "fork-knife"
     dashboard_order = 10  # first card, on the left
@@ -453,17 +448,56 @@ class MealsTracker(Tracker):
 - Nutrition is shown as "520 kcal, P 30 g, C 60 g, F 15 g" (protein, carbs, fat). \
 A leading ~ means part of it is an estimate."""
     change_guidance = """
-Names:
+Order of work for food eaten:
+1. A dish, or anything that could be one ("rice bowl", "stir fry", "my overnight \
+oats"): call find_recipes with its name first.
+2. No saved recipe: call find_meals with the dish name and days 90 for earlier versions.
+3. Single foods: use a known food (find_foods finds others).
+4. Call ask_user for anything missing (see Amounts and asking).
+5. Then log_meal.
+
+Dishes and recipes:
+- "Saved recipes" in the tracker context lists every saved recipe.
+- If a saved recipe matches and the person does not say it was the usual or give \
+amounts ("had a rice bowl"), still ask: call ask_user whether it was the recipe or \
+different, e.g. "Was the rice bowl your usual (200 g rice, 150 g chicken), or \
+different?". Choices: the recipe as written (its ingredients and amounts from \
+find_recipes), then up to 2 of its earlier_versions. If they pick the recipe, said it \
+was the usual, or answer "Use your best estimate", log the recipe by name with \
+servings 1 (or the portion they said). If they pick an earlier version or describe \
+what was in it, log each ingredient with dish set to the recipe's name.
+- A saved recipe is logged like any food, by its name: servings for a portion of it, \
+or grams if you know the weight. It becomes a dish with its ingredients copied in, so \
+a change for this time ("extra berries") is made to that dish, never to the recipe.
+- Only when find_recipes finds no recipe: a mixed dish that is not a known food \
+("rice bowl", "stir fry", "salad", "sandwich", "curry", "wrap") is not one food: never \
+save it as a new food with guessed nutrition. Call ask_user for what was in it and \
+roughly how much, e.g. "What was in the rice bowl, and roughly how much of each?". For \
+choices, offer up to 3 of the earlier_dishes from find_meals, written like "200 g \
+rice, 150 g chicken, 80 g broccoli". If there are none, give no choices. Then log each \
+ingredient as its own item, following the rules here, with dish set to the dish name \
+("Rice bowl"). If the answer is "Use your best estimate", log a typical version as \
+separate ingredients (e.g. rice, a protein, vegetables) with estimated amounts and the \
+dish name, never one food named after the dish.
+- To save a homemade dish for reuse, call save_recipe with its ingredients as weighed. \
+To save a dish already logged ("save tonight's rice bowl as a recipe"), call find_meals \
+for that day and copy the dish's foods and amounts into save_recipe.
+
+Names and nutrition:
 - Use a known food's exact name when it is the same food. Otherwise give a clear, \
 plain name ("semi-skimmed milk", not "milk 2.272L").
 - For a single plain food that is not known yet (banana, pasta, chicken breast), fill \
 new_food with its nutrition. Your best estimate is fine; it is marked as an estimate \
 for the person to check.
-- For pre-made or packaged food that is not known yet (a ready meal, a takeaway, a \
-restaurant dish, a branded product), do not estimate its nutrition: call ask_user for \
-the values from the label or app, e.g. "What does the label say per pack: kcal, \
-protein, carbs, fat?". Save them with save_food and from_person true (and raw true if \
-the label is for the dry or raw food).
+- For pre-made, packaged or branded food that is not known yet (a ready meal, a \
+takeaway, a restaurant dish, a chocolate bar, a can of cola), do not estimate its \
+nutrition: call ask_user for the values from the label or app, e.g. "What does the \
+label say per pack: kcal, protein, carbs, fat?". Save them with save_food and \
+from_person true (and raw true if the label is for the dry or raw food). If the \
+answer is "Use your best estimate", save your estimate with from_person false. Once \
+saved, it is logged like any known food.
+- When the person gives exact nutrition (from a label or an app), call save_food with \
+from_person true.
 - Use basis "100g" for food usually weighed (rice, chicken, milk in ml), with \
 serving_grams if a typical portion is clear. Use basis "serving" for countable things \
 ("1 egg", "1 slice of toast") with serving_label.
@@ -472,10 +506,11 @@ amount eaten; the amount goes in grams or servings. Give each item grams or serv
 not both.
 
 Amounts and asking:
-- When no amount is given for a whole item that comes in a usual size ("a banana", \
-"an apple", "an egg", "a slice of toast", "a biscuit", "a cup of tea", "a can of \
-cola"), log one medium one without asking: do not ask its size. Use servings 1, and \
-save a new one with basis "serving" and serving_label like "1 medium banana".
+- When no amount is given for a plain whole item that comes in a usual size ("a \
+banana", "an apple", "an egg", "a slice of toast", "a cup of tea"), log one medium one \
+without asking: do not ask its size. Use servings 1, and save a new one with basis \
+"serving" and serving_label like "1 medium banana". A known packaged item ("a can of \
+cola" once saved) is also servings 1.
 - For anything else with no amount, or a vague amount ("a bowl", "a plate", "some"), \
 call ask_user for the portion first, e.g. "How much pasta was in the bowl?". For its \
 choices, call find_meals with that food and days 90 and offer up to 3 of its \
@@ -501,38 +536,6 @@ the cooked weight.
 or sausages, food fried in oil, breaded food), log the cooked food at the cooked \
 weight: a saved cooked one if there is one, else a new one named like "cooked pasta" \
 with cooked nutrition per 100 g. Never save a new raw food just to log it.
-
-Dishes and recipes:
-- Recipes come first. When the person names a dish or anything that could be one \
-("rice bowl", "stir fry", "my overnight oats"), call find_recipes with its name \
-before find_meals or find_foods. "Saved recipes" above lists them all.
-- If a saved recipe matches and the person does not say it was the usual or give \
-amounts ("had a rice bowl"), still ask: call ask_user whether it was the recipe or \
-different, e.g. "Was the rice bowl your usual (200 g rice, 150 g chicken), or \
-different?". Choices: the recipe as written (its ingredients and amounts from \
-find_recipes), then up to 2 of its earlier_versions. If they pick the recipe, or \
-said it was the usual, log the recipe by name with servings 1 (or the portion they \
-said). If they pick an earlier version or describe what was in it, log each \
-ingredient with dish set to the recipe's name.
-- A saved recipe is logged like any food, by its name: servings for a portion of it, \
-or grams if you know the weight. It becomes a dish with its ingredients copied in, so \
-a change for this time ("extra berries") is made to that dish, never to the recipe.
-- Only when find_recipes finds no recipe: a mixed dish that is not a known food \
-("rice bowl", "stir fry", "salad", "sandwich", "curry", "wrap") is not one food: never \
-save it as a new food with guessed nutrition. Call ask_user for what was in it and \
-roughly how much, e.g. "What was in the rice bowl, and roughly how much of each?". For \
-choices, call find_meals with the dish name and days 90: it lists earlier versions \
-under earlier_dishes. Offer up to 3 of them, written like "200 g rice, 150 g chicken, \
-80 g broccoli". If there are none, give no choices. Then log each ingredient as its \
-own item, following the rules here, with dish set to the dish name ("Rice bowl"). If \
-the answer is "Use your best estimate", log a typical version as separate ingredients \
-(e.g. rice, a protein, vegetables) with estimated amounts and the dish name, never \
-one food named after the dish.
-- When the person gives exact nutrition (from a label or an app), call save_food with \
-from_person true. To save a homemade dish for reuse, call save_recipe with its \
-ingredients as weighed. To save a dish already logged ("save tonight's rice bowl as a \
-recipe"), call find_meals for that day and copy the dish's foods and amounts into \
-save_recipe.
 
 Meal and time:
 - Leave out time unless the person says when they ate; the food is then taken as \

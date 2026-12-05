@@ -15,7 +15,9 @@ from django.utils import timezone
 
 from journal.models import Alert, Clarification, Entry, Job
 
-LEASE = timedelta(minutes=5)
+# Longer than one LLM call can take (LLM_TIMEOUT_S, 5 minutes), so a slow call never
+# looks like a dead worker. The lease is renewed before each call.
+LEASE = timedelta(minutes=10)
 BACKOFF = [timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=10)]
 
 

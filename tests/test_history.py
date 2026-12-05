@@ -301,9 +301,9 @@ def test_entry_page_shows_each_tool_call_and_question_as_a_ticket_sub_card(logge
         instruction="Log a rice bowl.",
         result="Logged lunch.",
     )
-    ToolCallLog.objects.create(job=task, tool="meals__log_meal", ok=False, message="How much rice?")
-    ToolCallLog.objects.create(job=task, tool="meals__ask", ok=True, message="Asked a question.")
-    ToolCallLog.objects.create(job=task, tool="meals__log_meal", ok=True, message="Logged lunch.")
+    ToolCallLog.objects.create(job=task, tool="log_meal", ok=False, message="How much rice?")
+    ToolCallLog.objects.create(job=task, tool="ask_user", ok=True, message="Asked a question.")
+    ToolCallLog.objects.create(job=task, tool="log_meal", ok=True, message="Logged lunch.")
     Clarification.objects.create(
         job=task,
         question="Your usual?",

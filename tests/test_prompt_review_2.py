@@ -22,7 +22,7 @@ pytestmark = pytest.mark.django_db
 
 def _entry_at(hour, minute=0, day=3):
     entered = timezone.make_aware(datetime(2026, 12, day, hour, minute))
-    entry = Entry.objects.create(text="test")
+    entry = Entry.objects.create(text="test, 3x5 at 60")
     Entry.objects.filter(pk=entry.pk).update(created_at=entered)
     entry.refresh_from_db()
     return entry, entered

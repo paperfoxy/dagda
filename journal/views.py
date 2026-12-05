@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from agent.contract import Tracker, Widget
 from agent.registry import registry
+from agent.runner import ASK_USER
 from dagda import themes
 from dagda.context_processors import back_from
 from journal import queue
@@ -43,7 +44,6 @@ def _dashboard_live(request: HttpRequest) -> dict:
     """The part of the dashboard that changes as Dagda works."""
     jobs = _queue()
     return {
-        "questions": queue.open_questions(),
         "widgets": _widgets(request),
         "jobs": jobs,
         "working": any(job.status in queue.WORKING for job in jobs),
@@ -150,9 +150,8 @@ def _task_events(calls: list, questions: list, llm_errors: list = ()) -> list[di
     for call in calls:
         while errors and errors[0].created_at <= call.created_at:
             events.append({"kind": "llm_error", "log": errors.pop(0)})
-        tracker, _, name = call.tool.partition("__")
-        events.append({"kind": "call", "call": call, "name": (name or tracker).replace("_", " ")})
-        if name == "ask" and left:
+        events.append({"kind": "call", "call": call, "name": call.tool.replace("_", " ")})
+        if call.tool == ASK_USER and left:
             events.append({"kind": "question", "q": left.pop(0)})
     events += [{"kind": "llm_error", "log": e} for e in errors]
     events += [{"kind": "question", "q": q} for q in left]

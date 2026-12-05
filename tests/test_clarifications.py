@@ -105,7 +105,9 @@ def test_question_limits(enqueue):
     entry, _ = _start(enqueue, two_at_once)
     job = entry.jobs.get(kind="task")
     assert Clarification.objects.count() == 1
-    assert "one question at a time" in job.tool_calls.filter(ok=False).get().message
+    # The second question is dropped unrun, so the answer is the reply's last result.
+    assert [c["function"]["name"] for c in job.messages[-1]["tool_calls"]] == ["ask_user"]
+    assert not job.tool_calls.filter(ok=False).exists()
     queue.answer(Clarification.objects.get(), "yes")
     drain(ScriptedLLM([_ask("Another?")]))
     queue.answer(Clarification.objects.get(status="open"), "no")
@@ -163,3 +165,21 @@ def test_task_prompt_offers_ask_user(enqueue):
     task_call = client.calls[1]
     assert "ask_user" in [t["function"]["name"] for t in task_call["tools"]]
     assert "call ask_user" in task_call["messages"][0]["content"]
+
+
+def test_calls_after_a_question_are_dropped(enqueue):
+    """Qwen's template pairs results with calls by order, so nothing may come after
+    the question's answer: a call after ask_user is cut from the reply, unrun."""
+    reply = AssistantMessage(
+        tool_calls=[
+            call("ask_user", question="How much pasta?"),
+            call("find_foods", name="pasta"),
+        ]
+    )
+    entry, _ = _start(enqueue, reply)
+    job = entry.jobs.get(kind="task")
+    assert [c["function"]["name"] for c in job.messages[-1]["tool_calls"]] == ["ask_user"]
+    assert not job.tool_calls.exclude(tool="ask_user").exists()
+    queue.answer(Clarification.objects.get(), "250 g")
+    job.refresh_from_db()
+    assert job.messages[-1]["role"] == "tool" and "250 g" in job.messages[-1]["content"]

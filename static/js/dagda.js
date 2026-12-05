@@ -398,7 +398,10 @@ document.addEventListener("input", (e) => {
     box.classList.add("is-picked");
     box.querySelector(".fs-clear").hidden = false;
     open(box, false);
-    box.closest("form")?.querySelector('input[name="add_amount"]')?.focus();
+    const amount = box.closest("form")?.querySelector('input[name="add_amount"]');
+    const unit = amount?.parentElement.querySelector("small");
+    if (unit) unit.textContent = row.dataset.unit || "g"; // grams, or × servings for a per-serving food
+    amount?.focus();
   };
   const load = async (box) => {
     const input = box.querySelector(".fs-input");
@@ -411,7 +414,7 @@ document.addEventListener("input", (e) => {
     const data = await (await fetch(url)).json();
     if (seq !== s.seq) return;
     const list = box.querySelector(".fs-list");
-    let html = data.results.map((f) => `<li class="fs-opt" role="option" data-pk="${f.pk}" data-name="${esc(f.name)}"><span class="fs-name">${mark(f.name, q)}${f.est ? ' <span class="fl-est">~</span>' : ""}</span><span class="fs-kcal">${f.kcal}<small> kcal / ${esc(f.per)}</small></span></li>`).join("");
+    let html = data.results.map((f) => `<li class="fs-opt" role="option" data-pk="${f.pk}" data-name="${esc(f.name)}" data-unit="${esc(f.unit || "g")}"><span class="fs-name">${mark(f.name, q)}${f.est ? ' <span class="fl-est">~</span>' : ""}</span><span class="fs-kcal">${f.kcal}<small> kcal / ${esc(f.per)}</small></span></li>`).join("");
     if (data.more) html += `<li class="fs-more" aria-hidden="true">${data.more} more, keep typing</li>`;
     if (box.dataset.newDialog && q) html += `<li class="fs-opt fs-new" role="option" data-new><i class="ph ph-plus" aria-hidden="true"></i> New food “${esc(q)}”${data.results.length ? "" : '<small> nothing saved matches, Enter to add it</small>'}</li>`;
     if (!html) html = '<li class="fs-more">No saved foods yet</li>';

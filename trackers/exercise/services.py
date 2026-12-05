@@ -20,6 +20,15 @@ from trackers.exercise.models import (
 )
 
 
+def matching_exercises(name: str):
+    """Exercises whose name has every word of name, in any order: "bench" finds
+    "Bench Press (Barbell)"."""
+    found = ExerciseType.objects.all()
+    for word in normalise_name(name).split():
+        found = found.filter(key__contains=word)
+    return found
+
+
 def get_or_create_exercise(name: str) -> ExerciseType:
     name = " ".join(name.split())
     if not name:
@@ -245,7 +254,9 @@ def describe_workout(workout: Workout) -> str:
         for we in workout.exercises.select_related("exercise").prefetch_related("sets")
     ]
     title = workout.name or "Workout"
-    return f"{title} on {timezone.localtime(workout.started_at):%a %d %b}: " + "; ".join(parts)
+    length = f", {round(workout.duration_seconds / 60)} min" if workout.duration_seconds else ""
+    when = timezone.localtime(workout.started_at)
+    return f"{title} on {when:%a %d %b}{length}: " + "; ".join(parts)
 
 
 def recent_workouts(
@@ -259,7 +270,7 @@ def recent_workouts(
         since = datetime.combine(today - timedelta(days=days - 1), datetime.min.time(), tz)
         qs = Workout.objects.filter(started_at__gte=since)
     if exercise:
-        qs = qs.filter(exercises__exercise__key=normalise_name(exercise)).distinct()
+        qs = qs.filter(exercises__exercise__in=matching_exercises(exercise)).distinct()
     return list(qs.order_by("-started_at")[:20])
 
 
