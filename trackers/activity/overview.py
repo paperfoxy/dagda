@@ -137,8 +137,14 @@ def _segs(key: str, share: float, n: int = SEG_N, gap: float = 1.5, sweep: float
     step = sweep / n
     start = 0 if sweep >= 360 else 180 + (360 - sweep) / 2
     lit = round(min(share, 1) * n)
+    # Past the goal the ring goes round again: a second lap lights white-hot over the first.
+    lap = round(min(max(share - 1, 0), 1) * n)
     return [
-        {"d": _arc(SEG_R[key], start + i * step + gap, start + (i + 1) * step - gap), "on": i < lit}
+        {
+            "d": _arc(SEG_R[key], start + i * step + gap, start + (i + 1) * step - gap),
+            "on": i < lit,
+            "lap": i < lap,
+        }
         for i in range(n)
     ]
 
@@ -155,6 +161,7 @@ def _ring(key: str, value: int | None) -> dict:
         "label": RING_LABELS[key],
         "value": value,
         "pc": round(raw * 100),
+        "times": f"×{raw:.1f}".replace(".0", "") if raw > 1 else "",
         "angle": round(-50 + min(raw, 1.2) * 100 / 1.2 * 1.0, 1),  # VU needle, -50..+50 deg
         "segs": _segs(key, raw),
         "segs16": _segs(key, raw, 16, 3),
