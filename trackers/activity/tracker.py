@@ -339,7 +339,7 @@ person names a day), then update_activity or delete_activity."""
                 "readout": overview.readout(focus),
                 "url": reverse("activity_overview"),
                 "out_url": reverse("activity:activity_list"),
-                "chart": page.week_chart(today - timedelta(days=2), today)[:3],
+                "chart": page.week_chart(today, today)[:1],
                 "stats": [m for m in page.week_stats(week, today) if m["key"] == "streak"],
             },
         )

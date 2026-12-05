@@ -1854,3 +1854,15 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 @media (max-width: 360px) { .av-quad { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .av-qring .b1-dish .reel { width: 104px; } .av-qgym { padding: 8px; gap: 8px; } .av-qplates .dsb { padding: 3px 6px; } .av-qlamps { grid-template-columns: 22px; gap: 6px; } .av-qlamps .lamp { width: 22px; } .av-qstreak { min-width: 48px; } .av-qstreak .lc-v { font-size: 1.1rem; } .av-qout { grid-template-columns: 1fr; } .av-qstreak { order: -1; justify-self: end; aspect-ratio: auto; border-radius: 8px; padding: 2px 6px; } .av-qbars { min-height: 90px; } }
 .av-qlamps { grid-template-columns: 30px; flex: none; } .av-qlamps .lamp { width: 30px; border-width: 2px; }
+/* Sketch 2 (Ben, 5 Dec 23:18): top right = 4-week gym count; bottom right = today's bar + streak + minutes. */
+.av-qcount { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; }
+.av-qcount .sevenseg { border: 0; background: none; box-shadow: none; padding: 0; }
+.av-qcount .sevenseg .cell { flex: 0 0 52px; width: 52px; }
+.av-qcount .av-qcap { align-self: center; }
+.av-qout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 10px; }
+.av-qbar { display: flex; justify-content: center; padding: 8px; min-height: 120px; }
+.av-qbar .oa-stack { width: 46%; height: 100%; }
+.av-qside { display: grid; grid-template-rows: 1fr 1fr; gap: 10px; }
+.av-qside .lc-meter { display: flex; flex-direction: column; justify-content: center; padding: 6px 10px; }
+.av-qside .lc-v { font-size: 1.5rem; }
+@media (max-width: 560px) { .av-qcount .sevenseg .cell { flex-basis: 36px; width: 36px; } .av-qside .lc-v { font-size: 1.1rem; } .av-qside .lc-meter { padding: 4px 6px; } .av-qout { gap: 6px; } }
