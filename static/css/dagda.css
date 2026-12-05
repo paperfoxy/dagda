@@ -1562,8 +1562,8 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
    stacked by kind, then three mini LCDs. Side third opens with steps against a 10k line. */
 /* Ben (5 Dec): Out and about colours never repeat a Gym colour (push cyan, pull pink, legs
    green, spares amber, purple, coral, other periwinkle), so the Activity heatmap reads both. */
-:root { --fam-walk: #fff23a; --fam-hike: #c47a3a; --fam-run: #f3f0e2; --fam-ride: #1e8fff;
-  --fam-sport: #00c48c; --fam-climb: #d65cff; --fam-other: #a9ad78; --steps: #2ff5e3; }
+:root { --fam-walk: #fff23a; --fam-hike: #4dffb0; --fam-run: #eef8ff; --fam-ride: #2f8bff;
+  --fam-sport: #e04dff; --fam-climb: #ff5a36; --fam-other: #ffd0a0; --steps: #2ff5e3; }
 .fam-walk { --fam: var(--fam-walk); } .fam-hike { --fam: var(--fam-hike); } .fam-run { --fam: var(--fam-run); }
 .fam-ride { --fam: var(--fam-ride); } .fam-sport { --fam: var(--fam-sport); } .fam-climb { --fam: var(--fam-climb); }
 .fam-other { --fam: var(--fam-other); }
