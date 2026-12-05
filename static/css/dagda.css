@@ -1028,7 +1028,9 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .nf-brigit p { margin: auto 0; }
 
 /* Delete key that flips into Confirm / Cancel in place. */
-.confirm-key { display: flex; gap: 10px; margin: 0; min-width: 0; }
+.confirm-key { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; min-width: 0; }
+.confirm-key .ck-hint { flex: 1 0 100%; font-size: .78rem; color: var(--muted); }
+.confirm-key:not(.is-asking) .ck-hint { display: none; }
 .confirm-key .ck-ask { flex: 1; }
 .confirm-key .ck-pair { display: flex; gap: 10px; flex: 1; }
 .confirm-key [hidden] { display: none !important; }
@@ -1096,4 +1098,64 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
   .we-when label:first-child { grid-column: 1 / -1; }
   .we-row { gap: 5px; grid-template-columns: 22px auto repeat(var(--cols, 2), minmax(0, 1fr)) 22px; }
   .we-kind span { width: 19px; height: 22px; font-size: .62rem; }
+}
+
+/* History (UI to-do item 5). Shared: filters, record chips, status lamps, Undo / Re-run
+   keys that flip to Confirm; side third = filters + last two weeks. */
+.hx-head h1 { margin-bottom: 4px; }
+.hx-filters-inline { display: none; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+@media (max-width: 1199px) { .hx-filters-inline { display: flex; } .hx .split-main { padding-bottom: 80px; } }
+.hx-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hx-filters .fl-key { justify-content: flex-start; }
+.hx-filters .fl-key b { margin-left: auto; }
+.hx-text { color: var(--text); text-decoration: none; font-weight: 700; line-height: 1.35; }
+.hx-chips { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.hx-chip { display: inline-flex; align-items: baseline; gap: 6px; font-size: .8rem; color: var(--muted); text-decoration: none; padding: 3px 8px; border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 6%, transparent); }
+a.hx-chip:hover { color: var(--accent); }
+.hx-chip .ph { color: var(--accent); flex: none; }
+.hx-none { margin: 6px 0 0; }
+.hx-lamp { display: inline-flex; align-items: center; gap: 6px; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.hx-lamp i { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.hx-lamp.lamp-needs_input i { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+.hx-lamp.lamp-failed i, .hx-lamp.lamp-partial i { background: var(--error); box-shadow: 0 0 6px var(--error); }
+.hx-lamp.lamp-undone i { background: transparent; box-shadow: none; border: 2px solid var(--muted); }
+.hx-lamp.lamp-queued i, .hx-lamp.lamp-analysing i, .hx-lamp.lamp-processing i { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: blink 1s steps(1) infinite; }
+.hx-keys { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.hx-keys .confirm-key .btn { padding: 7px 12px; font-size: .78rem; }
+.hx-keys:has(.is-asking) .confirm-key:not(.is-asking) { display: none; }
+.hx-keys .ck-hint { text-align: right; }
+.hx-keys-start { justify-content: flex-start; margin-top: 12px; } .hx-keys-start .ck-hint { text-align: left; }
+.hx-keys .confirm-key { justify-content: flex-end; max-width: 280px; }
+.hx-keys .ck-pair, .hx-keys .ck-yes { flex: none; }
+/* Last two weeks */
+.hx-chart { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; height: 130px; padding: 10px 8px 6px; }
+.hx-day { display: flex; flex-direction: column; gap: 4px; color: var(--lcd-dim, #6b7a6a); font-family: var(--mono); font-size: .65rem; text-align: center; }
+.hx-day.is-today { color: var(--lcd-fg); }
+.hx-bars { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+.hx-bars i { display: block; width: 100%; }
+.hx-bars .ok, .hx-legend .ok { background: var(--ok); box-shadow: 0 0 6px color-mix(in srgb, var(--ok) 60%, transparent); }
+.hx-bars .bad, .hx-legend .bad { background: var(--warn); box-shadow: 0 0 6px color-mix(in srgb, var(--warn) 60%, transparent); }
+.hx-legend { display: flex; gap: 14px; font-size: .75rem; color: var(--muted); margin: 8px 0 0; align-items: center; }
+.hx-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
+.hx-wk { margin-left: auto; } .hx-wk b { font-family: var(--mono); color: var(--text); }
+/* Timeline (Ben picked C) */
+.hx-timeline { padding-top: 6px; }
+.hx-tday { margin: 18px 0 10px 76px; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.hx-tday:first-child { margin-top: 6px; }
+.hx-tl { --tone: var(--ok); display: grid; grid-template-columns: 52px 24px minmax(0, 1fr); align-items: start; position: relative; }
+.hx-tl.tone-needs_input { --tone: var(--warn); } .hx-tl.tone-failed { --tone: var(--error); } .hx-tl.tone-undone { --tone: var(--muted); }
+.hx-tl::before { content: ""; position: absolute; left: 63px; top: 0; bottom: 0; width: 2px; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.hx-ttime { font-family: var(--mono); font-size: .85rem; color: var(--amber, #e9a23b); padding-top: 12px; text-align: right; padding-right: 6px; }
+.hx-node { width: 14px; height: 14px; border-radius: 50%; margin: 14px 0 0 5px; background: var(--tone); box-shadow: 0 0 8px var(--tone); position: relative; z-index: 1; border: 2px solid var(--card); }
+.hx-tl.tone-undone .hx-node { background: var(--card); border-color: var(--muted); box-shadow: none; }
+.hx-bubble { margin: 4px 0 12px 8px; padding: 10px 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); border-left: 3px solid var(--tone);
+  background: color-mix(in srgb, var(--text) 3%, transparent); display: flex; flex-direction: column; gap: 8px; }
+.hx-bubble-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.hx-tl.tone-undone .hx-text { text-decoration: line-through; color: var(--muted); }
+@media (max-width: 640px) {
+  .hx-tday { margin-left: 0; }
+  .hx-tl { grid-template-columns: 44px 20px minmax(0, 1fr); }
+  .hx-tl::before { left: 53px; }
+  .hx-bubble-top { flex-direction: column; gap: 6px; }
 }

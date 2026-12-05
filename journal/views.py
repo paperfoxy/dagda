@@ -1,4 +1,5 @@
 import logging
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
@@ -130,30 +131,109 @@ def entry_live(request: HttpRequest, pk: int) -> HttpResponse:
 def _entry_context(pk: int) -> dict:
     entry = get_object_or_404(Entry, pk=pk)
     jobs = entry.jobs.prefetch_related("tool_calls", "depends_on", "clarifications")
+    records = queue.entry_records(entry)
     return {
         "entry": entry,
         "analyse_jobs": [j for j in jobs if j.kind == "analyse"],
         "tasks": [j for j in jobs if j.kind == "task"],
         "processing": entry.is_active,
-        "records": queue.entry_records(entry),
+        "records": records,
+        **_action_hints(sum(len(items) for _, items in records)),
+    }
+
+
+HISTORY_FILTERS = [
+    ("", "All", "list"),
+    ("needs_input", "Needs input", "question"),
+    ("failed", "Failed", "warning"),
+    ("undone", "Undone", "arrow-counter-clockwise"),
+]
+HISTORY_DAYS = 14
+
+
+def _filter_of(status: str) -> str:
+    """Which History filter an entry's status falls under ("" for none)."""
+    if status in ("failed", "partial"):
+        return "failed"
+    return status if status in ("needs_input", "undone") else ""
+
+
+def _action_hints(n: int) -> dict:
+    """The line an Undo or Re-run key shows while it asks to confirm."""
+    what = f"{n} record{'s' if n != 1 else ''}"
+    return {
+        "undo_hint": f"Removes {what}. The entry stays, marked undone.",
+        "rerun_hint": f"Removes {what}, then brigit reads it again."
+        if n
+        else "brigit reads it again from the start.",
     }
 
 
 @require_GET
 def history(request: HttpRequest) -> HttpResponse:
-    entries = Entry.objects.prefetch_related("jobs")
+    """Everything logged, newest first, a day at a time, with what each entry added and
+    Undo / Re-run keys that flip to Confirm. Side third: filters and the last two weeks."""
+    wanted = request.GET.get("s", "")
+    entries = list(Entry.objects.prefetch_related("jobs"))
+    counts = {key: 0 for key, _, _ in HISTORY_FILTERS}
+    today = timezone.localdate()
+    chart = {today - timedelta(days=i): {"ok": 0, "bad": 0} for i in range(HISTORY_DAYS)}
+    for entry in entries:
+        entry.st = entry.status
+        entry.bucket = _filter_of(entry.st)
+        counts[""] += 1
+        if entry.bucket:
+            counts[entry.bucket] += 1
+        day = timezone.localtime(entry.created_at).date()
+        if day in chart:
+            chart[day]["bad" if entry.bucket else "ok"] += 1
+    if wanted in counts and wanted:
+        entries = [e for e in entries if e.bucket == wanted]
     page = Paginator(entries, 25).get_page(request.GET.get("page"))
-    rows = [
-        {
-            "entry": entry,
-            "records": queue.entry_records(entry),
-            "day": timezone.localtime(entry.created_at).date(),
-        }
-        for entry in page.object_list
-    ]
+    rows = []
+    for entry in page.object_list:
+        records = queue.entry_records(entry)
+        n = sum(len(items) for _, items in records)
+        rows.append(
+            {
+                "entry": entry,
+                "records": records,
+                "n": n,
+                "day": timezone.localtime(entry.created_at).date(),
+                **_action_hints(n),
+            }
+        )
+    keep = f"s={wanted}" if wanted else ""
     from_here = "from=history" + (f"&page={page.number}" if page.number > 1 else "")
+    peak = max([d["ok"] + d["bad"] for d in chart.values()] + [1])
+    bars = [
+        {
+            "day": day,
+            "ok": d["ok"],
+            "bad": d["bad"],
+            "h_ok": round(d["ok"] * 100 / peak),
+            "h_bad": round(d["bad"] * 100 / peak),
+            "today": day == today,
+        }
+        for day, d in sorted(chart.items())
+    ]
+    filters = [
+        {"key": key, "label": label, "icon": icon, "n": counts[key], "on": key == wanted}
+        for key, label, icon in HISTORY_FILTERS
+    ]
     return render(
-        request, "journal/history.html", {"page": page, "rows": rows, "from_here": from_here}
+        request,
+        "journal/history.html",
+        {
+            "page": page,
+            "rows": rows,
+            "from_here": from_here,
+            "keep": keep,
+            "wanted": wanted,
+            "filters": filters,
+            "bars": bars,
+            "week_total": sum(b["ok"] + b["bad"] for b in bars[-7:]),
+        },
     )
 
 
@@ -173,25 +253,22 @@ ACTIONS = {
 
 @require_http_methods(["GET", "POST"])
 def entry_action(request: HttpRequest, pk: int, action: str) -> HttpResponse:
-    """Undo or re-run an entry: GET shows what will be removed, POST does it."""
+    """Undo or re-run an entry. The keys flip to Confirm in place, so a GET only goes
+    back to the entry; a POST does it and returns where it came from."""
     if action not in ACTIONS:
         raise Http404("No such action.")
     entry = get_object_or_404(Entry, pk=pk)
-    run, label, done = ACTIONS[action]
-    if request.method == "POST":
-        try:
-            removed = run(entry)
-        except ValueError as exc:
-            messages.error(request, str(exc))
-        else:
-            messages.success(request, done.format(n=removed, s="" if removed == 1 else "s"))
-        back = back_from(request)
-        return redirect(back.url if back else entry.get_absolute_url())
-    return render(
-        request,
-        "journal/entry_action.html",
-        {"entry": entry, "action": action, "label": label, "records": queue.entry_records(entry)},
-    )
+    if request.method != "POST":
+        return redirect(entry.get_absolute_url())
+    run, _label, done = ACTIONS[action]
+    try:
+        removed = run(entry)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, done.format(n=removed, s="" if removed == 1 else "s"))
+    back = back_from(request)
+    return redirect(back.url if back else entry.get_absolute_url())
 
 
 @require_http_methods(["GET", "POST"])

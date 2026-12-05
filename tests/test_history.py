@@ -222,13 +222,18 @@ def test_history_page_lists_entries_with_records(logged_in):
     assert reverse("history") in logged_in.get(reverse("dashboard")).content.decode()
 
 
-def test_undo_page_confirms_then_undoes(logged_in):
+def test_undo_flips_to_confirm_then_undoes(logged_in):
     _foods()
     entry = _entry("porridge")
     _breakfast(entry, ItemData("Oats", grams=50))
     url = reverse("entry_action", args=[entry.pk, "undo"])
-    page = logged_in.get(url).content.decode()
-    assert "This removes what the entry added" in page and "50 g Oats" in page
+    # no confirm page: the key flips in place, and says what it removes
+    assert logged_in.get(url).url == entry.get_absolute_url()
+    for page in (reverse("history"), entry.get_absolute_url()):
+        html = logged_in.get(page).content.decode()
+        assert (
+            "data-confirm" in html and "Removes 1 record. The entry stays, marked undone." in html
+        )
     assert Meal.objects.exists()
     response = logged_in.post(url, follow=True)
     assert "Removed 1 record." in response.content.decode()
@@ -240,9 +245,25 @@ def test_rerun_page_requeues(logged_in):
     entry = queue.enqueue_entry("x")
     queue.complete(entry.jobs.get(), "Nothing to record.")
     url = reverse("entry_action", args=[entry.pk, "rerun"])
-    assert "reads the entry again" in logged_in.get(url).content.decode()
+    assert (
+        "brigit reads it again from the start."
+        in logged_in.get(reverse("history")).content.decode()
+    )
     logged_in.post(url)
     assert entry.jobs.get().status == Job.Status.QUEUED
+
+
+def test_history_filters_and_timeline(logged_in):
+    done = queue.enqueue_entry("ran 5k")
+    queue.complete(done.jobs.get(), "Nothing to record.")
+    stuck = _entry("mystery")
+    stuck.undone_at = timezone.now()
+    stuck.save()
+    page = logged_in.get(reverse("history")).content.decode()
+    assert page.count('class="hx-tl ') == 2 and "Last two weeks" in page
+    assert 'data-side-toggle aria-controls="hx-side"' in page
+    undone = logged_in.get(reverse("history") + "?s=undone").content.decode()
+    assert "mystery" in undone and "ran 5k" not in undone
 
 
 def test_unknown_action_is_404(logged_in):

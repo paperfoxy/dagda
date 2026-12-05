@@ -1,12 +1,2 @@
-{% comment %}
-A Delete key that flips in place into Confirm and Cancel (static/js/dagda.js, [data-confirm]).
-Pass url (POST target), label ("Delete meal") and optionally what ("this meal").
-{% endcomment %}
-<form method="post" action="{{ url }}" class="confirm-key" data-confirm>
-  {% csrf_token %}
-  <button type="button" class="btn danger mv-key ck-ask" data-confirm-ask><i class="ph ph-trash" aria-hidden="true"></i> {{ label|default:"Delete" }}</button>
-  <span class="ck-pair" hidden>
-    <button type="submit" class="btn danger mv-key ck-yes"><i class="ph ph-check" aria-hidden="true"></i> Confirm</button>
-    <button type="button" class="btn mv-key ck-no" data-confirm-cancel><i class="ph ph-x" aria-hidden="true"></i> Cancel</button>
-  </span>
-</form>
+{% comment %}A Delete key that flips in place into Confirm and Cancel. Pass url and label.{% endcomment %}
+{% include "includes/confirm_key.html" with url=url label=label|default:"Delete" danger=True icon="trash" %}
