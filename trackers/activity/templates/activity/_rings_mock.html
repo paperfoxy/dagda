@@ -42,7 +42,7 @@
           </div>
     <ul class="b1-read">
       <li class="b1-day">{% if focus.today %}today{% else %}{{ focus.day|date:"l" }}{% endif %}</li>
-      {% for r in focus.rings %}<li class="r-{{ r.key }}"><i class="sw"></i><span class="b1-l">{{ r.label }}</span><span class="b1-v">{% if r.value is None %}–{% else %}{{ r.value }}{% endif %}</span><span class="b1-g">{% if r.times %}<b class="b1-x">{{ r.times }}</b>{% endif %}{% if r.key == "steps" %}/10k{% elif r.key == "active" %}/30{% else %}/500{% endif %}</span></li>{% endfor %}
+      {% for r in focus.rings %}<li class="r-{{ r.key }}"><i class="sw"></i><span class="b1-l">{{ r.label }}</span><span class="b1-v">{% if r.value is None %}–{% else %}{{ r.value }}{% endif %}</span><span class="b1-g">{% if r.key == "steps" %}/10k{% elif r.key == "active" %}/30{% else %}/500{% endif %}</span></li>{% endfor %}
     </ul>
   </div>
 {% elif rv == "b2" %}

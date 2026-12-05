@@ -176,7 +176,12 @@ def _ring(key: str, value: int | None) -> dict:
     }
 
 
-def day_rings(selected: date, today: date, weight: float | None) -> list[dict]:
+def mock_steps(d: date, active_min: int) -> int:
+    """MOCK: made-up steps for screenshots until Health Connect sends real ones."""
+    return 4200 + (d.toordinal() * 7919) % 6500 + active_min * 60
+
+
+def day_rings(selected: date, today: date, weight: float | None, fake_steps: bool = False) -> list[dict]:
     gyms, outs = _range(selected, selected + timedelta(days=6))
     gyms = list(gyms.prefetch_related("exercises__exercise", "exercises__sets"))
     outs = annotate(list(outs), weight)
@@ -192,7 +197,8 @@ def day_rings(selected: date, today: date, weight: float | None) -> list[dict]:
         kcal = (
             round(sum(w.kcal or 0 for w in g) + sum(a.kcal or 0 for a in o)) if weight else None
         )
-        vals = {"steps": None, "active": gym_min + out_min, "kcal": kcal}
+        steps = mock_steps(d, gym_min + out_min) if fake_steps and d <= today else None
+        vals = {"steps": steps, "active": gym_min + out_min, "kcal": kcal}
         days.append(
             {
                 "day": d,

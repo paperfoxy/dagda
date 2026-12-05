@@ -34,7 +34,7 @@ def activity_list(request):
             "stats": page.week_stats(selected, today),
             "activities": page.week_activities(selected, weight),
             "families": page.families(),
-            "steps": page.week_steps(selected, today),
+            "steps": _mock_week_steps(page.week_steps(selected, today), rings) if fake else page.week_steps(selected, today),
             "bests": page.bests(),
             "month": page.month_by_kind(today),
         },
@@ -99,7 +99,8 @@ def overview(request):
     today = days.today()
     selected = page.parse_week(request.GET.get("week", ""), today)
     weight = body_weight_kg(request.user)
-    rings = ov.day_rings(selected, today, weight)
+    fake = request.GET.get("steps") == "mock"
+    rings = ov.day_rings(selected, today, weight, fake)
     focus = next((d for d in rings if d["today"]), rings[-1])
     hm = "c"
     return render(
@@ -120,8 +121,20 @@ def overview(request):
             "readout": ov.readout(focus),
             "split": ov.week_split(rings),
             "items": ov.week_items(selected, weight),
-            "steps": page.week_steps(selected, today),
+            "steps": _mock_week_steps(page.week_steps(selected, today), rings) if fake else page.week_steps(selected, today),
             "gym_cats": [c for c in __import__("trackers.exercise.page", fromlist=["x"]).categories().values() if c["uses"]],
             "families": page.families(),
         },
     )
+
+
+def _mock_week_steps(steps: dict, rings: list[dict]) -> dict:
+    """MOCK: fill the side steps chart from the rings' made-up steps."""
+    peak = 10000 * 1.1
+    for d, r in zip(steps["days"], rings, strict=True):
+        n = r["vals"]["steps"]
+        d["n"], d["pc"] = n, round(min((n or 0) / peak, 1) * 100)
+        d["hit"], d["k"] = (n or 0) >= 10000, f"{n / 1000:.1f}k" if n else ""
+    known = [r["vals"]["steps"] for r in rings if r["vals"]["steps"]]
+    steps["avg"] = round(sum(known) / len(known)) if known else None
+    return steps
