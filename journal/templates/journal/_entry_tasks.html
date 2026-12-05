@@ -5,8 +5,7 @@
     <header class="et-head"><span class="et-label"><span class="et-task">TASK</span><b class="et-n">{{ n }}</b><span class="et-tracker"><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i>{{ job.label|upper }}</span>{% for dep in job.depends_on.all %}<span class="et-after">AFTER {{ dep.plan_ref|stringformat:"02d" }}</span>{% endfor %}</span><span class="et-dots" aria-hidden="true"></span><span class="et-stamp">{{ job.get_status_display|upper }}{% if job.secs is not None %}<small>{{ job.secs }}S</small>{% endif %}</span></header>
     {% endwith %}
     <p class="et-instr">{{ job.instruction }}</p>
-    {% if job.events %}<div class="en-subs">{% for ev in job.events %}{% include "journal/_entry_event.html" %}{% endfor %}</div>{% endif %}
+    {% if job.events or job.error %}<div class="en-subs">{% for ev in job.events %}{% include "journal/_entry_event.html" %}{% endfor %}{% if job.error %}{% include "journal/_entry_fail.html" %}{% endif %}</div>{% endif %}
     {% if job.result %}<p class="en-result"><i class="ph ph-check" aria-hidden="true"></i> {{ job.result }}</p>{% endif %}
-    {% if job.error %}<p class="message error">{{ job.error }}</p>{% endif %}
   </section>
 {% endfor %}

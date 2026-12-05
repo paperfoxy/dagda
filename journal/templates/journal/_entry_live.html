@@ -5,7 +5,7 @@
       <h1 class="en-quote">“{{ entry.text }}”</h1>
       {% for job in analyse_jobs %}
         {% if job.status == "done" %}<p class="en-read"><i class="ph ph-brain" aria-hidden="true"></i> {{ job.result }}</p>
-        {% elif job.status == "failed" %}<p class="message error">Couldn't split this entry: {{ job.error }}</p>
+        {% elif job.status == "failed" %}<div class="en-subs en-head-subs">{% for ev in job.events %}{% include "journal/_entry_event.html" %}{% endfor %}{% include "journal/_entry_fail.html" with what="couldn't read this entry" %}</div>
         {% else %}<p class="en-read"><i class="ph ph-brain" aria-hidden="true"></i> Working out what to do ({{ job.get_status_display|lower }})…</p>{% endif %}
       {% endfor %}
       {% if processing %}<p class="muted small">This page updates as brigit works.</p>{% endif %}

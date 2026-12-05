@@ -1,0 +1,5 @@
+{% comment %}A job that failed for good, as the last sub-card in the LCD box: what failed, after how many tries, and the error itself.{% endcomment %}
+<div class="en-sub en-fail">
+  <span class="en-sub-head"><i class="ph ph-warning-octagon" aria-hidden="true"></i> {{ what|default:"task failed" }}{% if job.attempts %}<span class="en-ms">{{ job.attempts }} tr{{ job.attempts|pluralize:"y,ies" }}</span>{% endif %}</span>
+  <span class="en-sub-msg en-fail-msg">{{ job.error }}</span>
+</div>

@@ -15,7 +15,7 @@ from dagda.segments import SEVEN_SEG_DIGITS, SEVEN_SEG_SHAPES, seven_seg  # noqa
 from journal.models import nutrition_targets
 from trackers.meals import services
 from trackers.meals.forms import FoodForm, MealForm, MealItemFormSet
-from trackers.meals.models import Dish, Food, Meal, MealItem, Nutrition
+from trackers.meals.models import Dish, Food, Meal, MealItem, Nutrition, RecipeRating
 
 STRIP_SIDE = 3  # days shown either side of the selected one
 GAUGE_SEGMENTS = 12  # segments in each bar, whatever the scale
@@ -720,6 +720,7 @@ def food_view(request, pk: int):
         {
             "food": food,
             "in_use": food_in_use(food),
+            "ratings": list(food.ratings.all()[:12]) if food.is_recipe else [],
             "portions": portions,
             "chosen": chosen,
             "portion": portion,
@@ -777,8 +778,9 @@ def recipe_list(request):
     """Every recipe: servings, kcal a serving, times had and when last."""
     today = timezone.localdate()
     since = today - timedelta(weeks=FOOD_WEEKS)
-    recipes = list(Food.objects.filter(is_recipe=True).prefetch_related("ingredients"))
+    recipes = list(Food.objects.filter(is_recipe=True).prefetch_related("ingredients", "ratings"))
     for r in recipes:
+        r.rating = next(iter(r.ratings.all()), None)
         dishes = services.dish_times(r)
         r.times = len(dishes)
         r.times_12w = sum(1 for d in dishes if d.meal.date >= since)
@@ -793,8 +795,16 @@ def recipe_list(request):
         except ValueError:
             r.per_serving = r.values
         r.bars = macro_bar(r.per_serving)
-    recipes.sort(key=lambda r: (-r.times_12w, -r.times, r.name.lower()))
-    return render(request, "meals/recipe_list.html", {"recipes": recipes})
+    sort = request.GET.get("s") if request.GET.get("s") in ("had", "rating", "az") else "had"
+    if sort == "rating":
+        recipes.sort(
+            key=lambda r: (-(r.rating.stars if r.rating else 0), -r.times_12w, r.name.lower())
+        )
+    elif sort == "az":
+        recipes.sort(key=lambda r: r.name.lower())
+    else:
+        recipes.sort(key=lambda r: (-r.times_12w, -r.times, r.name.lower()))
+    return render(request, "meals/recipe_list.html", {"recipes": recipes, "sort": sort})
 
 
 @require_http_methods(["GET", "POST"])
@@ -996,3 +1006,28 @@ def food_search(request):
             "more": max(len(found) - 12, 0),
         }
     )
+
+
+@require_http_methods(["POST"])
+def recipe_rate(request, pk: int):
+    """Rate a recipe 1 to 5 with optional notes, from its page or from a meal's dish.
+    Every rating is kept; the newest counts."""
+    recipe = get_object_or_404(Food, pk=pk, is_recipe=True)
+    try:
+        stars = int(request.POST.get("stars", ""))
+    except ValueError:
+        stars = 0
+    if not 1 <= stars <= 5:
+        messages.error(request, "Pick 1 to 5 stars.")
+    else:
+        dish = None
+        if request.POST.get("dish", "").isdigit():
+            dish = Dish.objects.filter(pk=int(request.POST["dish"]), recipe=recipe).first()
+        RecipeRating.objects.create(
+            recipe=recipe, stars=stars, notes=request.POST.get("notes", "").strip(), dish=dish
+        )
+        messages.success(request, f"Rated {recipe.name} {stars}/5.")
+    back = request.POST.get("next", "")
+    if back.startswith("/") and not back.startswith("//"):
+        return redirect(back)
+    return redirect("meals:food", pk=recipe.pk)

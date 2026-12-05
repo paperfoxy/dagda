@@ -1,5 +1,10 @@
 {% comment %}One sub-card: a tool call, or a question and its answer.{% endcomment %}
-{% if ev.kind == "call" %}
+{% if ev.kind == "llm_error" %}
+  <div class="en-sub is-err en-llm-err">
+    <span class="en-sub-head"><i class="ph ph-plugs" aria-hidden="true"></i> brigit call failed<span class="en-ms">{{ ev.log.created_at|time:"H:i:s" }}</span></span>
+    <span class="en-sub-msg">{{ ev.log.error }}</span>
+  </div>
+{% elif ev.kind == "call" %}
   <div class="en-sub{% if not ev.call.ok %} is-err{% endif %}">
     <span class="en-sub-head"><i class="ph ph-{% if ev.call.ok %}check-circle{% else %}x-circle{% endif %}" aria-hidden="true"></i> {{ ev.name }}<span class="en-ms">{{ ev.call.duration_ms }} ms</span></span>
     {% if ev.call.message %}<span class="en-sub-msg">{{ ev.call.message }}</span>{% endif %}

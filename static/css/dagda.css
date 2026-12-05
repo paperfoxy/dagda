@@ -1442,3 +1442,49 @@ a.qa { color: inherit; text-decoration: none; } a.qa:hover { border-color: var(-
 .qc-choices { min-width: 0; }
 .qc-choice { white-space: normal; text-align: left; max-width: 100%; line-height: 1.3; height: auto; text-transform: none; letter-spacing: .02em; }
 .qp-list { overflow-x: hidden; }
+
+/* Recipe ratings: star keys on an LCD, notes, a dated log; small stars on lists and meals. */
+.rt-card { margin-bottom: 16px; }
+.rt-form { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.rt-lcd { display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
+.rt-score { font-family: var(--mono); display: flex; align-items: baseline; gap: 2px; }
+.rt-score b { font-size: 2.6rem; line-height: 1; color: var(--amber, var(--lcd-fg)); min-width: 1.2ch; text-align: right; }
+.rt-score span { color: var(--lcd-dim); }
+.rt-notes textarea { background: transparent; border: 0; box-shadow: none; color: var(--lcd-fg); font-family: var(--mono); resize: vertical; padding: 2px 0; width: 100%; border-radius: 0; }
+.rt-notes textarea:focus { outline: none; }
+.rt-save { grid-column: 1 / -1; border: 0; cursor: pointer; }
+.rt-stars { display: inline-flex; gap: 4px; align-items: center; }
+.rt-star { display: inline-grid; place-items: center; color: color-mix(in srgb, var(--lcd-fg) 18%, transparent); cursor: pointer; background: none; border: 0; padding: 0; margin: 0; box-shadow: none; line-height: 1; }
+button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-star::after { content: none !important; }
+.rt-star input { position: absolute; opacity: 0; pointer-events: none; }
+.rt-star.is-on { color: var(--amber, #ffb340); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--amber, #ffb340) 70%, transparent)); }
+.rt-big .rt-star { font-size: 2.2rem; transition: transform .08s; }
+.rt-big .rt-star:active { transform: scale(.88); }
+.rt-pick:hover .rt-star { color: color-mix(in srgb, var(--amber, #ffb340) 55%, transparent); }
+.rt-pick .rt-star:hover ~ .rt-star { color: color-mix(in srgb, var(--lcd-fg) 18%, transparent); filter: none; }
+.rt-star:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.rt-small .rt-star { font-size: 1rem; }
+.rt-show .rt-star { cursor: default; }
+.rt-log { display: flex; flex-direction: column; gap: 6px; }
+.rt-row { display: grid; grid-template-columns: 96px auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 10px; border-radius: 6px; background: var(--lcd-bg); color: var(--lcd-fg); font-family: var(--mono); font-size: .85rem; }
+.rt-when { color: var(--lcd-dim); }
+.rt-row .rt-star:not(.is-on) { color: color-mix(in srgb, var(--lcd-fg) 15%, transparent); }
+.rt-none { color: var(--lcd-dim); }
+.rl-table .rt-stars { gap: 1px; }
+/* on the meal view, under a recipe dish */
+.rt-quick { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; padding: 6px 10px; border-radius: 6px; background: var(--lcd-bg); width: fit-content; }
+.rt-quick-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; color: var(--lcd-dim); font-family: var(--mono); }
+.rt-quick .rt-star { font-size: 1.25rem; }
+.rt-quick .rt-stars:hover .rt-star { color: color-mix(in srgb, var(--amber, #ffb340) 55%, transparent); }
+.rt-quick .rt-star:hover ~ .rt-star { color: color-mix(in srgb, var(--lcd-fg) 18%, transparent); filter: none; }
+@media (max-width: 640px) { .rt-form { grid-template-columns: minmax(0, 1fr); } .rt-lcd { justify-content: space-between; } .rt-row { grid-template-columns: auto minmax(0, 1fr); } .rt-row .rt-note { grid-column: 1 / -1; } }
+
+/* A failed job: the last sub-card in its LCD box, red, with the error in full. */
+.en-sub.en-fail { grid-column: 1 / -1; border-top: 2px solid var(--error); background: color-mix(in srgb, var(--error) 14%, transparent); }
+.en-fail .en-sub-head, .en-fail .en-sub-head .ph { color: var(--error); }
+.en-fail-msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+.en-head-subs { margin-top: 12px; }
+.en-head-subs { background: var(--lcd-bg); padding: 10px; border-radius: 6px; box-shadow: inset 0 2px 6px rgba(0,0,0,.5); }
+.en-head-subs .en-sub { background: color-mix(in srgb, var(--lcd-fg) 6%, transparent); border-color: color-mix(in srgb, var(--lcd-fg) 18%, transparent); color: var(--lcd-fg); font-family: var(--mono); box-shadow: none; }
+.en-head-subs .en-sub-msg { color: var(--lcd-fg); } .en-head-subs .en-ms { color: var(--lcd-dim, #6b7a6a); }
+.en-sub.en-fail { background: color-mix(in srgb, var(--error) 16%, transparent) !important; }
