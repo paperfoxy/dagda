@@ -1,0 +1,40 @@
+/* Bundled fonts, so every device shows the same type (nothing comes from a CDN).
+   Latin subsets from Fontsource (SIL OFL 1.1) and the 3270 font (BSD-3); licences
+   sit beside each font in static/fonts/. A browser only downloads the faces the
+   current theme actually uses.
+
+   Plain:    Public Sans + Source Code Pro
+   Cassette: Oxanium headings (--head), Chakra Petch text, Doto dot-matrix LCDs
+   Terminal: IBM 3270 everywhere
+   Frosted:  Plus Jakarta Sans + JetBrains Mono
+
+   Some faces cover a weight range on purpose: Oxanium is always its 800 cut,
+   Doto always heavy so the dots read on an LCD, Chakra Petch only 500 and 700. */
+
+@font-face { font-family: "Public Sans"; src: url("../fonts/public-sans/public-sans-latin-400-normal.woff2") format("woff2"); font-weight: 100 450; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("../fonts/public-sans/public-sans-latin-500-normal.woff2") format("woff2"); font-weight: 451 550; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("../fonts/public-sans/public-sans-latin-600-normal.woff2") format("woff2"); font-weight: 551 650; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("../fonts/public-sans/public-sans-latin-700-normal.woff2") format("woff2"); font-weight: 651 750; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("../fonts/public-sans/public-sans-latin-800-normal.woff2") format("woff2"); font-weight: 751 1000; font-display: swap; }
+
+@font-face { font-family: "Source Code Pro"; src: url("../fonts/source-code-pro/source-code-pro-latin-400-normal.woff2") format("woff2"); font-weight: 100 550; font-display: swap; }
+@font-face { font-family: "Source Code Pro"; src: url("../fonts/source-code-pro/source-code-pro-latin-700-normal.woff2") format("woff2"); font-weight: 551 750; font-display: swap; }
+@font-face { font-family: "Source Code Pro"; src: url("../fonts/source-code-pro/source-code-pro-latin-800-normal.woff2") format("woff2"); font-weight: 751 1000; font-display: swap; }
+
+@font-face { font-family: "Oxanium"; src: url("../fonts/oxanium/oxanium-latin-800-normal.woff2") format("woff2"); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("../fonts/chakra-petch/chakra-petch-latin-500-normal.woff2") format("woff2"); font-weight: 100 599; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("../fonts/chakra-petch/chakra-petch-latin-700-normal.woff2") format("woff2"); font-weight: 600 1000; font-display: swap; }
+@font-face { font-family: "Doto"; src: url("../fonts/doto/doto-latin-800-normal.woff2") format("woff2"); font-weight: 100 850; size-adjust: 110%; font-display: swap; }
+@font-face { font-family: "Doto"; src: url("../fonts/doto/doto-latin-900-normal.woff2") format("woff2"); font-weight: 851 1000; size-adjust: 110%; font-display: swap; }
+
+@font-face { font-family: "IBM 3270"; src: url("../fonts/ibm-3270/3270-Regular.woff2") format("woff2"); font-weight: 100 1000; size-adjust: 115%; font-display: swap; }
+
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-400-normal.woff2") format("woff2"); font-weight: 100 450; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-500-normal.woff2") format("woff2"); font-weight: 451 550; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-600-normal.woff2") format("woff2"); font-weight: 551 650; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-700-normal.woff2") format("woff2"); font-weight: 651 750; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-800-normal.woff2") format("woff2"); font-weight: 751 1000; font-display: swap; }
+
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 100 550; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono/jetbrains-mono-latin-700-normal.woff2") format("woff2"); font-weight: 551 750; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono/jetbrains-mono-latin-800-normal.woff2") format("woff2"); font-weight: 751 1000; font-display: swap; }

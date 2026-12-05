@@ -13,8 +13,9 @@
   --protein: #2f6fdb; --carbs: #e0a100; --fat: #d9480f; /* macro colours */
   --lcd-bg: #f0f2f0; --lcd-fg: #1d1d1b; --lcd-dim: #6b6b66; --seg-off: #e4e4df; --seg-on: var(--accent);
   --radius: 8px;
-  --font: system-ui, sans-serif;
-  --mono: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  --font: "Public Sans", system-ui, sans-serif;
+  --mono: "Source Code Pro", ui-monospace, monospace;
+  --head: var(--font); /* headings, keys and printed labels; see fonts.css */
 }
 @media (prefers-color-scheme: dark) {
   :root {

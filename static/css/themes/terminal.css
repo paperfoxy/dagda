@@ -1,7 +1,7 @@
 /* Retro terminal: phosphor green on black, wireframe boxes, monospace */
-:root { --ok:#3dff7a; --warn:#ffcc33; --on-accent:#000; --radius:0; --font:"JetBrains Mono","DejaVu Sans Mono",monospace;  --bg:#050a06; --card:transparent; --text:#3dff7a; --muted:#1c9a45; --border:#1f7a3c; --accent:#9dffb9; --error:#ff5f56; --accent2:#ffcc33; --protein:#56b6ff; --carbs:#ffcc33; --fat:#ff7b5c; --lcd-bg:#000; --lcd-fg:var(--text); --lcd-dim:var(--muted); --seg-off:#0d2414; --on-accent:#000; }
+:root { --ok:#3dff7a; --warn:#ffcc33; --on-accent:#000; --radius:0; --font:"IBM 3270",monospace; --mono:"IBM 3270",monospace;  --bg:#050a06; --card:transparent; --text:#3dff7a; --muted:#1c9a45; --border:#1f7a3c; --accent:#9dffb9; --error:#ff5f56; --accent2:#ffcc33; --protein:#56b6ff; --carbs:#ffcc33; --fat:#ff7b5c; --lcd-bg:#000; --lcd-fg:var(--text); --lcd-dim:var(--muted); --seg-off:#0d2414; --on-accent:#000; }
 html { background: var(--bg); }
-body { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 15px; background: var(--bg); color: var(--text); text-shadow: 0 0 6px rgba(61,255,122,.35); }
+body { font-family: var(--font); font-size: 15px; background: var(--bg); color: var(--text); text-shadow: 0 0 6px rgba(61,255,122,.35); }
 body::after { content:""; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.22) 2px 3px); }
 .topbar { background: var(--bg); border-bottom: 1px dashed var(--border); }
 .brand { color: var(--accent); letter-spacing: .1em; }

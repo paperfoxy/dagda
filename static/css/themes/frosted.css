@@ -1,7 +1,7 @@
 /* Modern frosted glass: deep purple, translucent rounded cards, soft glow */
-:root { --ok:#6ee7b7; --warn:#fbbf24; --on-accent:#fff; --radius:20px; --font:"Inter",system-ui,sans-serif;  --bg:#130b2b; --card:rgba(255,255,255,.07); --text:#efeaff; --muted:#a99cd6; --border:rgba(255,255,255,.14); --accent:#b69bff; --error:#ff7a9c; --accent2:#f472b6; --protein:#60a5fa; --carbs:#fbbf24; --fat:#f472b6; --lcd-bg:rgba(10,5,30,.45); --lcd-fg:#fff; --lcd-dim:#a99cd6; --seg-off:rgba(255,255,255,.08); }
+:root { --ok:#6ee7b7; --warn:#fbbf24; --on-accent:#fff; --radius:20px; --font:"Plus Jakarta Sans",system-ui,sans-serif; --mono:"JetBrains Mono",monospace;  --bg:#130b2b; --card:rgba(255,255,255,.07); --text:#efeaff; --muted:#a99cd6; --border:rgba(255,255,255,.14); --accent:#b69bff; --error:#ff7a9c; --accent2:#f472b6; --protein:#60a5fa; --carbs:#fbbf24; --fat:#f472b6; --lcd-bg:rgba(10,5,30,.45); --lcd-fg:#fff; --lcd-dim:#a99cd6; --seg-off:rgba(255,255,255,.08); }
 html { background: var(--bg); }
-body { font-family: "Inter", sans-serif; color: var(--text); min-height: 100vh; background:
+body { font-family: var(--font); color: var(--text); min-height: 100vh; background:
   radial-gradient(40rem 30rem at 10% 0%, rgba(147,51,234,.55), transparent 60%),
   radial-gradient(35rem 30rem at 100% 30%, rgba(236,72,153,.35), transparent 60%),
   radial-gradient(40rem 35rem at 30% 100%, rgba(59,130,246,.35), transparent 60%), var(--bg); background-attachment: fixed; }
