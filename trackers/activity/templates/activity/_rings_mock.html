@@ -24,7 +24,7 @@
     <div class="reel-window">
       <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
       <svg class="reel" viewBox="0 0 100 100" aria-hidden="true">
-        {% for r in focus.rings %}<g class="r-{{ r.key }}{% if r.full %} is-full{% endif %}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lap %} lap{% endif %}"/>{% endfor %}</g>{% endfor %}
+        {% for r in focus.rings %}<g class="r-{{ r.key }}{% if r.full %} is-full{% endif %}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lv %} lap{% endif %}"{% if s.lv %} style="--rl: {{ s.lc }}"{% endif %}/>{% endfor %}</g>{% endfor %}
         <circle cx="50" cy="50" r="13" class="hub"/>{% for a in "012345" %}<rect x="48.5" y="38" width="3" height="5" class="hub-tooth" transform="rotate({% widthratio forloop.counter0 1 60 %} 50 50)"/>{% endfor %}
       </svg>
       <div class="reel-read">
@@ -38,7 +38,7 @@
   {# B1: the LED rings sit in the same LCD as the heatmap, same glow; readouts in LCD text. #}
   <div class="rv rv-b1 lcd{% if hmw %} hm-window b1-window{% endif %}">{% if hmw %}<span class="reel-label">TODAY · SIDE A</span>{% endif %}
     <div class="b1-dish">
-      <svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lap %} lap{% endif %}"/>{% endfor %}</g>{% endfor %}</svg>
+      <svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lv %} lap{% endif %}"{% if s.lv %} style="--rl: {{ s.lc }}"{% endif %}/>{% endfor %}</g>{% endfor %}</svg>
           </div>
     <ul class="b1-read">
       <li class="b1-day">{% if focus.today %}today{% else %}{{ focus.day|date:"l" }}{% endif %}</li>
@@ -93,7 +93,7 @@
 <div class="rv-week">
   {% for d in rings %}
     <span class="rvw-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}" title="{{ d.day|date:'D j M' }}: {{ d.vals.active }} active min{% if d.vals.kcal %}, {{ d.vals.kcal }} kcal{% endif %}">
-      <span class="lcd rvw-bars">{% for r in d.rings %}<span class="rvw-bar r-{{ r.key }}">{% for l in r.leds|slice:"::2" %}<i class="{% if l.on %}on{% endif %}{% if l.over %} over{% endif %}"></i>{% endfor %}</span>{% endfor %}</span>
+      <span class="lcd rvw-bars">{% for r in d.rings %}<span class="rvw-bar r-{{ r.key }}"{% if r.lv %} style="--rl: {{ r.lc }}"{% endif %}>{% for l in r.leds|slice:"::2" %}<i class="{% if l.on %}on{% endif %}{% if l.over %} over{% endif %}"></i>{% endfor %}</span>{% endfor %}</span>
       <span class="av-rday">{{ d.day|date:"D"|slice:":2" }}</span>
     </span>
   {% endfor %}

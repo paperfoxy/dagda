@@ -131,19 +131,38 @@ def _arc(r: float, a0: float, a1: float) -> str:
     return f"M{x0:.2f} {y0:.2f}A{r} {r} 0 0 1 {x1:.2f} {y1:.2f}"
 
 
+import colorsys
+
+RING_BASE = {"steps": "#8fd0ff", "active": "#ffb340", "kcal": "#ff3b2f"}
+LAP_SHIFT = {"steps": 55, "active": 35, "kcal": -45}  # degrees of hue per extra lap
+
+
+def lap_colour(key: str, lap: int) -> str:
+    """The ring's colour on a given lap: each lap past the goal turns the hue again."""
+    h = RING_BASE[key].lstrip("#")
+    r, g, b = (int(h[i : i + 2], 16) / 255 for i in (0, 2, 4))
+    hue, light, sat = colorsys.rgb_to_hls(r, g, b)
+    hue = (hue + LAP_SHIFT[key] * lap / 360) % 1
+    r, g, b = colorsys.hls_to_rgb(hue, light, sat)
+    return "#" + "".join(f"{round(c * 255):02x}" for c in (r, g, b))
+
+
 def _segs(key: str, share: float, n: int = SEG_N, gap: float = 1.5, sweep: float = 360) -> list[dict]:
     """`n` LED segments round a ring, lit up to `share` of the goal. A sweep under 360
     leaves a gap at the bottom (the ring starts bottom-left and runs clockwise)."""
     step = sweep / n
     start = 0 if sweep >= 360 else 180 + (360 - sweep) / 2
     lit = round(min(share, 1) * n)
-    # Past the goal the ring goes round again: a second lap lights white-hot over the first.
-    lap = round(min(max(share - 1, 0), 1) * n)
+    # Past the goal the ring goes round again in a shifted hue, and again on a third lap
+    # (Ben, 5 Dec). lv 0 = first lap, 1 = second, 2 = third and beyond.
+    full = int(share)
+    part = round((share - full) * n)
     return [
         {
             "d": _arc(SEG_R[key], start + i * step + gap, start + (i + 1) * step - gap),
             "on": i < lit,
-            "lap": i < lap,
+            "lv": max(full if i < part else full - 1, 0),
+            "lc": lap_colour(key, max(full if i < part else full - 1, 0)),
         }
         for i in range(n)
     ]
@@ -161,7 +180,8 @@ def _ring(key: str, value: int | None) -> dict:
         "label": RING_LABELS[key],
         "value": value,
         "pc": round(raw * 100),
-        "times": f"×{raw:.1f}".replace(".0", "") if raw > 1 else "",
+        "lv": max(int(raw) - (0 if raw % 1 else 1), 0) if raw >= 1 else 0,
+        "lc": lap_colour(key, max(int(raw) - (0 if raw % 1 else 1), 0)),
         "angle": round(-50 + min(raw, 1.2) * 100 / 1.2 * 1.0, 1),  # VU needle, -50..+50 deg
         "segs": _segs(key, raw),
         "segs16": _segs(key, raw, 16, 3),
