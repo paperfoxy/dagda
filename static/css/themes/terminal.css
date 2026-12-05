@@ -99,12 +99,10 @@ button.danger:hover { background: var(--error); color: #000; }
 .nf-modal { background: var(--bg); }
 .qp { background: var(--bg); }
 
-/* Lift progress stat keys: A one bracketed bar [1RM|TOP|VOL|REPS], B bracketed keys; the pick is inverse video. */
+/* Lift progress stat keys: one bracketed bar [1RM|TOP|VOL|REPS]; the pick is inverse video. */
 .statkey { border: 0; padding: 2px 6px; background: transparent; color: var(--muted); border-radius: 0; text-shadow: inherit; }
 .statkey::before, .statkey::after { content: none; }
 .statkey[aria-checked="true"] { background: var(--text); color: #000; text-shadow: none; }
 .statkey:hover:not([aria-checked="true"]), .statkey:focus-visible { color: var(--accent); }
-.statkeys.sk-a { border: 1px solid var(--border); }
-.statkeys.sk-a .statkey + .statkey { border-left: 1px solid var(--border); margin-left: 0; }
-.statkeys.sk-b .statkey::before { content: "["; } .statkeys.sk-b .statkey::after { content: "]"; }
-.statkeys.sk-b .statkey { padding: 2px 2px; }
+.statkeys { border: 1px solid var(--border); }
+.statkeys .statkey + .statkey { border-left: 1px solid var(--border); margin-left: 0; }

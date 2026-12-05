@@ -465,9 +465,7 @@ def lift_progress(today: date) -> list[dict]:
         return (main is None, main or 0, -uses[pk])
 
     out = []
-    for pk in sorted((pk for pk in stats if len(stats[pk]["top"]) >= 2), key=rank)[
-        :PROGRESS_LIFTS
-    ]:
+    for pk in sorted((pk for pk in stats if len(stats[pk]["top"]) >= 2), key=rank)[:PROGRESS_LIFTS]:
         found = muscle_of(names[pk])
         charts = []
         for key, _, unit, _ in PROGRESS_STATS:

@@ -138,6 +138,32 @@ def test_lift_progress_puts_main_lifts_first():
     assert progress[0]["slot"] == "push"
 
 
+def test_lift_progress_has_a_chart_for_every_stat_key():
+    now = timezone.localdate()
+    for i, (kg, reps) in enumerate([(70, 5), (65, 8), (60, 20)]):
+        _workout(
+            now - timedelta(weeks=2 - i), "Push", lifts=(("Bench Press (Barbell)", kg, reps, 3),)
+        )
+    (bench,) = page.lift_progress(now)
+    charts = {c["key"]: c for c in bench["charts"]}
+    assert list(charts) == [key for key, *_ in page.PROGRESS_STATS]
+    assert charts["top"]["chart"]["now"] == "60" and charts["top"]["chart"]["down"]
+    assert charts["volume"]["chart"]["now"] == "3,600"  # 60 kg x 20 reps x 3 sets
+    assert charts["reps"]["chart"]["change"] == "+15"
+    # 20 reps is past the e1RM cutoff, so the last week has no 1RM point.
+    assert charts["e1rm"]["chart"]["now"] == "82.3"
+    assert charts["e1rm"]["unit"] == "kg" and charts["reps"]["unit"] == "reps"
+
+
+def test_lift_progress_needs_two_weeks_per_stat():
+    now = timezone.localdate()
+    _workout(now - timedelta(weeks=1), "Push", lifts=(("Bench Press (Barbell)", 60, 20, 3),))
+    _workout(now, "Push", lifts=(("Bench Press (Barbell)", 60, 18, 3),))
+    (bench,) = page.lift_progress(now)
+    charts = {c["key"]: c["chart"] for c in bench["charts"]}
+    assert charts["e1rm"] is None and charts["top"] is not None
+
+
 def test_heatmap_and_strip():
     _workout(TODAY, "Push")
     _run(TODAY)

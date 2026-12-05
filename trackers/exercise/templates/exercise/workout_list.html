@@ -109,7 +109,7 @@
         <h2><a class="panel-key" href="{% url 'exercise:exercise_list' %}" title="Every exercise and its records">Lift progress <i class="ph ph-caret-right" aria-hidden="true"></i></a></h2>
         {% if progress %}
           {# Interlocked deck keys: pressing one latches it down and pops the others up. #}
-          <div class="statkeys sk-{{ statkeys_mock }}" role="radiogroup" aria-label="What the charts show">
+          <div class="statkeys" role="radiogroup" aria-label="What the charts show">
             {% for key, label, unit, title in progress_stats %}<button type="button" class="statkey" role="radio" data-stat-key="{{ key }}" aria-checked="{% if forloop.first %}true{% else %}false{% endif %}" title="{{ title }}"><span class="sk-led" aria-hidden="true"></span><span class="sk-label">{{ label }}</span></button>{% endfor %}
           </div>
         {% endif %}
