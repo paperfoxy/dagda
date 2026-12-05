@@ -26,6 +26,10 @@ recorded in the same message), put that task's id in depends_on. Only use earlie
 - Number tasks from 1.
 - Return an empty task list only if nothing in the message fits any tracker."""
 
+ANALYSE_EMPTY_CHECK = """Your task list is empty. Read the message again: if any part of it \
+fits a tracker in the list, list those tasks. Reply with an empty list again only if \
+nothing fits."""
+
 # The answer that lets a task estimate; always offered on a question.
 ESTIMATE = "Use your best estimate"
 

@@ -57,22 +57,22 @@ def test_failed_calls_are_logged(enqueue):
 @override_settings(LLM_LOG_CALLS=False)
 def test_logging_can_be_switched_off(enqueue):
     enqueue("x")
-    drain(ScriptedLLM([plan()]))
+    drain(ScriptedLLM([plan(), plan()]))
     assert not LLMCallLog.objects.exists()
 
 
 def test_old_logs_are_pruned(enqueue):
     enqueue("x")
-    drain(ScriptedLLM([plan()]))
+    drain(ScriptedLLM([plan(), plan()]))  # an empty list is checked once
     later = timezone.now() + timedelta(days=31)
-    assert queue.prune_llm_logs(later) == 1
+    assert queue.prune_llm_logs(later) == 2
     assert not LLMCallLog.objects.exists()
 
 
 def test_admin_pages(admin_client, enqueue):
     enqueue("bench")
-    drain(ScriptedLLM([plan()]))
-    log = LLMCallLog.objects.get()
+    drain(ScriptedLLM([plan(), plan()]))
+    log = LLMCallLog.objects.first()
     assert admin_client.get("/admin/journal/llmcalllog/").status_code == 200
     page = admin_client.get(f"/admin/journal/llmcalllog/{log.pk}/change/").content.decode()
     assert "Messages sent" in page and "bench" in page

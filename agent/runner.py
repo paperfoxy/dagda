@@ -78,7 +78,8 @@ class PlannedTask(BaseModel):
 
 
 class Plan(BaseModel):
-    tasks: list[PlannedTask] = Field(default_factory=list, max_length=MAX_TASKS)
+    # Required, so the schema grammar cannot let the model skip the list.
+    tasks: list[PlannedTask] = Field(max_length=MAX_TASKS)
 
 
 def _now_text(now) -> str:
@@ -131,40 +132,53 @@ def plan_schema(slugs) -> dict:
     return schema
 
 
-def run_analyse(job: Job, client: LLMClient, now=None) -> str:
-    now = now or timezone.now()
+def analyse_messages(text: str, when) -> tuple[list[dict], set[str]]:
+    """The analyse prompt for a message typed at `when`, and the enabled tracker slugs."""
     trackers = registry.enabled()
-    slugs = {t.slug for t in trackers}
     trackers_text = "\n".join(_tracker_line(t) for t in trackers)
     messages = [
         {"role": "system", "content": prompts.ANALYSE_SYSTEM},
         {
             "role": "user",
             "content": prompts.analyse_user(
-                now_text=_now_text(job.entry.created_at or now),
-                trackers_text=trackers_text,
-                message=job.entry.text,
+                now_text=_now_text(when), trackers_text=trackers_text, message=text
             ),
         },
     ]
+    return messages, {t.slug for t in trackers}
+
+
+def run_analyse(job: Job, client: LLMClient, now=None) -> str:
+    now = now or timezone.now()
+    messages, slugs = analyse_messages(job.entry.text, job.entry.created_at or now)
+    if not slugs:
+        raise JobFailed("No trackers are enabled: check DAGDA_TRACKERS in .env.")
     schema = plan_schema(slugs)
     thinking = settings.LLM_THINKING_ANALYSE
 
     plan: Plan | None = None
-    for attempt in range(2):
+    checked_empty = False
+    attempt = 0
+    while True:
         raw = client.structured(messages, schema, thinking=thinking)
         messages.append({"role": "assistant", "content": raw})
         try:
             plan = Plan.model_validate_json(raw)
             _validate_plan(plan, slugs)
-            break
         except (ValidationError, ValueError) as exc:
             plan = None
-            if attempt == 1:
+            attempt += 1
+            if attempt == 2:
                 job.messages = messages
                 job.save(update_fields=["messages", "updated_at"])
                 raise JobFailed(f"The model's task list was invalid twice: {exc}") from exc
             messages.append({"role": "user", "content": f"That was not valid: {exc}. Reply again."})
+            continue
+        if plan.tasks or checked_empty or not job.entry.text.strip():
+            break
+        # An empty list is rare and easy to get wrong silently: ask once more.
+        checked_empty = True
+        messages.append({"role": "user", "content": prompts.ANALYSE_EMPTY_CHECK})
 
     assert plan is not None
     with transaction.atomic():

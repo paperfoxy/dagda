@@ -54,6 +54,7 @@ def test_chat_parses_tool_calls(monkeypatch):
     assert sent["url"] == "http://brigit.lan:8080/v1/chat/completions"
     assert sent["json"]["model"] == "qwen"
     assert sent["json"]["chat_template_kwargs"] == {"enable_thinking": False}
+    assert sent["json"]["reasoning_effort"] == "none"
     assert sent["json"]["tool_choice"] == "auto"
     assert reply.tool_calls[0].name == "log_workout"
     assert reply.as_message()["tool_calls"][0]["function"]["arguments"] == '{"x": 1}'
@@ -66,6 +67,8 @@ def test_structured_sends_schema(monkeypatch):
     assert json.loads(out) == {"tasks": []}
     assert sent["json"]["response_format"]["type"] == "json_schema"
     assert "model" not in sent["json"]
+    # thinking on: no reasoning_effort, so the model's own default applies
+    assert "reasoning_effort" not in sent["json"]
 
 
 @pytest.mark.parametrize(
