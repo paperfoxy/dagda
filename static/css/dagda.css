@@ -1561,7 +1561,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
    heatmap, week chart, cards, bests and the 30-day bar. Top card right side: minutes per day
    stacked by kind, then three mini LCDs. Side third opens with steps against a 10k line. */
 /* Ben (5 Dec): Out and about colours never repeat a Gym colour (push cyan, pull pink, legs
-   green, spares amber, purple, yellow, other periwinkle), so the Activity heatmap reads both. */
+   green, spares amber, purple, coral, other periwinkle), so the Activity heatmap reads both. */
 :root { --fam-walk: #fff23a; --fam-hike: #c47a3a; --fam-run: #f3f0e2; --fam-ride: #1e8fff;
   --fam-sport: #00c48c; --fam-climb: #d65cff; --fam-other: #a9ad78; --steps: #2ff5e3; }
 .fam-walk { --fam: var(--fam-walk); } .fam-hike { --fam: var(--fam-hike); } .fam-run { --fam: var(--fam-run); }
