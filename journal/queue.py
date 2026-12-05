@@ -382,6 +382,41 @@ def _finish_stopped(job: Job, now) -> int:
     return removed
 
 
+def restart_task(job: Job) -> None:
+    """Put a stopped task back in the queue from the start, as if just planned (Ben:
+    stopped tasks can be restarted). Tasks skipped because they waited on it come back
+    too, waiting for it again. Its old tool calls, questions and logs are cleared."""
+    with transaction.atomic():
+        job = Job.objects.select_for_update().select_related("entry").get(pk=job.pk)
+        if not job.can_restart:
+            raise ValueError("Only a stopped task can be restarted.")
+        _reset(job)
+        if job.depends_on.exclude(status=Job.Status.DONE).exists():
+            job.status = Job.Status.BLOCKED
+        job.save()
+        _bring_back_dependents(job)
+
+
+def _reset(job: Job) -> None:
+    job.tool_calls.all().delete()
+    job.clarifications.all().delete()
+    job.llm_calls.all().delete()
+    job.status = Job.Status.QUEUED
+    job.messages = []
+    job.result = job.error = job.worker = ""
+    job.attempts = 0
+    job.available_at = job.locked_until = None
+    job.started_at = job.finished_at = job.cancelled_at = None
+
+
+def _bring_back_dependents(job: Job) -> None:
+    for dependent in job.dependents.filter(status=Job.Status.SKIPPED):
+        _reset(dependent)
+        dependent.status = Job.Status.BLOCKED
+        dependent.save()
+        _bring_back_dependents(dependent)
+
+
 def _close_questions(questions, now) -> None:
     questions.filter(status=Clarification.Status.OPEN).update(
         status=Clarification.Status.DISMISSED, answered_at=now

@@ -188,6 +188,7 @@ def _entry_context(pk: int) -> dict:
         "analyse_jobs": [j for j in jobs if j.kind == "analyse"],
         "tasks": tasks,
         "processing": entry.is_active,
+        "restartable": any(j.can_restart for j in tasks),
         "records": records,
         "n_records": sum(len(items) for _, items in records),
         "n_calls": len(calls),
@@ -355,6 +356,20 @@ def stop_task(request: HttpRequest, pk: int) -> HttpResponse:
             )
     back = back_from(request)
     return redirect(back.url if back else entry.get_absolute_url())
+
+
+@require_http_methods(["GET", "POST"])
+def restart_task(request: HttpRequest, pk: int) -> HttpResponse:
+    """Run a stopped task again from the start (and any task skipped behind it)."""
+    job = get_object_or_404(Job.objects.select_related("entry"), pk=pk)
+    if request.method == "POST":
+        try:
+            queue.restart_task(job)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, "Task restarted. Dagda is working on it again.")
+    return redirect(job.entry.get_absolute_url())
 
 
 @require_http_methods(["GET", "POST"])
