@@ -1,20 +1,57 @@
-{% extends "journal/_history_base.html" %}
-{% comment %}A: one panel per day; each entry a row with an amber clock LCD, the entry, its record chips, a status lamp, and the keys.{% endcomment %}
-{% block list %}
-{% regroup rows by day as days %}
+{% extends "base.html" %}
+{% block title %}History · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
+{% block content %}
+{% comment %}A timeline (Ben picked it, 5 Dec): times down a rail, a node per entry lit in its status colour, the entry as a bubble with its record chips and Undo / Re-run keys that flip to Confirm. Side third: filters and the last two weeks.{% endcomment %}
+<div class="split-layout hx">
+  <div class="split-main">
+    <section class="card hx-head">
+      <h1>History</h1>
+      <p class="muted small">Everything you've logged, newest first, with what each entry added. Undo removes what it added; Re-run has brigit read it again.</p>
+      <nav class="hx-filters-inline" aria-label="Filter">{% for f in filters %}<a class="fl-key{% if f.on %} is-down{% endif %}" href="?{% if f.key %}s={{ f.key }}{% endif %}"><i class="ph ph-{{ f.icon }}" aria-hidden="true"></i> {{ f.label }}{% if f.key and f.n %} <b>{{ f.n }}</b>{% endif %}</a>{% endfor %}</nav>
+    </section>
+    {% if not rows %}<section class="card"><p class="muted">{% if wanted %}Nothing here.{% else %}Nothing logged yet.{% endif %}</p></section>{% endif %}
+    {% regroup rows by day as days %}
+<section class="card hx-timeline">
 {% for day in days %}
-  <section class="card hx-daycard"><div class="panel">
-    <h2 class="hx-dayname">{{ day.grouper|date:"l" }} <span>{{ day.grouper|date:"j F" }}</span></h2>
-    {% for row in day.list %}
-      <article class="hx-row has-stretch">
-        <span class="meal-clock hx-clock">{{ row.entry.created_at|time:"H:i" }}</span>
-        <div class="hx-body">
-          <a class="stretch hx-text" href="{{ row.entry.get_absolute_url }}?{{ from_here }}">“{{ row.entry.text|truncatechars:160 }}”</a>
-          {% include "journal/_history_chips.html" %}
-        </div>
-        <div class="hx-side-col">{% include "journal/_history_lamp.html" %}{% include "journal/_history_keys.html" %}</div>
-      </article>
-    {% endfor %}
-  </div></section>
+  <h2 class="hx-tday"><span>{{ day.grouper|date:"D j M" }}</span></h2>
+  {% for row in day.list %}
+    <article class="hx-tl tone-{{ row.entry.bucket|default:'ok' }}">
+      <span class="hx-ttime">{{ row.entry.created_at|time:"H:i" }}</span>
+      <span class="hx-node" aria-hidden="true"></span>
+      <div class="hx-bubble has-stretch">
+        <div class="hx-bubble-top"><a class="stretch hx-text" href="{{ row.entry.get_absolute_url }}?{{ from_here }}">“{{ row.entry.text|truncatechars:160 }}”</a>{% include "journal/_history_lamp.html" %}</div>
+        {% include "journal/_history_chips.html" %}
+        {% include "journal/_history_keys.html" %}
+      </div>
+    </article>
+  {% endfor %}
 {% endfor %}
+</section>
+    {% if page.paginator.num_pages > 1 %}
+      <p class="btns spread hx-pages">
+        {% if page.has_previous %}<a class="btn" href="?{% if keep %}{{ keep }}&{% endif %}page={{ page.previous_page_number }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Newer</a>{% else %}<span></span>{% endif %}
+        <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn" href="?{% if keep %}{{ keep }}&{% endif %}page={{ page.next_page_number }}">Older <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% else %}<span></span>{% endif %}
+      </p>
+    {% endif %}
+  </div>
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="hx-side" aria-expanded="false" aria-label="Filters and the last two weeks"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="hx-side" aria-label="Filters and the last two weeks">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <section class="card sidepanel">
+      <h2>Show</h2>
+      <div class="hx-filters">{% for f in filters %}<a class="fl-key{% if f.on %} is-down{% endif %}" href="?{% if f.key %}s={{ f.key }}{% endif %}"><i class="ph ph-{{ f.icon }}" aria-hidden="true"></i> {{ f.label }} <b>{{ f.n }}</b></a>{% endfor %}</div>
+    </section>
+    <section class="card sidepanel">
+      <h2>Last two weeks</h2>
+      <div class="lcd hx-chart">
+        {% for b in bars %}<div class="hx-day{% if b.today %} is-today{% endif %}" title="{{ b.day|date:'D j M' }}: {{ b.ok|add:b.bad }} entries"><span class="hx-bars"><i class="bad" style="height: {{ b.h_bad }}%"></i><i class="ok" style="height: {{ b.h_ok }}%"></i></span><span class="hx-dl">{{ b.day|date:"D"|slice:":1" }}</span></div>{% endfor %}
+      </div>
+      <p class="hx-legend"><span><i class="ok"></i> fine</span><span><i class="bad"></i> needs a look</span><span class="hx-wk"><b>{{ week_total }}</b> this week</span></p>
+    </section>
+  </aside>
+</div>
 {% endblock %}

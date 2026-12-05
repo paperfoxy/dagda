@@ -38,10 +38,11 @@ network.
    analyse and task alike, in the order they joined the queue (not grouped by entry).
    It polls `/queue/` every few seconds: a finished job is bumped off, the rest slide
    left, new jobs drop in at the end, and the cards wrap onto more rows as needed.
-7. The History page lists every entry with what it added. **Undo** removes what the entry
+7. The History page is a timeline of every entry with what it added, filterable to the
+   ones that need input, failed or were undone. **Undo** removes what the entry
    added (meal items, sets, and any meal, dish or workout left empty) and stops its
    unfinished tasks; **Re-run** does the same, then reads the entry again from the start.
-   Both show what will go before doing it. Changes an entry made to older records, such
+   Both keys flip to Confirm / Cancel and say what will go before doing it. Changes an entry made to older records, such
    as a correction or a deletion, are not reversed. Tasks read dates like "this morning"
    from when the entry was typed, so a re-run days later still lands on the right day.
 

@@ -18,10 +18,10 @@
 <section class="card">
   <h2>Added</h2>
   {% if records %}{% include "journal/_records.html" %}{% elif entry.status == "undone" %}<p class="muted small">Undone {{ entry.undone_at|date:"D j M, H:i" }}.</p>{% else %}<p class="muted small">Nothing was added.</p>{% endif %}
-  <p class="btns">
-    {% if records %}<a class="btn sm" href="{% url 'entry_action' entry.pk 'undo' %}"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Undo</a>{% endif %}
-    <a class="btn sm" href="{% url 'entry_action' entry.pk 'rerun' %}"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Re-run</a>
-  </p>
+  <div class="hx-keys hx-keys-start">
+    {% if records %}{% url 'entry_action' entry.pk 'undo' as undo_url %}{% include "includes/confirm_key.html" with url=undo_url label="Undo" icon="arrow-counter-clockwise" danger=True hint=undo_hint %}{% endif %}
+    {% url 'entry_action' entry.pk 'rerun' as rerun_url %}{% include "includes/confirm_key.html" with url=rerun_url label="Re-run" icon="arrows-clockwise" hint=rerun_hint %}
+  </div>
 </section>
 {% endif %}
 

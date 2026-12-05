@@ -1101,8 +1101,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 }
 
 /* History (UI to-do item 5). Shared: filters, record chips, status lamps, Undo / Re-run
-   keys that flip to Confirm; side third = filters + last two weeks. ?v=a day panels,
-   b label tiles, c timeline. */
+   keys that flip to Confirm; side third = filters + last two weeks. */
 .hx-head h1 { margin-bottom: 4px; }
 .hx-filters-inline { display: none; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 @media (max-width: 1199px) { .hx-filters-inline { display: flex; } .hx .split-main { padding-bottom: 80px; } }
@@ -1126,6 +1125,7 @@ a.hx-chip:hover { color: var(--accent); }
 .hx-keys .confirm-key .btn { padding: 7px 12px; font-size: .78rem; }
 .hx-keys:has(.is-asking) .confirm-key:not(.is-asking) { display: none; }
 .hx-keys .ck-hint { text-align: right; }
+.hx-keys-start { justify-content: flex-start; margin-top: 12px; } .hx-keys-start .ck-hint { text-align: left; }
 .hx-keys .confirm-key { justify-content: flex-end; max-width: 280px; }
 .hx-keys .ck-pair, .hx-keys .ck-yes { flex: none; }
 /* Last two weeks */
@@ -1139,30 +1139,7 @@ a.hx-chip:hover { color: var(--accent); }
 .hx-legend { display: flex; gap: 14px; font-size: .75rem; color: var(--muted); margin: 8px 0 0; align-items: center; }
 .hx-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
 .hx-wk { margin-left: auto; } .hx-wk b { font-family: var(--mono); color: var(--text); }
-/* A: day panels with rows */
-.hx-dayname { margin: 0 0 6px; font-size: 1rem; letter-spacing: .14em; text-transform: uppercase; }
-.hx-dayname span { color: var(--muted); font-weight: 400; margin-left: 6px; }
-.hx-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 12px 0; border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
-.hx-row:first-of-type { border-top: 0; }
-.hx-clock { font-size: 1rem; padding: 4px 9px; color: var(--amber, #e9a23b); margin-top: 2px; }
-.hx-side-col { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; min-width: 180px; }
-@media (max-width: 640px) {
-  .hx-row { grid-template-columns: auto minmax(0, 1fr); }
-  .hx-side-col { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; min-width: 0; }
-}
-/* B: label tiles */
-.hx-month { margin: 18px 0 8px; }
-.hx-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
-@media (max-width: 640px) { .hx-tiles { grid-template-columns: minmax(0, 1fr); } }
-.hx-tile { --tone: var(--ok); display: flex; flex-direction: column; gap: 10px; }
-.hx-tiles > .hx-tile.card { margin: 0; }
-.hx-tile.tone-needs_input { --tone: var(--warn); } .hx-tile.tone-failed { --tone: var(--error); } .hx-tile.tone-undone { --tone: var(--muted); }
-.hx-band { display: flex; justify-content: space-between; align-items: center; margin: -16px -16px 0; padding: 8px 16px; background: var(--tone); border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.hx-band .meal-clock { color: var(--amber, #e9a23b); font-size: 1rem; }
-.hx-band .hx-lamp { color: #1d211b; } .hx-band .hx-lamp i { box-shadow: none; border: 2px solid #1d211b; }
-.hx-tile .hx-keys { margin-top: auto; }
-.hx-tile.tone-undone .hx-text { text-decoration: line-through; color: var(--muted); }
-/* C: timeline */
+/* Timeline (Ben picked C) */
 .hx-timeline { padding-top: 6px; }
 .hx-tday { margin: 18px 0 10px 76px; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .hx-tday:first-child { margin-top: 6px; }
@@ -1176,4 +1153,9 @@ a.hx-chip:hover { color: var(--accent); }
   background: color-mix(in srgb, var(--text) 3%, transparent); display: flex; flex-direction: column; gap: 8px; }
 .hx-bubble-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .hx-tl.tone-undone .hx-text { text-decoration: line-through; color: var(--muted); }
-.hx-row .hx-text { display: block; }
+@media (max-width: 640px) {
+  .hx-tday { margin-left: 0; }
+  .hx-tl { grid-template-columns: 44px 20px minmax(0, 1fr); }
+  .hx-tl::before { left: 53px; }
+  .hx-bubble-top { flex-direction: column; gap: 6px; }
+}

@@ -131,12 +131,14 @@ def entry_live(request: HttpRequest, pk: int) -> HttpResponse:
 def _entry_context(pk: int) -> dict:
     entry = get_object_or_404(Entry, pk=pk)
     jobs = entry.jobs.prefetch_related("tool_calls", "depends_on", "clarifications")
+    records = queue.entry_records(entry)
     return {
         "entry": entry,
         "analyse_jobs": [j for j in jobs if j.kind == "analyse"],
         "tasks": [j for j in jobs if j.kind == "task"],
         "processing": entry.is_active,
-        "records": queue.entry_records(entry),
+        "records": records,
+        **_action_hints(sum(len(items) for _, items in records)),
     }
 
 
@@ -156,11 +158,21 @@ def _filter_of(status: str) -> str:
     return status if status in ("needs_input", "undone") else ""
 
 
+def _action_hints(n: int) -> dict:
+    """The line an Undo or Re-run key shows while it asks to confirm."""
+    what = f"{n} record{'s' if n != 1 else ''}"
+    return {
+        "undo_hint": f"Removes {what}. The entry stays, marked undone.",
+        "rerun_hint": f"Removes {what}, then brigit reads it again."
+        if n
+        else "brigit reads it again from the start.",
+    }
+
+
 @require_GET
 def history(request: HttpRequest) -> HttpResponse:
     """Everything logged, newest first, a day at a time, with what each entry added and
     Undo / Re-run keys that flip to Confirm. Side third: filters and the last two weeks."""
-    variant = request.GET.get("v", "a") if request.GET.get("v") in ("a", "b", "c") else "a"
     wanted = request.GET.get("s", "")
     entries = list(Entry.objects.prefetch_related("jobs"))
     counts = {key: 0 for key, _, _ in HISTORY_FILTERS}
@@ -182,24 +194,16 @@ def history(request: HttpRequest) -> HttpResponse:
     for entry in page.object_list:
         records = queue.entry_records(entry)
         n = sum(len(items) for _, items in records)
-        what = f"{n} record{'s' if n != 1 else ''}"
         rows.append(
             {
                 "entry": entry,
                 "records": records,
                 "n": n,
                 "day": timezone.localtime(entry.created_at).date(),
-                "undo_hint": f"Removes {what}. The entry stays, marked undone.",
-                "rerun_hint": (
-                    f"Removes {what}, then brigit reads it again."
-                    if n
-                    else "brigit reads it again from the start."
-                ),
+                **_action_hints(n),
             }
         )
-    keep = "&".join(
-        x for x in (f"v={variant}" if variant != "a" else "", f"s={wanted}" if wanted else "") if x
-    )
+    keep = f"s={wanted}" if wanted else ""
     from_here = "from=history" + (f"&page={page.number}" if page.number > 1 else "")
     peak = max([d["ok"] + d["bad"] for d in chart.values()] + [1])
     bars = [
@@ -219,13 +223,12 @@ def history(request: HttpRequest) -> HttpResponse:
     ]
     return render(
         request,
-        f"journal/history_{variant}.html" if variant != "a" else "journal/history.html",
+        "journal/history.html",
         {
             "page": page,
             "rows": rows,
             "from_here": from_here,
             "keep": keep,
-            "variant": variant,
             "wanted": wanted,
             "filters": filters,
             "bars": bars,
@@ -250,25 +253,22 @@ ACTIONS = {
 
 @require_http_methods(["GET", "POST"])
 def entry_action(request: HttpRequest, pk: int, action: str) -> HttpResponse:
-    """Undo or re-run an entry: GET shows what will be removed, POST does it."""
+    """Undo or re-run an entry. The keys flip to Confirm in place, so a GET only goes
+    back to the entry; a POST does it and returns where it came from."""
     if action not in ACTIONS:
         raise Http404("No such action.")
     entry = get_object_or_404(Entry, pk=pk)
-    run, label, done = ACTIONS[action]
-    if request.method == "POST":
-        try:
-            removed = run(entry)
-        except ValueError as exc:
-            messages.error(request, str(exc))
-        else:
-            messages.success(request, done.format(n=removed, s="" if removed == 1 else "s"))
-        back = back_from(request)
-        return redirect(back.url if back else entry.get_absolute_url())
-    return render(
-        request,
-        "journal/entry_action.html",
-        {"entry": entry, "action": action, "label": label, "records": queue.entry_records(entry)},
-    )
+    if request.method != "POST":
+        return redirect(entry.get_absolute_url())
+    run, _label, done = ACTIONS[action]
+    try:
+        removed = run(entry)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, done.format(n=removed, s="" if removed == 1 else "s"))
+    back = back_from(request)
+    return redirect(back.url if back else entry.get_absolute_url())
 
 
 @require_http_methods(["GET", "POST"])
