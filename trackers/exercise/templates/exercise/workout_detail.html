@@ -73,14 +73,12 @@
         <p class="muted small vol-note">Working sets for each exercise's main muscle.</p>
       </section>
     {% endif %}
+    {% url 'exercise:workout_edit' workout.pk as edit_url %}{% url 'exercise:workout_delete' workout.pk as del_url %}
+    {% include "includes/change_card.html" with title="Change this workout" edit_url=edit_url edit_label="Edit workout" delete_url=del_url delete_label="Delete" %}
     <section class="card sidepanel">
-      <h2>This workout</h2>
+      <h2>About this workout</h2>
       <p class="muted small">{{ workout.get_source_display }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}</p>
-      <p class="btns">
-        <a class="btn sm" href="{% url 'exercise:workout_edit' workout.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a>
-        {% if workout.source_entry %}<a class="btn sm" href="{{ workout.source_entry.get_absolute_url }}"><i class="ph ph-note" aria-hidden="true"></i> From this entry</a>{% endif %}
-      </p>
-      {% url 'exercise:workout_delete' workout.pk as del_url %}{% include "includes/delete_key.html" with url=del_url label="Delete workout" %}
+      {% if workout.source_entry %}<p class="btns"><a class="btn sm" href="{{ workout.source_entry.get_absolute_url }}"><i class="ph ph-note" aria-hidden="true"></i> From this entry</a></p>{% endif %}
       {% if workout.kcal %}
         <p class="muted small">Calories are estimates from typical effort levels and your body weight, counting about 4 seconds per rep. The total also counts rest between sets.</p>
       {% elif not weight %}

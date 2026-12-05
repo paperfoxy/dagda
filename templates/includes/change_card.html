@@ -1,0 +1,14 @@
+{% comment %}
+The shared "Change this …" card for anything that can be edited and/or deleted.
+Pass title ("Change this meal"), edit_url + edit_label ("Edit meal"), delete_url + delete_label ("Delete").
+Optional: list_url + list_label + list_icon for a step-out key (e.g. All foods) under the pair.
+Delete flips in place into Confirm / Cancel (includes/delete_key.html); Edit shrinks to its icon meanwhile.
+{% endcomment %}
+<section class="card sidepanel mv-actions">
+  <h2>{{ title }}</h2>
+  <div class="mv-bigkeys">
+    {% if edit_url %}<a class="btn primary mv-key big" aria-label="{{ edit_label|default:'Edit' }}" href="{{ edit_url }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i><span class="mv-label"> {{ edit_label|default:"Edit" }}</span></a>{% endif %}
+    {% if delete_url %}{% include "includes/delete_key.html" with url=delete_url label=delete_label|default:"Delete" %}{% endif %}
+  </div>
+  {% if list_url %}<p class="mv-more"><a class="btn mv-key" href="{{ list_url }}"><i class="ph ph-{{ list_icon|default:'list' }}" aria-hidden="true"></i> {{ list_label }}</a></p>{% endif %}
+</section>
