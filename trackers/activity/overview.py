@@ -131,12 +131,15 @@ def _arc(r: float, a0: float, a1: float) -> str:
     return f"M{x0:.2f} {y0:.2f}A{r} {r} 0 0 1 {x1:.2f} {y1:.2f}"
 
 
-def _segs(key: str, share: float) -> list[dict]:
-    step = 360 / SEG_N
-    lit = round(min(share, 1) * SEG_N)
+def _segs(key: str, share: float, n: int = SEG_N, gap: float = 1.5, sweep: float = 360) -> list[dict]:
+    """`n` LED segments round a ring, lit up to `share` of the goal. A sweep under 360
+    leaves a gap at the bottom (the ring starts bottom-left and runs clockwise)."""
+    step = sweep / n
+    start = 0 if sweep >= 360 else 180 + (360 - sweep) / 2
+    lit = round(min(share, 1) * n)
     return [
-        {"d": _arc(SEG_R[key], i * step + 1.5, (i + 1) * step - 1.5), "on": i < lit}
-        for i in range(SEG_N)
+        {"d": _arc(SEG_R[key], start + i * step + gap, start + (i + 1) * step - gap), "on": i < lit}
+        for i in range(n)
     ]
 
 
@@ -154,6 +157,8 @@ def _ring(key: str, value: int | None) -> dict:
         "pc": round(raw * 100),
         "angle": round(-50 + min(raw, 1.2) * 100 / 1.2 * 1.0, 1),  # VU needle, -50..+50 deg
         "segs": _segs(key, raw),
+        "segs16": _segs(key, raw, 16, 3),
+        "arc270": _segs(key, raw, 24, 1.2, 270),
         "leds": [{"on": i < lit, "over": i >= 16} for i in range(20)],
         "r": r,
         "dash": dash,
