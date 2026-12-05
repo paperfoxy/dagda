@@ -65,7 +65,7 @@
         <div class="lcd reclcd">
           {% for r in records %}<a class="rec-row" href="{{ r.workout.get_absolute_url }}"><span class="rec-name">{{ r.label }}</span><span class="rec-val">{{ r.value }}</span><span class="rec-meta">{{ r.at|date:"j M Y" }}</span></a>{% endfor %}
         </div>
-        <p class="muted small">Warm-up sets don't count. The estimated 1RM uses sets of up to 12 reps.</p>
+        <p class="muted small">Warm-up sets don't count. The estimated 1RM uses sets of up to 15 reps.</p>
       {% else %}<p class="muted small">No sets recorded yet.</p>{% endif %}
     </section>
   </aside>
