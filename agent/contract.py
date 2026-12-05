@@ -83,6 +83,10 @@ class Widget:
     url: str  # where the card's title links to
     period: str = ""  # what the card covers, shown beside the title ("Today")
     context: dict[str, Any] = field(default_factory=dict)  # the template sees it as `w`
+    title: str = ""  # the card's heading, when it isn't the tracker's name
+    icon: str = ""  # the heading's Phosphor icon, when it isn't the tracker's
+    wide: bool = False  # takes two cards' width on wide screens
+    inner: dict[str, Widget] = field(default_factory=dict)  # nested cards, by tracker slug
 
 
 @dataclass
@@ -163,6 +167,9 @@ class Tracker(ABC):
     menu_url: str = ""  # URL name of its main page, listed in the Dagda menu ("meals:today")
     icon: str = "squares-four"  # Phosphor icon name (phosphoricons.com) for menus and cards
     dashboard_order: int = 100  # lower comes first (leftmost) among the dashboard cards
+    # Another tracker's slug: when that one is enabled, this card sits inside its card
+    # (its widget arrives in that widget's `inner`) instead of standing alone.
+    dashboard_inside: str = ""
 
     def guidance_for(self, mode: str) -> str:
         extra = self.ask_guidance if mode == "ask" else self.change_guidance

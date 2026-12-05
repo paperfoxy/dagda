@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Activity · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
+{% block content %}
+{% comment %}
+Activity (Ben, 5 Dec): Gym and Out and about together. Week drum; a combined 12-week heatmap
+on the left of the top card, daily rings on the right (steps outside, time active, calories
+burned inside). Below, the week's gym sessions and activities as their own cards. Side third
+(a drawer below 1200px): steps, the week's split, and keys to the Gym and Out and about pages.
+{% endcomment %}
+<div class="split-layout ex-page oa-page av-page">
+  <div class="split-main" id="av-main">
+    <section class="card daycard expanel"><div class="panel">
+      <nav class="daystrip weekstrip" aria-label="Choose a week">
+        <a class="daykey arrow" href="{{ strip.2.url }}" aria-label="Previous week"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
+        <div class="drum"><div class="days">
+          {% for w in strip %}
+            <a class="daykey day{% if w.today %} is-today{% endif %}{% if w.filled %} is-filled{% endif %}{% if w.selected %} is-selected{% endif %}" href="{{ w.url }}"{% if w.selected %} aria-current="date"{% endif %}>
+              <span class="dwk">wk</span><span class="dnum">{{ w.num }}</span>{% if w.selected %}<span class="dmon">{{ w.start|date:"j M" }}–{{ w.end|date:"j M" }}</span>{% endif %}
+            </a>
+          {% endfor %}
+        </div></div>
+        <a class="daykey arrow" href="{{ strip.4.url }}" aria-label="Next week"><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+      </nav>
+      <h1 class="day-title">{% if is_this_week %}This week{% else %}Week {{ strip.3.num }}{% endif %} <span class="muted small">{{ week|date:"j M" }} – {{ week_end|date:"j M" }}</span></h1>
+
+      <div class="ex-deck ex-deck-b">
+        <div class="hm-wrap hm-window">
+          <div class="lcd heatmap av-hm av-hm-c" role="img" aria-label="Gym and out and about over the last 12 weeks">
+            <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
+            {% for col in heatmap %}<a class="hm-col{% if col.selected %} is-selected{% endif %}" href="{{ col.url }}">{% for d in col.days %}<i class="hm{% if d.both %} av-mix hm-{{ d.gym.0 }} fam-{{ d.out.0 }}{% elif d.gym %} hm-{{ d.gym.0 }}{% elif d.out %} oa-hm fam-{{ d.out.0 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}" title="{{ d.date|date:'D j M' }}: {{ d.min }} min"></i>{% endfor %}</a>{% endfor %}
+          </div>
+        </div>
+        {% include "exercise/_ogham.html" %}
+        <div class="av-ringside">
+          {% include "activity/_rings.html" %}
+        </div>
+      </div>
+    </div></section>
+
+    <nav class="av-go">
+      <a class="btn" href="{% url 'exercise:workout_list' %}?week={{ week|date:'Y-m-d' }}"><i class="ph ph-barbell" aria-hidden="true"></i> Gym</a>
+      <a class="btn" href="{% url 'activity:activity_list' %}?week={{ week|date:'Y-m-d' }}"><i class="ph ph-person-simple-hike" aria-hidden="true"></i> Out and about</a>
+    </nav>
+    {% if not items %}
+      <section class="card"><p class="muted">Nothing {% if is_this_week %}yet this week{% else %}that week{% endif %}. Tell brigit about a gym session, walk or ride on the dashboard.</p></section>
+    {% endif %}
+    <div class="mealgrid wgrid">
+      {% for it in items %}{% if it.is_gym %}{% include "exercise/_workout_card.html" with w=it %}{% else %}{% include "activity/_activity_card.html" with a=it %}{% endif %}{% endfor %}
+    </div>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="av-side" aria-expanded="false" aria-label="Steps and this week's split"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side" id="av-side" aria-label="Steps and this week's split">
+    <section class="card sidepanel">
+      <h2>Steps{% if steps.avg %} <span class="muted small">avg {{ steps.avg }} a day</span>{% endif %}</h2>
+      <div class="lcd oa-steps" role="img" aria-label="Steps each day this week">
+        <i class="oa-sgoal" style="--g: {{ steps.goal_pc }}"><span>{{ steps.goal_label }}</span></i>
+        {% for d in steps.days %}<div class="oa-scol{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}{% if d.hit %} is-hit{% endif %}"><span class="oa-sk">{{ d.k }}</span><div class="oa-sbar"><i style="height: {{ d.pc }}%"></i></div><span class="oa-dl">{{ d.day|date:"D"|slice:":2" }}</span></div>{% endfor %}
+      </div>
+      {% if not steps.avg %}<p class="muted small">Steps from your watch arrive with Health Connect.</p>{% endif %}
+    </section>
+    <section class="card sidepanel">
+      <h2>This week</h2>
+      <div class="lcd av-split">
+        <div class="av-sbar">{% if split.total %}<i class="av-gym" style="width: {{ split.gym_pc }}%"></i><i class="av-out" style="flex: 1"></i>{% endif %}</div>
+        <ul>
+          <li><i class="sw av-gym"></i>gym<span>{{ split.gym }} min</span></li>
+          <li><i class="sw av-out"></i>out and about<span>{{ split.out }} min</span></li>
+          <li class="av-strong">active days<span>{{ split.active_days }} / 7</span></li>
+        </ul>
+      </div>
+      {% if not weight %}<p class="muted small">Add your body weight in Settings to fill the calories ring.</p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

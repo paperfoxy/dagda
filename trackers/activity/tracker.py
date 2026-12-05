@@ -222,7 +222,7 @@ def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
 class ActivityTracker(Tracker):
     slug = "activity"
     name = "Out and about"
-    version = "0.5.0"
+    version = "0.6.0"
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30
@@ -316,9 +316,27 @@ person names a day), then update_activity or delete_activity."""
         return services.undo_job(job)
 
     def dashboard_widget(self, request, today) -> Widget:
+        """The Activity card: today's rings and the week's, with Gym and Out and about
+        nested inside (Gym's card arrives in `inner`)."""
+        from journal.models import body_weight_kg
+        from trackers.activity import overview, page
+
+        week = page.week_start(today)
+        rings = overview.day_rings(week, today, body_weight_kg(request.user))
+        focus = next(d for d in rings if d["today"])
         return Widget(
             template="activity/_widget.html",
-            url=reverse("activity:activity_list"),
-            period="This week",
-            context=services.week_totals(today),
+            url=reverse("activity_overview"),
+            period="Today",
+            title="Activity",
+            icon="heartbeat",
+            wide=False,
+            context={
+                "heatmap": overview.heatmap(today, week),
+                "focus": focus,
+                "url": reverse("activity_overview"),
+                "out_url": reverse("activity:activity_list"),
+                "chart": page.week_chart(today, today)[:1],
+                "stats": [m for m in page.week_stats(week, today) if m["key"] == "streak"],
+            },
         )

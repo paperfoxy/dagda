@@ -88,3 +88,33 @@ def activity_delete(request, pk):
     activity.delete()
     messages.success(request, f"Deleted {activity.title.lower()}.")
     return redirect("activity:activity_list")
+
+
+@require_GET
+def overview(request):
+    """The Activity page: Gym and Out and about together for one week, with daily rings
+    (steps, time active, calories burned) and a combined heatmap."""
+    from trackers.activity import overview as ov
+
+    today = days.today()
+    selected = page.parse_week(request.GET.get("week", ""), today)
+    weight = body_weight_kg(request.user)
+    rings = ov.day_rings(selected, today, weight)
+    focus = next((d for d in rings if d["today"]), rings[-1])
+    return render(
+        request,
+        "activity/overview.html",
+        {
+            "weight": weight,
+            "week": selected,
+            "week_end": selected + timedelta(days=6),
+            "is_this_week": selected == page.week_start(today),
+            "strip": ov.week_strip(selected, today),
+            "heatmap": ov.heatmap(today, selected),
+            "rings": rings,
+            "focus": focus,
+            "split": ov.week_split(rings),
+            "items": ov.week_items(selected, weight),
+            "steps": page.week_steps(selected, today),
+        },
+    )

@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from agent.contract import ToolContext
+from dagda import days
 from journal.models import Entry, Profile
 from trackers.activity import calories, services
 from trackers.activity.models import Activity
@@ -238,3 +239,41 @@ def test_detail_page_uses_the_two_thirds_layout(client, django_user_model):
     assert "split-layout" in html and "split-side" in html
     assert "Change this activity" in html and "Your walks bests" in html
     assert "faster" in html  # 8:20 /km against a usual 10:00 /km
+
+
+def test_activity_page_shows_rings_and_combined_heatmap(client, django_user_model):
+    user = django_user_model.objects.create_user("ben", password="pw")
+    client.force_login(user)
+    page = client.get(reverse("activity_overview")).content.decode()
+    assert "av-hm av-hm-c" in page
+    assert "rv rv-b1" in page and "rv-week" in page
+    # No mock switches left on the page.
+    assert "hm=" not in page and "rv=" not in page
+    assert "{#" not in page  # no template comment leaking
+
+
+def test_menu_lists_the_activity_page(client, django_user_model):
+    user = django_user_model.objects.create_user("ben", password="pw")
+    client.force_login(user)
+    page = client.get(reverse("dashboard")).content.decode()
+    assert reverse("activity_overview") in page
+
+
+def test_rings_shift_hue_on_each_lap_past_the_goal():
+    from trackers.activity import overview
+
+    assert overview.lap_colour("active", 0) == overview.RING_BASE["active"]
+    one, two = overview.lap_colour("active", 1), overview.lap_colour("active", 2)
+    assert len({overview.RING_BASE["active"], one, two}) == 3
+    ring = overview._ring("active", 75)  # 2.5 laps of a 30 minute goal
+    assert all(s["on"] for s in ring["segs"])
+    assert {s["lv"] for s in ring["segs"]} == {1, 2}
+    assert ring["value"] == 75 and ring["full"]
+
+
+def test_steps_stay_empty_until_health_connect():
+    from trackers.activity import overview
+
+    today = days.today()
+    rings = overview.day_rings(today - timedelta(days=today.weekday()), today, None)
+    assert all(d["vals"]["steps"] is None for d in rings)

@@ -213,7 +213,7 @@ button.btn { color: var(--text); }
     background: linear-gradient(to right, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
 }
 @media (max-width: 1199px) and (prefers-reduced-motion: reduce) { body.side-open .split-layout .split-side, .tkey-cap { transition: none; } }
-:root { --cat-x1: var(--kcal); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-other: #6f8cff; }
+:root { --cat-x1: var(--kcal); --cat-x2: #b38bff; --cat-x3: #ff6b6b; --cat-other: #6f8cff; }
 .card.widget-exercise { background: repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px), linear-gradient(#faf5e8, #ece3cc); }
 .ew-heatmap { border-width: 4px; }
 .dsb { box-shadow: inset 0 1px 2px rgba(0,0,0,.12); }
@@ -239,3 +239,46 @@ button.btn { color: var(--text); }
 .statkey:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #8a7b5e; }
 .statkey[aria-checked="true"] { transform: translateY(3px); color: var(--text); border-color: #8a7b5e; background: linear-gradient(#e4dbc2, #cfc3a4); box-shadow: inset 0 2px 4px rgba(0,0,0,.3), 0 1px 0 #7a6a50; }
 .statkey[aria-checked="true"] .sk-led { background: var(--amber); box-shadow: 0 0 6px var(--amber), 0 0 2px #fff3d0 inset; }
+
+/* Standard LCD window (Ben, 5 Dec): every sunk LCD takes the Activity card's cassette
+   window look: thin bevel, rounded corners, dark green-grey glass, deep inset shadow. */
+.heatmap, .reclcd, .vollcd, .prog, .lc-meter, .weekchart, .leftlcd,
+.mealcard .meal-lcd, .mv .mv-ring, .sharelcd, .lcd, .gauge-lcd.lcd, .meals-widget .gauge-lcd.lcd {
+  border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 10px;
+  background: linear-gradient(160deg, #2a2f28, #141712); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
+.hm-window .heatmap, .b1-window .heatmap { border: 0; background: transparent; box-shadow: none; }
+/* No stamped label under the windows any more (Ben, 5 Dec), so no room kept for one. */
+.hm-window, .b1-window, .rv-dash .rv-b1 { padding-bottom: 10px; }
+
+/* Standard neon glow (Ben, 5 Dec): everything lit inside an LCD glows like the meal
+   gauge bars: a 5px halo plus a tight 2px core in the element's own colour. */
+.reel .led.on, .rv .reel .led.on, .rv-dash .reel .led.on, .rv-b1 .reel .led.on, .rvw-dish .reel .led.on,
+.wbar, .oa-stack i, .prog-line, .exd-chart .prog-line, .share-bar .this, .oa-scol.is-hit .oa-sbar i, .ring-arc, .av-arc, .av-arc.is-full {
+  filter: drop-shadow(0 0 5px var(--glow, currentColor)) drop-shadow(0 0 2px var(--glow, currentColor)); }
+.reel .led.on, .rv .reel .led.on, .rv-dash .reel .led.on, .rv-b1 .reel .led.on, .rvw-dish .reel .led.on, .av-arc { --glow: var(--rc); }
+.rv .reel .led.on.lap, .rv-dash .reel .led.on.lap { --glow: var(--rl); filter: drop-shadow(0 0 5px var(--rl)) drop-shadow(0 0 2px var(--rl)); }
+.wbar { --glow: var(--seg-on); } .oa-stack i { --glow: var(--fam); } .prog-line, .exd-chart .prog-line { --glow: var(--cat); }
+.share-bar .this { --glow: var(--seg-on); } .oa-scol.is-hit .oa-sbar i { --glow: var(--steps); }
+.sevenseg polygon.on, .lc-clock polygon.on { filter: drop-shadow(0 0 5px rgba(255,179,64,1)) drop-shadow(0 0 2px rgba(255,179,64,1)); }
+.hm[class*="hm-"], .av-hm-c .hm[class*="hm-"]:not(.av-mix) { box-shadow: 0 0 5px var(--cat), 0 0 2px var(--cat); }
+.oa-hm { box-shadow: 0 0 5px var(--fam), 0 0 2px var(--fam); }
+.av-hm .hm.av-gym, .av-hm .hm.av-out, .av-split .av-sbar i { box-shadow: 0 0 5px var(--av), 0 0 2px var(--av); }
+.av-hm .hm.av-mix { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) 50%, var(--fam)), 0 0 2px color-mix(in srgb, var(--cat) 50%, var(--fam)); }
+.oa-hm.oa-split { box-shadow: 0 0 5px color-mix(in srgb, var(--fam) 50%, var(--fam2)), 0 0 2px color-mix(in srgb, var(--fam) 50%, var(--fam2)); }
+.vol-bar i { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) var(--f, 100%), transparent), 0 0 2px color-mix(in srgb, var(--cat) var(--f, 100%), transparent); }
+.wd-mbar i { box-shadow: 0 0 5px var(--cat), 0 0 2px var(--cat); } .oa-mbar i { box-shadow: 0 0 5px var(--fam), 0 0 2px var(--fam); }
+.fv-week i { box-shadow: 0 0 5px var(--kcal, var(--accent)), 0 0 2px var(--kcal, var(--accent)); }
+.rvw-bar i.on, .b1-read .sw { box-shadow: 0 0 5px var(--rc), 0 0 2px var(--rc); }
+.rvw-bar i.over.on { box-shadow: 0 0 5px var(--rl, var(--rc)), 0 0 2px var(--rl, var(--rc)); }
+.lc-pips i:not(.warm) { box-shadow: 0 0 5px var(--kind), 0 0 2px var(--kind); }
+/* LCD text glows at the same level, in its own colour. */
+.lcd strong, .meter-scale, .gauge-lcd .lcd-label, .meal-clock, .left-value, .left-label, .lc-v, .lc-l, .rec-val, .prog-now,
+.vol-row, .sharelcd, .b1-v, .oa-stat.is-up .lc-v, .pr { text-shadow: 0 0 5px currentColor, 0 0 2px currentColor; }
+/* Seven-seg readouts (Ben picked A, 5 Dec): every digit of a number sits in one LCD window. */
+.sevenseg { gap: 0; padding: 5px 6px; width: fit-content; margin-inline: auto; border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164;
+  border-radius: 10px; background: linear-gradient(160deg, #2a2f28, #141712); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
+.sevenseg .cell { background: transparent; border: 0; box-shadow: none; padding: 2px 3px; }
+.gauges .sevenseg .cell, .mv-digits .sevenseg .cell { flex: 0 0 32px; }
+.meals-widget .sevenseg { padding: 3px 4px; border-width: 2px; border-radius: 6px; }
+.meals-widget .sevenseg .cell { flex: 0 0 15px; padding: 1px; }
+.sevenseg.re-seg { padding: 4px 5px; border-width: 2px; border-radius: 6px; }

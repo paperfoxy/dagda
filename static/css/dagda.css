@@ -473,7 +473,7 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .meals-widget .gauges { --gauge-gap: 8px; }
 .meals-widget .housing { gap: 6px; }
 .meals-widget .gauge-lcd { padding: 8px 5px 22px; }
-.meals-widget .meter { height: 150px; gap: 5px; }
+.meals-widget .meter { height: 234px; gap: 5px; } /* matches the Activity card beside it (Ben, 5 Dec) */
 .meals-widget .meter-scale { font-size: .55rem; }
 .meals-widget .meter-scale .tick:not(.goal) { display: none; }
 .meals-widget .meter-segs { width: 44%; gap: 2px; }
@@ -488,7 +488,7 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
    Workout categories come from the workout name: push, pull and legs always have a
    colour, other names used more than 3 times take a spare one, the rest are "other". */
 :root { --cat-push: var(--protein); --cat-pull: var(--fat); --cat-legs: var(--carbs);
-  --cat-x1: var(--kcal, #f59e0b); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-other: #6f8cff; }
+  --cat-x1: var(--kcal, #f59e0b); --cat-x2: #b38bff; --cat-x3: #ff6b6b; --cat-other: #6f8cff; }
 .hm-push, .sw-push, .cat-push { --cat: var(--cat-push); } .hm-pull, .sw-pull, .cat-pull { --cat: var(--cat-pull); }
 .hm-legs, .sw-legs, .cat-legs { --cat: var(--cat-legs); } .hm-other, .sw-other, .cat-other { --cat: var(--cat-other); }
 .hm-x1, .sw-x1, .cat-x1 { --cat: var(--cat-x1); } .hm-x2, .sw-x2, .cat-x2 { --cat: var(--cat-x2); } .hm-x3, .sw-x3, .cat-x3 { --cat: var(--cat-x3); }
@@ -508,7 +508,7 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .hm-col.is-selected { box-shadow: 0 0 0 1px var(--lcd-fg); }
 .hm { display: block; border-radius: 2px; background: var(--seg-off); }
 .hm[class*="hm-"] { background: var(--cat); }
-.hm.hm-split { background: linear-gradient(135deg, var(--cat) 0 50%, var(--cat2) 50%); }
+.hm.hm-split { background: linear-gradient(110deg, var(--cat) 0 50%, var(--cat2) 50%); }
 .hm.is-future { opacity: .25; }
 .hm.is-today { outline: 1px solid var(--lcd-fg); outline-offset: 1px; }
 .ex-key { margin-top: 10px; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; flex-wrap: wrap; }
@@ -1560,11 +1560,17 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 /* Out and about (Ben, 5 Dec): kinds grouped into families, each with a colour, used by the
    heatmap, week chart, cards, bests and the 30-day bar. Top card right side: minutes per day
    stacked by kind, then three mini LCDs. Side third opens with steps against a 10k line. */
-:root { --fam-walk: #58a6ff; --fam-hike: #9dff3b; --fam-run: #ff8a3d; --fam-ride: #ffe14d;
-  --fam-sport: #ff3ea8; --fam-climb: #b38bff; --fam-other: #2ff5e3; --steps: #2ff5e3; }
+/* Ben (5 Dec): Out and about colours never repeat a Gym colour (push cyan, pull pink, legs
+   green, spares amber, purple, coral, other periwinkle), so the Activity heatmap reads both. */
+:root { --fam-walk: #fff23a; --fam-hike: #4dffb0; --fam-run: #eef8ff; --fam-ride: #2f8bff;
+  --fam-sport: #e04dff; --fam-climb: #ff5a36; --fam-other: #ffd0a0; --steps: #2ff5e3; }
 .fam-walk { --fam: var(--fam-walk); } .fam-hike { --fam: var(--fam-hike); } .fam-run { --fam: var(--fam-run); }
 .fam-ride { --fam: var(--fam-ride); } .fam-sport { --fam: var(--fam-sport); } .fam-climb { --fam: var(--fam-climb); }
 .fam-other { --fam: var(--fam-other); }
+.fam2-walk { --fam2: var(--fam-walk); } .fam2-hike { --fam2: var(--fam-hike); } .fam2-run { --fam2: var(--fam-run); }
+.fam2-ride { --fam2: var(--fam-ride); } .fam2-sport { --fam2: var(--fam-sport); } .fam2-climb { --fam2: var(--fam-climb); }
+.fam2-other { --fam2: var(--fam-other); }
+.oa-hm.oa-split { background: linear-gradient(110deg, var(--fam) 0 50%, var(--fam2) 50%) !important; box-shadow: 0 0 6px color-mix(in srgb, var(--fam) 50%, var(--fam2)); }
 .sw[class*="fam-"], tr[class*="fam-"] .sw { background: var(--fam); }
 .oa-card { --cat: var(--fam); }
 .oa-card .lc-band h2 i { vertical-align: -2px; }
@@ -1613,3 +1619,150 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .oa-month ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--mono, ui-monospace, monospace); font-size: .8rem; color: var(--lcd-fg); }
 .oa-month li { display: flex; gap: 6px; align-items: center; } .oa-month li span { margin-left: auto; color: var(--lcd-dim); }
 .oa-all { text-align: center; }
+
+/* Activity page (Ben, 5 Dec): Gym and Out and about together. Combined heatmap (a day with
+   both is split corner to corner), daily rings: steps (outer), active minutes, kcal (inner). */
+:root { --av-gym: #ff8a3d; --av-out: #58a6ff; --r-steps: #2ff5e3; --r-active: #9dff3b; --r-kcal: #ff3ea8; }
+.av-gym { --av: var(--av-gym); } .av-out { --av: var(--av-out); }
+.av-hm .hm.av-gym, .av-hm .hm.av-out { background: var(--av); box-shadow: 0 0 6px var(--av); }
+.av-hm .hm.av-both, .sw.av-both { background: linear-gradient(110deg, var(--av-gym) 0 50%, var(--av-out) 50%); box-shadow: 0 0 6px color-mix(in srgb, var(--av-gym) 50%, var(--av-out)); }
+.sw.av-gym, .sw.av-out, .av-sbar i { background: var(--av); }
+.av-hm .hm.av-mix { background: linear-gradient(110deg, var(--cat) 0 50%, var(--fam) 50%) !important; box-shadow: 0 0 6px color-mix(in srgb, var(--cat) 50%, var(--fam)); }
+.av-hm-c .hm[class*="hm-"]:not(.av-mix) { box-shadow: 0 0 6px var(--cat); }
+.av-key .sw { width: 10px; height: 10px; display: inline-block; margin-right: 4px; }
+.av-key .sw[class*="sw-"] { background: var(--cat); } .av-key .sw[class*="fam-"] { background: var(--fam); }
+.r-steps { --rc: var(--r-steps); } .r-active { --rc: var(--r-active); } .r-kcal { --rc: var(--r-kcal); }
+.av-ringside { display: flex; flex-direction: column; gap: 10px; min-width: 0; justify-content: space-between; }
+.av-today { display: flex; gap: 14px; align-items: center; }
+.av-rings { width: 100%; aspect-ratio: 1; display: block; background: var(--lcd-bg, #141712); border-radius: 50%; box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 0 3px var(--border); }
+.av-rings.big { width: 132px; flex: none; box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 0 5px var(--border); }
+.av-track { fill: none; stroke: color-mix(in srgb, var(--rc) 16%, #1d211b); stroke-width: 3.4; }
+.av-arc { fill: none; stroke: var(--rc); stroke-width: 3.4; stroke-linecap: round; filter: drop-shadow(0 0 1px var(--rc)); }
+.av-arc.is-empty { stroke: none; }
+.av-arc.is-full { filter: drop-shadow(0 0 2.5px var(--rc)); }
+.av-read { display: grid; gap: 6px; min-width: 0; }
+.av-rrow { display: flex; align-items: center; gap: 6px; } .av-rrow .sw { background: var(--rc); width: 10px; height: 10px; flex: none; border-radius: 2px; }
+.av-rrow .sevenseg { width: auto; } .av-rrow .sevenseg .cell { width: 15px; flex: none; padding: 2px; }
+.av-rl { font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 800; display: grid; line-height: 1.15; }
+.av-rl small { color: var(--muted); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.av-week7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.av-mini { display: grid; justify-items: center; gap: 3px; text-decoration: none; color: inherit; }
+.av-mini .av-rings { max-width: 42px; box-shadow: inset 0 1px 3px rgba(0,0,0,.7), 0 0 0 2px var(--border); }
+.av-mini.is-future { opacity: .35; }
+.av-rday { text-transform: uppercase; letter-spacing: .1em; font-size: .6rem; font-weight: 800; }
+.av-mini.is-today .av-rday { color: var(--accent); } .av-mini.is-today .av-rings { box-shadow: inset 0 1px 3px rgba(0,0,0,.7), 0 0 0 2px var(--accent); }
+.av-split .av-sbar { display: flex; height: 16px; border-radius: 3px; overflow: hidden; margin-bottom: 8px; background: rgba(255,255,255,.04); }
+.av-split .av-sbar i { display: block; box-shadow: 0 0 6px var(--av); }
+.av-split ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--mono, ui-monospace, monospace); font-size: .8rem; color: var(--lcd-fg); }
+.av-split li { display: flex; gap: 6px; align-items: center; } .av-split li span { margin-left: auto; color: var(--lcd-dim); }
+.av-split li.av-strong span { color: var(--lcd-fg); }
+.av-split .sw { width: 10px; height: 10px; }
+.av-go { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+@media (max-width: 640px) { .av-rings.big { width: 112px; } .av-today { justify-content: center; } }
+.oa-page .av-key .sw.av-gym, .oa-page .av-key .sw.av-out { background: var(--av); }
+.oa-page .av-key .sw.av-both { background: linear-gradient(110deg, var(--av-gym) 0 50%, var(--av-out) 50%); }
+.oa-page .av-key .sw[class*="sw-"] { background: var(--cat); }
+
+/* A widget can ask for two card widths (Widget.wide). */
+.widgets > .widget-wide { flex-basis: calc(var(--widget-width) * 2 + 16px); }
+
+/* Activity rings (Ben picked B1, 5 Dec): segmented LED rings in an LCD window. Own colours, clear of the Gym ones. */
+.av-ringside:has(.rv) { --r-steps: #8fd0ff; --r-active: #ffb340; --r-kcal: #ff3b2f; }
+.rv { min-width: 0; }
+/* B: LED rings in a cassette window */
+.reel-window { position: relative; display: flex; gap: 14px; align-items: center; padding: 14px 16px 24px; border-radius: 10px;
+  background: linear-gradient(160deg, #2a2f28, #141712); border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
+.reel-window::before { content: ""; position: absolute; inset: 6px; border-radius: 6px; background: linear-gradient(115deg, rgba(255,255,255,.07) 0 30%, transparent 30%); pointer-events: none; }
+.screw { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #d8d2c0, #6d6656); }
+.screw::after { content: ""; position: absolute; left: 1px; right: 1px; top: 3.5px; height: 1px; background: #3b362c; transform: rotate(35deg); }
+.screw.tl { top: -12px; left: -12px; } .screw.tr { top: -12px; right: -12px; } .screw.bl { bottom: -12px; left: -12px; } .screw.br { bottom: -12px; right: -12px; }
+.reel-window .screw { display: none; }
+.reel { width: 132px; flex: none; }
+.reel .led { fill: none; stroke-width: 6.5; stroke: color-mix(in srgb, var(--rc) 14%, #1d211b); }
+.reel g.r-active .led, .reel g.r-kcal .led { stroke-width: 6.5; }
+.reel .led.on { stroke: var(--rc); filter: drop-shadow(0 0 1.5px var(--rc)); }
+.reel .hub { fill: #d8d2c0; stroke: #6d6656; stroke-width: 1.5; } .reel .hub-tooth { fill: #2b2420; }
+.reel-read { display: grid; gap: 6px; } .reel-read .gym-title { color: #b9ab8c; } .reel-read .av-rl { color: #efe7d2; }
+.reel-label { position: absolute; left: 16px; bottom: 5px; font: 800 .55rem var(--head, sans-serif); letter-spacing: .25em; color: #8a7a55; }
+/* Week row: a little three-bar meter per day */
+.rv-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.rvw-day { display: grid; justify-items: center; gap: 3px; }
+.rvw-day.is-future { opacity: .35; } .rvw-day.is-today .av-rday { color: var(--accent); } .rvw-day.is-today .rvw-bars { box-shadow: 0 0 0 2px var(--accent); }
+.rvw-bars { display: flex; gap: 3px; padding: 4px 5px; height: 48px; width: 100%; max-width: 44px; justify-content: center; box-sizing: border-box; }
+.rvw-bar { display: flex; flex-direction: column-reverse; gap: 1px; width: 7px; }
+.rvw-bar i { flex: 1; border-radius: 1px; background: color-mix(in srgb, var(--rc) 12%, #1d211b); }
+.rvw-bar i.on { background: var(--rc); box-shadow: 0 0 3px var(--rc); } .rvw-bar i.over.on { background: #ff3b2f; }
+
+.rv .reel .led { stroke-linecap: butt; }
+.rv-b1 { display: flex; gap: 14px; align-items: center; padding: 12px; }
+.b1-dish { position: relative; flex: none; }
+.b1-dish .reel { width: 136px; display: block; }
+.rv-b1 .reel .led { stroke: color-mix(in srgb, var(--rc) 10%, #262b23); }
+.rv-b1 .reel .led.on { stroke: var(--rc); filter: drop-shadow(0 0 2.5px var(--rc)); }
+.b1-read { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-family: var(--mono); flex: 1; min-width: 0; }
+.b1-read li { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 6px; align-items: baseline; }
+.b1-read .sw { width: 8px; height: 8px; background: var(--rc); box-shadow: 0 0 5px var(--rc); border-radius: 2px; }
+.b1-day { display: block !important; color: var(--lcd-dim); font-size: .62rem; text-transform: uppercase; letter-spacing: .14em; }
+.b1-l { font-size: .62rem; color: var(--lcd-dim); text-transform: uppercase; } .b1-v { color: var(--rc); font-size: 1.15rem; text-shadow: 0 0 6px var(--rc); text-align: right; } .b1-g { font-size: .6rem; color: var(--lcd-dim); }
+/* The heatmap in the same LCD window as the rings. */
+.hm-window { position: relative; padding: 10px 10px 24px; border-radius: 10px; background: linear-gradient(160deg, #2a2f28, #141712); border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
+.hm-window .heatmap { background: transparent; border: 0; box-shadow: none; }
+.av-page:has(.rv) { --steps: #8fd0ff; }
+/* Ben (5 Dec): past the goal the lap shifts hue, not just brightness. */
+.av-ringside:has(.rv) .r-steps { --rl: #a27bff; } .av-ringside:has(.rv) .r-active { --rl: #e6ff3a; } .av-ringside:has(.rv) .r-kcal { --rl: #ff3ec8; }
+.rv .reel .led.on.lap { stroke: var(--rl); filter: drop-shadow(0 0 2.5px var(--rl)); }
+.rvw-bar i.over.on { background: var(--rl); box-shadow: 0 0 3px var(--rl); }
+/* Third lap shifts hue again. */
+.av-ringside:has(.rv) .r-steps { --rl2: #ff5ce1; } .av-ringside:has(.rv) .r-active { --rl2: #5dff6a; } .av-ringside:has(.rv) .r-kcal { --rl2: #b45cff; }
+.rv .reel .led.on.lap2 { stroke: var(--rl2); filter: drop-shadow(0 0 2.5px var(--rl2)); }
+.rvw-bar.blv2 i.over.on { background: var(--rl2); box-shadow: 0 0 3px var(--rl2); }
+.split-main > .av-go { margin: 16px 0; justify-content: flex-start; } .split-main > .av-go .btn { flex: 1; justify-content: center; }
+/* Dashboard Activity card (Ben, 5 Dec; rebuilt from its parts list). A normal-width card
+   holding four parts in a 2x2 grid:
+     1 Rings   - LCD, square: today's steps / active / kcal LED rings, filling it.
+     2 Heatmap - LCD, same height as Rings: last 4 weeks of the combined heatmap, "4 WKS" under it.
+     3 Gym     - titled sub-card: three days-since plates stacked, four gym lamps in a column beside them.
+     4 Out     - titled sub-card: today's minutes as one bar in its own LCD, beside two small LCDs
+                 stacked (streak, today's minutes). */
+.acd { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.acd-part { position: relative; z-index: 2; min-width: 0; pointer-events: auto; color: inherit; text-decoration: none; }
+.acd .lcd { padding: 10px 12px; }
+
+/* 1 Rings */
+.acd-rings { aspect-ratio: 1; display: grid; place-items: center; }
+.acd-rings svg.reel { display: block; width: 100%; height: 100%; }
+.acd-rings .r-steps { --rc: #8fd0ff; } .acd-rings .r-active { --rc: #ffb340; } .acd-rings .r-kcal { --rc: #ff3b2f; }
+.acd-rings .led { fill: none; stroke-width: 6; stroke: color-mix(in srgb, var(--rc) 10%, #262b23); }
+.acd-rings .led.on { stroke: var(--rc); } .acd-rings .led.on.lap { stroke: var(--rl); }
+
+/* 2 Heatmap */
+.acd-hm { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.acd-hm.heatmap { min-height: 0; display: flex; }
+.acd-hm-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: 3px; }
+.acd-hm-grid .hm-rows, .acd-hm-grid .hm-col { display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.acd-hm-grid .hm-rows { font-size: .45rem; color: var(--lcd-dim); align-items: center; }
+.acd-cap { align-self: flex-end; font-family: var(--mono); font-size: .6rem; line-height: 1; letter-spacing: .08em; text-transform: uppercase; color: var(--lcd-fg); }
+
+/* 3 and 4: titled sub-cards */
+.acd-sub { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 8px;
+  background: color-mix(in srgb, #000 5%, var(--card)); box-shadow: inset 0 2px 4px rgba(0,0,0,.18), inset 0 -1px 0 rgba(255,255,255,.5); }
+.acd-sub h3 { margin: 0; display: flex; gap: 5px; align-items: center; font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.acd-body { flex: 1; display: grid; gap: 6px; min-height: 0; }
+
+/* 3 Gym */
+.acd-gym .acd-body { grid-template-columns: minmax(0, 1fr) 18px; }
+.acd-plates { display: grid; grid-template-rows: repeat(3, 1fr); gap: 4px; }
+.acd-plates .dsb { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; column-gap: 6px; padding: 4px 8px; }
+.acd-plates .dsb-name { grid-column: 1; grid-row: 1; font-size: .58rem; }
+.acd-plates .dsb-u { grid-column: 1; grid-row: 2; font-size: .5rem; line-height: 1.1; text-align: left; }
+.acd-plates .dsb-n { grid-column: 2; grid-row: 1 / span 2; font-size: 1.45rem; }
+.acd-lamps { display: grid; grid-template-columns: 18px; grid-template-rows: repeat(4, 1fr); gap: 0; padding: 0; align-items: center; justify-items: center; }
+.acd-lamps .lamp { width: 18px; border-width: 2px; }
+
+/* 4 Out and about */
+.acd-out .acd-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+.acd-bar { display: flex; justify-content: center; min-height: 0; padding: 10px 16px; }
+.acd-bar .oa-stack { width: 60%; height: 100%; }
+.acd-nums { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; }
+.acd-nums .lc-meter { display: flex; flex-direction: column; justify-content: center; padding: 6px 10px; }
+.acd-nums .lc-v { font-size: 1.05rem; line-height: 1.1; } .acd-nums .lc-l { font-size: .5rem; }
