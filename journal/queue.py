@@ -13,7 +13,7 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
-from journal.models import Alert, Clarification, Entry, Job
+from journal.models import Clarification, Entry, Job
 
 # Longer than one LLM call can take (LLM_TIMEOUT_S, 5 minutes), so a slow call never
 # looks like a dead worker. The lease is renewed before each call.
@@ -21,9 +21,9 @@ LEASE = timedelta(minutes=10)
 BACKOFF = [timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=10)]
 
 
-def enqueue_entry(text: str, *, source: str = Entry.Source.WEB, user=None) -> Entry:
+def enqueue_entry(text: str, *, source: str = Entry.Source.WEB, user=None, device=None) -> Entry:
     with transaction.atomic():
-        entry = Entry.objects.create(text=text, source=source, user=user)
+        entry = Entry.objects.create(text=text, source=source, user=user, device=device)
         Job.objects.create(entry=entry, kind=Job.Kind.ANALYSE, status=Job.Status.QUEUED)
     return entry
 
@@ -75,11 +75,18 @@ def fail(job: Job, error: str, now=None) -> None:
         job.save()
         _skip_dependents(job, now)
         # Ben: a failed task also lands in the bell drawer's Alerts tab; nothing else changes.
+        # Phase 5: it is the "A task failed" alert type, so it can also go to ntfy.
+        from agent.contract import AlertEvent
+        from alerts.service import notify
+
         what = f"{job.tracker.title()} task" if job.tracker else "Reading your entry"
-        Alert.objects.create(
-            text=f"{what} failed: “{job.entry.text[:60]}”",
-            level=Alert.Level.ERROR,
-            url=job.entry.get_absolute_url(),
+        notify(
+            "dagda.task_failed",
+            AlertEvent(
+                f"{what} failed: “{job.entry.text[:60]}”",
+                url=job.entry.get_absolute_url(),
+                error=True,
+            ),
         )
 
 
@@ -263,6 +270,8 @@ def rerun(entry: Entry) -> int:
     """Remove what the entry added and read it again from the start, as if it had
     just been typed (its original time still counts as when things happened).
     Its old tasks, questions and logs are deleted. Returns how many records went."""
+    if entry.source == Entry.Source.QUICK:
+        raise ValueError("A quick action has nothing for brigit to read. Undo it instead.")
     with transaction.atomic():
         if entry.jobs.filter(status=Job.Status.RUNNING).exists():
             raise ValueError(BUSY)

@@ -21,7 +21,7 @@
       <span class="hx-ttime">{{ row.entry.created_at|time:"H:i" }}</span>
       <span class="hx-node" aria-hidden="true"></span>
       <div class="hx-bubble has-stretch">
-        <div class="hx-bubble-top"><a class="stretch hx-text" href="{{ row.entry.get_absolute_url }}?{{ from_here }}">“{{ row.entry.text|truncatechars:160 }}”</a>{% include "journal/_history_lamp.html" %}</div>
+        <div class="hx-bubble-top">{% if row.entry.device %}<span class="fl-tag hx-dev" title="Sent by a device"><i class="ph ph-plugs-connected" aria-hidden="true"></i> {{ row.entry.device.name }}</span>{% endif %}<a class="stretch hx-text" href="{{ row.entry.get_absolute_url }}?{{ from_here }}">“{{ row.entry.text|truncatechars:160 }}”</a>{% include "journal/_history_lamp.html" %}</div>
         {% include "journal/_history_chips.html" %}
         {% include "journal/_history_keys.html" %}
       </div>

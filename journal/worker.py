@@ -13,6 +13,8 @@ from django.utils import timezone
 
 from agent.llm import LLMClient, LLMUnavailable, get_client
 from agent.runner import run_job
+from alerts import core as alerts_core
+from alerts import service as alerts
 from journal import queue
 
 logger = logging.getLogger(__name__)
@@ -32,10 +34,13 @@ def process_one(client: LLMClient, name: str | None = None) -> bool:
         run_job(job, client)
     except LLMUnavailable as exc:
         logger.warning("LLM unavailable for job %s: %s", job.pk, exc)
+        alerts_core.llm_failed(timezone.now())
         queue.retry_later(job, str(exc))
     except Exception as exc:  # never let one job take the worker down
         logger.exception("Job %s crashed", job.pk)
         queue.fail(job, f"Unexpected error: {exc.__class__.__name__}: {exc}")
+    else:
+        alerts_core.llm_ok()
     return True
 
 
@@ -58,6 +63,10 @@ def run_forever(
             if released:
                 logger.warning("Returned %d stale job(s) to the queue.", released)
             queue.prune_llm_logs()
+            try:
+                alerts.tick()  # alert checks, then ntfy pushes (quiet hours, daily cap)
+            except Exception:
+                logger.exception("Alerts tick failed")
             last_stale_check = time.monotonic()
         try:
             worked = process_one(client, name)

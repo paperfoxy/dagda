@@ -1,7 +1,7 @@
 <div id="entry-live" class="split-layout en"{% if processing %} hx-get="{% url 'entry_live' entry.pk %}" hx-trigger="every 3s [!document.querySelector('#entry-live :focus')]" hx-swap="outerHTML"{% endif %}>
   <div class="split-main">
     <section class="card en-head"><div class="panel">
-      <div class="en-meta"><span class="meal-clock en-clock">{{ entry.created_at|time:"H:i" }}</span><span class="en-date">{{ entry.created_at|date:"l j F Y" }}</span><span class="hx-lamp lamp-{{ entry.status }}"><i aria-hidden="true"></i>{{ entry.status_label }}</span></div>
+      <div class="en-meta"><span class="meal-clock en-clock">{{ entry.created_at|time:"H:i" }}</span><span class="en-date">{{ entry.created_at|date:"l j F Y" }}</span>{% if entry.device %}<span class="fl-tag hx-dev"><i class="ph ph-plugs-connected" aria-hidden="true"></i> {{ entry.device.name }}{% if entry.source == "quick" %} · quick{% endif %}</span>{% endif %}<span class="hx-lamp lamp-{{ entry.status }}"><i aria-hidden="true"></i>{{ entry.status_label }}</span></div>
       <h1 class="en-quote">“{{ entry.text }}”</h1>
       {% for job in analyse_jobs %}
         {% if job.status == "done" %}<p class="en-read"><i class="ph ph-brain" aria-hidden="true"></i> {{ job.result }}</p>
@@ -31,7 +31,7 @@
       <h2>Change this entry</h2>
       <div class="en-keys">
         {% if records %}{% url 'entry_action' entry.pk 'undo' as undo_url %}{% include "includes/confirm_key.html" with url=undo_url label="Undo" icon="arrow-counter-clockwise" danger=True hint=undo_hint %}{% endif %}
-        {% url 'entry_action' entry.pk 'rerun' as rerun_url %}{% include "includes/confirm_key.html" with url=rerun_url label="Re-run" icon="arrows-clockwise" hint=rerun_hint %}
+        {% if entry.source != "quick" %}{% url 'entry_action' entry.pk 'rerun' as rerun_url %}{% include "includes/confirm_key.html" with url=rerun_url label="Re-run" icon="arrows-clockwise" hint=rerun_hint %}{% endif %}
       </div>
     </section>
     {% endif %}

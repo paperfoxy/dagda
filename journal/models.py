@@ -10,10 +10,19 @@ class Entry(models.Model):
 
     class Source(models.TextChoices):
         WEB = "web", "Web"
-        API = "api", "API"
+        API = "api", "API"  # free text from a device, read by brigit like the log box
+        QUICK = "quick", "Quick action"  # a device's fixed action; no LLM, text is a label
 
     text = models.TextField()
     source = models.CharField(max_length=16, choices=Source.choices, default=Source.WEB)
+    device = models.ForeignKey(
+        "devices.Device",
+        null=True,
+        blank=True,
+        related_name="entries",
+        on_delete=models.SET_NULL,
+        help_text="The device that sent it, for API entries and quick actions.",
+    )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
     )
@@ -271,11 +280,25 @@ class Alert(models.Model):
         OK = "ok", "OK"
         ERROR = "error", "Error"
 
+    class Push(models.TextChoices):
+        """Whether it also went to the phone through ntfy (Phase 5)."""
+
+        NONE = "", "In-app only"
+        PENDING = "pending", "Waiting to send"
+        HELD = "held", "Held for quiet hours"
+        SENT = "sent", "Sent"
+        CAPPED = "capped", "Over the daily cap"
+        FAILED = "failed", "Failed to send"
+
     text = models.CharField(max_length=300)
     level = models.CharField(max_length=8, choices=Level.choices, default=Level.OK)
     url = models.CharField(max_length=200, blank=True)
     read = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Set for alerts of a declared type (alerts.registry), e.g. "dagda.task_failed".
+    kind = models.CharField(max_length=64, blank=True, db_index=True)
+    dedupe = models.CharField(max_length=80, blank=True)
+    push = models.CharField(max_length=8, choices=Push.choices, blank=True, default="")
 
     class Meta:
         ordering = ["-created_at", "-id"]
