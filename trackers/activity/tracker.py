@@ -332,10 +332,9 @@ person names a day), then update_activity or delete_activity."""
             period="Today",
             title="Activity",
             icon="heartbeat",
-            wide=request.GET.get("dash", "a") != "b",
+            wide=True,
             context={
-                "style": "b" if request.GET.get("dash") == "b" else "a",
-                "rings": rings,
+                "heatmap": overview.heatmap(today, week),
                 "focus": focus,
                 "readout": overview.readout(focus),
                 "out_url": reverse("activity:activity_list"),

@@ -1798,3 +1798,22 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .rv-dash .reel .led.on.lap { stroke: var(--rl); filter: drop-shadow(0 0 2px var(--rl)); }
 @media (max-width: 640px) { .rv-dash { grid-template-columns: 1fr; } }
 .since-plates { width: 100%; }
+/* A normal-width Activity card stacks the week row under the window. */
+.widget:not(.widget-wide) .rv-dash { grid-template-columns: 1fr; }
+.widget:not(.widget-wide) .rv-dash .rv-week { justify-content: space-between; }
+/* Dashboard Activity card top (Ben, 5 Dec): combined heatmap beside today's rings. */
+.av-dtop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.av-dtop .ew-heatmap { height: auto; min-height: 116px; }
+.av-dtop .rv-b1 { padding: 8px 12px; gap: 12px; }
+.av-dtop .b1-dish .reel { width: 96px; }
+.av-dtop .b1-v { font-size: .95rem; }
+.av-dtop .r-steps { --rc: #8fd0ff; } .av-dtop .r-active { --rc: #ffb340; } .av-dtop .r-kcal { --rc: #ff3b2f; }
+.av-dtop .reel .led { stroke: color-mix(in srgb, var(--rc) 10%, #262b23); }
+@media (max-width: 640px) { .av-dtop { grid-template-columns: 1fr; } }
+.av-dtop .b1-l { white-space: nowrap; }
+.av-dtop .b1-read { flex: 1; min-width: 0; }
+.av-dtop .rv-b1 { flex-direction: row; }
+.av-dtop .b1-read li { grid-template-columns: 10px minmax(0, 1fr) auto auto; }
+.av-dtop .b1-l { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1000px) { .av-dtop .b1-dish .reel { width: 80px; } .av-dtop .b1-g { display: none; } }
+.av-dtop .reel .led.on { stroke: var(--rc); } .av-dtop .reel .led.on.lap { stroke: var(--rl); }
