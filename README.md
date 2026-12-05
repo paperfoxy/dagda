@@ -103,7 +103,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise,meals` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,activity,meals` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -272,11 +272,11 @@ write `static/css/themes/<slug>.css` and add a `Theme` to `THEMES` in `dagda/the
 (name, one-line description and a few swatch colours); it appears in Settings straight
 away.
 
-## The exercise page
+## The Gym page
 
 One week at a time, turned on a drum. The top panel has a 12-week heatmap coloured by workout
 category, read from the workout's name: push, pull and legs always have a colour, any other
-name used more than 3 times gets its own, and the rest show as general. Beside it are lamps for
+name used more than 3 times gets its own, and the rest show as other. Beside it are lamps for
 this week's gym visits against a goal of 4 (a gym visit is a day with a lifted exercise; a run
 alone doesn't count), the number of visits in the last 4 weeks, and days since the last push,
 pull and legs workout. Each workout is a card with set pips, best sets and PR tags.
@@ -286,11 +286,23 @@ more than 3 times in that window), the week's working sets per muscle group, and
 1RM trends for the main lifts. On narrower screens it's a drawer behind the floating key in the
 bottom corner.
 
+## Out and about
+
+Activities away from the gym: walks, runs, bike rides, hikes, climbing, sport, or a day out
+and about in town. Each one has a kind, a start, a length, a distance when it fits, and an
+effort word (easy, moderate, hard) if you gave one. With no start time, the activity is taken
+as just finished when you typed it, so the start is worked back from its length. brigit asks
+for the length (and the distance for a walk, run, ride or hike) when you leave it out.
+Anything done at the gym, treadmill and exercise bike included, stays in Gym.
+
+The pages (`/activity/out/`) are a plain list, an activity page and an edit form for now; the
+Activity page that brings Gym and Out and about together comes next.
+
 ## Calorie estimates
 
 Add your body weight under **Settings** and the exercise pages show estimated calories per
 set, per exercise and per workout. They use METs from the Compendium of Physical Activities
-(kcal = MET × kg × hours). Runs, walks and rides use their pace. Strength sets count about
+(kcal = MET × kg × hours). Runs, walks and rides use their pace (Out and about activities too; other kinds use a MET for the activity, scaled by the effort word). Strength sets count about
 4 seconds per rep, and the workout total adds rest between sets. To override the guess for an
 exercise, set its MET value in the admin.
 
@@ -349,7 +361,7 @@ How the current versions were reached:
 | | #58 | Won't log a workout when no number was given; asks a gym session's length; find_workouts matches part of a name and shows the length | 0.18.0 |
 | | #60 | Lift progress stat keys switch the charts between 1RM, top set, volume and reps | 0.19.0 |
 | | Phase 5 | "No workout lately" alert type (off by default) | 0.20.0 |
-| | #62 | Renamed Exercise to Gym (pages at /gym/); the heatmap's catch-all colour is "other" | 0.21.0 |
+| | #62 | Renamed Exercise to Gym (pages at /gym/); only things done at the gym, walks and rides elsewhere go to Out and about; the heatmap's catch-all colour is "other" | 0.21.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -379,6 +391,7 @@ How the current versions were reached:
 | | #57 | Recipe ratings: stars out of 5 with notes on the recipe page, a Rating sort on the Recipes list, Rate it on the meal view | 0.21.0 |
 | | #58 | Rules reordered with recipes first; estimate answer on a recipe question; branded food asked about; food changes can't break logged meals; recipe edit adds per-serving foods in servings; moved meals merge | 0.22.0 |
 | | Phase 5 | `meals.log` quick action for the device API; "No meals logged" alert type (off by default) | 0.23.0 |
+| Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 
 ## Layout
 

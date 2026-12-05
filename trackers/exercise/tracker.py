@@ -239,8 +239,14 @@ class ExerciseTracker(Tracker):
     version = "0.21.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
-    description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
-    analyse_hint = "one task per workout session, with all its exercises, not one per exercise."
+    description = (
+        "Gym sessions: anything done at the gym, strength sets (reps, weight) and gym "
+        "cardio (treadmill, exercise bike, rower, cross trainer). Anything with weights."
+    )
+    analyse_hint = (
+        "one task per workout session, with all its exercises, not one per exercise. "
+        "Only for the gym: a walk, run or ride elsewhere goes to the activity tracker."
+    )
     guidance = """Gym rules:
 - Workouts are found by id: find_workouts shows each one as [id N].
 - Sets are shown as "3 × 8 reps @ 60 kg" (three sets of 8 reps at 60 kg)."""
@@ -249,9 +255,12 @@ class ExerciseTracker(Tracker):
 - Weights are in kg. Convert pounds (1 lb = 0.4536 kg).
 - Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
 - "3x8 at 60" means three sets of 8 reps at 60 kg: three items in sets.
-- For a run, ride or walk use one set with the distance_km and duration_minutes the \
-person gave. If either is missing, call ask_user first, e.g. "How far and how long \
-was the walk?". If they answer only one, log only that one; never invent the other.
+- This tracker is only for the gym. A walk, run, ride or sport away from the gym is \
+not logged here.
+- For gym cardio (treadmill, exercise bike, rower) use one set with the distance_km \
+and duration_minutes the person gave. If either is missing, call ask_user first, e.g. \
+"How far and how long was the treadmill run?". If they answer only one, log only that \
+one; never invent the other.
 - For a strength exercise, ask for any missing sets, reps or weight (for a weighted \
 lift) before logging it.
 - For a gym session (strength exercises) with no length given, ask how long the \

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ activity.title }} · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% include "includes/back.html" with url=activity.get_absolute_url label="Activity" %}{% endblock %}
+{% block content %}
+<form method="post" class="ex-page wd-page we-page">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <section class="card wcard labelcard wd-head cat-other">
+    <header class="lc-band we-band">
+      <input class="we-name" type="text" name="kind" value="{{ form.kind.value|default:'' }}" placeholder="walk" aria-label="Activity" required>
+    </header>
+    <div class="we-when">
+      <label class="lcd fe-box"><span class="lcd-label">day</span><input type="date" name="date" value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" required></label>
+      <label class="lcd fe-box me-clock"><span class="lcd-label">start</span><input type="time" name="time" value="{{ form.time.value|time:'H:i'|default:form.time.value }}" required></label>
+      <label class="lcd fe-box"><span class="lcd-label">length</span><span class="fe-in"><input type="number" min="1" name="duration_minutes" value="{{ form.duration_minutes.value|default:'' }}" inputmode="numeric" required><small>min</small></span></label>
+      <label class="lcd fe-box"><span class="lcd-label">distance</span><span class="fe-in"><input type="number" min="0" step="0.01" name="distance_km" value="{{ form.distance_km.value|default:'' }}" inputmode="decimal"><small>km</small></span></label>
+      <label class="lcd fe-box"><span class="lcd-label">effort</span><select name="effort">{% for v, l in form.fields.effort.choices %}<option value="{{ v }}"{% if form.effort.value == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    </div>
+    <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
+    {% for field in form %}{% for e in field.errors %}<p class="message error">{{ field.label }}: {{ e }}</p>{% endfor %}{% endfor %}
+  </section>
+  <p><button class="btn primary" type="submit">Save</button></p>
+</form>
+{% endblock %}

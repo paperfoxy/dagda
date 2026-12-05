@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ activity.title }} · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'activity:activity_list' as u %}{% include "includes/back.html" with url=u label="Out and about" %}{% endblock %}
+{% block content %}
+<div class="ex-page wd-page">
+  <div class="split-main">
+    <section class="card wcard labelcard wd-head cat-other">
+      <header class="lc-band"><h1>{{ activity.title }}</h1></header>
+      <p class="muted">{{ activity.started_at|date:"l j F, H:i" }}{% if activity.effort %} · {{ activity.get_effort_display|lower }}{% endif %}</p>
+      <div class="lc-meters wd-meters">
+        <div class="lcd lc-meter"><span class="lc-v">{{ activity.minutes|default:"–" }}</span><span class="lc-l">min</span></div>
+        <div class="lcd lc-meter"><span class="lc-v">{{ activity.km|default:"–" }}</span><span class="lc-l">km</span></div>
+        <div class="lcd lc-meter"><span class="lc-v">{{ activity.pace|default:"–" }}</span><span class="lc-l">pace</span></div>
+        <div class="lcd lc-meter"><span class="lc-v">{% if activity.kcal %}{{ activity.kcal|floatformat:0 }}{% else %}–{% endif %}</span><span class="lc-l">kcal</span></div>
+      </div>
+      {% if activity.notes %}<p>{{ activity.notes }}</p>{% endif %}
+      {% if activity.source_entry %}<p class="muted small">From <a class="btn" href="{% url 'entry_detail' activity.source_entry.pk %}">“{{ activity.source_entry.text|truncatechars:80 }}”</a></p>{% endif %}
+    </section>
+  </div>
+  {% url 'activity:activity_edit' activity.pk as edit_url %}{% url 'activity:activity_delete' activity.pk as delete_url %}
+  {% include "includes/change_card.html" with title="Change this activity" edit_url=edit_url edit_label="Edit activity" delete_url=delete_url %}
+</div>
+{% endblock %}

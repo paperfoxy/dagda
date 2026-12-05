@@ -133,7 +133,7 @@ def test_analyse_schema_limits_trackers_to_enabled_ones(enqueue):
     drain(client)
     schema = client.calls[0]["schema"]
     task_props = schema["$defs"]["PlannedTask"]["properties"]
-    assert task_props["tracker"]["enum"] == ["exercise", "meals"]
+    assert task_props["tracker"]["enum"] == ["activity", "exercise", "meals"]
     assert task_props["mode"]["enum"] == ["change", "ask"]
 
 
