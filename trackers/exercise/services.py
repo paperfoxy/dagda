@@ -10,6 +10,7 @@ from django.db import transaction
 from django.db.models import Count, Max
 from django.utils import timezone
 
+from dagda.days import at_on, bounds, day_of, day_start
 from trackers.exercise.models import (
     ExerciseType,
     Set,
@@ -59,8 +60,8 @@ SESSION_GAP = timedelta(hours=3)
 def _session_time(day: date, start_time, now: datetime | None) -> datetime:
     tz = timezone.get_current_timezone()
     if start_time is not None:
-        return datetime.combine(day, start_time, tz)
-    if now is not None and timezone.localtime(now).date() == day:
+        return at_on(day, start_time)
+    if now is not None and day_of(now) == day:
         return timezone.localtime(now)
     return datetime.combine(day, datetime.min.time().replace(hour=12), tz)
 
@@ -72,10 +73,9 @@ def find_open_session(day: date, at: datetime, *, timed: bool, user=None):
     SESSION_GAP before it (or after it, when logging something done earlier).
     Without one (an earlier day, no time given), the latest typed session that day.
     """
-    tz = timezone.get_current_timezone()
-    day_start = datetime.combine(day, datetime.min.time(), tz)
+    day_start, day_end = bounds(day)
     candidates = Workout.objects.filter(
-        source=Source.TYPED, started_at__gte=day_start, started_at__lt=day_start + timedelta(days=1)
+        source=Source.TYPED, started_at__gte=day_start, started_at__lt=day_end
     )
     if user is not None:
         candidates = candidates.filter(user=user)
@@ -144,9 +144,7 @@ def log_workout(
     at = _session_time(day, start_time, now)
     workout = None
     if not new_session:
-        timed = start_time is not None or (
-            now is not None and timezone.localtime(now).date() == day
-        )
+        timed = start_time is not None or (now is not None and day_of(now) == day)
         workout = find_open_session(day, at, timed=timed, user=user)
     created = workout is None
     if created:
@@ -255,20 +253,17 @@ def describe_workout(workout: Workout) -> str:
     ]
     title = workout.name or "Workout"
     length = f", {round(workout.duration_seconds / 60)} min" if workout.duration_seconds else ""
-    when = timezone.localtime(workout.started_at)
-    return f"{title} on {when:%a %d %b}{length}: " + "; ".join(parts)
+    return f"{title} on {day_of(workout.started_at):%a %d %b}{length}: " + "; ".join(parts)
 
 
 def recent_workouts(
     today: date, days: int = 14, exercise: str | None = None, on: date | None = None
 ) -> list[Workout]:
-    tz = timezone.get_current_timezone()
     if on is not None:
-        start = datetime.combine(on, datetime.min.time(), tz)
-        qs = Workout.objects.filter(started_at__gte=start, started_at__lt=start + timedelta(days=1))
+        start, end = bounds(on)
+        qs = Workout.objects.filter(started_at__gte=start, started_at__lt=end)
     else:
-        since = datetime.combine(today - timedelta(days=days - 1), datetime.min.time(), tz)
-        qs = Workout.objects.filter(started_at__gte=since)
+        qs = Workout.objects.filter(started_at__gte=day_start(today - timedelta(days=days - 1)))
     if exercise:
         qs = qs.filter(exercises__exercise__in=matching_exercises(exercise)).distinct()
     return list(qs.order_by("-started_at")[:20])

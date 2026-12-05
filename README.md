@@ -46,6 +46,11 @@ network.
    Both keys flip to Confirm / Cancel and say what will go before doing it. Changes an entry made to older records, such
    as a correction or a deletion, are not reversed. Tasks read dates like "this morning"
    from when the entry was typed, so a re-run days later still lands on the right day.
+8. A Dagda day runs 5am to 5am, so a 1am snack or a late gym session counts to the
+   evening before: meals' days, the dashboard, week drums, heatmaps, days-since, history,
+   alerts and brigit's "today" all agree. Settings → You → **Day starts at 5am** switches
+   it back to midnight. Code that needs "which day" uses `dagda/days.py`
+   (`days.today()`, `days.day_of(moment)`, `days.bounds(day)`), never `localdate()`.
 
 ## Requirements
 
@@ -94,7 +99,7 @@ git-ignored `.env` file next to `manage.py`.
 | `NTFY_TOKEN` | empty | Access token, if the server needs one (or `NTFY_USER` and `NTFY_PASSWORD`). |
 | `DAGDA_DB_PATH` | `./db.sqlite3` | Keep it outside the checkout in production. |
 | `DAGDA_STATIC_ROOT` | `./staticfiles` | Where `collectstatic` writes. |
-| `DAGDA_TIME_ZONE` | `Europe/London` | Used for "today" everywhere. |
+| `DAGDA_TIME_ZONE` | `Europe/London` | Used for "today" everywhere (with the day-start setting, see `dagda/days.py`). |
 | `DAGDA_LOG_LEVEL` | `INFO` | |
 | `LLM_BASE_URL` | `http://brigit.lan:8080/v1` | OpenAI-style llama.cpp endpoint. |
 | `LLM_MODEL` | empty | Model name the server expects. |
@@ -362,6 +367,7 @@ How the current versions were reached:
 | | #60 | Lift progress stat keys switch the charts between 1RM, top set, volume and reps | 0.19.0 |
 | | Phase 5 | "No workout lately" alert type (off by default) | 0.20.0 |
 | | #62 | Renamed Exercise to Gym (pages at /gym/); only things done at the gym, walks and rides elsewhere go to Out and about; the heatmap's catch-all colour is "other" | 0.21.0 |
+| | #63 | The day starts at 5am: workouts after midnight count to the evening before | 0.22.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -391,7 +397,9 @@ How the current versions were reached:
 | | #57 | Recipe ratings: stars out of 5 with notes on the recipe page, a Rating sort on the Recipes list, Rate it on the meal view | 0.21.0 |
 | | #58 | Rules reordered with recipes first; estimate answer on a recipe question; branded food asked about; food changes can't break logged meals; recipe edit adds per-serving foods in servings; moved meals merge | 0.22.0 |
 | | Phase 5 | `meals.log` quick action for the device API; "No meals logged" alert type (off by default) | 0.23.0 |
+| | #63 | The day starts at 5am: a 1am snack counts to the day before and sits last on its day | 0.24.0 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
+| | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 
 ## Layout
 

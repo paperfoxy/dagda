@@ -7,7 +7,7 @@
   <div class="split-main">
     <section class="card wcard labelcard wd-head cat-other">
       <header class="lc-band"><h1>{{ activity.title }}</h1></header>
-      <p class="muted">{{ activity.started_at|date:"l j F, H:i" }}{% if activity.effort %} · {{ activity.get_effort_display|lower }}{% endif %}</p>
+      <p class="muted">{{ activity.day|date:"l j F" }}, {{ activity.started_at|time:"H:i" }}{% if activity.effort %} · {{ activity.get_effort_display|lower }}{% endif %}</p>
       <div class="lc-meters wd-meters">
         <div class="lcd lc-meter"><span class="lc-v">{{ activity.minutes|default:"–" }}</span><span class="lc-l">min</span></div>
         <div class="lcd lc-meter"><span class="lc-v">{{ activity.km|default:"–" }}</span><span class="lc-l">km</span></div>

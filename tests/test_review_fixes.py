@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from agent.amounts import has_amount
 from agent.contract import ToolContext
+from dagda import days
 from journal.models import Entry
 from trackers.exercise import services as exercise
 from trackers.exercise.tracker import ExerciseTracker
@@ -224,7 +225,7 @@ def test_extra_food_listed_before_its_recipe_joins_the_recipe_dish():
 
 def test_moving_a_breakfast_onto_a_day_with_one_merges_them():
     services.save_food("Toast", FoodValues(basis="serving", kcal=80), estimate=False)
-    today = timezone.localdate()
+    today = days.today()
     first, _ = services.log_meal(day=today, meal_type="breakfast", items=[ItemData(food="Toast")])
     other, _ = services.log_meal(
         day=today - timedelta(days=1), meal_type="breakfast", items=[ItemData(food="Toast")]

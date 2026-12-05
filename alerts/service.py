@@ -19,6 +19,7 @@ from agent.contract import AlertEvent, AlertType
 from agent.registry import tracker_alert_types
 from alerts.core import CORE_TYPES
 from alerts.models import AlertPrefs, AlertSetting, PushLog
+from dagda import days
 from journal.models import Alert
 
 logger = logging.getLogger(__name__)
@@ -141,7 +142,7 @@ def send(
 
 
 def sent_today(now: datetime) -> int:
-    start = timezone.localtime(now).replace(hour=0, minute=0, second=0, microsecond=0)
+    start = days.day_start(days.today(now))
     return PushLog.objects.filter(ok=True, test=False, sent_at__gte=start).count()
 
 

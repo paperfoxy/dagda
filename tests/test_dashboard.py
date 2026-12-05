@@ -2,10 +2,10 @@ from datetime import time, timedelta
 
 import pytest
 from django.urls import reverse
-from django.utils import timezone
 
 from agent.contract import Widget
 from agent.registry import registry
+from dagda import days
 from trackers.exercise import services as exercise
 from trackers.meals import services as meals
 from trackers.meals.services import FoodValues, ItemData
@@ -28,7 +28,7 @@ def test_every_tracker_has_a_card_with_the_log_box(logged_in):
 def test_meals_card_shows_todays_totals(logged_in):
     meals.save_food("Oats", FoodValues(kcal=380, protein_g=13), estimate=False)
     meals.log_meal(
-        day=timezone.localdate(),
+        day=days.today(),
         meal_type="breakfast",
         at=time(8, 0),
         items=[ItemData(food="Oats", grams=50)],
@@ -38,7 +38,7 @@ def test_meals_card_shows_todays_totals(logged_in):
 
 
 def test_exercise_card_lights_a_lamp_per_gym_visit(logged_in):
-    today = timezone.localdate()
+    today = days.today()
     exercise.log_workout(
         day=today,
         name="Push",
@@ -53,7 +53,7 @@ def test_exercise_card_lights_a_lamp_per_gym_visit(logged_in):
 
 
 def test_exercise_card_counts_days_since_an_older_workout(logged_in):
-    today = timezone.localdate()
+    today = days.today()
     exercise.log_workout(
         day=today - timedelta(days=today.weekday() + 3),
         name="Legs",
@@ -86,7 +86,7 @@ def test_default_widget_is_none():
         def tools(self):
             return []
 
-    assert Bare().dashboard_widget(None, timezone.localdate()) is None
+    assert Bare().dashboard_widget(None, days.today()) is None
     assert Widget("t.html", "/").context == {}
 
 

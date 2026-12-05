@@ -238,10 +238,21 @@ class Profile(models.Model):
     theme = models.CharField(
         max_length=32, blank=True, help_text="How Dagda looks; see dagda/themes.py."
     )
+    day_starts_late = models.BooleanField(
+        default=True,
+        help_text="The day runs 05:00 to 05:00, so late-night food counts to the day "
+        "before. Off: midnight to midnight. See dagda/days.py.",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:
         return f"Profile of {self.user}"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        from dagda import days
+
+        days.forget()
 
 
 TARGET_FIELDS = ("kcal_target", "protein_target_g", "carbs_target_g", "fat_target_g")

@@ -17,6 +17,7 @@ from agent.contract import ToolContext, ToolResult
 from agent.llm import LLMClient, LLMError, LLMUnavailable, RecordingClient
 from agent.registry import registry
 from agent.schema import compact_schema
+from dagda import days
 from journal import queue
 from journal.models import Clarification, Job, ToolCallLog
 
@@ -84,7 +85,21 @@ def _now_text(now) -> str:
     """The time the entry was typed: a task that runs later (after a question, or a
     re-run) still reads "this morning" from that moment."""
     local = timezone.localtime(now)
-    return local.strftime("%A %d %B %Y, %H:%M ") + str(local.tzinfo)
+    text = local.strftime("%A %d %B %Y, %H:%M ") + str(local.tzinfo)
+    hour = days.start_hour()
+    if not hour:
+        return text
+    text += (
+        f". Days run {hour:02d}:00 to {hour:02d}:00: a time before {hour:02d}:00 belongs to "
+        "the date of the evening before it"
+    )
+    day = days.day_of(local)
+    if day != local.date():
+        text += (
+            f", so today is still {day:%A %d %B %Y} (anything since that evening, even "
+            "after midnight, is today; yesterday is the day before)"
+        )
+    return text
 
 
 def _validate_plan(plan: Plan, slugs: set[str]) -> None:

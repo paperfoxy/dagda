@@ -36,3 +36,13 @@ def _clear_cache():
     cache.clear()
     yield
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _day_start():
+    """Dagda's day-start setting is cached per process; read it afresh in each test."""
+    from dagda import days
+
+    days.forget()
+    yield
+    days.forget()

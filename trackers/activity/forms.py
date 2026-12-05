@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime
-
 from django import forms
 from django.utils import timezone
 
+from dagda import days
 from trackers.activity.models import Activity
 
 
@@ -24,7 +23,7 @@ class ActivityForm(forms.ModelForm):
         a = self.instance
         if a.pk:
             local = timezone.localtime(a.started_at)
-            self.initial.setdefault("date", local.date())
+            self.initial.setdefault("date", days.day_of(local))
             self.initial.setdefault("time", local.time().replace(second=0, microsecond=0))
             if a.duration_s:
                 self.initial.setdefault("duration_minutes", round(a.duration_s / 60))
@@ -33,9 +32,7 @@ class ActivityForm(forms.ModelForm):
 
     def save(self, commit=True):
         a = super().save(commit=False)
-        a.started_at = datetime.combine(
-            self.cleaned_data["date"], self.cleaned_data["time"], timezone.get_current_timezone()
-        )
+        a.started_at = days.at_on(self.cleaned_data["date"], self.cleaned_data["time"])
         a.duration_s = self.cleaned_data["duration_minutes"] * 60
         km = self.cleaned_data.get("distance_km")
         a.distance_m = km * 1000 if km else None

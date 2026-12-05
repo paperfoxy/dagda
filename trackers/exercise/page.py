@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 
 from django.db.models import Count, Max
 from django.urls import reverse
 from django.utils import timezone
 
+from dagda.days import bounds as day_bounds
+from dagda.days import day_of
 from dagda.segments import clock, dashes, seven_seg
 from trackers.exercise import records
 from trackers.exercise.calories import annotate_workout, is_cardio
@@ -82,12 +84,8 @@ HISTORY_PAGE = 12  # workout cards per page of history
 
 
 def _bounds(first: date, last: date) -> tuple[datetime, datetime]:
-    """Aware datetimes from the start of `first` to the end of `last`."""
-    tz = timezone.get_current_timezone()
-    return (
-        timezone.make_aware(datetime.combine(first, time.min), tz),
-        timezone.make_aware(datetime.combine(last + timedelta(days=1), time.min), tz),
-    )
+    """Aware datetimes from the start of `first` to the end of `last` (Dagda days)."""
+    return day_bounds(first)[0], day_bounds(last)[1]
 
 
 def week_url(start: date) -> str:
@@ -126,8 +124,7 @@ def week_strip(selected: date, today: date) -> list[dict]:
     first = selected - timedelta(weeks=WEEK_SIDE)
     last = selected + timedelta(weeks=WEEK_SIDE, days=6)
     filled = {
-        week_start(timezone.localtime(at).date())
-        for at in _between(first, last).values_list("started_at", flat=True)
+        week_start(day_of(at)) for at in _between(first, last).values_list("started_at", flat=True)
     }
     out = []
     for i in range(WEEK_SIDE * 2 + 1):
@@ -152,9 +149,7 @@ def heatmap(today: date, selected: date, cats: dict) -> list[dict]:
     first = week_start(today) - timedelta(weeks=HEATMAP_WEEKS - 1)
     by_day: dict[date, list[str]] = {}
     for w in _between(first, week_start(today) + timedelta(days=6)).order_by("started_at"):
-        by_day.setdefault(timezone.localtime(w.started_at).date(), []).append(
-            category_of(w, cats)["slot"]
-        )
+        by_day.setdefault(day_of(w.started_at), []).append(category_of(w, cats)["slot"])
     weeks = []
     for c in range(HEATMAP_WEEKS):
         start = first + timedelta(weeks=c)
@@ -185,7 +180,7 @@ def gym_tracker(selected: date) -> dict:
     )
     for w in workouts:
         if is_gym_visit(w):
-            visit_days.add(timezone.localtime(w.started_at).date())
+            visit_days.add(day_of(w.started_at))
     this_week = sum(1 for d in visit_days if d >= selected)
     total = len(visit_days)
     return {
@@ -211,7 +206,7 @@ def days_since(today: date) -> list[dict]:
     for name, at in names.order_by("-started_at").values_list("name", "started_at").iterator():
         key = category_key(name)
         if key in SPLITS and key not in last:
-            last[key] = timezone.localtime(at).date()
+            last[key] = day_of(at)
             if len(last) == len(SPLITS):
                 break
     out = []
@@ -247,9 +242,9 @@ def history_page(
     more = len(rows) > size
     rows = rows[:size]
     workouts = _dress(Workout.objects.filter(pk__in=[w.pk for w in rows]), weight, cats)
-    prev = week_start(timezone.localtime(before).date()) if before else start
+    prev = week_start(day_of(before)) if before else start
     for w in workouts:
-        wk = week_start(w.local.date())
+        wk = week_start(day_of(w.started_at))
         w.week_head = wk if wk != prev else None
         prev = wk
     return workouts, (workouts[-1].started_at if more and workouts else None)
@@ -264,6 +259,7 @@ def _dress(qs, weight: float | None, cats: dict) -> list[Workout]:
         annotate_workout(w, weight)
         w.cat = category_of(w, cats)
         w.local = timezone.localtime(w.started_at)
+        w.day = day_of(w.started_at)  # the Dagda day: 01:00 counts to the evening before
         w.clock_digits = clock(w.local.strftime("%H%M"))
         blocks = list(w.exercises.all())
         cardio_only = bool(blocks) and all(is_cardio_block(we) for we in blocks)
@@ -446,9 +442,7 @@ def lift_progress(today: date) -> list[dict]:
     names: dict[int, ExerciseType] = {}
     for s in sets:
         ex = s.workout_exercise.exercise
-        week = (
-            week_start(timezone.localtime(s.workout_exercise.workout.started_at).date()) - first
-        ).days // 7
+        week = (week_start(day_of(s.workout_exercise.workout.started_at)) - first).days // 7
         names[ex.pk] = ex
         uses[ex.pk] += 1
         mine = stats.setdefault(ex.pk, {key: {} for key, *_ in PROGRESS_STATS})
@@ -655,6 +649,7 @@ def exercise_page(exercise: ExerciseType) -> dict:
     for s in hist:
         s.n = len(s.sets)
         s.local = timezone.localtime(s.workout.started_at)
+        s.day = day_of(s.workout.started_at)
     return {
         "slot": slot,
         "cardio": cardio,

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, time, timedelta
+from datetime import time, timedelta
 
 from django.urls import reverse
 from django.utils import timezone
@@ -11,6 +11,7 @@ from agent.amounts import gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
+from dagda import days
 from trackers.activity import services
 from trackers.activity.models import Activity
 
@@ -121,18 +122,17 @@ def _log_activity(ctx: ToolContext, args: LogActivityArgs) -> ToolResult:
             "earlier results from find_activities as choices.",
         )
     entered = ctx.entered_at
-    tz = timezone.get_current_timezone()
-    day = resolve_date(args.date, entered.date())
+    day = resolve_date(args.date, ctx.today)
     start = _parse_time(args.start_time)
     if start is not None:
-        began = datetime.combine(day, start, tz)
-    elif day == entered.date():
+        began = days.at_on(day, start)
+    elif day == ctx.today:
         # No time given: it has just finished, so work back from when it was typed.
         began = entered - timedelta(minutes=args.duration_minutes)
-        if began.date() != day:
-            began = datetime.combine(day, time(0, 0), tz)
+        if days.day_of(began) != day:
+            began = days.day_start(day)
     else:
-        began = datetime.combine(day, time(12, 0), tz)
+        began = days.at_on(day, time(12, 0))
     activity = Activity.objects.create(
         user=ctx.entry.user if ctx.entry else None,
         kind=args.kind,
@@ -169,9 +169,9 @@ def _delete_activity(ctx: ToolContext, args: ActivityIdArgs) -> ToolResult:
 def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
     activity = _get(args.activity_id)
     local = timezone.localtime(activity.started_at)
-    day = resolve_date(args.date, ctx.today) if args.date else local.date()
+    day = resolve_date(args.date, ctx.today) if args.date else days.day_of(local)
     start = _parse_time(args.start_time) or local.time()
-    activity.started_at = datetime.combine(day, start, timezone.get_current_timezone())
+    activity.started_at = days.at_on(day, start)
     if args.kind is not None:
         activity.kind = args.kind
     if args.duration_minutes is not None:
@@ -189,7 +189,7 @@ def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
 class ActivityTracker(Tracker):
     slug = "activity"
     name = "Out and about"
-    version = "0.1.0"
+    version = "0.1.1"
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30

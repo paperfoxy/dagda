@@ -8,14 +8,13 @@ from django.core.paginator import Paginator
 from django.db import connection
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from agent.contract import Tracker, Widget
 from agent.registry import registry
 from agent.runner import ASK_USER
 from alerts import settings as alert_settings
-from dagda import themes
+from dagda import days, themes
 from dagda.context_processors import ALERTS_SHOWN, back_from
 from dagda.security import access_status
 from devices import views as device_views
@@ -75,7 +74,7 @@ def _queue() -> list:
 def _widgets(request: HttpRequest) -> list[tuple[Tracker, Widget]]:
     """Each enabled tracker's dashboard card. A tracker whose card fails is left out,
     so one broken tracker can't take the dashboard down."""
-    today = timezone.localdate()
+    today = days.today()
     cards = []
     for tracker in registry.enabled():
         try:
@@ -233,7 +232,7 @@ def history(request: HttpRequest) -> HttpResponse:
     wanted = request.GET.get("s", "")
     entries = list(Entry.objects.select_related("device").prefetch_related("jobs"))
     counts = {key: 0 for key, _, _ in HISTORY_FILTERS}
-    today = timezone.localdate()
+    today = days.today()
     chart = {today - timedelta(days=i): {"ok": 0, "bad": 0} for i in range(HISTORY_DAYS)}
     for entry in entries:
         entry.st = entry.status
@@ -241,7 +240,7 @@ def history(request: HttpRequest) -> HttpResponse:
         counts[""] += 1
         if entry.bucket:
             counts[entry.bucket] += 1
-        day = timezone.localtime(entry.created_at).date()
+        day = days.day_of(entry.created_at)
         if day in chart:
             chart[day]["bad" if entry.bucket else "ok"] += 1
     if wanted in counts and wanted:
@@ -256,7 +255,7 @@ def history(request: HttpRequest) -> HttpResponse:
                 "entry": entry,
                 "records": records,
                 "n": n,
-                "day": timezone.localtime(entry.created_at).date(),
+                "day": days.day_of(entry.created_at),
                 **_action_hints(n),
             }
         )
@@ -336,6 +335,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
         initial={
             "body_weight_kg": profile.body_weight_kg,
             "theme": themes.get(profile.theme).slug,
+            "day_starts_late": profile.day_starts_late,
             **{name: getattr(profile, name) for name in TARGET_FIELDS},
         },
     )
@@ -343,6 +343,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
     if request.method == "POST" and form.is_valid() and not alert_errors:
         profile.body_weight_kg = form.cleaned_data["body_weight_kg"]
         profile.theme = form.cleaned_data["theme"] or profile.theme
+        profile.day_starts_late = form.cleaned_data["day_starts_late"]
         for name in TARGET_FIELDS:
             if form.cleaned_data[name] is not None:  # left blank: keep the current one
                 setattr(profile, name, form.cleaned_data[name])

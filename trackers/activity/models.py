@@ -59,6 +59,13 @@ class Activity(models.Model):
         return reverse("activity:activity_detail", args=[self.pk])
 
     @property
+    def day(self):
+        """The Dagda day it counts towards (01:00 belongs to the evening before)."""
+        from dagda.days import day_of
+
+        return day_of(self.started_at)
+
+    @property
     def title(self) -> str:
         return self.kind[:1].upper() + self.kind[1:]
 

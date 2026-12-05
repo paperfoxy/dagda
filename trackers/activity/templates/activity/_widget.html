@@ -4,4 +4,4 @@
   <div class="lcd lc-meter"><span class="lc-v">{{ w.km|floatformat:"-1" }}</span><span class="lc-l">km</span></div>
   <div class="lcd lc-meter"><span class="lc-v">{{ w.count }}</span><span class="lc-l">times</span></div>
 </div>
-<p class="muted small">{% if w.last %}Last: {{ w.last.title }}, {{ w.last.started_at|date:"D j M" }}{% if w.last.minutes %}, {{ w.last.minutes }} min{% endif %}{% else %}Nothing logged yet.{% endif %}</p>
+<p class="muted small">{% if w.last %}Last: {{ w.last.title }}, {{ w.last.day|date:"D j M" }}{% if w.last.minutes %}, {{ w.last.minutes }} min{% endif %}{% else %}Nothing logged yet.{% endif %}</p>

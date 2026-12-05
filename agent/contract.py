@@ -35,8 +35,11 @@ class ToolContext:
     @property
     def today(self) -> date:
         """The day the entry was typed: the model reads "yesterday" from then, even when
-        the task runs later (a question answered after midnight, a re-run)."""
-        return self.entered_at.date()
+        the task runs later (a question answered after midnight, a re-run). Dagda's day
+        may start at 5am, so an entry typed at 01:00 is still the evening before."""
+        from dagda import days
+
+        return days.day_of(self.entered_at)
 
     @property
     def entered_at(self) -> datetime:

@@ -36,7 +36,7 @@ def _quick_log(ctx: ToolContext, args: QuickLogArgs) -> ToolResult:
         servings = 1
     at = ctx.entered_at.time().replace(second=0, microsecond=0)
     meal, created = services.log_meal(
-        day=ctx.entered_at.date(),
+        day=ctx.today,
         meal_type=args.meal,
         items=[services.ItemData(food=food.name, grams=args.grams, servings=servings)],
         at=at,

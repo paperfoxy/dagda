@@ -259,14 +259,15 @@ def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
             "Call ask_user for the portion (and what was in it, for a dish), or use "
             "servings 1 for a whole item like a banana.",
         )
-    # "today" means the day the entry was typed, even if the job runs after midnight.
+    # "today" means the day the entry was typed (Dagda's day, which may start at 5am),
+    # even if the job runs after midnight.
     entered = ctx.entered_at
-    day = resolve_date(args.date, entered.date())
+    day = resolve_date(args.date, ctx.today)
     at = _parse_time(args.time)
     if at is None:
         # Unless told otherwise, the food was eaten when the entry was typed,
         # as long as that fits the day and the meal named.
-        if day == entered.date() and (
+        if day == ctx.today and (
             args.meal is None or services.time_fits(args.meal, entered.time())
         ):
             at = entered.time().replace(second=0, microsecond=0)
@@ -432,7 +433,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.23.0"
+    version = "0.24.0"
     menu_url = "meals:today"
     icon = "fork-knife"
     dashboard_order = 10  # first card, on the left

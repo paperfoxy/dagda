@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, time, timedelta
+from datetime import date, time, timedelta
 
 from django.urls import reverse
 from django.utils import timezone
@@ -11,6 +11,7 @@ from agent.amounts import gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
+from dagda import days
 from trackers.exercise import services
 from trackers.exercise.models import Set, Workout
 
@@ -154,15 +155,16 @@ def _log_workout(ctx: ToolContext, args: LogWorkoutArgs) -> ToolResult:
             "what is missing (sets, reps, weight; or distance and time), with earlier "
             "results from find_workouts as choices.",
         )
-    # "today" is the day the entry was typed, even if the job runs after midnight.
+    # "today" is the day the entry was typed (Dagda's day, which may start at 5am),
+    # even if the job runs after midnight.
     entered = ctx.entered_at
-    day = resolve_date(args.date, entered.date())
+    day = resolve_date(args.date, ctx.today)
     start = _parse_time(args.start_time)
-    if start is None and day == entered.date():
+    if start is None and day == ctx.today:
         # No time given: the workout just finished when the entry was typed.
         minutes = args.duration_minutes or 0
         began = entered - timedelta(minutes=minutes)
-        if began.date() == day:
+        if days.day_of(began) == day:
             start = began.time().replace(second=0, microsecond=0)
     exercises = [(ex.name, _set_data(ex)) for ex in args.exercises]
     workout, created = services.log_workout(
@@ -203,9 +205,9 @@ def _delete_workout(ctx: ToolContext, args: WorkoutIdArgs) -> ToolResult:
 def _update_workout(ctx: ToolContext, args: UpdateWorkoutArgs) -> ToolResult:
     workout = _get_workout(args.workout_id)
     local = timezone.localtime(workout.started_at)
-    day = resolve_date(args.date, ctx.today) if args.date else local.date()
+    day = resolve_date(args.date, ctx.today) if args.date else days.day_of(local)
     start = _parse_time(args.start_time) or local.time()
-    workout.started_at = datetime.combine(day, start, timezone.get_current_timezone())
+    workout.started_at = days.at_on(day, start)
     if args.name is not None:
         workout.name = args.name
     if args.notes is not None:
@@ -236,7 +238,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Gym"
-    version = "0.21.0"
+    version = "0.22.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     description = (
@@ -359,7 +361,7 @@ automatically. Set new_session only when the person says it was a separate worko
                 f"{we.exercise.name}: {services.group_sets(we.sets.filter(source_entry=entry))}"
                 for we in exercises
             )
-            when = timezone.localtime(workout.started_at)
+            when = days.day_of(workout.started_at)
             records.append(
                 EntryRecord(
                     f"{workout.name or 'Workout'}, {when:%a %-d %b}: {added}",

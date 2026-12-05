@@ -1214,6 +1214,7 @@ a.hx-chip:hover { color: var(--accent); }
 .st-grid { display: flex; flex-direction: column; gap: 16px; }
 .st-grid > .card { margin: 0; }
 .st-you { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: center; }
+.st-you + .st-you { margin-top: 14px; }
 .st-weight input { font-size: 2rem; font-weight: 700; }
 @media (max-width: 640px) { .st-you { grid-template-columns: minmax(0, 1fr); } }
 .st-split { display: flex; grid-column: 1 / -1; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; }

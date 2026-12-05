@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 import pytest
 from django.utils import timezone
 
+from dagda import days
 from trackers.exercise import page
 from trackers.exercise.models import ExerciseType, Set, Workout, WorkoutExercise
 
@@ -114,7 +115,7 @@ def test_week_cards_and_volume():
 
 
 def test_records_need_more_than_three_sessions():
-    now = timezone.localdate()
+    now = days.today()
     for i, kg in enumerate([60, 62.5, 65, 67.5]):
         _workout(
             now - timedelta(days=20 - i * 5), "Push", lifts=(("Bench Press (Barbell)", kg, 8, 3),)
@@ -126,7 +127,7 @@ def test_records_need_more_than_three_sessions():
 
 
 def test_lift_progress_puts_main_lifts_first():
-    now = timezone.localdate()
+    now = days.today()
     for i in range(3):
         _workout(
             now - timedelta(weeks=i),
@@ -139,7 +140,7 @@ def test_lift_progress_puts_main_lifts_first():
 
 
 def test_lift_progress_has_a_chart_for_every_stat_key():
-    now = timezone.localdate()
+    now = days.today()
     for i, (kg, reps) in enumerate([(70, 5), (65, 8), (60, 20)]):
         _workout(
             now - timedelta(weeks=2 - i), "Push", lifts=(("Bench Press (Barbell)", kg, reps, 3),)
@@ -156,7 +157,7 @@ def test_lift_progress_has_a_chart_for_every_stat_key():
 
 
 def test_lift_progress_needs_two_weeks_per_stat():
-    now = timezone.localdate()
+    now = days.today()
     _workout(now - timedelta(weeks=1), "Push", lifts=(("Bench Press (Barbell)", 60, 20, 3),))
     _workout(now, "Push", lifts=(("Bench Press (Barbell)", 60, 18, 3),))
     (bench,) = page.lift_progress(now)
