@@ -20,7 +20,6 @@
           {% if job.status == "needs_input" %}<span>waiting on you</span>{% endif %}
         </span>
       </a>
-      {% if not job.cancelled_at and job.entry.can_cancel %}<div class="qcard-stop">{% if job.kind == "task" %}{% include "includes/stop_keys.html" with entry=job.entry job=job next="from=dashboard" compact=True %}{% else %}{% include "includes/stop_keys.html" with entry=job.entry job=None next="from=dashboard" compact=True %}{% endif %}</div>{% endif %}
     </li>
   {% endfor %}
 </ol>

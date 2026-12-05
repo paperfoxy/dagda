@@ -168,16 +168,7 @@ button.link .ph { font-size: 1.1em; }
 .qcard.is-needs_input { border-color: var(--ask); }
 .qcard { position: relative; }
 .qcard.is-stopping { opacity: .6; animation: none; border-style: dashed; }
-/* The stop key sits in the card's bottom right corner and flips into the choices over the card. */
-.qcard-stop { position: absolute; right: 8px; bottom: 8px; }
-.qcard-stop .stop-keys.is-compact .ck-ask { padding: 4px 7px; font-size: .95rem; line-height: 1; flex: none; }
-.qcard-stop:has(.is-asking) { left: 6px; top: 6px; bottom: 6px; right: 6px; display: flex; align-items: stretch; z-index: 2;
-  background: color-mix(in srgb, var(--card) 96%, transparent); border-radius: calc(var(--radius) - 2px); padding: 4px; }
-.qcard-stop .is-asking { width: 100%; height: 100%; }
-.qcard-stop .ck-pair { flex-direction: column; gap: 5px; height: 100%; }
-.qcard-stop .ck-pair .btn { flex: 1 1 0; min-height: 0; padding: 0 8px; font-size: .72rem; letter-spacing: .06em; justify-content: center; }
-.qcard-stop .ck-hint { display: none !important; }
-.qcard-meta { padding-right: 36px; }
+
 .qcard.is-blocked { opacity: .75; }
 @keyframes qpulse { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); } }
 .qcard.entering { animation: qenter .35s cubic-bezier(.2,.8,.2,1); }
@@ -1201,14 +1192,12 @@ a.hx-chip:hover { color: var(--accent); }
 .en-ticket { --tone: var(--ok); display: flex; flex-direction: column; gap: 12px; }
 .en-ticket.tone-needs_input { --tone: var(--ask); } .en-ticket.tone-cancelled { --tone: var(--muted); }
 .en-ticket.tone-cancelled .et-instr { text-decoration: line-through; color: var(--muted); }
-.en-cancel .confirm-key { max-width: 420px; }
-/* A ticket's stop key is small and sits bottom right; it grows when it asks. */
-.et-stop { display: flex; justify-content: flex-end; }
-.et-stop .confirm-key { justify-content: flex-end; max-width: 360px; }
-.et-stop .confirm-key .btn { padding: 6px 12px; font-size: .74rem; }
-.et-stop .ck-ask, .et-stop .ck-pair { flex: none; }
-.et-stop .ck-hint { text-align: right; }
-.en-cancel { margin-top: 12px; } .en-ticket.tone-failed { --tone: var(--error); } .en-ticket.tone-busy { --tone: var(--accent); }
+/* Stop this entry (side third): Cancel entry, then one row per task still to finish. */
+.en-stop-row { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.en-stop-label { display: flex; align-items: baseline; gap: 6px; font-size: .82rem; color: var(--muted); }
+.en-stop-label b { font-family: var(--mono); color: var(--text); }
+.en-stop-label .ph { color: var(--accent); align-self: center; }
+.en-ticket.tone-failed { --tone: var(--error); } .en-ticket.tone-busy { --tone: var(--accent); }
 .en-ticket .en-subs { background: var(--lcd-bg); padding: 10px; border-radius: 6px; box-shadow: inset 0 2px 6px rgba(0,0,0,.5); }
 .en-ticket .en-sub { background: color-mix(in srgb, var(--lcd-fg) 6%, transparent); border-color: color-mix(in srgb, var(--lcd-fg) 18%, transparent); color: var(--lcd-fg); font-family: var(--mono); box-shadow: none; }
 .en-ticket .en-sub-msg { color: var(--lcd-fg); }

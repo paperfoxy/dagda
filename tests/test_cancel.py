@@ -188,10 +188,11 @@ def test_keys_show_while_it_runs(logged_in, enqueue):
     entry = enqueue()
     page = logged_in.get(entry.get_absolute_url()).content.decode()
     assert "Cancel entry" in page and "Keep going" in page
-    queue_html = logged_in.get(reverse("queue_live")).content.decode()
-    assert reverse("entry_action", args=[entry.pk, "cancel"]) in queue_html
-    history = logged_in.get(reverse("history")).content.decode()
-    assert reverse("entry_action", args=[entry.pk, "cancel"]) in history
+    assert "Stop this entry" in page
+    # Ben: only on the entry page, not the dashboard queue or History
+    cancel_url = reverse("entry_action", args=[entry.pk, "cancel"])
+    assert cancel_url not in logged_in.get(reverse("queue_live")).content.decode()
+    assert cancel_url not in logged_in.get(reverse("history")).content.decode()
 
 
 def test_cancel_and_stop_views(logged_in, enqueue):

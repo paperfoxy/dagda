@@ -73,9 +73,7 @@ document.addEventListener("DOMContentLoaded", () => {
       let card = current.get(id);
       if (card) {
         if (card.dataset.state !== fresh.dataset.state) changed = true;
-        // A stop key asking "Stop task / Cancel entry / Keep going" stays put until answered.
-        const asking = card.querySelector("[data-confirm].is-asking");
-        if (!asking && card.innerHTML !== fresh.innerHTML) card.innerHTML = fresh.innerHTML;
+        if (card.innerHTML !== fresh.innerHTML) card.innerHTML = fresh.innerHTML;
         card.className = fresh.className;
         card.dataset.state = fresh.dataset.state;
       } else {

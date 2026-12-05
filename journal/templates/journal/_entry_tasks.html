@@ -6,7 +6,6 @@
     {% endwith %}
     <p class="et-instr">{{ job.instruction }}</p>
     {% if job.events or job.error %}<div class="en-subs">{% for ev in job.events %}{% include "journal/_entry_event.html" %}{% endfor %}{% if job.error %}{% include "journal/_entry_fail.html" %}{% endif %}</div>{% endif %}
-    {% if job.can_stop and not entry.cancelled_at %}<div class="et-stop">{% url 'stop_task' job.pk as stop_url %}{% include "includes/confirm_key.html" with url=stop_url label="Stop task" icon="stop-circle" danger=True no_label="Keep going" hint="Removes what this task has logged. The rest of the entry carries on." %}</div>{% endif %}
     {% if job.result %}<p class="en-result"><i class="ph ph-check" aria-hidden="true"></i> {{ job.result }}</p>{% endif %}
   </section>
 {% endfor %}
