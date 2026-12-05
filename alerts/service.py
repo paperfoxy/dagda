@@ -84,6 +84,7 @@ def notify(key: str, event: AlertEvent) -> Alert | None:
         kind=key,
         dedupe=event.dedupe[:80],
         push=push,
+        in_bell=event.in_bell,
     )
 
 

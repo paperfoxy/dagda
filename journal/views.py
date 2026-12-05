@@ -398,9 +398,9 @@ def bell_state(request: HttpRequest) -> JsonResponse:
     )
     # Not context_processors.alerts: that would turn this page's pending messages into alerts.
     state = {
-        "alert_list": list(Alert.objects.all()[:ALERTS_SHOWN]),
-        "unread_alerts": Alert.objects.filter(read=False).count(),
-        "alert_error": Alert.objects.filter(read=False, level=Alert.Level.ERROR).exists(),
+        "alert_list": list(Alert.bell()[:ALERTS_SHOWN]),
+        "unread_alerts": Alert.bell().filter(read=False).count(),
+        "alert_error": Alert.bell().filter(read=False, level=Alert.Level.ERROR).exists(),
     }
     return JsonResponse(
         {

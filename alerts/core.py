@@ -80,6 +80,7 @@ def _question_waiting(now: datetime, params: dict[str, int]) -> list[AlertEvent]
             f"brigit asks: {q.question[:200]}",
             url=q.job.entry.get_absolute_url(),
             dedupe=f"q{q.pk}",
+            in_bell=False,  # Ben: the question is already in the bell's Questions tab
         )
         for q in waiting
     ]

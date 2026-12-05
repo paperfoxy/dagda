@@ -220,3 +220,14 @@ def test_nothing_logged_reminder(ntfy, db):
     _turn_on("meals.nothing_logged", hour=20)
     service.tick(_at(21))
     assert ntfy.call_count == 1
+
+
+def test_question_push_stays_out_of_the_alerts_tab(ntfy, enqueue, logged_in):
+    """Ben: a question showed twice in the bell, as a question and as an alert."""
+    _question(enqueue)
+    service.tick(timezone.now())
+    assert ntfy.call_count == 1
+    assert Alert.objects.get(kind="dagda.question").in_bell is False
+    state = logged_in.get(reverse("bell_state")).json()
+    assert state["alerts"] == 0 and "How much oats?" not in state["alerts_html"]
+    assert len(state["questions"]) == 1
