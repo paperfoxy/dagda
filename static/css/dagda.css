@@ -488,7 +488,7 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
    Workout categories come from the workout name: push, pull and legs always have a
    colour, other names used more than 3 times take a spare one, the rest are "other". */
 :root { --cat-push: var(--protein); --cat-pull: var(--fat); --cat-legs: var(--carbs);
-  --cat-x1: var(--kcal, #f59e0b); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-other: #6f8cff; }
+  --cat-x1: var(--kcal, #f59e0b); --cat-x2: #b38bff; --cat-x3: #ff6b6b; --cat-other: #6f8cff; }
 .hm-push, .sw-push, .cat-push { --cat: var(--cat-push); } .hm-pull, .sw-pull, .cat-pull { --cat: var(--cat-pull); }
 .hm-legs, .sw-legs, .cat-legs { --cat: var(--cat-legs); } .hm-other, .sw-other, .cat-other { --cat: var(--cat-other); }
 .hm-x1, .sw-x1, .cat-x1 { --cat: var(--cat-x1); } .hm-x2, .sw-x2, .cat-x2 { --cat: var(--cat-x2); } .hm-x3, .sw-x3, .cat-x3 { --cat: var(--cat-x3); }
@@ -508,7 +508,7 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .hm-col.is-selected { box-shadow: 0 0 0 1px var(--lcd-fg); }
 .hm { display: block; border-radius: 2px; background: var(--seg-off); }
 .hm[class*="hm-"] { background: var(--cat); }
-.hm.hm-split { background: linear-gradient(135deg, var(--cat) 0 50%, var(--cat2) 50%); }
+.hm.hm-split { background: linear-gradient(110deg, var(--cat) 0 50%, var(--cat2) 50%); }
 .hm.is-future { opacity: .25; }
 .hm.is-today { outline: 1px solid var(--lcd-fg); outline-offset: 1px; }
 .ex-key { margin-top: 10px; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; flex-wrap: wrap; }
@@ -1560,8 +1560,10 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 /* Out and about (Ben, 5 Dec): kinds grouped into families, each with a colour, used by the
    heatmap, week chart, cards, bests and the 30-day bar. Top card right side: minutes per day
    stacked by kind, then three mini LCDs. Side third opens with steps against a 10k line. */
-:root { --fam-walk: #58a6ff; --fam-hike: #9dff3b; --fam-run: #ff8a3d; --fam-ride: #ffe14d;
-  --fam-sport: #ff3ea8; --fam-climb: #b38bff; --fam-other: #2ff5e3; --steps: #2ff5e3; }
+/* Ben (5 Dec): Out and about colours never repeat a Gym colour (push cyan, pull pink, legs
+   green, spares amber, purple, yellow, other periwinkle), so the Activity heatmap reads both. */
+:root { --fam-walk: #fff23a; --fam-hike: #c47a3a; --fam-run: #f3f0e2; --fam-ride: #1e8fff;
+  --fam-sport: #00c48c; --fam-climb: #d65cff; --fam-other: #a9ad78; --steps: #2ff5e3; }
 .fam-walk { --fam: var(--fam-walk); } .fam-hike { --fam: var(--fam-hike); } .fam-run { --fam: var(--fam-run); }
 .fam-ride { --fam: var(--fam-ride); } .fam-sport { --fam: var(--fam-sport); } .fam-climb { --fam: var(--fam-climb); }
 .fam-other { --fam: var(--fam-other); }
@@ -1619,9 +1621,9 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 :root { --av-gym: #ff8a3d; --av-out: #58a6ff; --r-steps: #2ff5e3; --r-active: #9dff3b; --r-kcal: #ff3ea8; }
 .av-gym { --av: var(--av-gym); } .av-out { --av: var(--av-out); }
 .av-hm .hm.av-gym, .av-hm .hm.av-out { background: var(--av); box-shadow: 0 0 6px var(--av); }
-.av-hm .hm.av-both, .sw.av-both { background: linear-gradient(135deg, var(--av-gym) 0 50%, var(--av-out) 50%); box-shadow: 0 0 6px color-mix(in srgb, var(--av-gym) 50%, var(--av-out)); }
+.av-hm .hm.av-both, .sw.av-both { background: linear-gradient(110deg, var(--av-gym) 0 50%, var(--av-out) 50%); box-shadow: 0 0 6px color-mix(in srgb, var(--av-gym) 50%, var(--av-out)); }
 .sw.av-gym, .sw.av-out, .av-sbar i { background: var(--av); }
-.av-hm .hm.av-mix { background: linear-gradient(135deg, var(--cat) 0 50%, var(--fam) 50%) !important; }
+.av-hm .hm.av-mix { background: linear-gradient(110deg, var(--cat) 0 50%, var(--fam) 50%) !important; box-shadow: 0 0 6px color-mix(in srgb, var(--cat) 50%, var(--fam)); }
 .av-hm-c .hm[class*="hm-"]:not(.av-mix) { box-shadow: 0 0 6px var(--cat); }
 .av-key .sw { width: 10px; height: 10px; display: inline-block; margin-right: 4px; }
 .av-key .sw[class*="sw-"] { background: var(--cat); } .av-key .sw[class*="fam-"] { background: var(--fam); }
@@ -1654,7 +1656,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .av-go { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 @media (max-width: 640px) { .av-rings.big { width: 112px; } .av-today { justify-content: center; } }
 .oa-page .av-key .sw.av-gym, .oa-page .av-key .sw.av-out { background: var(--av); }
-.oa-page .av-key .sw.av-both { background: linear-gradient(135deg, var(--av-gym) 0 50%, var(--av-out) 50%); }
+.oa-page .av-key .sw.av-both { background: linear-gradient(110deg, var(--av-gym) 0 50%, var(--av-out) 50%); }
 .oa-page .av-key .sw[class*="sw-"] { background: var(--cat); }
 
 /* Dashboard Activity card (Ben, 5 Dec): rings on top, Gym and Out and about nested inside.

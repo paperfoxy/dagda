@@ -101,7 +101,7 @@ def overview(request):
     weight = body_weight_kg(request.user)
     rings = ov.day_rings(selected, today, weight)
     focus = next((d for d in rings if d["today"]), rings[-1])
-    hm = request.GET.get("hm", "a") if request.GET.get("hm") in ("a", "c") else "a"
+    hm = "c"
     return render(
         request,
         "activity/overview.html",
