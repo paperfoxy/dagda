@@ -1,8 +1,14 @@
 /* Cassette futurism: cream hardware panels, chunky bezels, amber LCD readouts, 70s stripes */
-:root { --ok:#2f7f78; --warn:#d9531e; --on-accent:#fff8ec; --radius:10px; --font:"Inter","DejaVu Sans",sans-serif;  --bg:#d9cfb6; --card:#efe7d2; --text:#2b2420; --muted:#7a6a58; --border:#b9ab8c; --accent:#d9531e; --error:#b3261e; --mustard:#e9a23b; --teal:#2f7f78; --lcd:#1d211b; --amber:#ffb340; --accent2:#2f7f78; --kcal:#ffab1f; --protein:#2ff5e3; --carbs:#9dff3b; --fat:#ff3ea8; --over:#ff2b3d; --lcd-bg:#1d211b; --lcd-fg:#ffb340; --lcd-dim:#8a7a55; --seg-off:#2c3228; }
+:root { --ok:#2f7f78; --warn:#d9531e; --on-accent:#fff8ec; --radius:10px; --font:"Chakra Petch",sans-serif; --head:"Oxanium",sans-serif; --mono:"Doto",monospace;  --bg:#d9cfb6; --card:#efe7d2; --text:#2b2420; --muted:#7a6a58; --border:#b9ab8c; --accent:#d9531e; --error:#b3261e; --mustard:#e9a23b; --teal:#2f7f78; --lcd:#1d211b; --amber:#ffb340; --accent2:#2f7f78; --kcal:#ffab1f; --protein:#2ff5e3; --carbs:#9dff3b; --fat:#ff3ea8; --over:#ff2b3d; --lcd-bg:#1d211b; --lcd-fg:#ffb340; --lcd-dim:#8a7a55; --seg-off:#2c3228; }
 /* The dot grid sits on <html> so it covers the whole window, however short the page. */
 html { background: radial-gradient(circle at 1px 1px, rgba(0,0,0,.07) 1px, transparent 1.5px) 0 0/6px 6px, var(--bg); min-height: 100%; }
-body { font-family: "Inter", "DejaVu Sans", sans-serif; background: transparent; color: var(--text); }
+body { font-family: var(--font); background: transparent; color: var(--text); }
+/* Printed labels (headings, keys, menu, drum and gauge captions) use the heading face.
+   :where() keeps this at zero specificity, so any LCD rule (var(--mono)) still wins. */
+:where(h1, h2, h3, h4, th, button, .btn, .key, .menu a, .menu-button, .status, .qdivider-label, .qcard-head,
+  .dmon, .dnum, .dwk, .gym-title, .since-label, .lc-day, .mv-label, .oa-effort, .alert-count, .lcd-label) { font-family: var(--head); }
+button, .btn, button.btn, .menu-button { font-family: var(--head); } /* beats dagda.css "font: inherit" on keys */
+button.link { font-family: var(--font); }
 .topbar { background: #2b2420; color: #efe7d2; border: 0; position: relative; padding-bottom: 20px; }
 .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
   background: linear-gradient(to bottom, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
@@ -17,7 +23,7 @@ h1 { font-size: 1.15rem; } h2 { font-size: .9rem; color: var(--muted); }
 .widget-exercise h2::before { background: var(--teal); box-shadow: 0 0 6px var(--teal), inset 0 -2px 2px rgba(0,0,0,.3); }
 .widget h2 a { color: var(--text); }
 a { color: inherit; }
-textarea, input, select { background: var(--lcd); color: var(--amber); border: 3px solid #a8997a; border-radius: 6px; font-family: "JetBrains Mono", monospace; box-shadow: inset 0 3px 8px rgba(0,0,0,.6); }
+textarea, input, select { background: var(--lcd); color: var(--amber); border: 3px solid #a8997a; border-radius: 6px; font-family: var(--mono); box-shadow: inset 0 3px 8px rgba(0,0,0,.6); }
 textarea::placeholder, input::placeholder { color: #8a6a35; }
 button { background: linear-gradient(#ee6a2e, #c9471a); color: #fff8ec; border-radius: 6px; text-transform: uppercase; letter-spacing: .15em; font-weight: 800; font-size: .85rem;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b, 0 5px 6px rgba(60,40,20,.25); transition: transform .06s, box-shadow .06s; }
@@ -43,7 +49,7 @@ button { white-space: nowrap; }
 .qdivider::before, .qdivider::after { height: 8px; border-radius: 2px;
   background: linear-gradient(to bottom, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
 .qdivider-label { text-transform: uppercase; letter-spacing: .2em; font-weight: 800; font-size: .8rem; }
-.qcount { background: var(--lcd); color: var(--amber); border: 0; border-radius: 3px; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; letter-spacing: 0; }
+.qcount { background: var(--lcd); color: var(--amber); border: 0; border-radius: 3px; font-family: var(--mono); letter-spacing: 0; }
 .qcard { background: linear-gradient(#f3ecd9, #e6dcc3); border: 2px solid #a8997a; border-radius: 8px; box-shadow: 0 3px 0 #a8997a; }
 .qcard-head { text-transform: uppercase; letter-spacing: .12em; font-size: .75rem; font-weight: 800; }
 .qcard-analyse .qcard-head .ph { color: var(--accent); }
@@ -77,13 +83,13 @@ button.btn { color: var(--text); }
 
 /* Meals: LCD readouts in a bezel, glowing LED bars, day keys that stay pressed in. */
 .lcd { border: 3px solid #a8997a; border-radius: 6px; box-shadow: inset 0 3px 10px rgba(0,0,0,.7); }
-.lcd strong { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); font-family: "JetBrains Mono", monospace; }
+.lcd strong { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); font-family: var(--mono); }
 .seg { box-shadow: none; }
 .gauge-lcd, .sevenseg .cell, .drum { --bevel-dark: #8f8164; --bevel-light: #f4ecd6; box-shadow: inset 0 4px 12px rgba(0,0,0,.8); }
 .gauge-lcd.lcd { border-width: 7px; border-style: solid; border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark); border-radius: 3px; }
 @media (max-width: 640px) { .gauge-lcd.lcd { border-width: 4px; } }
 .seg.lit { filter: drop-shadow(0 0 5px var(--seg-on)) drop-shadow(0 0 2px var(--seg-on)); }
-.meter-scale, .gauge-lcd .lcd-label { font-family: "JetBrains Mono", monospace; text-shadow: 0 0 6px rgba(255,179,64,.55); }
+.meter-scale, .gauge-lcd .lcd-label { font-family: var(--mono); text-shadow: 0 0 6px rgba(255,179,64,.55); }
 .sevenseg polygon.on { filter: drop-shadow(0 0 3px rgba(255,179,64,.9)); }
 .daykey { background: linear-gradient(#efe7d2, #d9ceb1); border: 2px solid #a8997a; border-radius: 6px; color: #8a7a62;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 4px 0 #a8997a; text-transform: uppercase; transition: flex-grow .35s cubic-bezier(.2,.8,.2,1), transform .06s, box-shadow .06s; }
@@ -125,11 +131,11 @@ button.btn { color: var(--text); }
    readings in glowing mono, food lines ruled like a printed label. */
 .mealcard .meal-lcd, .meal-clock { border-style: solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; box-shadow: inset 0 3px 10px rgba(0,0,0,.75); }
 .mealcard .meal-lcd { border-width: 6px; border-radius: 3px; }
-.meal-clock { border-width: 3px; color: var(--amber); text-shadow: 0 0 6px rgba(255,179,64,.7); font-family: "JetBrains Mono", monospace; }
+.meal-clock { border-width: 3px; color: var(--amber); text-shadow: 0 0 6px rgba(255,179,64,.7); font-family: var(--mono); }
 .mealcard h2 { font-size: 1.05rem; letter-spacing: .14em; }
 .meal-foods li { border-bottom: 1px solid rgba(120,100,70,.18); box-shadow: 0 1px 0 rgba(255,255,255,.6); padding: 3px 0; }
 .meal-foods li:last-child { border-bottom: 0; box-shadow: none; }
-.meal-foods li > span:last-child { font-family: "JetBrains Mono", monospace; color: var(--text); }
+.meal-foods li > span:last-child { font-family: var(--mono); color: var(--text); }
 .ring .ring-kcal { fill: var(--amber); filter: drop-shadow(0 0 2px rgba(255,179,64,.8)); }
 .ring-arc { filter: drop-shadow(0 0 1.5px currentColor); }
 .ring-protein { color: var(--protein); } .ring-carbs { color: var(--carbs); } .ring-fat { color: var(--fat); }
@@ -138,7 +144,7 @@ button.btn { color: var(--text); }
 /* Side third: sunk LCDs and plastic quick-add keys that press in. */
 .weekchart, .leftlcd { border: 6px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 3px; box-shadow: inset 0 3px 10px rgba(0,0,0,.75); }
 .wbar { filter: drop-shadow(0 0 3px var(--seg-on)); }
-.left-value { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); font-family: "JetBrains Mono", monospace; }
+.left-value { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); font-family: var(--mono); }
 .left-label { text-shadow: 0 0 5px color-mix(in srgb, var(--seg-on) 60%, transparent); }
 .sidepanel h2 { letter-spacing: .14em; text-transform: uppercase; font-size: 1rem; }
 .quickkey .key { background: linear-gradient(#efe7d2, #d9ceb1); border: 2px solid #a8997a; border-radius: 6px; color: var(--text);
@@ -215,10 +221,10 @@ button.btn { color: var(--text); }
 /* Meal view: the readout and share LCDs sunk in like the meal card's ring; food rows
    ruled like the meal card's label. */
 .mv .mv-ring, .sharelcd { border-style: solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-width: 6px; border-radius: 3px; box-shadow: inset 0 3px 10px rgba(0,0,0,.75); }
-.sharelcd { font-family: "JetBrains Mono", monospace; text-shadow: 0 0 6px rgba(255,179,64,.45); }
+.sharelcd { font-family: var(--mono); text-shadow: 0 0 6px rgba(255,179,64,.45); }
 .mv h1 { letter-spacing: .14em; text-transform: uppercase; }
 .mvl-row { border-bottom: 1px solid rgba(120,100,70,.18); box-shadow: 0 1px 0 rgba(255,255,255,.6); }
-.mvl-kcal { font-family: "JetBrains Mono", monospace; }
+.mvl-kcal { font-family: var(--mono); }
 .mv-entry { background: rgba(0,0,0,.05); box-shadow: inset 0 2px 4px rgba(0,0,0,.15); }
 .share-bar .this { filter: drop-shadow(0 0 4px var(--seg-on)); }
 
