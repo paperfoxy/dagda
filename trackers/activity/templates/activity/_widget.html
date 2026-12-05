@@ -1,7 +1,31 @@
-{# A stand-in card (minutes, km and count this week, plus the last one) until the nested Activity card is designed. #}
-<div class="lc-meters wd-meters act-widget">
-  <div class="lcd lc-meter"><span class="lc-v">{{ w.minutes }}</span><span class="lc-l">min</span></div>
-  <div class="lcd lc-meter"><span class="lc-v">{{ w.km|floatformat:"-1" }}</span><span class="lc-l">km</span></div>
-  <div class="lcd lc-meter"><span class="lc-v">{{ w.count }}</span><span class="lc-l">times</span></div>
+{# The Activity card (Ben, 5 Dec): today's rings over the week's, with Gym and Out and about nested inside. #}
+<div class="av-widget av-widget-{{ w.style }}">
+  <div class="av-wtop">
+    <div class="av-today" role="img" aria-label="Today: {{ w.focus.vals.active }} active minutes{% if w.focus.vals.kcal %}, {{ w.focus.vals.kcal }} kcal burned{% endif %}">
+      {% include "activity/_rings.html" with d=w.focus cls="big" %}
+      <div class="av-read">{% for r in w.readout %}<div class="av-rrow r-{{ r.key }}"><i class="sw"></i>{% include "exercise/_digits.html" with digits=r.digits %}<span class="av-rl">{{ r.label }}<small>/ {{ r.goal }}</small></span></div>{% endfor %}</div>
+    </div>
+    <div class="av-week7" aria-hidden="true">{% for d in w.rings %}<span class="av-mini{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">{% include "activity/_rings.html" %}<span class="av-rday">{{ d.day|date:"D"|slice:":1" }}</span></span>{% endfor %}</div>
+  </div>
+  {% if w.style == "b" %}
+    <div class="av-tabs" role="tablist">
+      <button type="button" class="btn sm is-on" data-av-tab="gym" role="tab" aria-selected="true"><i class="ph ph-barbell" aria-hidden="true"></i> Gym</button>
+      <button type="button" class="btn sm" data-av-tab="out" role="tab" aria-selected="false"><i class="ph ph-person-simple-hike" aria-hidden="true"></i> Out</button>
+    </div>
+  {% endif %}
+  <div class="av-insets">
+    {% if inner.exercise %}
+      <section class="av-inset" data-av-pane="gym">
+        <h3><a href="{{ inner.exercise.url }}"><i class="ph ph-barbell" aria-hidden="true"></i>Gym</a> <span class="muted small">this week</span></h3>
+        {% include inner.exercise.template with w=inner.exercise.context %}
+      </section>
+    {% endif %}
+    <section class="av-inset" data-av-pane="out"{% if w.style == "b" %} hidden{% endif %}>
+      <h3><a href="{{ w.out_url }}"><i class="ph ph-person-simple-hike" aria-hidden="true"></i>Out and about</a> <span class="muted small">this week</span></h3>
+      <div class="lcd oa-week av-oweek" role="img" aria-label="Minutes out each day this week">
+        {% for d in w.chart %}<div class="oa-col{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}"><div class="oa-stack">{% for p in d.parts %}<i class="fam-{{ p.fam }}" style="height: {{ p.pc }}%"></i>{% endfor %}</div><span class="oa-dl">{{ d.day|date:"D"|slice:":1" }}</span><span class="oa-dm">{% if d.total %}{{ d.total }}{% endif %}</span></div>{% endfor %}
+      </div>
+      <div class="oa-stats">{% for m in w.stats %}<div class="lcd lc-meter oa-stat{% if m.cls %} is-{{ m.cls }}{% endif %}"><span class="lc-v">{{ m.value }}</span><span class="lc-l">{{ m.label }}</span></div>{% endfor %}</div>
+    </section>
+  </div>
 </div>
-<p class="muted small">{% if w.last %}Last: {{ w.last.title }}, {{ w.last.day|date:"D j M" }}{% if w.last.minutes %}, {{ w.last.minutes }} min{% endif %}{% else %}Nothing logged yet.{% endif %}</p>

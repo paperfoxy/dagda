@@ -241,6 +241,7 @@ class ExerciseTracker(Tracker):
     version = "0.24.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
+    dashboard_inside = "activity"  # Gym sits inside the Activity card
     description = (
         "Workouts: strength sets (reps, weights, dumbbells, bodyweight) wherever they "
         "happen, home included, and anything done at the gym, gym cardio too (treadmill, "

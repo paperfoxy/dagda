@@ -1613,3 +1613,68 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .oa-month ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--mono, ui-monospace, monospace); font-size: .8rem; color: var(--lcd-fg); }
 .oa-month li { display: flex; gap: 6px; align-items: center; } .oa-month li span { margin-left: auto; color: var(--lcd-dim); }
 .oa-all { text-align: center; }
+
+/* Activity page (Ben, 5 Dec): Gym and Out and about together. Combined heatmap (a day with
+   both is split corner to corner), daily rings: steps (outer), active minutes, kcal (inner). */
+:root { --av-gym: #ff8a3d; --av-out: #58a6ff; --r-steps: #2ff5e3; --r-active: #9dff3b; --r-kcal: #ff3ea8; }
+.av-gym { --av: var(--av-gym); } .av-out { --av: var(--av-out); }
+.av-hm .hm.av-gym, .av-hm .hm.av-out { background: var(--av); box-shadow: 0 0 6px var(--av); }
+.av-hm .hm.av-both, .sw.av-both { background: linear-gradient(135deg, var(--av-gym) 0 50%, var(--av-out) 50%); box-shadow: 0 0 6px color-mix(in srgb, var(--av-gym) 50%, var(--av-out)); }
+.sw.av-gym, .sw.av-out, .av-sbar i { background: var(--av); }
+.av-hm .hm.av-mix { background: linear-gradient(135deg, var(--cat) 0 50%, var(--fam) 50%) !important; }
+.av-hm-c .hm[class*="hm-"]:not(.av-mix) { box-shadow: 0 0 6px var(--cat); }
+.av-key .sw { width: 10px; height: 10px; display: inline-block; margin-right: 4px; }
+.av-key .sw[class*="sw-"] { background: var(--cat); } .av-key .sw[class*="fam-"] { background: var(--fam); }
+.r-steps { --rc: var(--r-steps); } .r-active { --rc: var(--r-active); } .r-kcal { --rc: var(--r-kcal); }
+.av-ringside { display: flex; flex-direction: column; gap: 10px; min-width: 0; justify-content: space-between; }
+.av-today { display: flex; gap: 14px; align-items: center; }
+.av-rings { width: 100%; aspect-ratio: 1; display: block; background: var(--lcd-bg, #141712); border-radius: 50%; box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 0 3px var(--border); }
+.av-rings.big { width: 132px; flex: none; box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 0 5px var(--border); }
+.av-track { fill: none; stroke: color-mix(in srgb, var(--rc) 16%, #1d211b); stroke-width: 3.4; }
+.av-arc { fill: none; stroke: var(--rc); stroke-width: 3.4; stroke-linecap: round; filter: drop-shadow(0 0 1px var(--rc)); }
+.av-arc.is-empty { stroke: none; }
+.av-arc.is-full { filter: drop-shadow(0 0 2.5px var(--rc)); }
+.av-read { display: grid; gap: 6px; min-width: 0; }
+.av-rrow { display: flex; align-items: center; gap: 6px; } .av-rrow .sw { background: var(--rc); width: 10px; height: 10px; flex: none; border-radius: 2px; }
+.av-rrow .sevenseg { width: auto; } .av-rrow .sevenseg .cell { width: 15px; flex: none; padding: 2px; }
+.av-rl { font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 800; display: grid; line-height: 1.15; }
+.av-rl small { color: var(--muted); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.av-week7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.av-mini { display: grid; justify-items: center; gap: 3px; text-decoration: none; color: inherit; }
+.av-mini .av-rings { max-width: 42px; box-shadow: inset 0 1px 3px rgba(0,0,0,.7), 0 0 0 2px var(--border); }
+.av-mini.is-future { opacity: .35; }
+.av-rday { text-transform: uppercase; letter-spacing: .1em; font-size: .6rem; font-weight: 800; }
+.av-mini.is-today .av-rday { color: var(--accent); } .av-mini.is-today .av-rings { box-shadow: inset 0 1px 3px rgba(0,0,0,.7), 0 0 0 2px var(--accent); }
+.av-split .av-sbar { display: flex; height: 16px; border-radius: 3px; overflow: hidden; margin-bottom: 8px; background: rgba(255,255,255,.04); }
+.av-split .av-sbar i { display: block; box-shadow: 0 0 6px var(--av); }
+.av-split ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--mono, ui-monospace, monospace); font-size: .8rem; color: var(--lcd-fg); }
+.av-split li { display: flex; gap: 6px; align-items: center; } .av-split li span { margin-left: auto; color: var(--lcd-dim); }
+.av-split li.av-strong span { color: var(--lcd-fg); }
+.av-split .sw { width: 10px; height: 10px; }
+.av-go { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+@media (max-width: 640px) { .av-rings.big { width: 112px; } .av-today { justify-content: center; } }
+.oa-page .av-key .sw.av-gym, .oa-page .av-key .sw.av-out { background: var(--av); }
+.oa-page .av-key .sw.av-both { background: linear-gradient(135deg, var(--av-gym) 0 50%, var(--av-out) 50%); }
+.oa-page .av-key .sw[class*="sw-"] { background: var(--cat); }
+
+/* Dashboard Activity card (Ben, 5 Dec): rings on top, Gym and Out and about nested inside.
+   Wide (two cards across) where there's room; the insets stack on a phone. */
+.widgets > .widget-wide { flex-basis: calc(var(--widget-width) * 2 + 16px); }
+.av-widget { display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 1; }
+.av-wtop { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; pointer-events: none; }
+.av-widget .av-today { gap: 12px; }
+.av-widget .av-rings.big { width: 96px; box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 0 0 4px var(--border); }
+.av-widget .av-rrow .sevenseg .cell { width: 12px; padding: 1.5px; }
+.av-widget .av-week7 { flex: 1; min-width: 220px; gap: 6px; }
+.av-widget .av-mini .av-rings { max-width: 36px; }
+.av-insets { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.av-inset { position: relative; z-index: 2; border-radius: 8px; padding: 10px 12px 12px; background: color-mix(in srgb, #000 5%, var(--card));
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.18), inset 0 -1px 0 rgba(255,255,255,.5); display: flex; flex-direction: column; gap: 10px; }
+.av-inset[hidden] { display: none; }
+.av-inset h3 { margin: 0; font-size: .78rem; text-transform: uppercase; letter-spacing: .14em; display: flex; align-items: baseline; gap: 8px; }
+.av-inset h3 a { color: inherit; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; pointer-events: auto; }
+.av-inset h3 a::after { content: ""; position: absolute; inset: 0; }
+.av-oweek { height: 116px; padding: 6px 8px 2px; gap: 4px; }
+.av-inset .oa-stats { gap: 6px; }
+.av-tabs { display: flex; gap: 8px; position: relative; z-index: 3; }
+.av-tabs .btn.is-on { transform: translateY(2px); box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }

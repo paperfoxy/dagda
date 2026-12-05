@@ -73,9 +73,11 @@ def _queue() -> list:
 
 def _widgets(request: HttpRequest) -> list[tuple[Tracker, Widget]]:
     """Each enabled tracker's dashboard card. A tracker whose card fails is left out,
-    so one broken tracker can't take the dashboard down."""
+    so one broken tracker can't take the dashboard down. A tracker with
+    `dashboard_inside` set nests in that tracker's card (Gym inside Activity)."""
     today = days.today()
-    cards = []
+    enabled = {t.slug for t in registry.enabled()}
+    built: dict[str, tuple[Tracker, Widget]] = {}
     for tracker in registry.enabled():
         try:
             widget = tracker.dashboard_widget(request, today)
@@ -83,7 +85,15 @@ def _widgets(request: HttpRequest) -> list[tuple[Tracker, Widget]]:
             logger.exception("Dashboard card for %s failed", tracker.slug)
             continue
         if widget is not None:
-            cards.append((tracker, widget))
+            built[tracker.slug] = (tracker, widget)
+    cards = []
+    for slug, (tracker, widget) in built.items():
+        parent = tracker.dashboard_inside
+        if parent and parent in enabled:
+            if parent in built:
+                built[parent][1].inner[slug] = widget
+            continue
+        cards.append((tracker, widget))
     cards.sort(key=lambda card: card[0].dashboard_order)
     return cards
 
