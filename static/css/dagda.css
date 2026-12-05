@@ -1286,6 +1286,6 @@ a.hx-chip:hover { color: var(--accent); }
 .eh5-stamp small { font-size: .7rem; letter-spacing: .1em; font-weight: 700; }
 .eh5-instr { color: var(--text); font-size: 1rem; font-weight: 600; }
 /* 6: the label reverse-printed, like a thermal ticket header */
-.eh6 .eh5-l { background: var(--text); color: var(--card); padding: 6px 12px; border-radius: 3px; }
-.eh6 .eh5-task, .eh6 .eh5-n, .eh6 .eh5-t { color: var(--card); }
-.eh6 .eh5-after { color: var(--card); border-color: var(--card); }
+.eh6 .eh5-l { background: var(--text); color: var(--bg); padding: 6px 12px; border-radius: 3px; }
+.eh6 .eh5-task, .eh6 .eh5-n, .eh6 .eh5-t, .eh6 .eh5-t .ph { color: var(--bg); }
+.eh6 .eh5-after { color: var(--bg); border-color: var(--bg); }
