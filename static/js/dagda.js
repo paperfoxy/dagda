@@ -607,3 +607,14 @@ document.addEventListener("change", (e) => {
     if (live && window.htmx) htmx.ajax("GET", location.pathname.replace(/\/?$/, "/live/"), { target: "#entry-live", swap: "outerHTML" });
   });
 })();
+
+/* Question cards: Enter in the typed answer line sends what you typed, not the first
+   choice key (which the browser would otherwise treat as the form's default button). */
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.isComposing || !e.target.matches?.(".qc-type input, .answer .logbox input")) return;
+  const form = e.target.form; if (!form) return;
+  e.preventDefault();
+  if (!e.target.value.trim()) return;
+  const send = form.querySelector(".qc-send, .logbox button[type=submit]");
+  form.requestSubmit(send || undefined);
+});
