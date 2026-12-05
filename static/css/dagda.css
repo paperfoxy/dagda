@@ -1879,3 +1879,15 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .av-quad { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 @media (max-width: 560px) { .av-quad { gap: 8px; } .av-sub { padding: 8px; } .av-qgym-body { gap: 6px; } .av-qplates .dsb-u { display: none; } .av-qbar { min-height: 90px; } }
 .av-qgym { align-items: stretch; } .av-qgym h3 { justify-content: flex-start; } .av-qgym-body { width: 100%; } .av-qplates { justify-items: stretch; }
+/* Ben, 23:22: not a fixed 2x2. Panels wrap and size to what they hold. */
+.av-quad { display: flex !important; flex-wrap: wrap; gap: 10px; }
+.av-quad > .av-q { flex: 1 1 150px; min-height: 0; }
+.av-quad > .av-qring { flex: 0 1 auto; }
+.av-quad > .av-qhm { flex: 1 1 170px; }
+.av-quad > .av-sub { flex: 1 1 150px; }
+.av-qring .b1-dish .reel { width: 110px; }
+.av-qplates .dsb-u { display: none; }
+.av-qbar { min-height: 96px; }
+.av-quad > .av-q, .av-quad > .av-qring, .av-quad > .av-qhm, .av-quad > .av-sub { flex: 1 1 calc(50% - 10px); min-width: min(100%, 230px); }
+.av-qplates .dsb-u { display: initial; }
+@media (max-width: 560px) { .av-qplates .dsb-u { display: none; } }
