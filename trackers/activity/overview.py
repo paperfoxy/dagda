@@ -118,13 +118,43 @@ def heatmap(today: date, selected: date) -> list[dict]:
     return weeks
 
 
+from math import cos, radians, sin
+
+SEG_R = {"steps": 43, "active": 33, "kcal": 23}  # LED rings in a 100x100 viewBox
+SEG_N = 30
+
+
+def _arc(r: float, a0: float, a1: float) -> str:
+    """An SVG arc path from angle a0 to a1 (degrees, 0 = top, clockwise) around 50,50."""
+    x0, y0 = 50 + r * sin(radians(a0)), 50 - r * cos(radians(a0))
+    x1, y1 = 50 + r * sin(radians(a1)), 50 - r * cos(radians(a1))
+    return f"M{x0:.2f} {y0:.2f}A{r} {r} 0 0 1 {x1:.2f} {y1:.2f}"
+
+
+def _segs(key: str, share: float) -> list[dict]:
+    step = 360 / SEG_N
+    lit = round(min(share, 1) * SEG_N)
+    return [
+        {"d": _arc(SEG_R[key], i * step + 1.5, (i + 1) * step - 1.5), "on": i < lit}
+        for i in range(SEG_N)
+    ]
+
+
 def _ring(key: str, value: int | None) -> dict:
     r = RING_R[key]
     circ = 2 * pi * r
     share = min((value or 0) / RING_GOALS[key], 1)
     dash = round(circ * share, 2)
+    raw = (value or 0) / RING_GOALS[key]
+    lit = round(min(raw, 1.25) * 16)  # 16 LEDs reach the goal, 4 more past it
     return {
         "key": key,
+        "label": RING_LABELS[key],
+        "value": value,
+        "pc": round(raw * 100),
+        "angle": round(-50 + min(raw, 1.2) * 100 / 1.2 * 1.0, 1),  # VU needle, -50..+50 deg
+        "segs": _segs(key, raw),
+        "leds": [{"on": i < lit, "over": i >= 16} for i in range(20)],
         "r": r,
         "dash": dash,
         "gap": round(circ - dash + 0.01, 2),

@@ -1,0 +1,61 @@
+{# MOCK (5 Dec): three cassette-futurism takes on the daily rings. rv = a VU meters | b LED reel window | c tape-deck level meters #}
+{% if rv == "a" %}
+  <div class="rv rv-a">
+    <div class="rv-plate"><span class="gym-title">{% if focus.today %}today{% else %}{{ focus.day|date:"l" }}{% endif %}</span><span class="rv-brand">DAGDA · ACTIVITY LEVEL</span></div>
+    <div class="vu-row">
+      {% for r in focus.rings %}
+        <div class="vu r-{{ r.key }}{% if r.full %} is-full{% endif %}">
+          <div class="vu-face">
+            <svg viewBox="0 0 100 60" aria-hidden="true">
+              <path class="vu-scale" d="M12 50A44 44 0 0 1 88 50"/>
+              <path class="vu-red" d="M72.5 21A44 44 0 0 1 88 50"/>
+              {% for t in "0123456789" %}<line class="vu-tick" x1="50" y1="10" x2="50" y2="15" transform="rotate({% widthratio forloop.counter0 9 100 %} 50 54) rotate(-50 50 54)"/>{% endfor %}
+              <text x="50" y="47" class="vu-name">{{ r.label }}</text>
+            </svg>
+            <i class="vu-needle" style="--a: {{ r.angle }}deg"></i><i class="vu-pivot"></i>
+          </div>
+          <div class="vu-read">{% if r.value is None %}<span class="vu-v">– – –</span>{% else %}<span class="vu-v">{{ r.value }}</span>{% endif %}<span class="vu-g">/ {{ r.label|slice:":0" }}{% if r.key == "steps" %}10k{% elif r.key == "active" %}30 min{% else %}500 kcal{% endif %}</span></div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% elif rv == "b" %}
+  <div class="rv rv-b">
+    <div class="reel-window">
+      <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+      <svg class="reel" viewBox="0 0 100 100" aria-hidden="true">
+        {% for r in focus.rings %}<g class="r-{{ r.key }}{% if r.full %} is-full{% endif %}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}"/>{% endfor %}</g>{% endfor %}
+        <circle cx="50" cy="50" r="13" class="hub"/>{% for a in "012345" %}<rect x="48.5" y="38" width="3" height="5" class="hub-tooth" transform="rotate({% widthratio forloop.counter0 1 60 %} 50 50)"/>{% endfor %}
+      </svg>
+      <div class="reel-read">
+        <span class="gym-title">{% if focus.today %}today{% else %}{{ focus.day|date:"l" }}{% endif %}</span>
+        {% for r in readout %}<div class="av-rrow r-{{ r.key }}"><i class="sw"></i>{% include "exercise/_digits.html" with digits=r.digits %}<span class="av-rl">{{ r.label }}<small>/ {{ r.goal }}</small></span></div>{% endfor %}
+      </div>
+      <span class="reel-label">C-90 · TYPE II · CrO₂</span>
+    </div>
+  </div>
+{% else %}
+  <div class="rv rv-c">
+    <div class="lvl lcd">
+      <div class="lvl-head"><span>{% if focus.today %}TODAY{% else %}{{ focus.day|date:"l"|upper }}{% endif %}</span><span class="lvl-scale">goal ▸ | over</span></div>
+      {% for r in focus.rings %}
+        <div class="lvl-row r-{{ r.key }}">
+          <span class="lvl-name">{% if r.key == "steps" %}STP{% elif r.key == "active" %}ACT{% else %}KCL{% endif %}</span>
+          <div class="lvl-leds">{% for l in r.leds %}<i class="{% if l.on %}on{% endif %}{% if l.over %} over{% endif %}{% if forloop.counter == 16 %} goal{% endif %}"></i>{% endfor %}</div>
+          <span class="lvl-v">{% if r.value is None %}––{% else %}{{ r.pc }}%{% endif %}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="lvl-read">{% for r in readout %}<div class="av-rrow r-{{ r.key }}"><i class="sw"></i>{% include "exercise/_digits.html" with digits=r.digits %}<span class="av-rl">{{ r.label }}<small>/ {{ r.goal }}</small></span></div>{% endfor %}</div>
+  </div>
+{% endif %}
+<hr class="groove">
+{# The week: a little three-bar level meter per day (steps, active, kcal). #}
+<div class="rv-week">
+  {% for d in rings %}
+    <span class="rvw-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}" title="{{ d.day|date:'D j M' }}: {{ d.vals.active }} active min{% if d.vals.kcal %}, {{ d.vals.kcal }} kcal{% endif %}">
+      <span class="lcd rvw-bars">{% for r in d.rings %}<span class="rvw-bar r-{{ r.key }}">{% for l in r.leds|slice:"::2" %}<i class="{% if l.on %}on{% endif %}{% if l.over %} over{% endif %}"></i>{% endfor %}</span>{% endfor %}</span>
+      <span class="av-rday">{{ d.day|date:"D"|slice:":2" }}</span>
+    </span>
+  {% endfor %}
+</div>

@@ -107,6 +107,7 @@ def overview(request):
         "activity/overview.html",
         {
             "hm": hm,
+            "rv": request.GET.get("rv", "") if request.GET.get("rv") in ("a", "b", "c") else "",
             "weight": weight,
             "week": selected,
             "week_end": selected + timedelta(days=6),
