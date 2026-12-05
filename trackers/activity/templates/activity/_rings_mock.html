@@ -36,7 +36,7 @@
   </div>
 {% elif rv == "b1" %}
   {# B1: the LED rings sit in the same LCD as the heatmap, same glow; readouts in LCD text. #}
-  <div class="rv rv-b1 lcd">
+  <div class="rv rv-b1 lcd{% if hmw %} hm-window b1-window{% endif %}">{% if hmw %}<span class="reel-label">TODAY · SIDE A</span>{% endif %}
     <div class="b1-dish">
       <svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}"/>{% endfor %}</g>{% endfor %}</svg>
       <span class="b1-mid"><b>{{ focus.vals.active }}</b><small>min</small></span>
