@@ -489,14 +489,13 @@ def meal_delete(request, pk: int):
 
 def food_in_use(food: Food) -> str:
     """Where a food or recipe is still used, as a short phrase, or "" when it can be
-    deleted. Past meals and recipes hold on to their foods, so those must go first."""
+    deleted. Past meals and recipes hold on to their foods, so those must go first.
+    Dishes made from a recipe don't count: they keep their copied foods and just
+    lose the link back (Ben, 5 Dec)."""
     parts = []
     meals = food.meal_items.values("meal").distinct().count()
     if meals:
         parts.append(f"{meals} meal{'s' if meals != 1 else ''}")
-    dishes = food.dishes.count() if food.is_recipe else 0
-    if dishes:
-        parts.append(f"{dishes} dish{'es' if dishes != 1 else ''}")
     recipes = food.used_in.count()
     if recipes:
         parts.append(f"{recipes} recipe{'s' if recipes != 1 else ''}")

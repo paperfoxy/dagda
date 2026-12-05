@@ -209,12 +209,13 @@ def test_a_food_in_use_has_no_delete_and_cannot_be_deleted(logged_in, foods):
     assert Food.objects.filter(pk=rice.pk).exists()
 
 
-def test_a_recipe_with_dishes_is_kept_but_an_unused_one_deletes(logged_in, foods):
+def test_a_recipe_deletes_even_with_dishes_which_keep_their_foods(logged_in, foods):
     _bowl(DAY - timedelta(days=7))
     _bowl(DAY)
     recipe = Food.objects.get(is_recipe=True)
     page = logged_in.get(reverse("meals:food", args=[recipe.pk])).content.decode()
-    assert "Change this recipe" in page and "Used in 2 dishes" in page
-    Dish.objects.all().delete()
+    assert "Change this recipe" in page and "data-confirm" in page
     r = logged_in.post(reverse("meals:food_delete", args=[recipe.pk]))
     assert r.url == reverse("meals:recipe_list") and not Food.objects.filter(pk=recipe.pk).exists()
+    dishes = Dish.objects.all()
+    assert dishes.count() == 2 and all(d.recipe is None and d.items.count() == 2 for d in dishes)
