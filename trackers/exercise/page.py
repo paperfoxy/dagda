@@ -3,7 +3,7 @@ days since each split, the week's workout cards and recent records.
 
 Workout categories come from the workout's name ("Push day", "Pull", "Legs").
 Push, pull and legs always have a colour; any other name used more than 3 times
-takes the next spare colour; the rest show as a general workout.
+takes the next spare colour; the rest show as "other".
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ _ALIASES = {"push": "push", "pull": "pull", "leg": "legs", "legs": "legs"}
 _FILLER = re.compile(
     r"\b(day|workout|session|morning|evening|afternoon|lunchtime|lunch|early|late|night|quick|the|a)\b"
 )
-GENERAL = {"key": "general", "slot": "general", "label": "general"}
+OTHER = {"key": "other", "slot": "other", "label": "other"}
 
 
 # Categories --------------------------------------------------------------------
@@ -68,7 +68,7 @@ def categories() -> dict[str, dict]:
 
 
 def category_of(workout: Workout, cats: dict) -> dict:
-    return cats.get(category_key(workout.name), GENERAL)
+    return cats.get(category_key(workout.name), OTHER)
 
 
 # Dates -------------------------------------------------------------------------
@@ -346,7 +346,7 @@ MUSCLES = [
     ("biceps", "pull", ("curl",)),
     ("back", "pull",
      ("deadlift", "row", "pulldown", "pull up", "pull-up", "chin", "lat ", "shrug")),
-    ("core", "general",
+    ("core", "other",
      ("plank", "crunch", "sit up", "sit-up", "ab ", "abs", "leg raise", "russian twist")),
 ]  # fmt: skip
 # Shown in split order: push, pull, legs, then core.
@@ -475,7 +475,7 @@ def lift_progress(today: date) -> list[dict]:
         out.append(
             {
                 "exercise": names[pk],
-                "slot": found[1] if found else "general",
+                "slot": found[1] if found else "other",
                 "charts": charts,
             }
         )
@@ -584,7 +584,7 @@ def _group(exercise: ExerciseType) -> tuple[str, str]:
     if is_cardio(exercise):
         return "cardio", "x1"
     found = muscle_of(exercise)
-    return (found[1], found[1]) if found else ("other", "general")
+    return (found[1], found[1]) if found else ("other", "other")
 
 
 def exercise_cards() -> list[dict]:

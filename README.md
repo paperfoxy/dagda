@@ -29,7 +29,7 @@ network.
    rather than guessing portions, workout numbers and the nutrition of pre-made food,
    Its answer buttons are your own earlier answers for the same thing (up to 3 past runs
    or portions, say), plus "Use your best estimate" and a box for any answer.
-   Meals won't log a weight in grams, and Exercise won't log a workout, unless the entry
+   Meals won't log a weight in grams, and Gym won't log a workout, unless the entry
    or an answer has a number in it (times and dates don't count), so nothing can be
    guessed silently.
 6. The entry page shows each task, its result and the tool calls it made, and updates
@@ -218,7 +218,7 @@ tracker's `icon` sets the icon beside it in the Dagda menu and on its dashboard 
 
 ## Personal records
 
-Exercise → "Exercises and records" lists every exercise you've done. Each exercise's
+Gym → "Exercises and records" lists every exercise you've done. Each exercise's
 page shows its records (heaviest set, best estimated one-rep max, most volume in a
 session, most reps for bodyweight work, longest distance or time, fastest pace over at
 least 1 km) and every session, with a PR mark where one was set. Warm-up sets never
@@ -322,7 +322,7 @@ How the current versions were reached:
 
 | Tracker | PR | Change | Version |
 |---|---|---|---|
-| Exercise | #2 | Added | 0.1.0 |
+| Gym (was Exercise) | #2 | Added | 0.1.0 |
 | | #3 | Sessions like Strong | 0.2.0 |
 | | #4 | Calorie estimates | 0.3.0 |
 | | #5 | Edit and delete workouts | 0.4.0 |
@@ -349,6 +349,7 @@ How the current versions were reached:
 | | #58 | Won't log a workout when no number was given; asks a gym session's length; find_workouts matches part of a name and shows the length | 0.18.0 |
 | | #60 | Lift progress stat keys switch the charts between 1RM, top set, volume and reps | 0.19.0 |
 | | Phase 5 | "No workout lately" alert type (off by default) | 0.20.0 |
+| | #62 | Renamed Exercise to Gym (pages at /gym/); the heatmap's catch-all colour is "other" | 0.21.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |

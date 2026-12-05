@@ -370,7 +370,7 @@ def test_meal_entry_end_to_end(enqueue):
     assert entry.status == "done"
     assert Meal.objects.get().source_entry == entry
     system = client.calls[1]["messages"][0]["content"]
-    assert "Meals rules" in system and "Exercise rules" not in system
+    assert "Meals rules" in system and "Gym rules" not in system
 
 
 # --- pages ---------------------------------------------------------------------

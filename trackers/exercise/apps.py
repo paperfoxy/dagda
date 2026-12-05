@@ -4,7 +4,7 @@ from django.apps import AppConfig
 class ExerciseConfig(AppConfig):
     name = "trackers.exercise"
     label = "exercise"
-    verbose_name = "Exercise"
+    verbose_name = "Gym"
 
     def ready(self):
         from agent.registry import registry

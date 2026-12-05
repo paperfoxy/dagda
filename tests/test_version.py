@@ -37,4 +37,4 @@ def test_every_tracker_has_a_version():
 
 def test_settings_lists_versions(logged_in):
     page = logged_in.get(reverse("settings")).content.decode()
-    assert "Versions" in page and "Exercise" in page and "Meals" in page
+    assert "Versions" in page and "Gym" in page and "Meals" in page

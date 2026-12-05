@@ -64,7 +64,7 @@ def test_names_used_more_than_three_times_get_a_colour():
     cats = page.categories()
     assert cats["run"]["slot"] == "x1"
     assert "arms" not in cats
-    assert page.category_of(Workout.objects.filter(name="Arms").first(), cats)["slot"] == "general"
+    assert page.category_of(Workout.objects.filter(name="Arms").first(), cats)["slot"] == "other"
     assert cats["push"]["slot"] == "push"  # always coloured, even unused
 
 
@@ -199,12 +199,12 @@ def test_history_page_loads_through_htmx(client, django_user_model, monkeypatch)
     client.login(username="ben", password="pass")
     _workout(WEEK, "Push")
     _workout(WEEK - timedelta(days=7), "Older push")
-    html = client.get(f"/exercise/?week={WEEK}").content.decode()
+    html = client.get(f"/gym/?week={WEEK}").content.decode()
     assert "Push" in html and "Older push" not in html
     more = html.split('hx-get="')[1].split('"')[0].replace("&amp;", "&")
     html = client.get(more).content.decode()
     assert "Older push" in html and "Week of 23 Nov" in html
-    assert client.get("/exercise/workouts/history/").status_code == 400
+    assert client.get("/gym/workouts/history/").status_code == 400
 
 
 def test_lamps_catch_fire_past_the_weekly_goal():
@@ -251,10 +251,10 @@ def test_exercises_list_groups_by_split_and_exercise_page_charts_sessions(
     assert [g["key"] for g in groups] == ["push", "legs", "cardio"]
     bench = groups[0]["exercises"][0]
     assert bench.muscle == "chest" and bench.spark.count(",") == 3
-    html = client.get("/exercise/exercises/").content.decode()
+    html = client.get("/gym/exercises/").content.decode()
     assert "Bench Press (Barbell)" in html and "Running" in html
     data = page.exercise_page(bench)
     assert [m["value"] for m in data["meters"]][:3] == [3, 82.3, 65]
     assert len(data["marks"]) == 2  # the 2nd and 3rd sessions set records
-    html = client.get(f"/exercise/exercises/{bench.pk}/").content.decode()
+    html = client.get(f"/gym/exercises/{bench.pk}/").content.decode()
     assert "Estimated 1RM" in html and "Personal records" in html

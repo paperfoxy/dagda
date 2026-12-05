@@ -479,13 +479,13 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
    panel, cassette-label workout cards, and a side third of records, volume and lift
    progress (a drawer on the Fold and phone).
    Workout categories come from the workout name: push, pull and legs always have a
-   colour, other names used more than 3 times take a spare one, the rest are general. */
+   colour, other names used more than 3 times take a spare one, the rest are "other". */
 :root { --cat-push: var(--protein); --cat-pull: var(--fat); --cat-legs: var(--carbs);
-  --cat-x1: var(--kcal, #f59e0b); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-general: #6f8cff; }
+  --cat-x1: var(--kcal, #f59e0b); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-other: #6f8cff; }
 .hm-push, .sw-push, .cat-push { --cat: var(--cat-push); } .hm-pull, .sw-pull, .cat-pull { --cat: var(--cat-pull); }
-.hm-legs, .sw-legs, .cat-legs { --cat: var(--cat-legs); } .hm-general, .sw-general, .cat-general { --cat: var(--cat-general); }
+.hm-legs, .sw-legs, .cat-legs { --cat: var(--cat-legs); } .hm-other, .sw-other, .cat-other { --cat: var(--cat-other); }
 .hm-x1, .sw-x1, .cat-x1 { --cat: var(--cat-x1); } .hm-x2, .sw-x2, .cat-x2 { --cat: var(--cat-x2); } .hm-x3, .sw-x3, .cat-x3 { --cat: var(--cat-x3); }
-.hm2-push { --cat2: var(--cat-push); } .hm2-pull { --cat2: var(--cat-pull); } .hm2-legs { --cat2: var(--cat-legs); } .hm2-general { --cat2: var(--cat-general); }
+.hm2-push { --cat2: var(--cat-push); } .hm2-pull { --cat2: var(--cat-pull); } .hm2-legs { --cat2: var(--cat-legs); } .hm2-other { --cat2: var(--cat-other); }
 .hm2-x1 { --cat2: var(--cat-x1); } .hm2-x2 { --cat2: var(--cat-x2); } .hm2-x3 { --cat2: var(--cat-x3); }
 .ex-key .sw { width: 10px; height: 10px; background: var(--cat); }
 
@@ -648,8 +648,8 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 @media (max-width: 1199px) and (prefers-reduced-motion: reduce) {
   .split-layout .split-side, body.side-open .split-layout .split-side { transition: none; }
 }
-/* Plain: spare and general colours chosen to stay clear of its push blue, pull red and legs gold. */
-:root { --cat-x1: #7c3aed; --cat-x2: #db2777; --cat-x3: #65a30d; --cat-general: #0f766e; }
+/* Plain: spare and other colours chosen to stay clear of its push blue, pull red and legs gold. */
+:root { --cat-x1: #7c3aed; --cat-x2: #db2777; --cat-x3: #65a30d; --cat-other: #0f766e; }
 
 /* Dashboard Exercise card: the page's heatmap, shrunk, over a row of gym lamps and
    the 4-week count, and a line of days since push, pull and legs. */
