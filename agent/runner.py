@@ -9,12 +9,20 @@ from typing import Literal
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from pydantic import BaseModel, Field, ValidationError
 
 from agent import prompts
 from agent.contract import ToolContext, ToolResult
-from agent.llm import LLMClient, LLMError, LLMUnavailable, RecordingClient
+from agent.llm import (
+    Cancelled,
+    CancelWatch,
+    LLMClient,
+    LLMError,
+    LLMUnavailable,
+    RecordingClient,
+)
 from agent.registry import registry
 from agent.schema import compact_schema
 from dagda import days
@@ -255,6 +263,10 @@ def _run_tool(job: Job, ctx: ToolContext, name: str, raw_args: str) -> ToolResul
                     result = tool.handler(ctx, args)
                     if not result.ok:
                         transaction.set_rollback(True)
+                    elif ctx.entry is not None:
+                        # Mark what this task added, so stopping it undoes only its part.
+                        for tracker in registry.all():
+                            tracker.claim_records(ctx.entry, job)
             except ValueError as exc:
                 result = ToolResult(False, str(exc))
             except Exception as exc:  # a bug in a handler must not kill the job
@@ -411,23 +423,40 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
 
 def run_job(job: Job, client: LLMClient) -> None:
     """Run one claimed job and record the outcome. LLMUnavailable propagates
-    to the worker, which retries with backoff."""
+    to the worker, which retries with backoff. A job stopped by the person (or whose
+    entry was cancelled) ends as cancelled, however far it got."""
+
+    def cancelled() -> bool:
+        """Stopped on its own, or its whole entry cancelled."""
+        return Job.objects.filter(
+            Q(cancelled_at__isnull=False) | Q(entry__cancelled_at__isnull=False), pk=job.pk
+        ).exists()
+
     if settings.LLM_LOG_CALLS:
         client = RecordingClient(client, job)
+    client = CancelWatch(client, cancelled)
     try:
         if job.kind == Job.Kind.ANALYSE:
             result = run_analyse(job, client)
         else:
             result = run_task(job, client)
-    except JobFailed as exc:
-        queue.fail(job, str(exc))
-        return
-    except NeedsInput:
-        queue.wait_for_answer(job)
+    except Cancelled:
+        queue.stop_cancelled(job)
         return
     except LLMUnavailable:
+        if cancelled():  # brigit was down anyway; no point retrying a cancelled job
+            queue.stop_cancelled(job)
+            return
         raise
-    except LLMError as exc:
-        queue.fail(job, str(exc))
-        return
-    queue.complete(job, result)
+    except (JobFailed, NeedsInput, LLMError) as exc:
+        outcome = exc
+    else:
+        outcome = None
+    if cancelled():  # the stop came after brigit's last reply
+        queue.stop_cancelled(job)
+    elif isinstance(outcome, NeedsInput):
+        queue.wait_for_answer(job)
+    elif outcome is not None:
+        queue.fail(job, str(outcome))
+    else:
+        queue.complete(job, result)

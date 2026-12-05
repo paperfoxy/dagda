@@ -45,6 +45,14 @@ class Activity(models.Model):
         on_delete=models.SET_NULL,
         help_text="The entry that added it; undoing that entry removes it.",
     )
+    source_job = models.ForeignKey(
+        "journal.Job",
+        null=True,
+        blank=True,
+        related_name="activities",
+        on_delete=models.SET_NULL,
+        help_text="The task that added it; stopping that task removes it.",
+    )
     external_key = models.CharField(max_length=200, null=True, blank=True, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

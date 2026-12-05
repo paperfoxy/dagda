@@ -295,6 +295,14 @@ class MealItem(models.Model):
         on_delete=models.SET_NULL,
         help_text="The entry that added it; undoing that entry removes it.",
     )
+    source_job = models.ForeignKey(
+        "journal.Job",
+        null=True,
+        blank=True,
+        related_name="meal_items",
+        on_delete=models.SET_NULL,
+        help_text="The task that added it; stopping that task removes it.",
+    )
 
     class Meta:
         ordering = ["id"]

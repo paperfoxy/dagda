@@ -1,7 +1,7 @@
 {% load humanize %}{% spaceless %}
 <ol class="queue" id="queue" data-count="{{ jobs|length }}" aria-live="polite">
   {% for job in jobs %}
-    <li class="qcard qcard-{{ job.kind }} is-{{ job.status }}" data-job="{{ job.pk }}" data-state="{{ job.status }}">
+    <li class="qcard qcard-{{ job.kind }} is-{{ job.status }}{% if job.cancelled_at or job.entry.cancelled_at %} is-stopping{% endif %}" data-job="{{ job.pk }}" data-state="{{ job.status }}">
       <a class="qcard-link" href="{{ job.entry.get_absolute_url }}?from=dashboard">
         <span class="qcard-head">
           {% if job.kind == "analyse" %}
@@ -9,7 +9,7 @@
           {% else %}
             <i class="ph ph-{% if job.tracker_info %}{{ job.tracker_info.icon }}{% else %}squares-four{% endif %}" aria-hidden="true"></i><span class="qcard-kind">{% if job.tracker_info %}{{ job.tracker_info.name }}{% else %}{{ job.tracker|default:"Task"|title }}{% endif %}</span>
           {% endif %}
-          <span class="status status-{{ job.status }}">{{ job.get_status_display|lower }}</span>
+          {% if job.cancelled_at or job.entry.cancelled_at %}<span class="status status-cancelled">stopping</span>{% else %}<span class="status status-{{ job.status }}">{{ job.get_status_display|lower }}</span>{% endif %}
         </span>
         <span class="qcard-text">{% if job.kind == "analyse" %}{{ job.entry.text|truncatechars:110 }}{% else %}{{ job.instruction|default:job.entry.text|truncatechars:110 }}{% endif %}</span>
         <span class="qcard-meta">
@@ -20,6 +20,7 @@
           {% if job.status == "needs_input" %}<span>waiting on you</span>{% endif %}
         </span>
       </a>
+      {% if not job.cancelled_at and job.entry.can_cancel %}<div class="qcard-stop">{% if job.kind == "task" %}{% include "includes/stop_keys.html" with entry=job.entry job=job next="from=dashboard" compact=True %}{% else %}{% include "includes/stop_keys.html" with entry=job.entry job=None next="from=dashboard" compact=True %}{% endif %}</div>{% endif %}
     </li>
   {% endfor %}
 </ol>

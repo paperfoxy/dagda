@@ -660,11 +660,23 @@ def entry_meals(entry) -> list[tuple[Meal, list[MealItem]]]:
     return list(found.values())
 
 
-@transaction.atomic
 def undo_entry(entry) -> int:
     """Remove every item the entry added, then any dish or meal left empty.
     Returns how many items were removed."""
-    items = MealItem.objects.filter(source_entry=entry)
+    return _remove_items(MealItem.objects.filter(source_entry=entry))
+
+
+def undo_job(job) -> int:
+    """Remove the items one task added (a stopped task), then anything left empty."""
+    return _remove_items(MealItem.objects.filter(source_job=job))
+
+
+def claim_records(entry, job) -> None:
+    MealItem.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
+
+
+@transaction.atomic
+def _remove_items(items) -> int:
     meals = set(items.values_list("meal_id", flat=True))
     removed, _ = items.delete()
     Dish.objects.filter(meal_id__in=meals, items__isnull=True).delete()

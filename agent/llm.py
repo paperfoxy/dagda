@@ -9,15 +9,21 @@ from __future__ import annotations
 
 import json
 import logging
+import socket
+import threading
 import time
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
+from http.client import HTTPException
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
-import requests
 from django.conf import settings
 from django.utils.module_loading import import_string
+from urllib3.connection import HTTPConnection, HTTPSConnection
+from urllib3.exceptions import HTTPError as Urllib3Error
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +34,38 @@ class LLMError(Exception):
 
 class LLMUnavailable(LLMError):
     """The server could not be reached, timed out or is overloaded. Retry later."""
+
+
+class Cancelled(Exception):
+    """The person cancelled the entry while brigit was working on it."""
+
+
+# How often a call in flight checks whether its entry was cancelled.
+STOP_POLL_S = 1.0
+_watch = threading.local()
+
+
+@contextmanager
+def stop_when(check: Callable[[], bool]) -> Iterator[None]:
+    """While inside, a call to brigit checks `check()` every STOP_POLL_S seconds and
+    hangs up as soon as it is true. Closing the connection is how llama.cpp is told
+    to stop: it drops the request and frees the slot for the next job."""
+    previous = getattr(_watch, "check", None)
+    _watch.check = check
+    try:
+        yield
+    finally:
+        _watch.check = previous
+
+
+def _hang_up(conn: HTTPConnection) -> None:
+    sock = getattr(conn, "sock", None)
+    try:
+        if sock is not None:
+            sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+    conn.close()
 
 
 @dataclass
@@ -83,20 +121,59 @@ class LlamaCppClient:
         self.timeout = timeout
         self.last_response: dict[str, Any] | None = None  # raw JSON of the last reply
 
+    def _send(self, body: bytes) -> tuple[int, bytes]:
+        """POST to the server and return (status, body). Inside stop_when(), the request
+        runs on a helper thread while this one watches for a cancel and hangs up."""
+        parts = urlsplit(self.url)
+        cls = HTTPSConnection if parts.scheme == "https" else HTTPConnection
+        conn = cls(parts.hostname or "localhost", parts.port, timeout=self.timeout)
+        path = parts.path + (f"?{parts.query}" if parts.query else "")
+        box: dict[str, Any] = {}
+
+        def go() -> None:
+            try:
+                conn.request("POST", path, body=body, headers={"Content-Type": "application/json"})
+                response = conn.getresponse()
+                box["reply"] = (response.status, response.data)
+            except BaseException as exc:  # handed to the calling thread
+                box["error"] = exc
+
+        check = getattr(_watch, "check", None)
+        try:
+            if check is None:
+                go()
+            else:
+                thread = threading.Thread(target=go, name="llm-call", daemon=True)
+                thread.start()
+                while thread.is_alive():
+                    thread.join(STOP_POLL_S)
+                    if thread.is_alive() and check():
+                        _hang_up(conn)
+                        thread.join(5)
+                        raise Cancelled("Cancelled while brigit was working.")
+        finally:
+            conn.close()
+        if "error" in box:
+            raise box["error"]
+        return box["reply"]
+
     def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
         self.last_response = None
         if self.model:
             payload["model"] = self.model
         try:
-            response = requests.post(self.url, json=payload, timeout=self.timeout)
-        except (requests.ConnectionError, requests.Timeout) as exc:
+            status, raw = self._send(json.dumps(payload).encode())
+        except Cancelled:
+            raise
+        except (OSError, HTTPException, Urllib3Error) as exc:  # refused, reset, timed out
             raise LLMUnavailable(f"Could not reach {self.url}: {exc}") from exc
-        if response.status_code in (429, 502, 503, 504):
-            raise LLMUnavailable(f"LLM server busy or down (HTTP {response.status_code}).")
-        if response.status_code >= 400:
-            raise LLMError(f"LLM server error HTTP {response.status_code}: {response.text[:500]}")
+        text = raw.decode("utf-8", "replace")
+        if status in (429, 502, 503, 504):
+            raise LLMUnavailable(f"LLM server busy or down (HTTP {status}).")
+        if status >= 400:
+            raise LLMError(f"LLM server error HTTP {status}: {text[:500]}")
         try:
-            data = response.json()
+            data = json.loads(text)
         except ValueError as exc:
             raise LLMError("LLM server returned invalid JSON.") from exc
         self.last_response = data
@@ -208,6 +285,9 @@ class RecordingClient:
         log = LLMCallLog(job=self.job, kind=kind, request=json.loads(json.dumps(request)))
         try:
             reply = send()
+        except Cancelled:
+            log.content = "Cancelled: Dagda hung up on this call."
+            raise
         except Exception as exc:
             log.error = f"{type(exc).__name__}: {exc}"
             raise
@@ -232,6 +312,31 @@ class RecordingClient:
                 log.save()
             except Exception:  # logging must never break a job
                 logger.exception("Could not save the LLM call log")
+
+
+class CancelWatch:
+    """Wraps a client so a cancelled entry stops its job: checked before each call,
+    while it runs (by hanging up on brigit) and once it returns, so nothing the
+    model asked for after the cancel gets written."""
+
+    def __init__(self, client: LLMClient, cancelled: Callable[[], bool]) -> None:
+        self.client = client
+        self.cancelled = cancelled
+
+    def chat(self, messages, tools, *, thinking):
+        return self._guard(lambda: self.client.chat(messages, tools, thinking=thinking))
+
+    def structured(self, messages, schema, *, thinking):
+        return self._guard(lambda: self.client.structured(messages, schema, thinking=thinking))
+
+    def _guard(self, send: Callable[[], Any]) -> Any:
+        if self.cancelled():
+            raise Cancelled("Cancelled before brigit started.")
+        with stop_when(self.cancelled):
+            reply = send()
+        if self.cancelled():
+            raise Cancelled("Cancelled while brigit was working.")
+        return reply
 
 
 def call(tool_name: str, /, **arguments: Any) -> ToolCall:

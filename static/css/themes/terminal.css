@@ -24,7 +24,7 @@ button.roundkey::before, button.roundkey::after, button.side-fab::before, button
 button.link { border: 0; color: var(--accent); }
 .status { border-radius: 0; border-style: solid; color: var(--muted); border-color: var(--muted); text-transform: uppercase; font-size: .7rem; letter-spacing: .08em; }
 .status-done { color: var(--text); border-color: var(--text); }
-.status-needs_input { color: #ffcc33; border-color: #ffcc33; }
+.status-needs_input { color: var(--ask); border-color: var(--ask); }
 .widget-list li { border-top: 1px dashed var(--border); }
 .entries { list-style: none; padding: 0; }
 .entries li::before { content: "$ "; color: var(--muted); }

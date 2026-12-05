@@ -9,6 +9,7 @@
         {% else %}<p class="en-read"><i class="ph ph-brain" aria-hidden="true"></i> Working out what to do ({{ job.get_status_display|lower }})…</p>{% endif %}
       {% endfor %}
       {% if processing %}<p class="muted small">This page updates as brigit works.</p>{% endif %}
+      {% if entry.can_cancel %}<div class="en-cancel">{% url 'entry_action' entry.pk 'cancel' as cancel_url %}{% include "includes/confirm_key.html" with url=cancel_url label="Cancel entry" icon="x-circle" danger=True no_label="Keep going" hint="Stops brigit now and removes everything this entry has logged so far. Re-run brings it back." %}</div>{% endif %}
     </div></section>
 
     {% if records %}
@@ -17,7 +18,7 @@
       {% with row_records=records %}<ul class="hx-chips">{% for tracker, items in records %}{% for record in items %}<li>{% if record.url %}<a class="hx-chip" href="{{ record.url }}">{% else %}<span class="hx-chip">{% endif %}<i class="ph ph-{{ tracker.icon }}" aria-hidden="true"></i> {{ record.label }}{% if record.url %}</a>{% else %}</span>{% endif %}</li>{% endfor %}{% endfor %}</ul>{% endwith %}
     </section>
     {% elif not processing %}
-    <section class="card"><p class="muted small">{% if entry.status == "undone" %}Undone {{ entry.undone_at|date:"D j M, H:i" }}.{% else %}Nothing was added.{% endif %}</p></section>
+    <section class="card"><p class="muted small">{% if entry.status == "cancelled" %}Cancelled {{ entry.cancelled_at|date:"D j M, H:i" }}. Nothing it logged was kept.{% elif entry.status == "undone" %}Undone {{ entry.undone_at|date:"D j M, H:i" }}.{% else %}Nothing was added.{% endif %}</p></section>
     {% endif %}
 
     {% if tasks %}{% include "journal/_entry_tasks.html" %}{% endif %}

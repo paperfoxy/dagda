@@ -324,11 +324,23 @@ def entry_workouts(entry) -> list[tuple[Workout, list[WorkoutExercise]]]:
     return list(found.values())
 
 
-@transaction.atomic
 def undo_entry(entry) -> int:
     """Remove every set the entry added, then any exercise or workout left empty.
     Returns how many sets were removed."""
-    sets = Set.objects.filter(source_entry=entry)
+    return _remove_sets(Set.objects.filter(source_entry=entry))
+
+
+def undo_job(job) -> int:
+    """Remove the sets one task added (a stopped task), then anything left empty."""
+    return _remove_sets(Set.objects.filter(source_job=job))
+
+
+def claim_records(entry, job) -> None:
+    Set.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
+
+
+@transaction.atomic
+def _remove_sets(sets) -> int:
     touched = set(sets.values_list("workout_exercise_id", flat=True))
     workouts = set(
         WorkoutExercise.objects.filter(id__in=touched).values_list("workout_id", flat=True)

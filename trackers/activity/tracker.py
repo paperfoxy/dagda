@@ -308,6 +308,12 @@ call log_activity to correct something."""
     def undo_entry(self, entry) -> int:
         return services.undo_entry(entry)
 
+    def claim_records(self, entry, job) -> None:
+        services.claim_records(entry, job)
+
+    def undo_job(self, job) -> int:
+        return services.undo_job(job)
+
     def dashboard_widget(self, request, today) -> Widget:
         return Widget(
             template="activity/_widget.html",

@@ -48,6 +48,15 @@ def undo_entry(entry) -> int:
     return removed
 
 
+def undo_job(job) -> int:
+    removed, _ = Activity.objects.filter(source_job=job).delete()
+    return removed
+
+
+def claim_records(entry, job) -> None:
+    Activity.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
+
+
 def week_totals(today: date) -> dict:
     """Minutes, km and count since Monday, plus the latest activity."""
     monday = day_start(today - timedelta(days=today.weekday()))

@@ -181,6 +181,15 @@ class Tracker(ABC):
         """Remove what this entry added. Returns how many records were removed."""
         return 0
 
+    def claim_records(self, entry: Entry, job: Job) -> None:
+        """Mark the records this entry added that no task has claimed yet as added by
+        this task. Called after each tool call that worked."""
+        return None
+
+    def undo_job(self, job: Job) -> int:
+        """Remove what one task added (a stopped task). Returns how many records went."""
+        return 0
+
     def quick_actions(self) -> list[QuickAction]:
         """Actions devices can run with no LLM (the device API)."""
         return []

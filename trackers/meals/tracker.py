@@ -662,6 +662,12 @@ remove_dish or delete_meal. Never call log_meal to change or remove something.""
     def undo_entry(self, entry) -> int:
         return services.undo_entry(entry)
 
+    def claim_records(self, entry, job) -> None:
+        services.claim_records(entry, job)
+
+    def undo_job(self, job) -> int:
+        return services.undo_job(job)
+
     def quick_actions(self):
         from trackers.meals.quick import QUICK_ACTIONS
 

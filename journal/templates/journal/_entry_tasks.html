@@ -1,11 +1,12 @@
 {% comment %}One printed ticket per task (Ben picked B with the bold heading, 5 Dec): "TASK 01 · tracker" over a tear line with the status as a rubber stamp, the instruction, then every tool call and question as its own LCD sub-card (nothing to expand), then the result.{% endcomment %}
 {% for job in tasks %}
-  <section class="card en-ticket tone-{% if job.status == 'done' %}ok{% elif job.status == 'needs_input' %}needs_input{% elif job.status == 'queued' or job.status == 'running' or job.status == 'blocked' %}busy{% else %}failed{% endif %}">
+  <section class="card en-ticket tone-{% if job.status == 'done' %}ok{% elif job.status == 'cancelled' %}cancelled{% elif job.status == 'needs_input' %}needs_input{% elif job.status == 'queued' or job.status == 'running' or job.status == 'blocked' %}busy{% else %}failed{% endif %}">
     {% with n=job.plan_ref|default:forloop.counter|stringformat:"02d" %}
-    <header class="et-head"><span class="et-label"><span class="et-task">TASK</span><b class="et-n">{{ n }}</b><span class="et-tracker"><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i>{{ job.label|upper }}</span>{% for dep in job.depends_on.all %}<span class="et-after">AFTER {{ dep.plan_ref|stringformat:"02d" }}</span>{% endfor %}</span><span class="et-dots" aria-hidden="true"></span><span class="et-stamp">{{ job.get_status_display|upper }}{% if job.secs is not None %}<small>{{ job.secs }}S</small>{% endif %}</span></header>
+    <header class="et-head"><span class="et-label"><span class="et-task">TASK</span><b class="et-n">{{ n }}</b><span class="et-tracker"><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i>{{ job.label|upper }}</span>{% for dep in job.depends_on.all %}<span class="et-after">AFTER {{ dep.plan_ref|stringformat:"02d" }}</span>{% endfor %}</span><span class="et-dots" aria-hidden="true"></span><span class="et-stamp">{% if job.status == "running" and job.cancelled_at %}STOPPING{% else %}{{ job.get_status_display|upper }}{% endif %}{% if job.secs is not None %}<small>{{ job.secs }}S</small>{% endif %}</span></header>
     {% endwith %}
     <p class="et-instr">{{ job.instruction }}</p>
     {% if job.events or job.error %}<div class="en-subs">{% for ev in job.events %}{% include "journal/_entry_event.html" %}{% endfor %}{% if job.error %}{% include "journal/_entry_fail.html" %}{% endif %}</div>{% endif %}
+    {% if job.can_stop and not entry.cancelled_at %}<div class="et-stop">{% url 'stop_task' job.pk as stop_url %}{% include "includes/confirm_key.html" with url=stop_url label="Stop task" icon="stop-circle" danger=True no_label="Keep going" hint="Removes what this task has logged. The rest of the entry carries on." %}</div>{% endif %}
     {% if job.result %}<p class="en-result"><i class="ph ph-check" aria-hidden="true"></i> {{ job.result }}</p>{% endif %}
   </section>
 {% endfor %}

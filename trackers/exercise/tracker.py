@@ -373,6 +373,12 @@ automatically. Set new_session only when the person says it was a separate worko
     def undo_entry(self, entry) -> int:
         return services.undo_entry(entry)
 
+    def claim_records(self, entry, job) -> None:
+        services.claim_records(entry, job)
+
+    def undo_job(self, job) -> int:
+        return services.undo_job(job)
+
     def alert_types(self):
         from trackers.exercise.alerts import ALERT_TYPES
 

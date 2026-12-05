@@ -46,6 +46,11 @@ network.
    Both keys flip to Confirm / Cancel and say what will go before doing it. Changes an entry made to older records, such
    as a correction or a deletion, are not reversed. Tasks read dates like "this morning"
    from when the entry was typed, so a re-run days later still lands on the right day.
+   While an entry is still running, **Cancel entry** (entry page, History, or the stop key
+   on any queue card) stops everything and removes all it logged; **Stop task** stops one
+   task, removes only what that task logged, skips tasks that wait on it and lets the rest
+   carry on. If brigit is mid-call, the worker hangs up within a second, which makes
+   llama.cpp drop the request and free its slot.
 8. A Dagda day runs 5am to 5am, so a 1am snack or a late gym session counts to the
    evening before: meals' days, the dashboard, week drums, heatmaps, days-since, history,
    alerts and brigit's "today" all agree. Settings → You → **Day starts at 5am** switches
