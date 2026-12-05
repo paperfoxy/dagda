@@ -79,8 +79,8 @@
       <p class="btns">
         <a class="btn sm" href="{% url 'exercise:workout_edit' workout.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit</a>
         {% if workout.source_entry %}<a class="btn sm" href="{{ workout.source_entry.get_absolute_url }}"><i class="ph ph-note" aria-hidden="true"></i> From this entry</a>{% endif %}
-        <a class="btn sm danger" href="{% url 'exercise:workout_delete' workout.pk %}"><i class="ph ph-trash" aria-hidden="true"></i> Delete</a>
       </p>
+      {% url 'exercise:workout_delete' workout.pk as del_url %}{% include "includes/delete_key.html" with url=del_url label="Delete workout" %}
       {% if workout.kcal %}
         <p class="muted small">Calories are estimates from typical effort levels and your body weight, counting about 4 seconds per rep. The total also counts rest between sets.</p>
       {% elif not weight %}

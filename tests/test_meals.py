@@ -411,7 +411,9 @@ def test_meal_edit_and_delete_pages(logged_in):
     bad = dict(data, **{"items-0-servings": "1"})
     assert "not both" in logged_in.post(url, bad).content.decode()
     delete = reverse("meals:meal_delete", args=[meal.pk])
-    assert "Delete this meal?" in logged_in.get(delete).content.decode()
+    assert logged_in.get(delete).url == reverse(
+        "meals:meal", args=[meal.pk]
+    )  # no page; the key confirms
     logged_in.post(delete)
     assert not Meal.objects.exists()
 

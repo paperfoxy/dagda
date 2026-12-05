@@ -61,7 +61,7 @@ def _post_data(workout, **overrides):
 def test_edit_page_renders(logged_in):
     workout = _workout()
     html = logged_in.get(reverse("exercise:workout_edit", args=[workout.pk])).content.decode()
-    assert "Leg Press" in html and "Remove this exercise" in html
+    assert "Leg Press" in html and "Remove Leg Press from this workout" in html
     detail = logged_in.get(workout.get_absolute_url()).content.decode()
     assert reverse("exercise:workout_edit", args=[workout.pk]) in detail
 
@@ -118,7 +118,10 @@ def test_removing_everything_deletes_workout(logged_in):
 def test_delete_workout_confirms_first(logged_in):
     workout = _workout()
     url = reverse("exercise:workout_delete", args=[workout.pk])
-    assert "Delete this workout?" in logged_in.get(url).content.decode()
+    # No separate page: the workout page has a Delete key that flips to Confirm / Cancel.
+    assert logged_in.get(url).url == workout.get_absolute_url()
+    detail = logged_in.get(workout.get_absolute_url()).content.decode()
+    assert f'action="{url}"' in detail and "data-confirm" in detail and "Confirm" in detail
     assert Workout.objects.exists()
     logged_in.post(url)
     assert not Workout.objects.exists()

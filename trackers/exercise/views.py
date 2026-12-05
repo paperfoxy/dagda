@@ -143,19 +143,28 @@ def workout_edit(request, pk):
                     return redirect("exercise:workout_list")
             messages.success(request, "Workout saved.")
             return redirect(workout)
+    slot = page.workout_detail(workout.pk, None, page.categories()).cat["slot"]
     return render(
-        request, "exercise/workout_edit.html", {"workout": workout, "form": form, "blocks": blocks}
+        request,
+        "exercise/workout_edit.html",
+        {
+            "workout": workout,
+            "form": form,
+            "blocks": blocks,
+            "slot": slot,
+            "kinds": Set.Kind.choices,
+        },
     )
 
 
 @require_http_methods(["GET", "POST"])
 def workout_delete(request, pk):
     workout = get_object_or_404(Workout, pk=pk)
-    if request.method == "POST":
-        workout.delete()
-        messages.success(request, f"Deleted {workout}.")
-        return redirect("exercise:workout_list")
-    return render(request, "exercise/workout_delete.html", {"workout": workout})
+    if request.method != "POST":
+        return redirect(workout)  # deleting is a Delete key that flips to Confirm
+    workout.delete()
+    messages.success(request, f"Deleted {workout}.")
+    return redirect("exercise:workout_list")
 
 
 @require_http_methods(["GET", "POST"])

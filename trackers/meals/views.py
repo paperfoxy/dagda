@@ -440,18 +440,51 @@ def meal_edit(request, pk: int):
                 return redirect("meals:day", day.isoformat())
         messages.success(request, "Meal saved.")
         return redirect("meals:meal", meal.pk)
-    return render(request, "meals/meal_edit.html", {"meal": meal, "form": form, "items": items})
+    # Each row's nutrition per gram and per serving (where known), so the page can
+    # total the meal as amounts change; rows grouped by dish as on the meal view.
+    groups: list[dict] = []
+    for f in items:
+        food = f.instance.food
+        for unit, kw in (("g", {"grams": 1}), ("s", {"servings": 1})):
+            try:
+                setattr(f, f"per_{unit}", food.nutrition_for(**kw))
+            except ValueError:
+                setattr(f, f"per_{unit}", None)
+        try:
+            f.n = f.instance.nutrition()
+        except (ValueError, TypeError):
+            f.n = Nutrition()
+        f.bars = macro_bar(f.n)
+        dish = f.instance.dish
+        if dish is not None and groups and groups[-1]["dish"] == dish:
+            groups[-1]["forms"].append(f)
+        else:
+            groups.append({"dish": dish, "forms": [f]})
+    totals = meal.nutrition()
+    return render(
+        request,
+        "meals/meal_edit.html",
+        {
+            "meal": meal,
+            "form": form,
+            "items": items,
+            "groups": groups,
+            "totals": totals,
+            "ring": ring(totals),
+            "types": Meal.Type.choices,
+        },
+    )
 
 
 @require_http_methods(["GET", "POST"])
 def meal_delete(request, pk: int):
     meal = get_object_or_404(Meal, pk=pk)
-    if request.method == "POST":
-        day = meal.date
-        meal.delete()
-        messages.success(request, "Meal deleted.")
-        return redirect("meals:day", day.isoformat())
-    return render(request, "meals/meal_delete.html", {"meal": meal})
+    if request.method != "POST":
+        return redirect("meals:meal", meal.pk)  # deleting is a Delete key that flips to Confirm
+    day = meal.date
+    meal.delete()
+    messages.success(request, "Meal deleted.")
+    return redirect("meals:day", day.isoformat())
 
 
 @require_GET
