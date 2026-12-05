@@ -609,6 +609,41 @@ document.addEventListener("change", (e) => {
     const live = document.getElementById("entry-live");
     if (live && window.htmx) htmx.ajax("GET", location.pathname.replace(/\/?$/, "/live/"), { target: "#entry-live", swap: "outerHTML" });
   });
+  // Keep the bell and both lists current without a reload: a question brigit asks, or an
+  // alert, turns up within a few seconds. A list is only swapped when it changed, and the
+  // questions list never while an answer is being typed into it.
+  const swap = (id, html) => {
+    const old = document.getElementById(id); if (!old) return;
+    const t = document.createElement("template"); t.innerHTML = html.trim();
+    const fresh = t.content.firstElementChild; if (!fresh) return;
+    old.replaceWith(fresh); if (window.htmx) htmx.process(fresh);
+  };
+  const poll = async () => {
+    const p = panel(), c = document.querySelector("[data-q-count]");
+    if (!p || !c || document.hidden || !p.dataset.bellUrl) return;
+    let s; try { const r = await fetch(p.dataset.bellUrl, { headers: { Accept: "application/json" } }); if (!r.ok) return; s = await r.json(); } catch { return; }
+    const shown = [...document.querySelectorAll("#qp-list .qc")].map((q) => +q.id.slice(3));
+    const typing = document.activeElement?.closest?.("#qp-list") && document.activeElement.value;
+    if (shown.join() !== s.questions.join() && !typing && !document.querySelector("#qp-list .is-leaving")) {
+      swap("qp-list", s.questions_html);
+      const n = document.querySelector("[data-q-n]"); if (n) n.textContent = s.questions.length;
+      if (s.questions.some((id) => !shown.includes(id))) document.querySelectorAll(".bell-key").forEach((b) => { b.classList.remove("is-ping"); void b.offsetWidth; b.classList.add("is-ping"); });
+    }
+    const before = parseInt(c.dataset.alerts) || 0;
+    if (s.alerts !== before) {
+      swap("qa-list", s.alerts_html);
+      c.dataset.alerts = s.alerts;
+      const tab = document.querySelector('[data-q-tab="alerts"]');
+      let an = document.querySelector("[data-a-n]");
+      if (s.alerts && !an && tab) { an = document.createElement("span"); an.className = "qp-n is-new"; an.dataset.aN = ""; tab.append(" ", an); }
+      if (an) { if (s.alerts) an.textContent = s.alerts; else an.remove(); }
+      document.querySelectorAll(".bell-key").forEach((b) => b.classList.toggle("has-error", !!s.error));
+      if (p.open && p.dataset.tab === "alerts") markRead(p);
+    }
+    setBell();
+  };
+  setInterval(poll, 8000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 })();
 
 /* Question cards: Enter in the typed answer line sends what you typed, not the first

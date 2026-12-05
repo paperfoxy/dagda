@@ -3,10 +3,12 @@ The bell's panel on every page, two tabs. Questions: each open question its own 
 keys, LCD answer line); answering or dismissing swaps the list in place (htmx), the card folds
 away and the bell count follows. Alerts: the confirmations that used to pop up on the page
 ("Meal saved."), newest first; opening the tab marks them read.
+Both lists and the counts keep up without a reload: dagda.js asks bell_state every few
+seconds and swaps in a list when it changed (not while you are typing an answer).
 The bell throws it out as a drawer from the right edge (Ben, 5 Dec); no close key, a tap
 outside it (on the backdrop) or Escape shuts it.
 {% endcomment %}
-<dialog class="qp card" id="qpanel" aria-labelledby="qp-title" data-tab="{% if open_questions or not unread_alerts %}questions{% else %}alerts{% endif %}" data-read-url="{% url 'alerts_read' %}">
+<dialog class="qp card" id="qpanel" aria-labelledby="qp-title" data-tab="{% if open_questions or not unread_alerts %}questions{% else %}alerts{% endif %}" data-read-url="{% url 'alerts_read' %}" data-bell-url="{% url 'bell_state' %}">
   <div class="qp-frame panel" tabindex="-1" autofocus>
     <header class="qp-head">
       <h2 id="qp-title" class="sr-only">Questions and alerts</h2>
@@ -17,13 +19,7 @@ outside it (on the backdrop) or Escape shuts it.
     </header>
     <div class="qp-pane qp-pane-questions" role="tabpanel">{% include "journal/_qpanel_list.html" with questions=question_list %}</div>
     <div class="qp-pane qp-pane-alerts" role="tabpanel">
-      <div class="qp-list">
-        {% for a in alert_list %}
-        {% with t=a.created_at|timesince %}<{% if a.url %}a href="{{ a.url }}"{% else %}div{% endif %} class="qa qa-{{ a.level }}{% if not a.read %} is-new{% endif %}"><i class="qa-lamp" aria-hidden="true"></i><span class="qa-text">{{ a.text }}</span><span class="qa-when">{% if t|slice:":2" == "0 " or t|slice:":2" == "0 " %}just now{% else %}{{ t }} ago{% endif %}</span></{% if a.url %}a{% else %}div{% endif %}>{% endwith %}
-        {% empty %}
-        <div class="qp-empty"><i class="ph ph-bell-simple-slash" aria-hidden="true"></i><p>No alerts yet. Things you save show up here.</p></div>
-        {% endfor %}
-      </div>
+      {% include "journal/_qpanel_alerts.html" %}
     </div>
   </div>
 </dialog>
