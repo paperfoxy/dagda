@@ -1,0 +1,11 @@
+<section class="card st-sec sidepanel" id="st-about">
+  <h2 class="st-h"><i class="ph ph-cpu" aria-hidden="true"></i> Versions</h2>
+  <div class="lcd st-versions">
+    <div class="st-ver st-main"><span>Dagda</span><b>v{{ dagda_version }}</b></div>
+    {% for tracker in trackers %}<div class="st-ver{% if tracker not in enabled %} is-off{% endif %}"><span><i class="st-led" aria-hidden="true"></i>{{ tracker.name }}{% if tracker not in enabled %} <small>off</small>{% endif %}</span><b>v{{ tracker.version }}</b></div>{% endfor %}
+  </div>
+  <div class="st-account">
+    <span class="muted small">Logged in as <b>{{ user.get_username }}</b></span>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn mv-key"><i class="ph ph-sign-out" aria-hidden="true"></i> Log out</button></form>
+  </div>
+</section>

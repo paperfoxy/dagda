@@ -1,59 +1,42 @@
 {% extends "base.html" %}
 {% block title %}Settings · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
 {% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>Settings</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.body_weight_kg.label_tag }}
-    {{ form.body_weight_kg }}
-    {% for error in form.body_weight_kg.errors %}<p class="message error">{{ error }}</p>{% endfor %}
-    <p class="muted small">Used to estimate calories burned. Leave blank to hide the estimates.</p>
-    <fieldset class="targets">
-      <legend>Daily targets</legend>
-      <div class="grid">
-        <div>{{ form.kcal_target.label_tag }}{{ form.kcal_target }}</div>
-        <div>{{ form.protein_target_g.label_tag }}{{ form.protein_target_g }}</div>
-        <div>{{ form.carbs_target_g.label_tag }}{{ form.carbs_target_g }}</div>
-        <div>{{ form.fat_target_g.label_tag }}{{ form.fat_target_g }}</div>
+{% comment %}MOCK: ?v=a long page with a jump panel | b selector keys, one section at a time | c tile grid.{% endcomment %}
+<div class="split-layout st st-{{ variant }}">
+  <div class="split-main">
+    <section class="card st-top"><div class="panel">
+      <h1 class="day-title">Settings</h1>
+      {% if variant == "b" %}
+      <nav class="st-tabs" role="tablist">{% for key, label, icon in sections %}<label class="key fl-key fe-radio st-tab"><input type="radio" name="st-tab" value="{{ key }}"{% if forloop.first %} checked{% endif %}><i class="ph ph-{{ icon }}" aria-hidden="true"></i> {{ label }}</label>{% endfor %}</nav>
+      {% endif %}
+    </div></section>
+    <form method="post" id="settings-form" class="st-form">
+      {% csrf_token %}
+      <div class="st-grid">
+        {% include "journal/settings/_you.html" %}
+        {% include "journal/settings/_targets.html" %}
+        {% include "journal/settings/_look.html" %}
+        {% if variant != "a" %}{% include "journal/settings/_import.html" %}{% endif %}
+        {% if variant == "b" %}{% include "journal/settings/_about.html" %}{% endif %}
       </div>
-      {% for f in form %}{% if f.name|slice:"-6:" == "target" or f.name|slice:"-8:" == "target_g" %}{% for error in f.errors %}<p class="message error">{{ f.label }}: {{ error }}</p>{% endfor %}{% endif %}{% endfor %}
-      <p class="muted small">What the meals page gauges fill towards each day.</p>
-    </fieldset>
-    <label>Theme</label>
-    <div class="themes">
-      {% for t in themes %}
-        <label class="theme-option">
-          <input type="radio" name="theme" value="{{ t.slug }}"{% if form.theme.value == t.slug %} checked{% endif %}>
-          <span>
-            <strong>{{ t.name }}</strong>
-            <span class="swatches">{% for colour in t.swatches %}<span style="background: {{ colour }}"></span>{% endfor %}</span>
-            <span class="muted small">{{ t.description }}</span>
-          </span>
-        </label>
-      {% endfor %}
-    </div>
-    {% for error in form.theme.errors %}<p class="message error">{{ error }}</p>{% endfor %}
-    <button type="submit">Save</button>
-  </form>
-</section>
-{% url 'exercise:strong_import' as strong_url %}{% if strong_url %}
-<section class="card">
-  <h2>Import</h2>
-  <p class="muted small">Bring in your workout history from a Strong CSV export. Upload it as often as you like; only new sets are added.</p>
-  <p class="btns"><a class="btn" href="{{ strong_url }}"><i class="ph ph-upload-simple" aria-hidden="true"></i> Import from Strong</a></p>
-</section>
-{% endif %}
-<section class="card">
-  <h2>Versions</h2>
-  <table class="session-table">
-    <tbody>
-      <tr><td>Dagda</td><td>v{{ dagda_version }}</td></tr>
-      {% for tracker in trackers %}
-        <tr><td>{{ tracker.name }}{% if tracker not in enabled %} <span class="muted small">(off)</span>{% endif %}</td><td>v{{ tracker.version }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</section>
+      <div class="st-save"><button type="submit" class="btn primary mv-key big"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Save settings</button></div>
+    </form>
+    {% if variant == "c" %}{% include "journal/settings/_about.html" %}{% endif %}
+  </div>
+  {% if variant == "a" %}
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="st-side" aria-expanded="false" aria-label="Sections, import and versions"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="st-side" aria-label="Sections, import and versions">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    <section class="card sidepanel">
+      <h2>Jump to</h2>
+      <div class="st-jump">{% for key, label, icon in sections %}{% if key != "import" and key != "about" %}<a class="key fl-key" href="#st-{{ key }}"><i class="ph ph-{{ icon }}" aria-hidden="true"></i> {{ label }}</a>{% endif %}{% endfor %}</div>
+    </section>
+    {% include "journal/settings/_import.html" %}
+    {% include "journal/settings/_about.html" %}
+  </aside>
+  {% endif %}
+</div>
 {% endblock %}

@@ -1,0 +1,12 @@
+<section class="card st-sec" id="st-targets"><div class="panel">
+  <h2 class="st-h"><i class="ph ph-target" aria-hidden="true"></i> Daily targets</h2>
+  <div class="fe-nums st-targets" data-target-check>
+    <label class="lcd fe-box fe-num fe-kcal"><span class="lcd-label">kcal</span><span class="fe-in"><input type="number" name="kcal_target" value="{{ form.kcal_target.value|default_if_none:'' }}" inputmode="numeric" data-t="kcal"><small>kcal</small></span></label>
+    <label class="lcd fe-box fe-num fe-carbs"><span class="lcd-label">carbs</span><span class="fe-in"><input type="number" name="carbs_target_g" value="{{ form.carbs_target_g.value|default_if_none:'' }}" inputmode="numeric" data-t="c"><small>g</small></span></label>
+    <label class="lcd fe-box fe-num fe-fat"><span class="lcd-label">fat</span><span class="fe-in"><input type="number" name="fat_target_g" value="{{ form.fat_target_g.value|default_if_none:'' }}" inputmode="numeric" data-t="f"><small>g</small></span></label>
+    <label class="lcd fe-box fe-num fe-protein"><span class="lcd-label">protein</span><span class="fe-in"><input type="number" name="protein_target_g" value="{{ form.protein_target_g.value|default_if_none:'' }}" inputmode="numeric" data-t="p"><small>g</small></span></label>
+    <div class="fe-split st-split" aria-hidden="true"><i class="c"></i><i class="f"></i><i class="p"></i></div>
+    <p class="muted small fe-check st-check" data-check>What the meals page gauges fill towards each day.</p>
+  </div>
+  {% for f in form %}{% if f.name|slice:"-6:" == "target" or f.name|slice:"-8:" == "target_g" %}{% for error in f.errors %}<p class="message error">{{ f.label }}: {{ error }}</p>{% endfor %}{% endif %}{% endfor %}
+</div></section>
