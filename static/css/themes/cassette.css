@@ -239,3 +239,11 @@ button.btn { color: var(--text); }
 .statkey:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #8a7b5e; }
 .statkey[aria-checked="true"] { transform: translateY(3px); color: var(--text); border-color: #8a7b5e; background: linear-gradient(#e4dbc2, #cfc3a4); box-shadow: inset 0 2px 4px rgba(0,0,0,.3), 0 1px 0 #7a6a50; }
 .statkey[aria-checked="true"] .sk-led { background: var(--amber); box-shadow: 0 0 6px var(--amber), 0 0 2px #fff3d0 inset; }
+
+/* Standard LCD window (Ben, 5 Dec): every sunk LCD takes the Activity card's cassette
+   window look: thin bevel, rounded corners, dark green-grey glass, deep inset shadow. */
+.heatmap, .reclcd, .vollcd, .prog, .lc-meter, .weekchart, .leftlcd,
+.mealcard .meal-lcd, .mv .mv-ring, .sharelcd, .lcd, .gauge-lcd.lcd, .meals-widget .gauge-lcd.lcd {
+  border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 10px;
+  background: linear-gradient(160deg, #2a2f28, #141712); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
+.hm-window .heatmap, .b1-window .heatmap { border: 0; background: transparent; box-shadow: none; }
