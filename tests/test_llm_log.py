@@ -42,7 +42,7 @@ def test_raw_response_and_usage_are_kept(enqueue):
 
     enqueue("ran")
     drain(RawClient([plan(task(1, "log a run")), "Nothing to do."]))
-    log = LLMCallLog.objects.get(kind="chat")
+    log = LLMCallLog.objects.get(job__kind="task")
     assert (log.reasoning, log.prompt_tokens, log.completion_tokens) == ("hmm", 120, 7)
     assert log.response["usage"]["prompt_tokens"] == 120
 

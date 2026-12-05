@@ -78,7 +78,7 @@ class PlannedTask(BaseModel):
 
 
 class Plan(BaseModel):
-    # Required, so the schema grammar cannot let the model skip the list.
+    # Required, so a reply without the list is invalid and gets asked again.
     tasks: list[PlannedTask] = Field(max_length=MAX_TASKS)
 
 
@@ -124,6 +124,14 @@ def _tracker_line(tracker) -> str:
     return f"{line} Tools: {tools}."
 
 
+def _json_part(text: str) -> str:
+    """The JSON object in a reply, without a ```json fence or words around it."""
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end < start:
+        return text
+    return text[start : end + 1]
+
+
 def plan_schema(slugs) -> dict:
     """The Plan schema with tracker limited to the enabled trackers, so the
     model cannot invent one."""
@@ -160,10 +168,15 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
     checked_empty = False
     attempt = 0
     while True:
-        raw = client.structured(messages, schema, thinking=thinking)
+        # The JSON shape is always in the prompt; LLM_ANALYSE_SCHEMA also forces it
+        # with a grammar (see settings for which models want that).
+        if settings.LLM_ANALYSE_SCHEMA:
+            raw = client.structured(messages, schema, thinking=thinking)
+        else:
+            raw = client.chat(messages, [], thinking=thinking).content
         messages.append({"role": "assistant", "content": raw})
         try:
-            plan = Plan.model_validate_json(raw)
+            plan = Plan.model_validate_json(_json_part(raw))
             _validate_plan(plan, slugs)
         except (ValidationError, ValueError) as exc:
             plan = None

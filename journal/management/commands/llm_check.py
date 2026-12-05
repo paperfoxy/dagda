@@ -4,13 +4,14 @@
     uv run python manage.py llm_check --last 3
 
 It sends the real analyse prompt a few ways and prints what came back, so a
-model that answers {"tasks": []} to everything shows which part is to blame.
+model that answers {"tasks": []} shows which part is to blame (on 5 Dec, Qwen4
+did that only with the schema grammar and thinking off: set LLM_ANALYSE_SCHEMA by
+which of A and B works and is faster).
 Nothing is saved.
 """
 
 from __future__ import annotations
 
-import json
 import time
 
 import requests
@@ -49,23 +50,25 @@ class Command(BaseCommand):
             return
         schema = plan_schema(slugs)
         client = LlamaCppClient(base, settings.LLM_MODEL, settings.LLM_TIMEOUT_S)
-        plain = messages[:-1] + [
-            {
-                "role": "user",
-                "content": messages[-1]["content"]
-                + "\n\nReply with JSON only, matching this schema:\n"
-                + json.dumps(schema),
-            }
-        ]
+        on = settings.LLM_ANALYSE_SCHEMA
         variants = [
             (
-                "A. As Dagda sends it (schema, thinking off)",
+                "A. Schema grammar, thinking off (LLM_ANALYSE_SCHEMA=true)"
+                + (" <- what Dagda sends now" if on else ""),
                 lambda: client.structured(messages, schema, thinking=False),
             ),
-            ("B. Schema, thinking on", lambda: client.structured(messages, schema, thinking=True)),
             (
-                "C. No schema, JSON asked for in the prompt, thinking off",
-                lambda: client.chat(plain, [], thinking=False).content,
+                "B. JSON in the prompt only, thinking off (LLM_ANALYSE_SCHEMA=false)"
+                + ("" if on else " <- what Dagda sends now"),
+                lambda: client.chat(messages, [], thinking=False).content,
+            ),
+            (
+                "C. Thinking on (LLM_THINKING_ANALYSE=true)",
+                lambda: (
+                    client.structured(messages, schema, thinking=True)
+                    if on
+                    else client.chat(messages, [], thinking=True).content
+                ),
             ),
         ]
         for title, send in variants:
