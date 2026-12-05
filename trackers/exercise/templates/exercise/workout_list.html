@@ -47,7 +47,6 @@
           <hr class="groove">
           {# Days since the last push, pull and legs: tinted plates, as on the dashboard card (Ben, 5 Dec). #}
           <div class="since">
-            <span class="gym-title">days since</span>
             <div class="ew-since since-plates">
               {% for d in since %}<div class="dsb cat-{{ d.key }}" aria-label="Last {{ d.key }}: {% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}yesterday{% else %}{{ d.days }} days ago{% endif %}"><span class="dsb-name">{{ d.key }}</span><span class="dsb-n">{% if d.days is None %}–{% else %}{{ d.days }}{% endif %}</span><span class="dsb-u">{% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}day ago{% else %}days ago{% endif %}</span></div>{% endfor %}
             </div>
