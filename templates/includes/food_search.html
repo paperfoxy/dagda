@@ -1,0 +1,17 @@
+{% comment %}
+LCD food search: a text box that opens downwards into a list of matching foods. Typing
+narrows it (server search, so it scales); arrow keys move, Enter or a tap picks one into the
+hidden input. With nothing matching, Enter (or the "+ New food" row) opens the dialog named by
+`new_dialog`, its name box prefilled. Params: name (hidden input name), label, exclude (pk),
+new_dialog (dialog id, optional), placeholder.
+{% endcomment %}
+<div class="lcd fe-box fs" data-food-search data-url="{% url 'meals:food_search' %}"{% if exclude %} data-exclude="{{ exclude }}"{% endif %}{% if new_dialog %} data-new-dialog="{{ new_dialog }}"{% endif %}>
+  <label class="lcd-label" for="fs-{{ name }}">{{ label|default:"food" }}</label>
+  <div class="fs-line">
+    <i class="ph ph-magnifying-glass fs-glass" aria-hidden="true"></i>
+    <input type="text" id="fs-{{ name }}" class="fs-input" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="fs-list-{{ name }}" autocomplete="off" placeholder="{{ placeholder|default:'Type to search your foods' }}">
+    <button type="button" class="fs-clear" aria-label="Clear" hidden><i class="ph ph-x" aria-hidden="true"></i></button>
+  </div>
+  <input type="hidden" name="{{ name }}" class="fs-value">
+  <ul class="fs-list" id="fs-list-{{ name }}" role="listbox" hidden></ul>
+</div>

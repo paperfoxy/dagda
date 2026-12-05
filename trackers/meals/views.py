@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -961,3 +961,38 @@ def recipe_add_food(request, pk: int):
     else:
         messages.success(request, f"Added {name}.")
     return back
+
+
+@require_GET
+def food_search(request):
+    """Foods for the LCD search box: names containing every typed word, names that start
+    with the text first, then the most used. Recipes are left out; ?exclude=<pk> drops one."""
+    q = request.GET.get("q", "").strip()
+    foods = Food.objects.filter(is_recipe=False).annotate(
+        n_used=Count("meal_items", distinct=True) + Count("used_in", distinct=True)
+    )
+    for word in q.split():
+        foods = foods.filter(name__icontains=word)
+    if request.GET.get("exclude", "").isdigit():
+        foods = foods.exclude(pk=int(request.GET["exclude"]))
+    low = q.lower()
+    found = sorted(
+        foods, key=lambda f: (not f.name.lower().startswith(low), -f.n_used, f.name.lower())
+    )
+    return JsonResponse(
+        {
+            "results": [
+                {
+                    "pk": f.pk,
+                    "name": f.name,
+                    "kcal": round(f.kcal),
+                    "per": "100 g"
+                    if f.basis == Food.Basis.PER_100G
+                    else (f.serving_label or "serving"),
+                    "est": f.is_estimate,
+                }
+                for f in found[:12]
+            ],
+            "more": max(len(found) - 12, 0),
+        }
+    )
