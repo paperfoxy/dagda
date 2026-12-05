@@ -406,6 +406,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .roundkey::-webkit-details-marker { display: none; }
 .roundkey:hover, .roundkey:focus-visible, details[open] > .roundkey { border-color: var(--accent); color: var(--accent); }
 .roundkey:active { transform: translateY(1px); }
+button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; letter-spacing: 0; }
 .alert-count { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
   background: var(--warn); color: var(--on-accent); font-size: .7rem; font-weight: 800; line-height: 18px; text-align: center; }
 .dropdown { position: relative; }
