@@ -386,6 +386,7 @@ How the current versions were reached:
 | | Phase 5 | "No workout lately" alert type (off by default) | 0.20.0 |
 | | #62 | Renamed Exercise to Gym (pages at /gym/); only things done at the gym, walks and rides elsewhere go to Out and about; the heatmap's catch-all colour is "other" | 0.21.0 |
 | | #63 | The day starts at 5am: workouts after midnight count to the evening before | 0.22.0 |
+| | #71 | Sets remember the task that added them, so stopping one task undoes only its sets | 0.23.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -416,11 +417,13 @@ How the current versions were reached:
 | | #58 | Rules reordered with recipes first; estimate answer on a recipe question; branded food asked about; food changes can't break logged meals; recipe edit adds per-serving foods in servings; moved meals merge | 0.22.0 |
 | | Phase 5 | `meals.log` quick action for the device API; "No meals logged" alert type (off by default) | 0.23.0 |
 | | #63 | The day starts at 5am: a 1am snack counts to the day before and sits last on its day | 0.24.0 |
+| | #71 | Meal items remember the task that added them, so stopping one task undoes only its food | 0.25.0 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
 | | #64 | Learns your pace on walks, hikes, runs and rides; only a time or a distance fills in the other as an estimate (~) | 0.3.0 |
 | | #68 | Fix: label meters no longer push each other off the card (two rows on a narrow card); the activity page uses the two-thirds layout, with pace against your usual, bests for the kind and the Change card | 0.3.1 |
+| | #71 | Activities remember the task that added them, so stopping one task undoes only its activities | 0.4.0 |
 
 ## Layout
 
