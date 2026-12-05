@@ -236,3 +236,63 @@ def test_food_search_narrows_by_every_word_and_skips_recipes(logged_in, foods):
     assert names("thigh chi") == ["Chicken thigh"]
     assert names("zzz") == []
     assert names("chick", exclude=foods["Chicken"].pk) == ["Chicken thigh"]
+
+
+def _ctx():
+    from datetime import datetime
+
+    from django.utils import timezone
+
+    from agent.contract import ToolContext
+
+    return ToolContext(now=timezone.make_aware(datetime(2026, 12, 4, 9, 0)))
+
+
+def test_find_recipes_shows_the_recipe_and_versions_that_differ(foods):
+    from trackers.meals.tracker import FindRecipesArgs, _find_recipes
+
+    _bowl(DAY - timedelta(days=3), rice=300)  # bigger bowl
+    _bowl(DAY - timedelta(days=2))  # makes the recipe from this one
+    _bowl(DAY - timedelta(days=1))  # same as the recipe: not a variant
+    _bowl(DAY, extra="sauce")
+    result = _find_recipes(_ctx(), FindRecipesArgs(name="rice bowl"))
+    [found] = result.data["recipes"]
+    assert found["recipe"] == "Rice bowl (makes 1 serving): 200 g rice, 150 g chicken"
+    versions = found["earlier_versions"]
+    assert len(versions) == 2
+    assert "Thu 03 Dec" in versions[0] and "sauce" in versions[0].lower()
+    assert "300 g" in versions[1]
+
+
+def test_find_recipes_finds_the_recipe_among_many_similar_foods(foods):
+    from trackers.meals.tracker import FindRecipesArgs, _find_recipes
+
+    for n in range(20):
+        _food(f"Rice bowl topping {n}")
+    _bowl(DAY - timedelta(days=1))
+    _bowl(DAY)
+    result = _find_recipes(_ctx(), FindRecipesArgs(name="Rice  Bowl"))
+    assert [r["recipe"].split(" (")[0] for r in result.data["recipes"]] == ["Rice bowl"]
+
+
+def test_no_recipe_points_brigit_at_find_meals(foods):
+    from trackers.meals.tracker import FindRecipesArgs, _find_recipes
+
+    result = _find_recipes(_ctx(), FindRecipesArgs(name="stir fry"))
+    assert result.ok and "find_meals" in result.message and not result.data
+
+
+def test_recipes_come_first_in_the_context_tools_and_prompt(foods):
+    from trackers.meals.tracker import MealsTracker
+
+    _bowl(DAY - timedelta(days=1))
+    _bowl(DAY)
+    tracker = MealsTracker()
+    context = tracker.context(_ctx())
+    assert "Saved recipes (find_recipes shows them): Rice bowl" in context
+    assert "Rice bowl" not in context.split("Most used foods")[1]
+    names = [t.name for t in tracker.tools()]
+    assert names.index("find_recipes") < names.index("find_meals")
+    guidance = MealsTracker.change_guidance
+    dishes = guidance[guidance.index("Dishes and recipes:") :]
+    assert dishes.index("find_recipes") < dishes.index("find_meals")

@@ -647,6 +647,50 @@ def dish_times(recipe: Food) -> list[Dish]:
     return list(recipe.dishes.select_related("meal").order_by("-meal__date", "-meal__time", "-id"))
 
 
+def find_recipes(name: str, limit: int = 5) -> list[Food]:
+    """Saved recipes whose name has every word of name, best match first: the
+    exact name, then names starting with it, then the rest by name."""
+    words = normalise_name(name).split()
+    recipes = Food.objects.filter(is_recipe=True)
+    for word in words:
+        recipes = recipes.filter(key__contains=word)
+    key = " ".join(words)
+    found = sorted(recipes, key=lambda r: (r.key != key, not r.key.startswith(key), r.name))
+    return found[:limit]
+
+
+def recipe_variants(recipe: Food, today: date, *, days: int = 90, limit: int = 2) -> list[str]:
+    """Earlier times the recipe was eaten differently from how it is written,
+    newest first and each different version once, e.g.
+    "Rice bowl (Wed 02 Dec): 300 g rice, 150 g chicken breast"."""
+    dishes = (
+        recipe.dishes.filter(
+            meal__date__gte=today - timedelta(days=days - 1), meal__date__lte=today
+        )
+        .select_related("meal")
+        .prefetch_related("items__food")
+        .order_by("-meal__date", "-id")
+    )
+    lines, seen = [], set()
+    for dish in dishes:
+        if not dish_differences(dish):
+            continue
+        foods = ", ".join(str(item) for item in dish.items.all())
+        if foods in seen:
+            continue
+        seen.add(foods)
+        lines.append(f"{dish.name} ({dish.meal.date:%a %d %b}): {foods}")
+        if len(lines) == limit:
+            break
+    return lines
+
+
+def recipe_names(limit: int = 40) -> list[str]:
+    """Saved recipes, most eaten first."""
+    recipes = Food.objects.filter(is_recipe=True).annotate(n=Count("dishes"))
+    return [r.name for r in recipes.order_by("-n", "name")[:limit]]
+
+
 @transaction.atomic
 def adopt_recipe(dish: Dish) -> Food | None:
     """Every dish is a version of a recipe. A dish logged by name (not from a
