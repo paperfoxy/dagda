@@ -1866,3 +1866,16 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .av-qside .lc-meter { display: flex; flex-direction: column; justify-content: center; padding: 6px 10px; }
 .av-qside .lc-v { font-size: 1.5rem; }
 @media (max-width: 560px) { .av-qcount .sevenseg .cell { flex-basis: 36px; width: 36px; } .av-qside .lc-v { font-size: 1.1rem; } .av-qside .lc-meter { padding: 4px 6px; } .av-qout { gap: 6px; } }
+/* Ben, 23:21: top right is the 4-week heatmap; the bottom two are titled sub-cards; all of it shrinks to fit. */
+.av-sub { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border-radius: 10px; min-width: 0;
+  background: color-mix(in srgb, #000 5%, var(--card)); box-shadow: inset 0 2px 4px rgba(0,0,0,.18), inset 0 -1px 0 rgba(255,255,255,.5); }
+.av-sub h3 { margin: 0; font-size: .75rem; text-transform: uppercase; letter-spacing: .14em; display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; }
+.av-qgym { display: flex; padding: 10px 12px 12px; }
+.av-qgym-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.av-qout { flex: 1; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.av-q, .av-q * { min-width: 0; }
+.av-qplates .dsb { min-width: 0; overflow: hidden; }
+.av-qring .b1-dish, .av-qring .reel { width: 100%; max-width: 128px; }
+.av-quad { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+@media (max-width: 560px) { .av-quad { gap: 8px; } .av-sub { padding: 8px; } .av-qgym-body { gap: 6px; } .av-qplates .dsb-u { display: none; } .av-qbar { min-height: 90px; } }
+.av-qgym { align-items: stretch; } .av-qgym h3 { justify-content: flex-start; } .av-qgym-body { width: 100%; } .av-qplates { justify-items: stretch; }
