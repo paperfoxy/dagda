@@ -406,6 +406,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .roundkey::-webkit-details-marker { display: none; }
 .roundkey:hover, .roundkey:focus-visible, details[open] > .roundkey { border-color: var(--accent); color: var(--accent); }
 .roundkey:active { transform: translateY(1px); }
+button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; letter-spacing: 0; }
 .alert-count { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
   background: var(--warn); color: var(--on-accent); font-size: .7rem; font-weight: 800; line-height: 18px; text-align: center; }
 .dropdown { position: relative; }
@@ -1436,3 +1437,8 @@ a.qa { color: inherit; text-decoration: none; } a.qa:hover { border-color: var(-
 .qa-error.is-new .qa-lamp { background: var(--error); box-shadow: 0 0 8px var(--error); }
 .qa-error .qa-text { color: var(--error); }
 .bell-key.has-error .alert-count { background: var(--error); }
+/* Long answer choices (e.g. "your usual (…)") wrap inside the card instead of running off it. */
+.qc { min-width: 0; overflow-wrap: anywhere; }
+.qc-choices { min-width: 0; }
+.qc-choice { white-space: normal; text-align: left; max-width: 100%; line-height: 1.3; height: auto; text-transform: none; letter-spacing: .02em; }
+.qp-list { overflow-x: hidden; }
