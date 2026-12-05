@@ -787,9 +787,13 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .mv-digits .sevenseg { width: 100%; }
 .mv-of { font-size: .8rem; color: var(--muted); }
 .mv-side > .card + .card { margin-top: 16px; }
-.mv-bigkeys { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.mv-bigkeys { display: flex; flex-wrap: nowrap; gap: 12px; margin-top: 12px; }
 .mv-bigkeys .mv-key { min-width: 0; }
 .mv-bigkeys .big { flex: 1 1 auto; padding: 14px; font-size: 1.05rem; }
+.mv-bigkeys .big { transition: flex-basis .2s ease, padding .2s ease; }
+.mv-bigkeys:has(.is-asking) .big { flex: 0 0 auto; padding-inline: 18px; }
+.mv-bigkeys:has(.is-asking) .mv-label { display: none; }
+.mv-bigkeys .confirm-key.is-asking { flex: 1 1 auto; }
 @media (max-width: 1199px) { .mv { padding-bottom: 80px; } } /* the page scrolls clear of the info key */
 @media (max-width: 640px) {
   .mv-body { grid-template-columns: minmax(0, 1fr); }

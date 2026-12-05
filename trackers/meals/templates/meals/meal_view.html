@@ -87,7 +87,7 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
     <section class="card sidepanel mv-actions">
       <h2>Change this meal</h2>
       <div class="mv-bigkeys">
-        <a class="btn primary mv-key big" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit meal</a>
+        <a class="btn primary mv-key big" aria-label="Edit meal" href="{% url 'meals:meal_edit' meal.pk %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i><span class="mv-label"> Edit meal</span></a>
         {% url 'meals:meal_delete' meal.pk as del_url %}{% include "includes/delete_key.html" with url=del_url label="Delete" %}
       </div>
     </section>
