@@ -31,12 +31,12 @@
         <span class="gym-title">{% if focus.today %}today{% else %}{{ focus.day|date:"l" }}{% endif %}</span>
         {% for r in readout %}<div class="av-rrow r-{{ r.key }}"><i class="sw"></i>{% include "exercise/_digits.html" with digits=r.digits %}<span class="av-rl">{{ r.label }}<small>/ {{ r.goal }}</small></span></div>{% endfor %}
       </div>
-      <span class="reel-label">C-90 · TYPE II · CrO₂</span>
+      
     </div>
   </div>
 {% elif rv == "b1" %}
   {# B1: the LED rings sit in the same LCD as the heatmap, same glow; readouts in LCD text. #}
-  <div class="rv rv-b1 lcd{% if hmw %} hm-window b1-window{% endif %}">{% if hmw %}<span class="reel-label">TODAY · SIDE A</span>{% endif %}
+  <div class="rv rv-b1 lcd{% if hmw %} hm-window b1-window{% endif %}">
     <div class="b1-dish">
       <svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lv %} lap{% endif %}"{% if s.lv %} style="--rl: {{ s.lc }}"{% endif %}/>{% endfor %}</g>{% endfor %}</svg>
           </div>

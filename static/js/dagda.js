@@ -720,3 +720,6 @@ document.addEventListener("click", (e) => {
   card.querySelectorAll("[data-av-tab]").forEach((k) => { const on = k === key; k.classList.toggle("is-on", on); k.setAttribute("aria-selected", on); });
   card.querySelectorAll("[data-av-pane]").forEach((p) => { p.hidden = p.dataset.avPane !== key.dataset.avTab; });
 });
+
+// Mock (Ben, 5 Dec): seven-seg styles, ?ss=a|b|c. Remove when one is picked.
+(function () { const v = new URLSearchParams(location.search).get("ss"); if (v) document.documentElement.classList.add("ss-" + v); })();

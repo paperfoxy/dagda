@@ -4,7 +4,6 @@
     <div class="rv rv-b1 lcd hm-window b1-window">
       <div class="b1-dish"><svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in w.focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lv %} lap{% endif %}"{% if s.lv %} style="--rl: {{ s.lc }}"{% endif %}/>{% endfor %}</g>{% endfor %}</svg></div>
       <ul class="b1-read">{% for r in w.focus.rings %}<li class="r-{{ r.key }}"><i class="sw"></i><span class="b1-l">{{ r.label }}</span><span class="b1-v">{% if r.value is None %}–{% else %}{{ r.value }}{% endif %}</span><span class="b1-g">{% if r.key == "steps" %}/10k{% elif r.key == "active" %}/30{% else %}/500{% endif %}</span></li>{% endfor %}</ul>
-      <span class="reel-label">TODAY · SIDE A</span>
     </div>
     <div class="rv-week">{% for d in w.rings %}<span class="rvw-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}"><span class="lcd rvw-bars">{% for r in d.rings %}<span class="rvw-bar r-{{ r.key }}"{% if r.lv %} style="--rl: {{ r.lc }}"{% endif %}>{% for l in r.leds|slice:"::2" %}<i class="{% if l.on %}on{% endif %}{% if l.over %} over{% endif %}"></i>{% endfor %}</span>{% endfor %}</span><span class="av-rday">{{ d.day|date:"D"|slice:":1" }}</span></span>{% endfor %}</div>
   </div>
