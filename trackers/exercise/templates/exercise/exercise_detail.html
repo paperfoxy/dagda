@@ -42,7 +42,7 @@
           <tbody>
             {% for s in sessions %}
               <tr class="has-stretch{% if s.records %} is-top{% endif %}">
-                <td><a class="stretch" href="{{ s.workout.get_absolute_url }}">{{ s.local|date:"j M y" }}</a></td>
+                <td><a class="stretch" href="{{ s.workout.get_absolute_url }}">{{ s.day|date:"j M y" }}</a></td>
                 <td>{{ s.n }}</td>
                 <td>{{ s.best.summary }}</td>
                 {% if not cardio %}<td>{% if s.e1rm %}{{ s.e1rm|floatformat:1 }}{% else %}–{% endif %}</td>{% endif %}

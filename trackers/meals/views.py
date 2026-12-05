@@ -8,9 +8,9 @@ from django.db.models import Count
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
+from dagda import days
 from dagda.segments import SEVEN_SEG_DIGITS, SEVEN_SEG_SHAPES, seven_seg  # noqa: F401
 from journal.models import nutrition_targets
 from trackers.meals import services
@@ -26,7 +26,7 @@ MEAL_LINES = 5  # food lines a meal card shows, so it never grows past its LCD
 
 @require_GET
 def day_view(request, day: str | None = None):
-    today = timezone.localdate()
+    today = days.today()
     if day is None:
         the_day = today
     else:
@@ -531,7 +531,7 @@ def food_list(request):
     """Every saved food with its values, energy split and how much you use it.
     Sort by most used, A to Z or newest; filter to the estimates still to check.
     The side third lists those estimates and your most-used foods this month."""
-    today = timezone.localdate()
+    today = days.today()
     since_12w = today - timedelta(weeks=FOOD_WEEKS)
     since_30d = today - timedelta(days=30)
     uses: dict[int, dict] = {}
@@ -682,7 +682,7 @@ def food_view(request, pk: int):
     n = portion["n"]
     targets = nutrition_targets(request.user)
 
-    today = timezone.localdate()
+    today = days.today()
     start = today - timedelta(days=today.weekday()) - timedelta(weeks=FOOD_WEEKS - 1)
     weeks = [{"start": start + timedelta(weeks=i), "times": 0} for i in range(FOOD_WEEKS)]
     # A recipe counts the dishes made from it; a food, the meals it was in.
@@ -788,7 +788,7 @@ def food_view(request, pk: int):
 @require_GET
 def recipe_list(request):
     """Every recipe: servings, kcal a serving, times had and when last."""
-    today = timezone.localdate()
+    today = days.today()
     since = today - timedelta(weeks=FOOD_WEEKS)
     recipes = list(Food.objects.filter(is_recipe=True).prefetch_related("ingredients", "ratings"))
     for r in recipes:

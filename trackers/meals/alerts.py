@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from agent.contract import AlertEvent, AlertParam, AlertType
+from dagda import days
 from trackers.meals.models import Meal
 
 
@@ -16,13 +17,13 @@ def _nothing_logged(now: datetime, params: dict[str, int]) -> list[AlertEvent]:
     local = timezone.localtime(now)
     if local.time() < time(params.get("hour", 20)):
         return []
-    if Meal.objects.filter(date=local.date()).exists():
+    if Meal.objects.filter(date=days.today(now)).exists():
         return []
     return [
         AlertEvent(
             "Nothing logged to eat today yet.",
             url=reverse("meals:today"),
-            dedupe=local.date().isoformat(),
+            dedupe=days.today(now).isoformat(),
         )
     ]
 

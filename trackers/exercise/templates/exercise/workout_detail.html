@@ -9,7 +9,7 @@
     <section class="card wcard labelcard wd-head cat-{{ workout.cat.slot }}">
       <header class="lc-band">
         <h1>{{ workout.name|default:"Workout" }}</h1>
-        <span class="lc-when"><span class="lc-day">{{ workout.local|date:"l j F" }}</span>{% include "exercise/_digits.html" with digits=workout.clock_digits cls="lc-clock" %}</span>
+        <span class="lc-when"><span class="lc-day">{{ workout.day|date:"l j F" }}</span>{% include "exercise/_digits.html" with digits=workout.clock_digits cls="lc-clock" %}</span>
       </header>
       <div class="lc-meters wd-meters">
         {% for s in workout.stats %}<div class="lcd lc-meter lc-{{ s.key }}"><span class="lc-v">{% if s.text %}{{ s.text }}{% elif s.value is None %}–{% else %}{{ s.value|floatformat:"-1" }}{% endif %}</span><span class="lc-l">{{ s.label }}</span></div>{% endfor %}

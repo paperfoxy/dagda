@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Exercise · Dagda{% endblock %}
+{% block title %}Gym · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
 {% block content %}
@@ -28,7 +28,7 @@
               <a class="hm-col{% if col.selected %} is-selected{% endif %}" href="{{ col.url }}" title="Week of {{ col.start|date:'j M' }}">{% for d in col.days %}<i class="hm{% if d.slots %} hm-{{ d.slots.0 }}{% endif %}{% if d.slots|length > 1 %} hm-split hm2-{{ d.slots.1 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</a>
             {% endfor %}
           </div>
-          <ul class="ring-key ex-key">{% for c in categories %}<li><i class="sw sw-{{ c.slot }}"></i>{{ c.label }}</li>{% endfor %}<li><i class="sw sw-general"></i>general</li></ul>
+          <ul class="ring-key ex-key">{% for c in categories %}<li><i class="sw sw-{{ c.slot }}"></i>{{ c.label }}</li>{% endfor %}<li><i class="sw sw-other"></i>other</li></ul>
         </div>
         {% include "exercise/_ogham.html" %}
         <div class="gym" aria-label="Gym visits: {{ gym.visits }} of {{ gym.goal }} this week, {{ gym.total }} in the last 4 weeks">

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, time, timedelta
+from datetime import date, time, timedelta
 
 from django.urls import reverse
 from django.utils import timezone
@@ -11,6 +11,7 @@ from agent.amounts import gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
+from dagda import days
 from trackers.exercise import services
 from trackers.exercise.models import Set, Workout
 
@@ -154,15 +155,16 @@ def _log_workout(ctx: ToolContext, args: LogWorkoutArgs) -> ToolResult:
             "what is missing (sets, reps, weight; or distance and time), with earlier "
             "results from find_workouts as choices.",
         )
-    # "today" is the day the entry was typed, even if the job runs after midnight.
+    # "today" is the day the entry was typed (Dagda's day, which may start at 5am),
+    # even if the job runs after midnight.
     entered = ctx.entered_at
-    day = resolve_date(args.date, entered.date())
+    day = resolve_date(args.date, ctx.today)
     start = _parse_time(args.start_time)
-    if start is None and day == entered.date():
+    if start is None and day == ctx.today:
         # No time given: the workout just finished when the entry was typed.
         minutes = args.duration_minutes or 0
         began = entered - timedelta(minutes=minutes)
-        if began.date() == day:
+        if days.day_of(began) == day:
             start = began.time().replace(second=0, microsecond=0)
     exercises = [(ex.name, _set_data(ex)) for ex in args.exercises]
     workout, created = services.log_workout(
@@ -203,9 +205,9 @@ def _delete_workout(ctx: ToolContext, args: WorkoutIdArgs) -> ToolResult:
 def _update_workout(ctx: ToolContext, args: UpdateWorkoutArgs) -> ToolResult:
     workout = _get_workout(args.workout_id)
     local = timezone.localtime(workout.started_at)
-    day = resolve_date(args.date, ctx.today) if args.date else local.date()
+    day = resolve_date(args.date, ctx.today) if args.date else days.day_of(local)
     start = _parse_time(args.start_time) or local.time()
-    workout.started_at = datetime.combine(day, start, timezone.get_current_timezone())
+    workout.started_at = days.at_on(day, start)
     if args.name is not None:
         workout.name = args.name
     if args.notes is not None:
@@ -235,13 +237,19 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 
 class ExerciseTracker(Tracker):
     slug = "exercise"
-    name = "Exercise"
-    version = "0.20.0"
+    name = "Gym"
+    version = "0.22.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
-    description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
-    analyse_hint = "one task per workout session, with all its exercises, not one per exercise."
-    guidance = """Exercise rules:
+    description = (
+        "Gym sessions: anything done at the gym, strength sets (reps, weight) and gym "
+        "cardio (treadmill, exercise bike, rower, cross trainer). Anything with weights."
+    )
+    analyse_hint = (
+        "one task per workout session, with all its exercises, not one per exercise. "
+        "Only for the gym: a walk, run or ride elsewhere goes to the activity tracker."
+    )
+    guidance = """Gym rules:
 - Workouts are found by id: find_workouts shows each one as [id N].
 - Sets are shown as "3 × 8 reps @ 60 kg" (three sets of 8 reps at 60 kg)."""
     change_guidance = """- Reuse a known exercise name when it is the same exercise ("bench" is \
@@ -249,9 +257,12 @@ class ExerciseTracker(Tracker):
 - Weights are in kg. Convert pounds (1 lb = 0.4536 kg).
 - Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
 - "3x8 at 60" means three sets of 8 reps at 60 kg: three items in sets.
-- For a run, ride or walk use one set with the distance_km and duration_minutes the \
-person gave. If either is missing, call ask_user first, e.g. "How far and how long \
-was the walk?". If they answer only one, log only that one; never invent the other.
+- This tracker is only for the gym. A walk, run, ride or sport away from the gym is \
+not logged here.
+- For gym cardio (treadmill, exercise bike, rower) use one set with the distance_km \
+and duration_minutes the person gave. If either is missing, call ask_user first, e.g. \
+"How far and how long was the treadmill run?". If they answer only one, log only that \
+one; never invent the other.
 - For a strength exercise, ask for any missing sets, reps or weight (for a weighted \
 lift) before logging it.
 - For a gym session (strength exercises) with no length given, ask how long the \
@@ -350,7 +361,7 @@ automatically. Set new_session only when the person says it was a separate worko
                 f"{we.exercise.name}: {services.group_sets(we.sets.filter(source_entry=entry))}"
                 for we in exercises
             )
-            when = timezone.localtime(workout.started_at)
+            when = days.day_of(workout.started_at)
             records.append(
                 EntryRecord(
                     f"{workout.name or 'Workout'}, {when:%a %-d %b}: {added}",

@@ -7,9 +7,9 @@ from django.db import transaction
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
+from dagda import days
 from journal.models import body_weight_kg
 from trackers.exercise import page
 from trackers.exercise.calories import is_cardio
@@ -38,7 +38,7 @@ class StrongImportForm(forms.Form):
 @require_GET
 def workout_list(request):
     """The exercise page: one week at a time (this week unless ?week= names another)."""
-    today = timezone.localdate()
+    today = days.today()
     try:
         selected = page.week_start(date.fromisoformat(request.GET.get("week", "")))
     except ValueError:

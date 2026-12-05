@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime
-
 from django import forms
 from django.forms import BaseModelFormSet, modelformset_factory
 from django.utils import timezone
 
+from dagda import days
 from trackers.exercise.models import Set, Workout
 
 
@@ -25,7 +24,7 @@ class WorkoutForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if self.instance.pk:
             local = timezone.localtime(self.instance.started_at)
-            self.initial.setdefault("date", local.date())
+            self.initial.setdefault("date", days.day_of(local))
             self.initial.setdefault("time", local.time().replace(second=0, microsecond=0))
             if self.instance.duration_seconds:
                 self.initial.setdefault(
@@ -34,9 +33,7 @@ class WorkoutForm(forms.ModelForm):
 
     def save(self, commit=True):
         workout = super().save(commit=False)
-        workout.started_at = datetime.combine(
-            self.cleaned_data["date"], self.cleaned_data["time"], timezone.get_current_timezone()
-        )
+        workout.started_at = days.at_on(self.cleaned_data["date"], self.cleaned_data["time"])
         minutes = self.cleaned_data.get("duration_minutes")
         workout.duration_seconds = minutes * 60 if minutes else None
         if commit:

@@ -8,6 +8,7 @@ from datetime import date, time, timedelta
 from django.db import transaction
 from django.db.models import Count
 
+from dagda import days
 from trackers.meals.models import (
     NUTRIENTS,
     Dish,
@@ -190,6 +191,9 @@ def infer_meal_type(at: time | None) -> str:
     """Breakfast, lunch or dinner by the time of day, otherwise a snack."""
     if at is not None:
         for meal_type, (start, end) in MEAL_WINDOWS.items():
+            # Breakfast can't come before the day starts: 04:30 with a 5am day is a
+            # late snack on the night before, not tomorrow's breakfast.
+            start = max(start, days.start_time())
             if start <= at < end:
                 return meal_type
     return Meal.Type.SNACK
@@ -200,15 +204,25 @@ def time_fits(meal_type: str, at: time) -> bool:
     if meal_type == Meal.Type.SNACK:
         return True
     start, end = _FITS[meal_type]
+    if meal_type == Meal.Type.DINNER and at < days.start_time():
+        return True  # a late dinner after midnight, before the day starts
     return start <= at <= end
 
 
-def meal_sort_time(meal: Meal) -> time:
-    return meal.time or _USUAL_TIME[meal.meal_type]
+def meal_sort_time(meal: Meal) -> tuple[bool, time]:
+    """Where a meal sits in its day: by its time, with times after midnight (before
+    the day starts) at the end."""
+    return days.sort_key(meal.time or _USUAL_TIME[meal.meal_type])
 
 
 def _minutes(at: time) -> int:
-    return at.hour * 60 + at.minute
+    """Minutes since the day started, so 23:50 and 00:10 are 20 minutes apart."""
+    return (at.hour * 60 + at.minute - days.start_hour() * 60) % (24 * 60)
+
+
+def _earlier(a: time, b: time) -> bool:
+    """Whether a comes before b within a Dagda day."""
+    return days.sort_key(a) < days.sort_key(b)
 
 
 def find_open_meal(
@@ -252,7 +266,7 @@ def merge_into_open_meal(meal: Meal) -> Meal:
     if meal.notes:
         other.notes = f"{other.notes}\n{meal.notes}".strip()
         changed.append("notes")
-    if meal.time and (other.time is None or meal.time < other.time):
+    if meal.time and (other.time is None or _earlier(meal.time, other.time)):
         other.time = meal.time
         changed.append("time")
     if changed:
@@ -309,7 +323,7 @@ def log_meal(
         )
     else:
         changed = []
-        if at and (meal.time is None or at < meal.time):
+        if at and (meal.time is None or _earlier(at, meal.time)):
             meal.time = at
             changed.append("time")
         if notes:

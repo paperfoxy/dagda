@@ -63,7 +63,7 @@ def test_login_page_uses_the_remembered_theme(client):
 def test_dagda_menu_lists_the_apps(logged_in):
     page = logged_in.get(reverse("meals:today")).content.decode()
     menu = page[page.index('class="dropdown appmenu"') : page.index("</details>")]
-    for name in ("Dashboard", "Meals", "Exercise"):
+    for name in ("Dashboard", "Meals", "Gym"):
         assert f">{name}</a>" in menu
     for name in ("History", "Settings"):
         assert f">{name}</a>" not in menu

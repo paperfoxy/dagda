@@ -1,0 +1,7 @@
+{# A stand-in card (minutes, km and count this week, plus the last one) until the nested Activity card is designed. #}
+<div class="lc-meters wd-meters act-widget">
+  <div class="lcd lc-meter"><span class="lc-v">{{ w.minutes }}</span><span class="lc-l">min</span></div>
+  <div class="lcd lc-meter"><span class="lc-v">{{ w.km|floatformat:"-1" }}</span><span class="lc-l">km</span></div>
+  <div class="lcd lc-meter"><span class="lc-v">{{ w.count }}</span><span class="lc-l">times</span></div>
+</div>
+<p class="muted small">{% if w.last %}Last: {{ w.last.title }}, {{ w.last.day|date:"D j M" }}{% if w.last.minutes %}, {{ w.last.minutes }} min{% endif %}{% else %}Nothing logged yet.{% endif %}</p>

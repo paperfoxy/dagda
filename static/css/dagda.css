@@ -479,13 +479,13 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
    panel, cassette-label workout cards, and a side third of records, volume and lift
    progress (a drawer on the Fold and phone).
    Workout categories come from the workout name: push, pull and legs always have a
-   colour, other names used more than 3 times take a spare one, the rest are general. */
+   colour, other names used more than 3 times take a spare one, the rest are "other". */
 :root { --cat-push: var(--protein); --cat-pull: var(--fat); --cat-legs: var(--carbs);
-  --cat-x1: var(--kcal, #f59e0b); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-general: #6f8cff; }
+  --cat-x1: var(--kcal, #f59e0b); --cat-x2: #b38bff; --cat-x3: #ffe14d; --cat-other: #6f8cff; }
 .hm-push, .sw-push, .cat-push { --cat: var(--cat-push); } .hm-pull, .sw-pull, .cat-pull { --cat: var(--cat-pull); }
-.hm-legs, .sw-legs, .cat-legs { --cat: var(--cat-legs); } .hm-general, .sw-general, .cat-general { --cat: var(--cat-general); }
+.hm-legs, .sw-legs, .cat-legs { --cat: var(--cat-legs); } .hm-other, .sw-other, .cat-other { --cat: var(--cat-other); }
 .hm-x1, .sw-x1, .cat-x1 { --cat: var(--cat-x1); } .hm-x2, .sw-x2, .cat-x2 { --cat: var(--cat-x2); } .hm-x3, .sw-x3, .cat-x3 { --cat: var(--cat-x3); }
-.hm2-push { --cat2: var(--cat-push); } .hm2-pull { --cat2: var(--cat-pull); } .hm2-legs { --cat2: var(--cat-legs); } .hm2-general { --cat2: var(--cat-general); }
+.hm2-push { --cat2: var(--cat-push); } .hm2-pull { --cat2: var(--cat-pull); } .hm2-legs { --cat2: var(--cat-legs); } .hm2-other { --cat2: var(--cat-other); }
 .hm2-x1 { --cat2: var(--cat-x1); } .hm2-x2 { --cat2: var(--cat-x2); } .hm2-x3 { --cat2: var(--cat-x3); }
 .ex-key .sw { width: 10px; height: 10px; background: var(--cat); }
 
@@ -648,8 +648,8 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 @media (max-width: 1199px) and (prefers-reduced-motion: reduce) {
   .split-layout .split-side, body.side-open .split-layout .split-side { transition: none; }
 }
-/* Plain: spare and general colours chosen to stay clear of its push blue, pull red and legs gold. */
-:root { --cat-x1: #7c3aed; --cat-x2: #db2777; --cat-x3: #65a30d; --cat-general: #0f766e; }
+/* Plain: spare and other colours chosen to stay clear of its push blue, pull red and legs gold. */
+:root { --cat-x1: #7c3aed; --cat-x2: #db2777; --cat-x3: #65a30d; --cat-other: #0f766e; }
 
 /* Dashboard Exercise card: the page's heatmap, shrunk, over a row of gym lamps and
    the 4-week count, and a line of days since push, pull and legs. */
@@ -1214,6 +1214,7 @@ a.hx-chip:hover { color: var(--accent); }
 .st-grid { display: flex; flex-direction: column; gap: 16px; }
 .st-grid > .card { margin: 0; }
 .st-you { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: center; }
+.st-you + .st-you { margin-top: 14px; }
 .st-weight input { font-size: 2rem; font-weight: 700; }
 @media (max-width: 640px) { .st-you { grid-template-columns: minmax(0, 1fr); } }
 .st-split { display: flex; grid-column: 1 / -1; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; }
@@ -1541,3 +1542,50 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .en-meta .hx-dev { margin: 0; align-self: center; }
 .dv-row .confirm-key { justify-self: end; }
 .dv-row .confirm-key .btn { padding: 8px 12px; font-size: .78rem; }
+
+/* Out and about (Ben, 5 Dec): kinds grouped into families, each with a colour, used by the
+   heatmap, week chart, cards, bests and the 30-day bar. Top card right side: minutes per day
+   stacked by kind, then three mini LCDs. Side third opens with steps against a 10k line. */
+:root { --fam-walk: #58a6ff; --fam-hike: #9dff3b; --fam-run: #ff8a3d; --fam-ride: #ffe14d;
+  --fam-sport: #ff3ea8; --fam-climb: #b38bff; --fam-other: #2ff5e3; --steps: #2ff5e3; }
+.fam-walk { --fam: var(--fam-walk); } .fam-hike { --fam: var(--fam-hike); } .fam-run { --fam: var(--fam-run); }
+.fam-ride { --fam: var(--fam-ride); } .fam-sport { --fam: var(--fam-sport); } .fam-climb { --fam: var(--fam-climb); }
+.fam-other { --fam: var(--fam-other); }
+.sw[class*="fam-"], tr[class*="fam-"] .sw { background: var(--fam); }
+.oa-card { --cat: var(--fam); }
+.oa-card .lc-band h2 i { vertical-align: -2px; }
+.oa-line { margin: 8px 0; min-height: 1.4em; display: flex; gap: 8px; align-items: center; }
+.oa-effort { text-transform: uppercase; letter-spacing: .1em; font-size: .65rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: var(--lcd-bg); color: var(--lcd-fg); }
+.oa-effort.oa-hard { color: #ff6b4a; } .oa-effort.oa-easy { color: #9dff3b; }
+.oa-meters { grid-template-columns: repeat(4, 1fr); }
+.oa-page .oa-key { color: var(--muted); } .oa-page .oa-key .sw { background: var(--fam); }
+.oa-hm { background: var(--fam) !important; box-shadow: 0 0 6px var(--fam); }
+.oa-chartside { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.oa-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 170px; padding: 8px 10px 4px; }
+.oa-col { display: grid; grid-template-rows: 1fr auto auto; justify-items: center; gap: 2px; min-height: 0; }
+.oa-col.is-future { opacity: .35; }
+.oa-stack { width: 70%; height: 100%; display: flex; flex-direction: column-reverse; background: rgba(255,255,255,.03); border-radius: 2px; }
+.oa-stack i { display: block; background: repeating-linear-gradient(0deg, var(--fam) 0 6px, transparent 6px 8px); filter: drop-shadow(0 0 4px var(--fam)); }
+.oa-dl { font-family: var(--mono, ui-monospace, monospace); font-size: .7rem; color: var(--lcd-dim); text-transform: uppercase; }
+.oa-col.is-today .oa-dl, .oa-scol.is-today .oa-dl { color: var(--lcd-fg); }
+.oa-dm { font-family: var(--mono, ui-monospace, monospace); font-size: .7rem; color: var(--lcd-fg); min-height: 1em; }
+.oa-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.oa-stat { padding: 6px 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.oa-stat .lc-v { font-size: 1.15rem; } .oa-stat .lc-l { font-size: .58rem; }
+.oa-stat.is-up .lc-v { color: #9dff3b; text-shadow: 0 0 6px rgba(157,255,59,.6); } .oa-stat.is-down .lc-v { color: #ff6b4a; }
+.oa-steps { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 160px; padding: 10px 10px 4px; }
+.oa-scol { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 2px; min-height: 0; }
+.oa-scol.is-future { opacity: .35; }
+.oa-sbar { width: 70%; height: 100%; display: flex; align-items: flex-end; background: rgba(255,255,255,.03); border-radius: 2px; }
+.oa-sbar i { display: block; width: 100%; background: repeating-linear-gradient(0deg, var(--steps) 0 5px, transparent 5px 7px); opacity: .75; }
+.oa-scol.is-hit .oa-sbar i { opacity: 1; filter: drop-shadow(0 0 4px var(--steps)); }
+.oa-sk { font-family: var(--mono, ui-monospace, monospace); font-size: .62rem; color: var(--lcd-fg); min-height: 1em; }
+.oa-sgoal { position: absolute; left: 10px; right: 10px; bottom: calc(24px + (100% - 52px) * var(--g) / 100); border-top: 1px dashed var(--lcd-fg); opacity: .8; pointer-events: none; z-index: 1; }
+.oa-sgoal span { position: absolute; right: 0; top: -13px; font-size: .58rem; color: var(--lcd-fg); font-family: var(--mono, ui-monospace, monospace); }
+.oa-bests { width: 100%; font-size: .78rem; } .oa-bests td, .oa-bests th { padding: 4px; white-space: nowrap; } .oa-bests .sw { margin-right: 6px; }
+.oa-month .oa-mbar { display: flex; height: 16px; border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+.oa-mbar i { display: block; background: var(--fam); box-shadow: 0 0 6px var(--fam); }
+.oa-month ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--mono, ui-monospace, monospace); font-size: .8rem; color: var(--lcd-fg); }
+.oa-month li { display: flex; gap: 6px; align-items: center; } .oa-month li span { margin-left: auto; color: var(--lcd-dim); }
+.oa-all { text-align: center; }
+@media (max-width: 700px) { .oa-meters { grid-template-columns: repeat(2, 1fr); } }

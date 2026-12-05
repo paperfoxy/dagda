@@ -29,7 +29,7 @@ network.
    rather than guessing portions, workout numbers and the nutrition of pre-made food,
    Its answer buttons are your own earlier answers for the same thing (up to 3 past runs
    or portions, say), plus "Use your best estimate" and a box for any answer.
-   Meals won't log a weight in grams, and Exercise won't log a workout, unless the entry
+   Meals won't log a weight in grams, and Gym won't log a workout, unless the entry
    or an answer has a number in it (times and dates don't count), so nothing can be
    guessed silently.
 6. The entry page shows each task, its result and the tool calls it made, and updates
@@ -46,6 +46,11 @@ network.
    Both keys flip to Confirm / Cancel and say what will go before doing it. Changes an entry made to older records, such
    as a correction or a deletion, are not reversed. Tasks read dates like "this morning"
    from when the entry was typed, so a re-run days later still lands on the right day.
+8. A Dagda day runs 5am to 5am, so a 1am snack or a late gym session counts to the
+   evening before: meals' days, the dashboard, week drums, heatmaps, days-since, history,
+   alerts and brigit's "today" all agree. Settings → You → **Day starts at 5am** switches
+   it back to midnight. Code that needs "which day" uses `dagda/days.py`
+   (`days.today()`, `days.day_of(moment)`, `days.bounds(day)`), never `localdate()`.
 
 ## Requirements
 
@@ -94,7 +99,7 @@ git-ignored `.env` file next to `manage.py`.
 | `NTFY_TOKEN` | empty | Access token, if the server needs one (or `NTFY_USER` and `NTFY_PASSWORD`). |
 | `DAGDA_DB_PATH` | `./db.sqlite3` | Keep it outside the checkout in production. |
 | `DAGDA_STATIC_ROOT` | `./staticfiles` | Where `collectstatic` writes. |
-| `DAGDA_TIME_ZONE` | `Europe/London` | Used for "today" everywhere. |
+| `DAGDA_TIME_ZONE` | `Europe/London` | Used for "today" everywhere (with the day-start setting, see `dagda/days.py`). |
 | `DAGDA_LOG_LEVEL` | `INFO` | |
 | `LLM_BASE_URL` | `http://brigit.lan:8080/v1` | OpenAI-style llama.cpp endpoint. |
 | `LLM_MODEL` | empty | Model name the server expects. |
@@ -103,7 +108,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise,meals` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,activity,meals` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -218,7 +223,7 @@ tracker's `icon` sets the icon beside it in the Dagda menu and on its dashboard 
 
 ## Personal records
 
-Exercise → "Exercises and records" lists every exercise you've done. Each exercise's
+Gym → "Exercises and records" lists every exercise you've done. Each exercise's
 page shows its records (heaviest set, best estimated one-rep max, most volume in a
 session, most reps for bodyweight work, longest distance or time, fastest pace over at
 least 1 km) and every session, with a PR mark where one was set. Warm-up sets never
@@ -272,11 +277,11 @@ write `static/css/themes/<slug>.css` and add a `Theme` to `THEMES` in `dagda/the
 (name, one-line description and a few swatch colours); it appears in Settings straight
 away.
 
-## The exercise page
+## The Gym page
 
 One week at a time, turned on a drum. The top panel has a 12-week heatmap coloured by workout
 category, read from the workout's name: push, pull and legs always have a colour, any other
-name used more than 3 times gets its own, and the rest show as general. Beside it are lamps for
+name used more than 3 times gets its own, and the rest show as other. Beside it are lamps for
 this week's gym visits against a goal of 4 (a gym visit is a day with a lifted exercise; a run
 alone doesn't count), the number of visits in the last 4 weeks, and days since the last push,
 pull and legs workout. Each workout is a card with set pips, best sets and PR tags.
@@ -286,11 +291,30 @@ more than 3 times in that window), the week's working sets per muscle group, and
 1RM trends for the main lifts. On narrower screens it's a drawer behind the floating key in the
 bottom corner.
 
+## Out and about
+
+Activities away from the gym: walks, runs, bike rides, hikes, climbing, sport, or a day out
+and about in town. Each one has a kind, a start, a length, a distance when it fits, and an
+effort word (easy, moderate, hard) if you gave one. With no start time, the activity is taken
+as just finished when you typed it, so the start is worked back from its length. brigit asks
+for the length (and the distance for a walk, run, ride or hike) when you leave it out.
+Anything done at the gym, treadmill and exercise bike included, stays in Gym.
+
+The Out and about page (`/activity/out/`) shows one week at a time on a drum, like the Gym
+page. Kinds are grouped into walks, hikes, runs, rides, sport, climbs and other, each with a
+colour. The top card has a 12-week heatmap coloured by kind, this week's minutes per day
+stacked by kind, and three mini LCDs: minutes, minutes against last week, and the streak (days
+in a row with an activity, ending today, or yesterday while today is still empty). Each
+activity is a cassette label with its effort, notes and min, km, pace and kcal meters. The side
+third has steps for the week against a 10k line (empty until Health Connect arrives), personal
+bests per kind (farthest, longest, fastest pace) and the last 30 days by kind. **Every
+activity** (`/activity/out/all/`) lists them all in one table.
+
 ## Calorie estimates
 
 Add your body weight under **Settings** and the exercise pages show estimated calories per
 set, per exercise and per workout. They use METs from the Compendium of Physical Activities
-(kcal = MET × kg × hours). Runs, walks and rides use their pace. Strength sets count about
+(kcal = MET × kg × hours). Runs, walks and rides use their pace (Out and about activities too; other kinds use a MET for the activity, scaled by the effort word). Strength sets count about
 4 seconds per rep, and the workout total adds rest between sets. To override the guess for an
 exercise, set its MET value in the admin.
 
@@ -322,7 +346,7 @@ How the current versions were reached:
 
 | Tracker | PR | Change | Version |
 |---|---|---|---|
-| Exercise | #2 | Added | 0.1.0 |
+| Gym (was Exercise) | #2 | Added | 0.1.0 |
 | | #3 | Sessions like Strong | 0.2.0 |
 | | #4 | Calorie estimates | 0.3.0 |
 | | #5 | Edit and delete workouts | 0.4.0 |
@@ -349,6 +373,8 @@ How the current versions were reached:
 | | #58 | Won't log a workout when no number was given; asks a gym session's length; find_workouts matches part of a name and shows the length | 0.18.0 |
 | | #60 | Lift progress stat keys switch the charts between 1RM, top set, volume and reps | 0.19.0 |
 | | Phase 5 | "No workout lately" alert type (off by default) | 0.20.0 |
+| | #62 | Renamed Exercise to Gym (pages at /gym/); only things done at the gym, walks and rides elsewhere go to Out and about; the heatmap's catch-all colour is "other" | 0.21.0 |
+| | #63 | The day starts at 5am: workouts after midnight count to the evening before | 0.22.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -378,6 +404,10 @@ How the current versions were reached:
 | | #57 | Recipe ratings: stars out of 5 with notes on the recipe page, a Rating sort on the Recipes list, Rate it on the meal view | 0.21.0 |
 | | #58 | Rules reordered with recipes first; estimate answer on a recipe question; branded food asked about; food changes can't break logged meals; recipe edit adds per-serving foods in servings; moved meals merge | 0.22.0 |
 | | Phase 5 | `meals.log` quick action for the device API; "No meals logged" alert type (off by default) | 0.23.0 |
+| | #63 | The day starts at 5am: a 1am snack counts to the day before and sits last on its day | 0.24.0 |
+| Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
+| | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
+| | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
 
 ## Layout
 

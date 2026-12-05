@@ -1,0 +1,84 @@
+"""Dagda's day: when it starts, and which day a moment belongs to.
+
+By default the day runs 05:00 to 05:00 local time, so a snack at 01:00 counts to the
+day before. Settings can switch it back to midnight (Profile.day_starts_late). Use
+these helpers instead of `timezone.localdate()` or `.date()` on a local datetime
+wherever "which day" matters.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, time, timedelta
+from time import monotonic
+
+from django.utils import timezone
+
+LATE_START_HOUR = 5  # the hour the day starts when the setting is on
+
+# Read once per few seconds, not per call: pages ask for the day of every row. Other
+# worker processes pick up a change within CACHE_SECONDS.
+CACHE_SECONDS = 10
+_cached: tuple[float, int] | None = None
+
+
+def start_hour() -> int:
+    """The hour Dagda's day starts: 5 with the setting on (the default), else 0."""
+    global _cached
+    now = monotonic()
+    if _cached is None or now - _cached[0] > CACHE_SECONDS:
+        from journal.models import Profile
+
+        profile = Profile.objects.order_by("-updated_at").only("day_starts_late").first()
+        late = True if profile is None else profile.day_starts_late
+        _cached = (now, LATE_START_HOUR if late else 0)
+    return _cached[1]
+
+
+def forget() -> None:
+    """Drop the cached setting (after Profile changes)."""
+    global _cached
+    _cached = None
+
+
+def start_time() -> time:
+    return time(start_hour())
+
+
+def day_of(moment: datetime) -> date:
+    """The day this moment counts towards (aware datetimes are read in local time)."""
+    if timezone.is_aware(moment):
+        moment = timezone.localtime(moment)
+    return (moment - timedelta(hours=start_hour())).date()
+
+
+def day_of_time(day: date, at: time) -> date:
+    """The day a clock time written on a calendar date counts towards."""
+    return day - timedelta(days=1) if at < start_time() else day
+
+
+def today(now: datetime | None = None) -> date:
+    """Today in Dagda's sense: before the day starts it is still yesterday."""
+    return day_of(now or timezone.now())
+
+
+def bounds(day: date) -> tuple[datetime, datetime]:
+    """The aware [start, end) of a Dagda day in local time."""
+    start = day_start(day)
+    return start, day_start(day + timedelta(days=1))
+
+
+def day_start(day: date) -> datetime:
+    """When this Dagda day begins, aware, local time."""
+    return datetime.combine(day, start_time(), timezone.get_current_timezone())
+
+
+def at_on(day: date, at: time) -> datetime:
+    """The moment a clock time happens within a Dagda day: times before the day start
+    are early the next calendar morning (01:00 on Saturday is Sunday 01:00)."""
+    when = day + timedelta(days=1) if at < start_time() else day
+    return datetime.combine(when, at, timezone.get_current_timezone())
+
+
+def sort_key(at: time) -> tuple[bool, time]:
+    """Order clock times within a Dagda day: 01:00 comes after 23:00."""
+    return (at < start_time(), at)

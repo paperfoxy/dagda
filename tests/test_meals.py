@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from agent.contract import ToolContext
 from agent.llm import AssistantMessage, ScriptedLLM, call
+from dagda import days
 from tests.test_runner import drain, plan, task
 from trackers.meals import services
 from trackers.meals.models import Food, Meal, MealItem, Nutrition
@@ -370,7 +371,7 @@ def test_meal_entry_end_to_end(enqueue):
     assert entry.status == "done"
     assert Meal.objects.get().source_entry == entry
     system = client.calls[1]["messages"][0]["content"]
-    assert "Meals rules" in system and "Exercise rules" not in system
+    assert "Meals rules" in system and "Gym rules" not in system
 
 
 # --- pages ---------------------------------------------------------------------
@@ -378,7 +379,7 @@ def test_meal_entry_end_to_end(enqueue):
 
 def test_day_page_and_navigation(logged_in):
     _oats()
-    today = timezone.localdate()
+    today = days.today()
     services.log_meal(day=today, meal_type="breakfast", items=[ItemData("Oats", grams=50)])
     html = logged_in.get(reverse("meals:today")).content.decode()
     assert "Today" in html and "Oats" in html and "190" in html

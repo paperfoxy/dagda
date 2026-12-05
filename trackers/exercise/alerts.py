@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from agent.contract import AlertEvent, AlertParam, AlertType
+from dagda import days
 from trackers.exercise.models import Workout
 
 
@@ -19,15 +20,16 @@ def _no_workout(now: datetime, params: dict[str, int]) -> list[AlertEvent]:
     last = Workout.objects.order_by("-started_at").values_list("started_at", flat=True).first()
     if last is None:
         return []
-    last = timezone.localtime(last)
-    gap = (local.date() - last.date()).days
+    today = days.today(now)
+    last = days.day_of(last)
+    gap = (today - last).days
     if gap < params.get("days", 4):
         return []
     return [
         AlertEvent(
             f"No workout for {gap} days. The last one was {last:%a %-d %b}.",
             url=reverse("exercise:workout_list"),
-            dedupe=local.date().isoformat(),
+            dedupe=today.isoformat(),
         )
     ]
 

@@ -2,8 +2,8 @@ from datetime import date, timedelta
 
 import pytest
 from django.urls import reverse
-from django.utils import timezone
 
+from dagda import days
 from journal.models import Profile
 from trackers.meals.models import Food, Meal, MealItem, Nutrition
 from trackers.meals.views import (
@@ -82,7 +82,7 @@ def test_ring_arcs_add_up_and_follow_on():
 
 
 def test_day_page(logged_in):
-    today = timezone.localdate()
+    today = days.today()
     _meal(today)
     page = logged_in.get(reverse("meals:today")).content.decode()
     assert 'class="daystrip"' in page and "is-today" in page and 'aria-current="date"' in page
@@ -196,16 +196,16 @@ def test_left_to_go_counts_down_and_shows_going_over():
 
 @pytest.mark.django_db
 def test_week_glance_has_the_strip_days_with_bars():
-    today = timezone.localdate()
+    today = days.today()
     _meal(today)
-    days = week_glance(today, TARGETS)
-    assert len(days) == 7 and days[3]["selected"] and days[3]["date"] == today
-    assert [b["key"] for b in days[3]["bars"]] == ["kcal", "carbs", "fat", "protein"]
-    assert days[3]["bars"][0]["height"] > 0 and days[0]["bars"][0]["height"] == 0
+    glance = week_glance(today, TARGETS)
+    assert len(glance) == 7 and glance[3]["selected"] and glance[3]["date"] == today
+    assert [b["key"] for b in glance[3]["bars"]] == ["kcal", "carbs", "fat", "protein"]
+    assert glance[3]["bars"][0]["height"] > 0 and glance[0]["bars"][0]["height"] == 0
 
 
 def test_meal_card_opens_the_view_page(logged_in):
-    meal = _meal(timezone.localdate())
+    meal = _meal(days.today())
     page = logged_in.get(reverse("meals:today")).content.decode()
     assert f'href="{reverse("meals:meal", args=[meal.pk])}"' in page
     assert reverse("meals:meal_edit", args=[meal.pk]) not in page
@@ -254,7 +254,7 @@ def test_raw_name_drops_empty_brackets():
 
 
 def test_meal_view_foods_open_the_food_page(logged_in):
-    meal = _meal(timezone.localdate())
+    meal = _meal(days.today())
     food = Food.objects.get()
     page = logged_in.get(reverse("meals:meal", args=[meal.pk])).content.decode()
     assert f'href="{reverse("meals:food", args=[food.pk])}"' in page
@@ -272,7 +272,7 @@ def test_food_portions_are_the_basis_then_usual_amounts():
 
 
 def test_food_page(logged_in):
-    meal = _meal(timezone.localdate(), grams=60)
+    meal = _meal(days.today(), grams=60)
     food = Food.objects.get()
     url = reverse("meals:food", args=[food.pk])
     page = logged_in.get(url).content.decode()
@@ -303,7 +303,7 @@ def test_recipe_food_page_lists_ingredients(logged_in):
 
 
 def test_food_list_sorts_filters_and_shows_use(logged_in):
-    _meal(timezone.localdate(), grams=60)  # Oats, used once
+    _meal(days.today(), grams=60)  # Oats, used once
     Food.objects.create(name="Apple", kcal=52, carbs_g=14, is_estimate=True)
     Food.objects.create(name="Bread", kcal=250, carbs_g=48)
     url = reverse("meals:food_list")
@@ -320,7 +320,7 @@ def test_food_list_sorts_filters_and_shows_use(logged_in):
 
 
 def test_food_edit_page_shows_lcd_boxes_and_what_saving_changes(logged_in):
-    _meal(timezone.localdate())
+    _meal(days.today())
     food = Food.objects.get()
     page = logged_in.get(reverse("meals:food_edit", args=[food.pk])).content.decode()
     assert "data-live-ring" in page and page.count('class="lcd fe-box fe-num') == 5

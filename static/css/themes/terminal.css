@@ -93,7 +93,7 @@ button.danger:hover { background: var(--error); color: #000; }
 .quickkey .key { letter-spacing: .04em; padding: 10px 4px; }
 
 /* Exercise page: category colours clear of push blue, pull salmon and legs yellow; flat outlines. */
-:root { --cat-x1: #2ee6d6; --cat-x2: #ff79c6; --cat-x3: #3dff7a; --cat-general: #c084fc; }
+:root { --cat-x1: #2ee6d6; --cat-x2: #ff79c6; --cat-x3: #3dff7a; --cat-other: #c084fc; }
 .lamp, .lc-band, .lc-clock, .pr, .side-fab { border-radius: 0; }
 .groove { border-top: 1px dashed var(--border); border-bottom: 0; }
 .nf-modal { background: var(--bg); }

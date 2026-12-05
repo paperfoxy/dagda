@@ -1,0 +1,284 @@
+from __future__ import annotations
+
+import re
+from datetime import time, timedelta
+
+from django.urls import reverse
+from django.utils import timezone
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from agent.amounts import gave_numbers
+from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
+from agent.dates import resolve_date
+from agent.prompts import DATE_WORDS, TIME_WORDS
+from dagda import days
+from trackers.activity import services
+from trackers.activity.models import Activity
+
+KIND = (
+    'What it was, short and lower case: "walk", "run", "bike ride", "hike", "climbing", '
+    '"bubble football", or "out and about" for time spent walking around town. Reuse a '
+    "known kind when it is the same thing."
+)
+EFFORT = "easy, moderate or hard; only if the person says how hard it felt"
+
+
+def _check_time(value: str | None) -> str | None:
+    if value is not None and not re.fullmatch(r"\d{1,2}:\d{2}", value):
+        raise ValueError("start_time must look like 14:30")
+    return value
+
+
+class LogActivityArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: str = Field(min_length=1, description=KIND)
+    date: str = Field(default="today", description=DATE_WORDS)
+    start_time: str | None = Field(
+        default=None,
+        description=f"{TIME_WORDS}. Leave out unless the person says when it started",
+    )
+    duration_minutes: float = Field(gt=0, le=1440, description="How long it lasted")
+    distance_km: float | None = Field(default=None, ge=0, le=1000, description="Only if given")
+    effort: str | None = Field(default=None, description=EFFORT)
+    notes: str = Field(default="", description="Anything else the person said about it")
+
+    @field_validator("start_time")
+    @classmethod
+    def _time(cls, value: str | None) -> str | None:
+        return _check_time(value)
+
+
+class FindActivitiesArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date: str | None = Field(default=None, description=f"Only this day: {DATE_WORDS}")
+    days: int = Field(
+        default=14, ge=1, le=120, description="Look back this many days (ignored with date)"
+    )
+    kind: str | None = Field(default=None, description='Only this kind, e.g. "walk"')
+
+
+class ActivityIdArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    activity_id: int = Field(description="The id from find_activities")
+
+
+class UpdateActivityArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    activity_id: int = Field(description="The id from find_activities")
+    kind: str | None = Field(default=None, description="New kind")
+    date: str | None = Field(default=None, description=f"New day: {DATE_WORDS}")
+    start_time: str | None = Field(default=None, description=f"New start time: {TIME_WORDS}")
+    duration_minutes: float | None = Field(default=None, gt=0, le=1440)
+    distance_km: float | None = Field(
+        default=None, ge=0, le=1000, description="New distance; 0 clears it"
+    )
+    effort: str | None = Field(default=None, description=EFFORT)
+    notes: str | None = Field(default=None, description="New notes, replacing the old ones")
+
+    @field_validator("start_time")
+    @classmethod
+    def _time(cls, value: str | None) -> str | None:
+        return _check_time(value)
+
+
+def _parse_time(value: str | None) -> time | None:
+    if not value:
+        return None
+    hours, minutes = (int(p) for p in value.split(":"))
+    if hours > 23 or minutes > 59:
+        raise ValueError("start_time is not a real time of day.")
+    return time(hours, minutes)
+
+
+def _effort(value: str | None) -> str:
+    value = (value or "").strip().lower()
+    if value and value not in Activity.Effort.values:
+        raise ValueError("effort must be easy, moderate or hard.")
+    return value
+
+
+def _get(activity_id: int) -> Activity:
+    activity = Activity.objects.filter(pk=activity_id).first()
+    if activity is None:
+        raise ValueError(f"No activity has id {activity_id}. Use find_activities to get the id.")
+    return activity
+
+
+def _with_id(activity: Activity) -> str:
+    return f"[id {activity.pk}] {services.describe(activity)}"
+
+
+def _log_activity(ctx: ToolContext, args: LogActivityArgs) -> ToolResult:
+    if not gave_numbers(ctx):
+        # Ben: ask, never invent. With no number anywhere, the length is a guess.
+        return ToolResult(
+            False,
+            "The person gave no length, so duration_minutes would be a guess. Call ask_user "
+            "for how long it took (and how far, if it was a walk, run, ride or hike), with "
+            "earlier results from find_activities as choices.",
+        )
+    entered = ctx.entered_at
+    day = resolve_date(args.date, ctx.today)
+    start = _parse_time(args.start_time)
+    if start is not None:
+        began = days.at_on(day, start)
+    elif day == ctx.today:
+        # No time given: it has just finished, so work back from when it was typed.
+        began = entered - timedelta(minutes=args.duration_minutes)
+        if days.day_of(began) != day:
+            began = days.day_start(day)
+    else:
+        began = days.at_on(day, time(12, 0))
+    activity = Activity.objects.create(
+        user=ctx.entry.user if ctx.entry else None,
+        kind=args.kind,
+        started_at=began.replace(second=0, microsecond=0),
+        duration_s=round(args.duration_minutes * 60),
+        distance_m=args.distance_km * 1000 if args.distance_km else None,
+        effort=_effort(args.effort),
+        notes=args.notes,
+        source_entry=ctx.entry,
+    )
+    return ToolResult(True, f"Logged {services.describe(activity)}", {"activity_id": activity.pk})
+
+
+def _find_activities(ctx: ToolContext, args: FindActivitiesArgs) -> ToolResult:
+    on = resolve_date(args.date, ctx.today) if args.date else None
+    found = services.recent(ctx.today, args.days, args.kind, on=on)
+    if not found:
+        when = f"on {on:%a %d %b %Y}" if on else f"in the last {args.days} days"
+        return ToolResult(True, f"No activities {when}.")
+    return ToolResult(
+        True,
+        f"{len(found)} activit{'y' if len(found) == 1 else 'ies'}.",
+        {"activities": [_with_id(a) for a in found]},
+    )
+
+
+def _delete_activity(ctx: ToolContext, args: ActivityIdArgs) -> ToolResult:
+    activity = _get(args.activity_id)
+    description = services.describe(activity)
+    activity.delete()
+    return ToolResult(True, f"Deleted {description}", {"activity_id": args.activity_id})
+
+
+def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
+    activity = _get(args.activity_id)
+    local = timezone.localtime(activity.started_at)
+    day = resolve_date(args.date, ctx.today) if args.date else days.day_of(local)
+    start = _parse_time(args.start_time) or local.time()
+    activity.started_at = days.at_on(day, start)
+    if args.kind is not None:
+        activity.kind = args.kind
+    if args.duration_minutes is not None:
+        activity.duration_s = round(args.duration_minutes * 60)
+    if args.distance_km is not None:
+        activity.distance_m = args.distance_km * 1000 or None
+    if args.effort is not None:
+        activity.effort = _effort(args.effort)
+    if args.notes is not None:
+        activity.notes = args.notes
+    activity.save()
+    return ToolResult(True, f"Updated {_with_id(activity)}", {"activity_id": activity.pk})
+
+
+class ActivityTracker(Tracker):
+    slug = "activity"
+    name = "Out and about"
+    version = "0.2.0"
+    menu_url = "activity:activity_list"
+    icon = "person-simple-hike"
+    dashboard_order = 30
+    description = (
+        "Activity away from the gym: walks, runs, bike rides, hikes, climbing, sport and "
+        "games, swimming, time out and about. Never weights or gym machines."
+    )
+    analyse_hint = (
+        "one task per activity. A run, ride or walk goes here unless the person says it "
+        "was at the gym or on a gym machine (treadmill, exercise bike, rower)."
+    )
+    guidance = """Out and about rules:
+- These are activities away from the gym. Anything at the gym, or with weights, is \
+not for this tracker.
+- Activities are found by id: find_activities shows each one as [id N]."""
+    change_guidance = """- Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
+- Every activity needs its length. If the person did not say how long it took, call \
+ask_user first, e.g. "How long was the walk, and roughly how far?". Ask for distance \
+too for a walk, run, ride or hike, in the same question. If they answer only the \
+length, log it without a distance; never invent one.
+- For a question's choices, call find_activities with that kind and days 90 and \
+offer up to 3 of the person's earlier ones, written like "45 min, 3.2 km". If there \
+are none, give no choices.
+- A vague answer such as "a couple of hours" or "most of the afternoon" is fine: turn \
+it into minutes (120, 180).
+- Leave out start_time unless the person says when it started; it is then worked \
+back from when they typed the message.
+- Set effort only when the person says how hard it felt ("easy", "tough", "knackered").
+- To correct or delete an activity, call find_activities first (with date when the \
+person names a day), then use update_activity or delete_activity with its id. Never \
+call log_activity to correct something."""
+
+    def tools(self) -> list[Tool]:
+        return [
+            Tool(
+                name="log_activity",
+                description="Record an activity away from the gym (walk, ride, hike, sport).",
+                args=LogActivityArgs,
+                handler=_log_activity,
+            ),
+            Tool(
+                name="update_activity",
+                description=(
+                    "Change an activity's kind, day, start, length, distance, effort or notes."
+                ),
+                args=UpdateActivityArgs,
+                handler=_update_activity,
+            ),
+            Tool(
+                name="delete_activity",
+                description="Delete an activity, by id.",
+                args=ActivityIdArgs,
+                handler=_delete_activity,
+            ),
+            Tool(
+                name="find_activities",
+                description=(
+                    "Find activities on a day, in the last few days or of one kind. Shows "
+                    "each one's id, day, start, length, distance and effort."
+                ),
+                args=FindActivitiesArgs,
+                handler=_find_activities,
+                kind="read",
+            ),
+        ]
+
+    def context(self, ctx: ToolContext) -> str:
+        lines = []
+        kinds = services.known_kinds()
+        if kinds:
+            lines.append("Known kinds: " + "; ".join(kinds))
+        last = services.recent(ctx.today, days=30)
+        if last:
+            lines.append("Last activity: " + services.describe(last[0]))
+        return "\n".join(lines)
+
+    def entry_records(self, entry) -> list[EntryRecord]:
+        return [
+            EntryRecord(services.describe(a), a.get_absolute_url())
+            for a in Activity.objects.filter(source_entry=entry)
+        ]
+
+    def undo_entry(self, entry) -> int:
+        return services.undo_entry(entry)
+
+    def dashboard_widget(self, request, today) -> Widget:
+        return Widget(
+            template="activity/_widget.html",
+            url=reverse("activity:activity_list"),
+            period="This week",
+            context=services.week_totals(today),
+        )

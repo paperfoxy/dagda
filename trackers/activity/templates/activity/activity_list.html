@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Every activity · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'activity:activity_list' as u %}{% include "includes/back.html" with url=u label="Out and about" %}{% endblock %}
+{% block content %}
+{% comment %}Every activity away from the gym as one LCD table, newest first; each row in its kind's colour.{% endcomment %}
+<div class="ex-page exl-page">
+  <h1 class="day-title">Every activity</h1>
+  {% if not page.object_list %}
+    <section class="card"><p class="muted">Nothing yet. Tell brigit about a walk, ride or hike on the dashboard.</p></section>
+  {% else %}
+    <section class="card daycard"><div class="lcd exl-table-wrap">
+      <table class="wd-table exl-table">
+        <thead><tr><th>activity</th><th>when</th><th>min</th><th>km</th><th>pace</th><th>kcal</th></tr></thead>
+        <tbody>
+          {% for a in page.object_list %}
+            <tr class="fam-{{ a.fam }} has-stretch">
+              <td><a class="stretch" href="{{ a.get_absolute_url }}"><i class="sw"></i>{{ a.title }}</a></td>
+              <td>{{ a.day|date:"D j M" }} {{ a.started_at|time:"H:i" }}</td>
+              <td>{{ a.minutes|default:"" }}</td>
+              <td>{{ a.km|default:"" }}</td>
+              <td>{{ a.pace }}</td>
+              <td>{% if a.kcal %}{{ a.kcal|floatformat:0 }}{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></section>
+    {% if page.has_other_pages %}
+      <p class="pager">
+        {% if page.has_previous %}<a class="btn" href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}
+        {% if page.has_next %}<a class="btn" href="?page={{ page.next_page_number }}">Older</a>{% endif %}
+      </p>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

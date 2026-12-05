@@ -32,4 +32,5 @@ class ProfileForm(forms.Form):
         label="Carbs (g)", min_value=0, max_value=2000, required=False
     )
     fat_target_g = forms.IntegerField(label="Fat (g)", min_value=0, max_value=1000, required=False)
+    day_starts_late = forms.BooleanField(label="Day starts at 5am", required=False)
     theme = forms.ChoiceField(choices=themes.choices, widget=forms.RadioSelect, required=False)

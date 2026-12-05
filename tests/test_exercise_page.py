@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 import pytest
 from django.utils import timezone
 
+from dagda import days
 from trackers.exercise import page
 from trackers.exercise.models import ExerciseType, Set, Workout, WorkoutExercise
 
@@ -64,7 +65,7 @@ def test_names_used_more_than_three_times_get_a_colour():
     cats = page.categories()
     assert cats["run"]["slot"] == "x1"
     assert "arms" not in cats
-    assert page.category_of(Workout.objects.filter(name="Arms").first(), cats)["slot"] == "general"
+    assert page.category_of(Workout.objects.filter(name="Arms").first(), cats)["slot"] == "other"
     assert cats["push"]["slot"] == "push"  # always coloured, even unused
 
 
@@ -114,7 +115,7 @@ def test_week_cards_and_volume():
 
 
 def test_records_need_more_than_three_sessions():
-    now = timezone.localdate()
+    now = days.today()
     for i, kg in enumerate([60, 62.5, 65, 67.5]):
         _workout(
             now - timedelta(days=20 - i * 5), "Push", lifts=(("Bench Press (Barbell)", kg, 8, 3),)
@@ -126,7 +127,7 @@ def test_records_need_more_than_three_sessions():
 
 
 def test_lift_progress_puts_main_lifts_first():
-    now = timezone.localdate()
+    now = days.today()
     for i in range(3):
         _workout(
             now - timedelta(weeks=i),
@@ -139,7 +140,7 @@ def test_lift_progress_puts_main_lifts_first():
 
 
 def test_lift_progress_has_a_chart_for_every_stat_key():
-    now = timezone.localdate()
+    now = days.today()
     for i, (kg, reps) in enumerate([(70, 5), (65, 8), (60, 20)]):
         _workout(
             now - timedelta(weeks=2 - i), "Push", lifts=(("Bench Press (Barbell)", kg, reps, 3),)
@@ -156,7 +157,7 @@ def test_lift_progress_has_a_chart_for_every_stat_key():
 
 
 def test_lift_progress_needs_two_weeks_per_stat():
-    now = timezone.localdate()
+    now = days.today()
     _workout(now - timedelta(weeks=1), "Push", lifts=(("Bench Press (Barbell)", 60, 20, 3),))
     _workout(now, "Push", lifts=(("Bench Press (Barbell)", 60, 18, 3),))
     (bench,) = page.lift_progress(now)
@@ -199,12 +200,12 @@ def test_history_page_loads_through_htmx(client, django_user_model, monkeypatch)
     client.login(username="ben", password="pass")
     _workout(WEEK, "Push")
     _workout(WEEK - timedelta(days=7), "Older push")
-    html = client.get(f"/exercise/?week={WEEK}").content.decode()
+    html = client.get(f"/gym/?week={WEEK}").content.decode()
     assert "Push" in html and "Older push" not in html
     more = html.split('hx-get="')[1].split('"')[0].replace("&amp;", "&")
     html = client.get(more).content.decode()
     assert "Older push" in html and "Week of 23 Nov" in html
-    assert client.get("/exercise/workouts/history/").status_code == 400
+    assert client.get("/gym/workouts/history/").status_code == 400
 
 
 def test_lamps_catch_fire_past_the_weekly_goal():
@@ -251,10 +252,10 @@ def test_exercises_list_groups_by_split_and_exercise_page_charts_sessions(
     assert [g["key"] for g in groups] == ["push", "legs", "cardio"]
     bench = groups[0]["exercises"][0]
     assert bench.muscle == "chest" and bench.spark.count(",") == 3
-    html = client.get("/exercise/exercises/").content.decode()
+    html = client.get("/gym/exercises/").content.decode()
     assert "Bench Press (Barbell)" in html and "Running" in html
     data = page.exercise_page(bench)
     assert [m["value"] for m in data["meters"]][:3] == [3, 82.3, 65]
     assert len(data["marks"]) == 2  # the 2nd and 3rd sessions set records
-    html = client.get(f"/exercise/exercises/{bench.pk}/").content.decode()
+    html = client.get(f"/gym/exercises/{bench.pk}/").content.decode()
     assert "Estimated 1RM" in html and "Personal records" in html
