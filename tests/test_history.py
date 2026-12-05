@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import date, time, timedelta
 
 import pytest
@@ -7,7 +8,7 @@ from django.utils import timezone
 
 from agent.llm import AssistantMessage, ScriptedLLM, call
 from journal import queue
-from journal.models import Clarification, Entry, Job
+from journal.models import Clarification, Entry, Job, ToolCallLog
 from journal.worker import process_one
 from trackers.exercise import services as exercise
 from trackers.exercise.models import Set, Workout
@@ -287,3 +288,33 @@ def test_old_records_backfill_from_their_meal_and_workout():
     assert meal.items.get().source_entry == entry
     assert {s.source_entry_id for s in Set.objects.all()} == {entry.pk}
     assert workout.pk
+
+
+def test_entry_page_shows_each_tool_call_and_question_as_a_ticket_sub_card(logged_in):
+    entry = _entry("had a rice bowl")
+    task = Job.objects.create(
+        entry=entry,
+        kind="task",
+        tracker="meals",
+        plan_ref=1,
+        status="done",
+        instruction="Log a rice bowl.",
+        result="Logged lunch.",
+    )
+    ToolCallLog.objects.create(job=task, tool="meals__log_meal", ok=False, message="How much rice?")
+    ToolCallLog.objects.create(job=task, tool="meals__ask", ok=True, message="Asked a question.")
+    ToolCallLog.objects.create(job=task, tool="meals__log_meal", ok=True, message="Logged lunch.")
+    Clarification.objects.create(
+        job=task,
+        question="Your usual?",
+        choices=["My usual", "Different"],
+        tool_call_id="x",
+        status="answered",
+        answer="My usual",
+    )
+    page = logged_in.get(entry.get_absolute_url()).content.decode()
+    assert "tool call</summary>" not in page  # Ben: nothing to expand
+    assert len(re.findall(r'class="en-sub[ "]', page)) == 4 and page.count("en-sub is-err") == 1
+    assert page.index("Asked a question.") < page.index("Your usual?") < page.rindex("log meal")
+    assert 'class="et-n">01<' in page and "MEALS" in page and "Change this entry" in page
+    assert "en-choice is-picked" in page and "How it went" in page

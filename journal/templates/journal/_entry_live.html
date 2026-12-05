@@ -1,63 +1,50 @@
-<div id="entry-live"{% if processing %} hx-get="{% url 'entry_live' entry.pk %}" hx-trigger="every 3s [!document.querySelector('#entry-live :focus')]" hx-swap="outerHTML"{% endif %}>
-<section class="card">
-  <p class="muted small">{{ entry.created_at|date:"l j F Y, H:i" }} · {% with st=entry.status %}<span class="status status-{{ st }}">{{ entry.status_label }}</span>{% endwith %}</p>
-  <h1>{{ entry.text }}</h1>
-  {% for job in analyse_jobs %}
-    {% if job.status == "done" %}
-      <p class="muted">{{ job.result }}</p>
-    {% elif job.status == "failed" %}
-      <p class="message error">Couldn't split this entry: {{ job.error }}</p>
-    {% else %}
-      <p class="muted">Working out what to do ({{ job.get_status_display|lower }})…</p>
+<div id="entry-live" class="split-layout en"{% if processing %} hx-get="{% url 'entry_live' entry.pk %}" hx-trigger="every 3s [!document.querySelector('#entry-live :focus')]" hx-swap="outerHTML"{% endif %}>
+  <div class="split-main">
+    <section class="card en-head"><div class="panel">
+      <div class="en-meta"><span class="meal-clock en-clock">{{ entry.created_at|time:"H:i" }}</span><span class="en-date">{{ entry.created_at|date:"l j F Y" }}</span><span class="hx-lamp lamp-{{ entry.status }}"><i aria-hidden="true"></i>{{ entry.status_label }}</span></div>
+      <h1 class="en-quote">“{{ entry.text }}”</h1>
+      {% for job in analyse_jobs %}
+        {% if job.status == "done" %}<p class="en-read"><i class="ph ph-brain" aria-hidden="true"></i> {{ job.result }}</p>
+        {% elif job.status == "failed" %}<p class="message error">Couldn't split this entry: {{ job.error }}</p>
+        {% else %}<p class="en-read"><i class="ph ph-brain" aria-hidden="true"></i> Working out what to do ({{ job.get_status_display|lower }})…</p>{% endif %}
+      {% endfor %}
+      {% if processing %}<p class="muted small">This page updates as brigit works.</p>{% endif %}
+    </div></section>
+
+    {% if records %}
+    <section class="card en-added">
+      <h2>Added</h2>
+      {% with row_records=records %}<ul class="hx-chips">{% for tracker, items in records %}{% for record in items %}<li>{% if record.url %}<a class="hx-chip" href="{{ record.url }}">{% else %}<span class="hx-chip">{% endif %}<i class="ph ph-{{ tracker.icon }}" aria-hidden="true"></i> {{ record.label }}{% if record.url %}</a>{% else %}</span>{% endif %}</li>{% endfor %}{% endfor %}</ul>{% endwith %}
+    </section>
+    {% elif not processing %}
+    <section class="card"><p class="muted small">{% if entry.status == "undone" %}Undone {{ entry.undone_at|date:"D j M, H:i" }}.{% else %}Nothing was added.{% endif %}</p></section>
     {% endif %}
-  {% endfor %}
-  {% if processing %}<p class="muted small">This page updates as Dagda works.</p>{% endif %}
-</section>
 
-{% if records or not processing %}
-<section class="card">
-  <h2>Added</h2>
-  {% if records %}{% include "journal/_records.html" %}{% elif entry.status == "undone" %}<p class="muted small">Undone {{ entry.undone_at|date:"D j M, H:i" }}.</p>{% else %}<p class="muted small">Nothing was added.</p>{% endif %}
-  <div class="hx-keys hx-keys-start">
-    {% if records %}{% url 'entry_action' entry.pk 'undo' as undo_url %}{% include "includes/confirm_key.html" with url=undo_url label="Undo" icon="arrow-counter-clockwise" danger=True hint=undo_hint %}{% endif %}
-    {% url 'entry_action' entry.pk 'rerun' as rerun_url %}{% include "includes/confirm_key.html" with url=rerun_url label="Re-run" icon="arrows-clockwise" hint=rerun_hint %}
+    {% if tasks %}{% include "journal/_entry_tasks.html" %}{% endif %}
   </div>
-</section>
-{% endif %}
 
-{% if tasks %}
-<section class="card">
-  <h2>Tasks</h2>
-  <ol class="tasks">
-    {% for task in tasks %}
-      <li>
-        <p><strong>{{ task.tracker|title }}</strong> · {{ task.instruction }}
-          <span class="status status-{{ task.status }}">{{ task.get_status_display|lower }}</span></p>
-        {% if task.depends_on.all %}
-          <p class="muted small">Waits for task {% for dep in task.depends_on.all %}{{ dep.plan_ref }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-        {% endif %}
-        {% for q in task.clarifications.all %}
-          {% if q.status == "open" %}
-            {% include "journal/_question.html" %}
-          {% else %}
-            <p class="small">Asked: {{ q.question }} <span class="muted">· {% if q.status == "answered" %}you said “{{ q.answer }}”{% else %}dismissed{% endif %}</span></p>
-          {% endif %}
-        {% endfor %}
-        {% if task.result %}<p>{{ task.result }}</p>{% endif %}
-        {% if task.error %}<p class="message error">{{ task.error }}</p>{% endif %}
-        {% if task.tool_calls.all %}
-          <details>
-            <summary class="muted small">{{ task.tool_calls.all|length }} tool call{{ task.tool_calls.all|length|pluralize }}</summary>
-            <ul class="small">
-              {% for call in task.tool_calls.all %}
-                <li><code>{{ call.tool }}</code> {% if call.ok %}ok{% else %}error{% endif %} · {{ call.message }} <span class="muted">({{ call.duration_ms }} ms)</span></li>
-              {% endfor %}
-            </ul>
-          </details>
-        {% endif %}
-      </li>
-    {% endfor %}
-  </ol>
-</section>
-{% endif %}
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="en-side" aria-expanded="false" aria-label="Undo, re-run and how it went"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="en-side" aria-label="Undo, re-run and how it went">
+    <button type="button" class="roundkey side-close" data-side-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+    {% if not processing %}
+    <section class="card sidepanel">
+      <h2>Change this entry</h2>
+      <div class="en-keys">
+        {% if records %}{% url 'entry_action' entry.pk 'undo' as undo_url %}{% include "includes/confirm_key.html" with url=undo_url label="Undo" icon="arrow-counter-clockwise" danger=True hint=undo_hint %}{% endif %}
+        {% url 'entry_action' entry.pk 'rerun' as rerun_url %}{% include "includes/confirm_key.html" with url=rerun_url label="Re-run" icon="arrows-clockwise" hint=rerun_hint %}
+      </div>
+    </section>
+    {% endif %}
+    <section class="card sidepanel">
+      <h2>How it went</h2>
+      <div class="lcd en-stats">
+        <div><b>{{ tasks|length }}</b><span>task{{ tasks|length|pluralize }}</span></div>
+        <div><b>{{ n_records }}</b><span>added</span></div>
+        <div><b>{{ n_questions }}</b><span>question{{ n_questions|pluralize }}</span></div>
+        <div><b>{{ n_calls }}</b><span>tool call{{ n_calls|pluralize }}{% if n_errors %} · <em>{{ n_errors }} fixed</em>{% endif %}</span></div>
+        <div class="en-took"><b>{% if took is not None %}{% if took >= 60 %}{% widthratio took 60 1 %}m{% else %}{{ took }}s{% endif %}{% else %}–{% endif %}</b><span>start to finish{% if n_questions %}, with waiting for you{% endif %}</span></div>
+      </div>
+    </section>
+  </aside>
 </div>

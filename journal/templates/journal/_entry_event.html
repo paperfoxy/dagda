@@ -1,0 +1,16 @@
+{% comment %}One sub-card: a tool call, or a question and its answer.{% endcomment %}
+{% if ev.kind == "call" %}
+  <div class="en-sub{% if not ev.call.ok %} is-err{% endif %}">
+    <span class="en-sub-head"><i class="ph ph-{% if ev.call.ok %}check-circle{% else %}x-circle{% endif %}" aria-hidden="true"></i> {{ ev.name }}<span class="en-ms">{{ ev.call.duration_ms }} ms</span></span>
+    {% if ev.call.message %}<span class="en-sub-msg">{{ ev.call.message }}</span>{% endif %}
+  </div>
+{% else %}{% with q=ev.q %}
+  <div class="en-sub en-q{% if q.status == 'open' %} is-open{% endif %}">
+    <span class="en-sub-head"><i class="ph ph-question" aria-hidden="true"></i> asked you</span>
+    {% if q.status == "open" %}{% include "journal/_question.html" %}{% else %}
+      <span class="en-sub-msg"><b>{{ q.question }}</b></span>
+      {% if q.choices %}<span class="en-choices">{% for c in q.choices %}<span class="en-choice{% if c == q.answer %} is-picked{% endif %}">{{ c }}</span>{% endfor %}</span>{% endif %}
+      <span class="en-answer">{% if q.status == "answered" %}<i class="ph ph-arrow-bend-down-right" aria-hidden="true"></i> you said “{{ q.answer }}”{% else %}dismissed{% endif %}</span>
+    {% endif %}
+  </div>
+{% endwith %}{% endif %}
