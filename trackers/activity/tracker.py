@@ -322,7 +322,9 @@ person names a day), then update_activity or delete_activity."""
         from trackers.activity import overview, page
 
         week = page.week_start(today)
-        rings = overview.day_rings(week, today, body_weight_kg(request.user))
+        rings = overview.day_rings(
+            week, today, body_weight_kg(request.user), request.GET.get("steps") == "mock"
+        )
         focus = next(d for d in rings if d["today"])
         return Widget(
             template="activity/_widget.html",

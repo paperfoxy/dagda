@@ -1787,3 +1787,13 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .rv .reel .led.on.lap2 { stroke: var(--rl2); filter: drop-shadow(0 0 2.5px var(--rl2)); }
 .rvw-bar.blv2 i.over.on { background: var(--rl2); box-shadow: 0 0 3px var(--rl2); }
 .split-main > .av-go { margin: 16px 0; justify-content: flex-start; } .split-main > .av-go .btn { flex: 1; justify-content: center; }
+/* Dashboard Activity card in the new ring style (mock). */
+.rv-dash { --r-steps: #8fd0ff; --r-active: #ffb340; --r-kcal: #ff3b2f; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: center; }
+.rv-dash .r-steps { --rc: var(--r-steps); } .rv-dash .r-active { --rc: var(--r-active); } .rv-dash .r-kcal { --rc: var(--r-kcal); }
+.rv-dash .rv-b1 { padding: 8px 10px 22px; gap: 10px; }
+.rv-dash .b1-dish .reel { width: 92px; }
+.rv-dash .b1-v { font-size: .95rem; }
+.rv-dash .rv-week { gap: 4px; } .rv-dash .rvw-bars { height: 44px; padding: 3px 4px; }
+.rv-dash .reel .led { stroke: color-mix(in srgb, var(--rc) 10%, #262b23); } .rv-dash .reel .led.on { stroke: var(--rc); filter: drop-shadow(0 0 2px var(--rc)); }
+.rv-dash .reel .led.on.lap { stroke: var(--rl); filter: drop-shadow(0 0 2px var(--rl)); }
+@media (max-width: 640px) { .rv-dash { grid-template-columns: 1fr; } }

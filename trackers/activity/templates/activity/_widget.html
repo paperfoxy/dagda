@@ -1,11 +1,12 @@
 {# The Activity card (Ben, 5 Dec): today's rings over the week's, with Gym and Out and about nested inside. #}
 <div class="av-widget av-widget-{{ w.style }}">
-  <div class="av-wtop">
-    <div class="av-today" role="img" aria-label="Today: {{ w.focus.vals.active }} active minutes{% if w.focus.vals.kcal %}, {{ w.focus.vals.kcal }} kcal burned{% endif %}">
-      {% include "activity/_rings.html" with d=w.focus cls="big" %}
-      <div class="av-read">{% for r in w.readout %}<div class="av-rrow r-{{ r.key }}"><i class="sw"></i>{% include "exercise/_digits.html" with digits=r.digits %}<span class="av-rl">{{ r.label }}<small>/ {{ r.goal }}</small></span></div>{% endfor %}</div>
+  <div class="av-wtop rv-dash">
+    <div class="rv rv-b1 lcd hm-window b1-window">
+      <div class="b1-dish"><svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in w.focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lv %} lap{% endif %}"{% if s.lv %} style="--rl: {{ s.lc }}"{% endif %}/>{% endfor %}</g>{% endfor %}</svg></div>
+      <ul class="b1-read">{% for r in w.focus.rings %}<li class="r-{{ r.key }}"><i class="sw"></i><span class="b1-l">{{ r.label }}</span><span class="b1-v">{% if r.value is None %}–{% else %}{{ r.value }}{% endif %}</span><span class="b1-g">{% if r.key == "steps" %}/10k{% elif r.key == "active" %}/30{% else %}/500{% endif %}</span></li>{% endfor %}</ul>
+      <span class="reel-label">TODAY · SIDE A</span>
     </div>
-    <div class="av-week7" aria-hidden="true">{% for d in w.rings %}<span class="av-mini{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">{% include "activity/_rings.html" %}<span class="av-rday">{{ d.day|date:"D"|slice:":1" }}</span></span>{% endfor %}</div>
+    <div class="rv-week">{% for d in w.rings %}<span class="rvw-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}"><span class="lcd rvw-bars">{% for r in d.rings %}<span class="rvw-bar r-{{ r.key }}"{% if r.lv %} style="--rl: {{ r.lc }}"{% endif %}>{% for l in r.leds|slice:"::2" %}<i class="{% if l.on %}on{% endif %}{% if l.over %} over{% endif %}"></i>{% endfor %}</span>{% endfor %}</span><span class="av-rday">{{ d.day|date:"D"|slice:":1" }}</span></span>{% endfor %}</div>
   </div>
   {% if w.style == "b" %}
     <div class="av-tabs" role="tablist">
