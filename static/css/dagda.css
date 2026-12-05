@@ -1797,3 +1797,4 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .rv-dash .reel .led { stroke: color-mix(in srgb, var(--rc) 10%, #262b23); } .rv-dash .reel .led.on { stroke: var(--rc); filter: drop-shadow(0 0 2px var(--rc)); }
 .rv-dash .reel .led.on.lap { stroke: var(--rl); filter: drop-shadow(0 0 2px var(--rl)); }
 @media (max-width: 640px) { .rv-dash { grid-template-columns: 1fr; } }
+.since-plates { width: 100%; }
