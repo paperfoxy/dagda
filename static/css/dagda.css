@@ -798,6 +798,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .mv-more .mv-key { flex: 1; justify-content: center; }
 .mv-note { margin: 10px 0 0; font-size: .8rem; color: var(--muted); }
 @media (max-width: 1199px) { .mv { padding-bottom: 80px; } } /* the page scrolls clear of the info key */
+@media (max-width: 1199px) { #meals-main { padding-bottom: 80px; } }
 @media (max-width: 640px) {
   .mv-body { grid-template-columns: minmax(0, 1fr); }
   .mv-readout { flex-direction: row; align-items: center; }

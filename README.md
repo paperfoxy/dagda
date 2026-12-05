@@ -307,6 +307,7 @@ How the current versions were reached:
 | | #44 | Food page, Foods list and food edit in the new look | 0.15.0 |
 | | #45 | Every dish a version of a recipe: recipe pages, list, edit, update to match | 0.16.0 |
 | | #47 | Meal edit in the new look; shared Change card; Delete flips to Confirm/Cancel; foods and recipes can be deleted | 0.17.0 |
+| | #48 | Day page info key: This week, Left today and quick add open as a drawer on Fold and phone | 0.18.0 |
 
 ## Layout
 
