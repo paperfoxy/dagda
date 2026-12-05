@@ -39,8 +39,7 @@
   <div class="rv rv-b1 lcd{% if hmw %} hm-window b1-window{% endif %}">{% if hmw %}<span class="reel-label">TODAY · SIDE A</span>{% endif %}
     <div class="b1-dish">
       <svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}"/>{% endfor %}</g>{% endfor %}</svg>
-      <span class="b1-mid"><b>{{ focus.vals.active }}</b><small>min</small></span>
-    </div>
+          </div>
     <ul class="b1-read">
       <li class="b1-day">{% if focus.today %}today{% else %}{{ focus.day|date:"l" }}{% endif %}</li>
       {% for r in focus.rings %}<li class="r-{{ r.key }}"><i class="sw"></i><span class="b1-l">{{ r.label }}</span><span class="b1-v">{% if r.value is None %}–{% else %}{{ r.value }}{% endif %}</span><span class="b1-g">{% if r.key == "steps" %}/10k{% elif r.key == "active" %}/30{% else %}/500{% endif %}</span></li>{% endfor %}
