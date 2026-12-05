@@ -1,0 +1,49 @@
+{% comment %}Alerts (Phase 5): saved with the rest of the settings form. Field names start with al_. Switch keys are checkboxes styled as keys that stay down with a lit LED when on.{% endcomment %}
+<section class="card st-sec" id="st-alerts"><div class="panel">
+  <h2 class="st-h"><i class="ph ph-bell-ringing" aria-hidden="true"></i> Alerts</h2>
+  <input type="hidden" name="al_present" value="1">
+  <div class="al-top">
+    <div class="lcd al-ntfy">
+      <span class="lcd-label">ntfy</span>
+      {% if ntfy_ready %}
+        <span class="al-where"><i class="st-led" aria-hidden="true"></i>{{ ntfy_where }}</span>
+        <span class="al-sub">auth: {{ ntfy_auth }} · sent today: <b>{{ pushes_today }}</b>{% if alert_prefs.daily_cap %}/{{ alert_prefs.daily_cap }}{% endif %}{% if last_push %} · last: {{ last_push.sent_at|time:"H:i" }} {% if last_push.ok %}ok{% else %}failed{% endif %}{% endif %}</span>
+      {% else %}
+        <span class="al-where is-off"><i class="st-led" aria-hidden="true"></i>not set up</span>
+        <span class="al-sub">Add NTFY_URL and NTFY_TOPIC to .env, then restart.</span>
+      {% endif %}
+    </div>
+    <div class="al-topkeys">
+      <label class="sw-key"><input type="checkbox" name="al_push_on"{% if alert_prefs.push_on %} checked{% endif %}><i class="sw-led" aria-hidden="true"></i> Phone pushes</label>
+      <button type="submit" class="btn mv-key" formaction="{% url 'alerts_test' %}"{% if not ntfy_ready %} disabled{% endif %}><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Send a test</button>
+    </div>
+  </div>
+  <div class="al-rules">
+    <div class="al-rule">
+      <label class="sw-key"><input type="checkbox" name="al_quiet_on" data-al-quiet{% if alert_prefs.quiet_on %} checked{% endif %}><i class="sw-led" aria-hidden="true"></i> Quiet hours</label>
+      <div class="al-times" data-al-quiet-times>
+        <label class="lcd fe-box al-box"><span class="lcd-label">from</span><input type="time" name="al_quiet_start" value="{{ alert_prefs.quiet_start|time:'H:i' }}"></label>
+        <label class="lcd fe-box al-box"><span class="lcd-label">to</span><input type="time" name="al_quiet_end" value="{{ alert_prefs.quiet_end|time:'H:i' }}"></label>
+      </div>
+      <p class="muted small">Pushes wait, then arrive as one message when quiet hours end.</p>
+    </div>
+    <div class="al-rule">
+      <label class="lcd fe-box al-box al-cap"><span class="lcd-label">daily cap</span><span class="fe-in"><input type="number" name="al_daily_cap" min="1" max="50" inputmode="numeric" placeholder="none" value="{{ alert_prefs.daily_cap|default_if_none:'' }}"><small>a day</small></span></label>
+      <p class="muted small">Most pushes in a day. Leave empty for no cap. Alerts past it stay in the bell.</p>
+    </div>
+  </div>
+  <div class="al-types">
+    {% for group, types in alert_groups %}
+      <h3 class="al-group">{{ group }}</h3>
+      {% for t in types %}
+        <div class="al-type">
+          <label class="sw-key"><input type="checkbox" name="al_{{ t.field }}"{% if t.on %} checked{% endif %}><i class="sw-led" aria-hidden="true"></i> <span class="sr-only">{{ t.type.name }}</span><span class="sw-state" aria-hidden="true"></span></label>
+          <div class="al-what"><b>{{ t.type.name }}</b><span class="muted small">{{ t.type.description }}</span></div>
+          <div class="al-params">{% for p in t.params %}<label class="lcd fe-box al-box al-param"><span class="lcd-label">{{ p.p.label }}</span><span class="fe-in"><input type="number" name="al_{{ p.field }}" value="{{ p.value }}" min="{{ p.p.min }}" max="{{ p.p.max }}" inputmode="numeric"><small>{{ p.p.unit }}</small></span></label>{% endfor %}</div>
+        </div>
+      {% endfor %}
+    {% endfor %}
+  </div>
+  <p class="muted small">Everything sent also shows in the bell's Alerts tab, and failed tasks always do. Off means no push.</p>
+  {% for e in alert_errors %}<p class="message error">{{ e }}</p>{% endfor %}
+</div></section>

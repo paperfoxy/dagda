@@ -432,7 +432,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.22.0"
+    version = "0.23.0"
     menu_url = "meals:today"
     icon = "fork-knife"
     dashboard_order = 10  # first card, on the left
@@ -660,6 +660,16 @@ remove_dish or delete_meal. Never call log_meal to change or remove something.""
 
     def undo_entry(self, entry) -> int:
         return services.undo_entry(entry)
+
+    def quick_actions(self):
+        from trackers.meals.quick import QUICK_ACTIONS
+
+        return QUICK_ACTIONS
+
+    def alert_types(self):
+        from trackers.meals.alerts import ALERT_TYPES
+
+        return ALERT_TYPES
 
 
 def _item_label(item) -> str:

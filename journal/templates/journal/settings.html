@@ -15,9 +15,14 @@
         {% include "journal/settings/_you.html" %}
         {% include "journal/settings/_targets.html" %}
         {% include "journal/settings/_look.html" %}
+        {% include "journal/settings/_alerts.html" %}
       </div>
       <div class="st-save"><button type="submit" class="btn primary mv-key big"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Save settings</button></div>
     </form>
+    <div class="st-grid st-after">
+      {% include "journal/settings/_devices.html" %}
+      {% include "journal/settings/_access.html" %}
+    </div>
   </div>
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="st-side" aria-expanded="false" aria-label="Sections, import and versions"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>

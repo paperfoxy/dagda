@@ -14,8 +14,11 @@ from django.views.decorators.http import require_GET, require_http_methods
 from agent.contract import Tracker, Widget
 from agent.registry import registry
 from agent.runner import ASK_USER
+from alerts import settings as alert_settings
 from dagda import themes
 from dagda.context_processors import ALERTS_SHOWN, back_from
+from dagda.security import access_status
+from devices import views as device_views
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
 from journal.models import TARGET_FIELDS, Alert, Clarification, Entry, Profile
@@ -228,7 +231,7 @@ def history(request: HttpRequest) -> HttpResponse:
     """Everything logged, newest first, a day at a time, with what each entry added and
     Undo / Re-run keys that flip to Confirm. Side third: filters and the last two weeks."""
     wanted = request.GET.get("s", "")
-    entries = list(Entry.objects.prefetch_related("jobs"))
+    entries = list(Entry.objects.select_related("device").prefetch_related("jobs"))
     counts = {key: 0 for key, _, _ in HISTORY_FILTERS}
     today = timezone.localdate()
     chart = {today - timedelta(days=i): {"ok": 0, "bad": 0} for i in range(HISTORY_DAYS)}
@@ -336,7 +339,8 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             **{name: getattr(profile, name) for name in TARGET_FIELDS},
         },
     )
-    if request.method == "POST" and form.is_valid():
+    alert_errors = alert_settings.save(request.POST) if request.method == "POST" else []
+    if request.method == "POST" and form.is_valid() and not alert_errors:
         profile.body_weight_kg = form.cleaned_data["body_weight_kg"]
         profile.theme = form.cleaned_data["theme"] or profile.theme
         for name in TARGET_FIELDS:
@@ -359,11 +363,18 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
                 ("you", "You", "user"),
                 ("targets", "Targets", "target"),
                 ("look", "Look", "palette"),
+                ("alerts", "Alerts", "bell-ringing"),
+                ("devices", "Devices", "plugs-connected"),
+                ("access", "Outside access", "globe-hemisphere-west"),
                 ("import", "Import", "upload-simple"),
                 ("about", "About", "cpu"),
             ],
             "trackers": registry.all(),
             "enabled": registry.enabled(),
+            "alert_errors": alert_errors,
+            **alert_settings.context(),
+            **device_views.context(request),
+            "access": access_status(request),
         },
     )
 

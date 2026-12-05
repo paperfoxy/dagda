@@ -1,0 +1,24 @@
+# Dagda's web side on the live VM: gunicorn behind Pangolin (Newt connects to port 8000).
+# Install: see deploy/README.md.
+[Unit]
+Description=Dagda web (gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=dagda
+Group=dagda
+WorkingDirectory=/opt/dagda
+# Settings come from /opt/dagda/.env (read by dagda/settings.py).
+ExecStart=/opt/dagda/.venv/bin/gunicorn dagda.wsgi --bind 0.0.0.0:8000 --workers 2 --timeout 60 --access-logfile -
+Restart=on-failure
+RestartSec=5
+# Hardening: only the database folder is writable.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/dagda
+
+[Install]
+WantedBy=multi-user.target

@@ -88,6 +88,59 @@ class EntryRecord:
     url: str = ""
 
 
+@dataclass
+class QuickAction:
+    """A fixed action a device can run straight into the tracker, with no LLM
+    (POST /api/quick/<tracker>.<name>). The handler gets a ToolContext whose entry is
+    the one made for this press, so records point back to it and undo works."""
+
+    name: str  # "log"; devices call it as "meals.log"
+    description: str
+    args: type[BaseModel]
+    handler: Callable[[ToolContext, Any], ToolResult]
+    example: dict[str, Any] = field(default_factory=dict)  # shown in Settings
+
+
+@dataclass
+class AlertParam:
+    """A number on an alert type that can be changed in Settings (days, minutes...)."""
+
+    key: str
+    label: str
+    default: int
+    unit: str = ""
+    min: int = 0
+    max: int = 999
+
+
+@dataclass
+class AlertEvent:
+    """One thing to tell the person. `dedupe` stops the same event being sent twice
+    (a question's id, or a date for a once-a-day check)."""
+
+    text: str
+    url: str = ""
+    dedupe: str = ""
+    error: bool = False
+
+
+@dataclass
+class AlertType:
+    """Something a tracker can alert about. Each one is on or off in Settings, with its
+    params adjustable; quiet hours and the daily cap apply to all of them.
+
+    `check`, if given, is run by the worker every few minutes with the current time and
+    the type's param values, and returns events to send. Types without a check are sent
+    from the code that notices the event (alerts.notify)."""
+
+    key: str  # "no_workout"; stored as "exercise.no_workout"
+    name: str
+    description: str
+    default_on: bool = True
+    params: list[AlertParam] = field(default_factory=list)
+    check: Callable[[datetime, dict[str, int]], list[AlertEvent]] | None = None
+
+
 class Tracker(ABC):
     slug: str = ""  # "exercise"
     name: str = ""  # "Exercise"
@@ -123,3 +176,11 @@ class Tracker(ABC):
     def undo_entry(self, entry: Entry) -> int:
         """Remove what this entry added. Returns how many records were removed."""
         return 0
+
+    def quick_actions(self) -> list[QuickAction]:
+        """Actions devices can run with no LLM (the device API)."""
+        return []
+
+    def alert_types(self) -> list[AlertType]:
+        """Alerts this tracker can send (Settings → Alerts)."""
+        return []

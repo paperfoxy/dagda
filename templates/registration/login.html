@@ -10,7 +10,8 @@
   </div>
   <form method="post" action="{% url 'login' %}" class="lg-form">
     {% csrf_token %}
-    {% if form.errors %}<p class="message error"><i class="ph ph-warning" aria-hidden="true"></i> That username and password didn't match.</p>{% endif %}
+    {% if locked_minutes %}<p class="message error"><i class="ph ph-lock" aria-hidden="true"></i> Too many wrong passwords. Try again in {{ locked_minutes }} minutes.</p>
+    {% elif form.errors %}<p class="message error"><i class="ph ph-warning" aria-hidden="true"></i> That username and password didn't match.</p>{% endif %}
     <label class="lcd fe-box lg-box"><span class="lcd-label">username</span><input type="text" name="username" id="id_username" autocomplete="username" autofocus required></label>
     <label class="lcd fe-box lg-box"><span class="lcd-label">password</span><input type="password" name="password" id="id_password" autocomplete="current-password" required></label>
     <input type="hidden" name="next" value="{{ next }}">

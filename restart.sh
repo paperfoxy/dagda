@@ -24,6 +24,9 @@ if [[ $# -gt 0 ]]; then
   uv run python manage.py "$@"
 fi
 
+# The rate limiter and login lockout keep counts in a database cache table (Phase 5).
+uv run python manage.py createcachetable
+
 # Start in fresh screen sessions
 screen -dmS web uv run python manage.py runserver 0.0.0.0:8000
 screen -dmS worker uv run python manage.py run_worker

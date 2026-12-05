@@ -7,6 +7,7 @@ In development they can live in a git-ignored `.env` file next to manage.py
 
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 from dagda.env import env_bool, env_int, env_list, env_str
@@ -22,11 +23,43 @@ DEBUG = env_bool("DAGDA_DEBUG", default=False)
 ALLOWED_HOSTS = env_list("DAGDA_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 CSRF_TRUSTED_ORIGINS = env_list("DAGDA_CSRF_TRUSTED_ORIGINS")
 
-# Dagda is served over plain HTTP on the home network by default. Set this to true
-# once it sits behind HTTPS (e.g. a reverse proxy) so cookies are only sent securely.
+# --- Outside access (Phase 5) -------------------------------------------------
+# DAGDA_PUBLIC_URL is the https:// address Pangolin serves Dagda on. Setting it adds the
+# host to ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS and trusts the proxy's
+# X-Forwarded-Proto header, so Django knows those requests arrived over HTTPS.
+PUBLIC_URL = env_str("DAGDA_PUBLIC_URL", "").rstrip("/")
+if PUBLIC_URL:
+    if not PUBLIC_URL.startswith("https://"):
+        raise ImproperlyConfigured("DAGDA_PUBLIC_URL must start with https://.")
+    if DEBUG:
+        # Ben's rule: DEBUG is always off on the exposed instance (it shows code and settings).
+        raise ImproperlyConfigured("DAGDA_DEBUG must be false when DAGDA_PUBLIC_URL is set.")
+    _public_host = PUBLIC_URL.removeprefix("https://").split("/")[0].split(":")[0]
+    if _public_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_public_host)
+    if PUBLIC_URL not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(PUBLIC_URL)
+BEHIND_PROXY = env_bool("DAGDA_BEHIND_PROXY", default=bool(PUBLIC_URL))
+if BEHIND_PROXY:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Cookies are marked Secure on every HTTPS request (dagda.security.SecureCookiesMiddleware),
+# so the Pangolin address gets secure cookies while plain http on the home network still
+# works. DAGDA_SECURE_COOKIES=true forces them everywhere (then the LAN address can't log in).
 SECURE_COOKIES = env_bool("DAGDA_SECURE_COOKIES", default=False)
 SESSION_COOKIE_SECURE = SECURE_COOKIES
 CSRF_COOKIE_SECURE = SECURE_COOKIES
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = env_int("DAGDA_SESSION_DAYS", 30) * 24 * 3600
+X_FRAME_OPTIONS = "DENY"
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+
+# Failed logins: after this many from one address in LOGIN_LOCK_MINUTES, that address is
+# refused until the window passes.
+LOGIN_MAX_FAILURES = env_int("DAGDA_LOGIN_MAX_FAILURES", 5)
+LOGIN_LOCK_MINUTES = env_int("DAGDA_LOGIN_LOCK_MINUTES", 15)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -39,6 +72,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "agent",
     "journal",
+    "devices",
+    "alerts",
     "trackers.exercise",
     "trackers.meals",
 ]
@@ -54,6 +89,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "dagda.security.SecureCookiesMiddleware",
 ]
 
 ROOT_URLCONF = "dagda.urls"
@@ -122,6 +158,17 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 
+# --- Cache ------------------------------------------------------------------
+# In the database, so gunicorn's workers share rate-limit counters. Create the table with
+# `manage.py createcachetable` (restart.sh and the README's deploy steps run it).
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "dagda_cache",
+    }
+}
+
 # --- Logging ----------------------------------------------------------------
 
 LOGGING = {
@@ -144,3 +191,16 @@ LLM_LOG_CALLS = env_bool("LLM_LOG_CALLS", default=True)
 LLM_LOG_DAYS = env_int("LLM_LOG_DAYS", 30)
 # Dotted path to a factory returning an LLM client; empty means llama.cpp. Used by tests.
 DAGDA_LLM_CLIENT = env_str("DAGDA_LLM_CLIENT", "")
+
+# --- Device API and alerts (Phase 5) ------------------------------------------
+
+# Requests per minute one device token may make.
+API_RATE_PER_MINUTE = env_int("DAGDA_API_RATE_PER_MINUTE", 30)
+
+# ntfy push alerts. Server and topic are not secret but differ per setup; the token is.
+NTFY_URL = env_str("NTFY_URL", "").rstrip("/")  # e.g. https://ntfy.example.org
+NTFY_TOPIC = env_str("NTFY_TOPIC", "")
+NTFY_TOKEN = env_str("NTFY_TOKEN", "")  # access token (tk_...), if the server needs one
+NTFY_USER = env_str("NTFY_USER", "")  # or a username and password
+NTFY_PASSWORD = env_str("NTFY_PASSWORD", "")
+NTFY_TIMEOUT_S = env_int("NTFY_TIMEOUT_S", 10)

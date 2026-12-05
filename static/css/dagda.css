@@ -1470,3 +1470,74 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .en-head-subs .en-sub { background: color-mix(in srgb, var(--lcd-fg) 6%, transparent); border-color: color-mix(in srgb, var(--lcd-fg) 18%, transparent); color: var(--lcd-fg); font-family: var(--mono); box-shadow: none; }
 .en-head-subs .en-sub-msg { color: var(--lcd-fg); } .en-head-subs .en-ms { color: var(--lcd-dim, #6b7a6a); }
 .en-sub.en-fail { background: color-mix(in srgb, var(--error) 16%, transparent) !important; }
+
+/* --- Settings: Alerts, Devices, Outside access (Phase 5) ------------------------------
+   .sw-key is an on/off switch: a checkbox drawn as a key that stays pressed with a lit LED. */
+.sw-key { display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px; font-weight: 700; font-size: .85rem; cursor: pointer; user-select: none; white-space: nowrap;
+  color: var(--text); border: 1px solid var(--border); border-radius: calc(var(--radius) * .6); background: var(--card); box-shadow: 0 3px 0 var(--border); transition: transform .08s, box-shadow .08s; }
+.sw-key input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.sw-key:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sw-led { width: 9px; height: 9px; border-radius: 50%; flex: none; border: 1px solid color-mix(in srgb, var(--text) 35%, transparent); background: transparent; }
+.sw-key:has(input:checked) { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.3); background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+.sw-key:has(input:checked) .sw-led { background: var(--ok); border-color: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.sw-state::after { content: "Off"; } .sw-key:has(input:checked) .sw-state::after { content: "On"; }
+.al-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: stretch; margin-bottom: 14px; }
+.al-ntfy { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 10px 14px; font-family: var(--mono); color: var(--lcd-fg); min-width: 0; }
+.al-where { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; color: var(--amber, #e9a23b); overflow-wrap: anywhere; }
+.al-where.is-off { color: var(--lcd-dim); } .al-where.is-off .st-led { background: transparent; box-shadow: none; border: 1px solid currentColor; }
+.al-sub { font-size: .78rem; color: var(--lcd-dim); } .al-sub b { color: var(--lcd-fg); font-weight: 400; }
+.al-topkeys { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.al-topkeys .btn { border: 0; cursor: pointer; } .al-topkeys .btn[disabled] { opacity: .5; cursor: not-allowed; }
+.al-rules { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border); }
+.al-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; align-content: flex-start; }
+.al-rule p { flex-basis: 100%; margin: 0; }
+.al-times { display: flex; gap: 10px; }
+.al-rule:has([data-al-quiet]:not(:checked)) .al-times { opacity: .45; }
+.al-box { padding: 6px 10px; } .al-box input { font-size: 1.25rem; width: 100%; }
+.al-times .al-box { width: 190px; } .al-cap { width: 190px; } .al-param { width: 110px; }
+.al-cap .fe-in small { white-space: nowrap; }
+.al-types { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 4px; }
+.al-group { font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 6px 0 2px; }
+.al-type { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.al-type .sw-key { justify-content: center; }
+.al-what { display: flex; flex-direction: column; gap: 2px; }
+.al-params { display: flex; gap: 8px; }
+.st-after { margin-top: 16px; }
+.dv-new { padding: 12px 14px; margin-bottom: 14px; border: 2px solid var(--accent); border-radius: calc(var(--radius) * .75); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.dv-new p { margin: 0 0 10px; }
+.dv-token { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.dv-token code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: var(--mono); color: var(--amber, #e9a23b); font-size: .95rem; user-select: all; }
+.dv-token .btn { border: 0; cursor: pointer; flex: none; }
+.dv-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.dv-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.dv-lcd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 14px; font-family: var(--mono); color: var(--lcd-fg); }
+.dv-name { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; color: var(--amber, #e9a23b); }
+.dv-name .st-led.is-idle { background: transparent; box-shadow: none; border: 1px solid var(--lcd-dim); }
+.dv-hint { text-align: right; color: var(--lcd-dim); }
+.dv-used { font-size: .78rem; color: var(--lcd-dim); }
+.dv-scope { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.dv-scope .fl-tag { color: var(--lcd-fg); }
+.dv-add { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px dashed var(--border); }
+.dv-add .al-group { flex-basis: 100%; margin: 0; }
+.dv-namebox { flex: 1 1 200px; padding: 6px 10px; } .dv-namebox input { width: 100%; font-size: 1.1rem; }
+.dv-allow { display: flex; flex-wrap: wrap; gap: 8px; }
+.dv-add > .btn { border: 0; cursor: pointer; }
+.dv-help { margin-top: 14px; }
+.dv-help summary { cursor: pointer; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; }
+.dv-help code { font-family: var(--mono); }
+.dv-api { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; font-family: var(--mono); font-size: .8rem; color: var(--lcd-fg); overflow-x: auto; }
+.dv-api b { color: var(--amber, #e9a23b); font-weight: 400; margin-right: 6px; }
+.dv-api span { color: var(--lcd-dim); margin-left: 6px; } .dv-api small { display: block; color: var(--lcd-dim); }
+.ac-row.is-amber .st-led { background: var(--warn, #e9a23b); box-shadow: 0 0 6px var(--warn, #e9a23b); }
+.ac-row.is-bad .st-led { background: var(--error); box-shadow: 0 0 6px var(--error); }
+@media (max-width: 760px) {
+  .al-top, .al-rules { grid-template-columns: minmax(0, 1fr); }
+  .al-topkeys { flex-direction: row; flex-wrap: wrap; }
+  .al-type { grid-template-columns: 74px minmax(0, 1fr); }
+  .al-params { grid-column: 2; }
+  .dv-row { grid-template-columns: minmax(0, 1fr); }
+}
+.hx-dev { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-right: 8px; color: var(--muted); font-size: .66rem; }
+.en-meta .hx-dev { margin: 0; align-self: center; }
+.dv-row .confirm-key { justify-self: end; }
+.dv-row .confirm-key .btn { padding: 8px 12px; font-size: .78rem; }
