@@ -208,3 +208,51 @@ def test_cancel_and_stop_views(logged_in, enqueue):
     job = Job.objects.create(entry=other, kind="task", tracker="exercise", mode="change")
     assert logged_in.post(reverse("stop_task", args=[job.pk])).url == other.get_absolute_url()
     assert Job.objects.get(pk=job.pk).status == Job.Status.CANCELLED
+
+
+def test_restart_a_stopped_task_brings_back_what_was_skipped_behind_it(enqueue):
+    entry = enqueue("bench 3x8 at 60 then squats 3x5 at 100")
+    drain(ScriptedLLM([plan(task(1, "Log bench"), task(2, "Then squats", depends_on=[1]))]))
+    t1, t2 = entry.jobs.filter(kind="task").order_by("plan_ref")
+    Job.objects.filter(pk=t1.pk).update(status=Job.Status.QUEUED)
+    queue.stop_task(t1)
+    assert Job.objects.get(pk=t2.pk).status == Job.Status.SKIPPED
+    t1 = Job.objects.get(pk=t1.pk)
+    assert t1.can_restart
+    queue.restart_task(t1)
+    t1, t2 = entry.jobs.filter(kind="task").order_by("plan_ref")
+    assert (t1.status, t2.status) == (Job.Status.QUEUED, Job.Status.BLOCKED)
+    assert t1.cancelled_at is None and t1.error == "" and not t2.error
+    drain(
+        ScriptedLLM(
+            [
+                AssistantMessage(tool_calls=[call("log_workout", **BENCH)]),
+                "Logged bench.",
+                AssistantMessage(tool_calls=[call("log_workout", **SQUAT)]),
+                "Logged squats.",
+            ]
+        )
+    )
+    entry.refresh_from_db()
+    assert entry.status == "done" and Set.objects.count() == 6
+    with pytest.raises(ValueError):
+        queue.restart_task(entry.jobs.get(plan_ref=1))
+
+
+def test_tasks_cancelled_with_their_entry_cant_be_restarted(enqueue):
+    entry = enqueue()
+    job = Job.objects.create(entry=entry, kind="task", tracker="exercise", mode="change")
+    queue.cancel(entry)
+    assert not Job.objects.get(pk=job.pk).can_restart
+
+
+def test_restart_key_on_the_entry_page(logged_in, enqueue):
+    entry = enqueue()
+    Job.objects.filter(entry=entry).update(status=Job.Status.DONE)
+    job = Job.objects.create(entry=entry, kind="task", tracker="exercise", mode="change")
+    queue.stop_task(job)
+    page = logged_in.get(entry.get_absolute_url()).content.decode()
+    assert "Stopped tasks" in page and "Restart task" in page
+    url = reverse("restart_task", args=[job.pk])
+    assert logged_in.post(url).url == entry.get_absolute_url()
+    assert Job.objects.get(pk=job.pk).status == Job.Status.QUEUED

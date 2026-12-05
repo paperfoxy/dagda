@@ -50,7 +50,8 @@ network.
    **Cancel entry**, which stops everything and removes all it logged, and a **Stop task**
    key for each unfinished task, which stops one
    task, removes only what that task logged, skips tasks that wait on it and lets the rest
-   carry on. If brigit is mid-call, the worker hangs up within a second, which makes
+   carry on. A stopped task gets a **Restart task** key there, which runs it again from the
+   start and brings back any task skipped behind it. If brigit is mid-call, the worker hangs up within a second, which makes
    llama.cpp drop the request and free its slot.
 8. A Dagda day runs 5am to 5am, so a 1am snack or a late gym session counts to the
    evening before: meals' days, the dashboard, week drums, heatmaps, days-since, history,

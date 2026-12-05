@@ -170,6 +170,16 @@ class Job(models.Model):
         }
 
     @property
+    def can_restart(self) -> bool:
+        """A task the person stopped (not one cancelled with its whole entry)."""
+        return (
+            self.kind == self.Kind.TASK
+            and self.status == self.Status.CANCELLED
+            and self.entry.cancelled_at is None
+            and self.entry.undone_at is None
+        )
+
+    @property
     def can_stop(self) -> bool:
         """A task that hasn't finished and isn't already being stopped."""
         return not self.is_finished and self.cancelled_at is None

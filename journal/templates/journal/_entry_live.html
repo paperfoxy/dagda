@@ -26,13 +26,16 @@
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="en-side" aria-expanded="false" aria-label="Undo, re-run and how it went"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
   <aside class="split-side mv-side" id="en-side" aria-label="Undo, re-run and how it went">
-    {% if entry.can_cancel %}
+    {% if entry.can_cancel or restartable %}
     <section class="card sidepanel en-stop">
-      <h2>Stop this entry</h2>
+      <h2>{% if entry.can_cancel %}Stop this entry{% else %}Stopped tasks{% endif %}</h2>
       <div class="en-keys">
-        {% url 'entry_action' entry.pk 'cancel' as cancel_url %}{% include "includes/confirm_key.html" with url=cancel_url label="Cancel entry" icon="x-circle" danger=True no_label="Keep going" hint="Stops brigit now and removes everything this entry has logged. Re-run brings it back." %}
-        {% for job in tasks %}{% if job.can_stop %}
-        <div class="en-stop-row"><span class="en-stop-label"><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i><b>{{ job.plan_ref|default:forloop.counter|stringformat:"02d" }}</b> {{ job.instruction|truncatechars:48 }}</span>{% url 'stop_task' job.pk as stop_url %}{% include "includes/confirm_key.html" with url=stop_url label="Stop task" icon="stop-circle" danger=True no_label="Keep going" hint="Removes what this task logged. The rest of the entry carries on." %}</div>
+        {% if entry.can_cancel %}{% url 'entry_action' entry.pk 'cancel' as cancel_url %}{% include "includes/confirm_key.html" with url=cancel_url label="Cancel entry" icon="x-circle" danger=True no_label="Keep going" hint="Stops brigit now and removes everything this entry has logged. Re-run brings it back." %}{% endif %}
+        {% for job in tasks %}{% if job.can_stop or job.can_restart %}
+        <div class="en-stop-row"><span class="en-stop-label"><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i><b>{{ job.plan_ref|default:forloop.counter|stringformat:"02d" }}</b> {{ job.instruction|truncatechars:48 }}</span>
+          {% if job.can_stop %}{% url 'stop_task' job.pk as stop_url %}{% include "includes/confirm_key.html" with url=stop_url label="Stop task" icon="stop-circle" danger=True no_label="Keep going" hint="Removes what this task logged. The rest of the entry carries on." %}
+          {% else %}<form method="post" action="{% url 'restart_task' job.pk %}" class="confirm-key">{% csrf_token %}<button type="submit" class="btn mv-key ck-ask"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Restart task</button></form>{% endif %}
+        </div>
         {% endif %}{% endfor %}
       </div>
     </section>
