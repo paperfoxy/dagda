@@ -7,18 +7,15 @@
     </div>
     <div class="rv rv-b1 lcd">
       <div class="b1-dish"><svg class="reel" viewBox="0 0 100 100" aria-hidden="true">{% for r in w.focus.rings %}<g class="r-{{ r.key }}">{% for s in r.segs %}<path d="{{ s.d }}" class="led{% if s.on %} on{% endif %}{% if s.lv %} lap{% endif %}"{% if s.lv %} style="--rl: {{ s.lc }}"{% endif %}/>{% endfor %}</g>{% endfor %}</svg></div>
-      <ul class="b1-read">{% for r in w.focus.rings %}<li class="r-{{ r.key }}"><i class="sw"></i><span class="b1-l">{{ r.label }}</span><span class="b1-v">{% if r.value is None %}–{% else %}{{ r.value }}{% endif %}</span><span class="b1-g">{% if r.key == "steps" %}/10k{% elif r.key == "active" %}/30{% else %}/500{% endif %}</span></li>{% endfor %}</ul>
     </div>
   </div>
   <div class="av-insets">
     {% if inner.exercise %}{% with g=inner.exercise.context %}
       <section class="av-inset ex-widget">
         <h3><a href="{{ inner.exercise.url }}"><i class="ph ph-barbell" aria-hidden="true"></i>Gym</a> <span class="muted small">this week</span></h3>
-        <div class="ew-gym-row" aria-label="Gym visits: {{ g.gym.visits }} of {{ g.gym.goal }} this week, {{ g.gym.total }} in the last 4 weeks">
+        <div class="ew-gym-row" aria-label="Gym visits: {{ g.gym.visits }} of {{ g.gym.goal }} this week">
           <span class="gym-title">gym</span>
           <div class="lamps lamps-row{% if g.gym.on_fire %} on-fire{% endif %}">{% for state in g.gym.lamps %}<i class="lamp{% if state %} lit{% endif %}{% if state == "fire" %} fire{% endif %}"></i>{% endfor %}</div>
-          <span class="gym-title ew-4wk">4 wks</span>
-          <div class="gym-total">{% include "exercise/_digits.html" with digits=g.gym.total_digits %}</div>
         </div>
         <div class="ew-since">
           {% for d in g.since %}<div class="dsb cat-{{ d.key }}" aria-label="Last {{ d.key }}: {% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}yesterday{% else %}{{ d.days }} days ago{% endif %}"><span class="dsb-name">{{ d.key }}</span><span class="dsb-n">{% if d.days is None %}–{% else %}{{ d.days }}{% endif %}</span><span class="dsb-u">{% if d.days is None %}never{% elif d.days == 0 %}today{% elif d.days == 1 %}day ago{% else %}days ago{% endif %}</span></div>{% endfor %}
@@ -26,11 +23,13 @@
       </section>
     {% endwith %}{% endif %}
     <section class="av-inset">
-      <h3><a href="{{ w.out_url }}"><i class="ph ph-person-simple-hike" aria-hidden="true"></i>Out and about</a> <span class="muted small">this week</span></h3>
-      <div class="lcd oa-week av-oweek" role="img" aria-label="Minutes out each day this week">
+      <h3><a href="{{ w.out_url }}"><i class="ph ph-person-simple-hike" aria-hidden="true"></i>Out and about</a> <span class="muted small">today</span></h3>
+      <div class="av-otoday">
+      <div class="lcd oa-week av-oweek" role="img" aria-label="Minutes out today">
         {% for d in w.chart %}<div class="oa-col{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}"><div class="oa-stack">{% for p in d.parts %}<i class="fam-{{ p.fam }}" style="height: {{ p.pc }}%"></i>{% endfor %}</div><span class="oa-dl">{{ d.day|date:"D"|slice:":1" }}</span><span class="oa-dm">{% if d.total %}{{ d.total }}{% endif %}</span></div>{% endfor %}
       </div>
       <div class="oa-stats">{% for m in w.stats %}<div class="lcd lc-meter oa-stat{% if m.cls %} is-{{ m.cls }}{% endif %}"><span class="lc-v">{{ m.value }}</span><span class="lc-l">{{ m.label }}</span></div>{% endfor %}</div>
+      </div>
     </section>
   </div>
 </div>

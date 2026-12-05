@@ -1817,3 +1817,15 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .av-dtop .b1-l { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1000px) { .av-dtop .b1-dish .reel { width: 80px; } .av-dtop .b1-g { display: none; } }
 .av-dtop .reel .led.on { stroke: var(--rc); } .av-dtop .reel .led.on.lap { stroke: var(--rl); }
+/* Trimmed card (Ben, 5 Dec): ring alone, today's out bar beside the streak. */
+.av-dtop { grid-template-columns: minmax(0, 1fr) auto; }
+.av-dtop .rv-b1 { justify-content: center; padding: 8px; }
+.av-dtop .b1-dish .reel { width: 112px; }
+.av-otoday { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.av-otoday .av-oweek { height: auto; min-height: 96px; }
+.av-otoday .oa-stats { grid-template-columns: 1fr; display: grid; }
+@media (max-width: 640px) { .av-dtop { grid-template-columns: 1fr; } }
+.av-otoday { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.av-otoday .oa-col { width: 100%; } .av-otoday .oa-stack { width: 70%; margin-inline: auto; }
+.av-otoday .lc-meter { justify-content: center; } .av-otoday .lc-v { font-size: 2rem; }
+.av-otoday .oa-week { grid-template-columns: 1fr; display: grid; }
