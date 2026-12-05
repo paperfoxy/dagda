@@ -153,6 +153,12 @@ class FindMealsArgs(BaseModel):
     food: str | None = Field(default=None, description="Only meals containing this food")
 
 
+class FindRecipesArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, description="All or part of the dish's name")
+
+
 class FindFoodsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -341,6 +347,27 @@ def _find_meals(ctx: ToolContext, args: FindMealsArgs) -> ToolResult:
     return ToolResult(True, f"{len(meals)} meal(s).", data)
 
 
+def _find_recipes(ctx: ToolContext, args: FindRecipesArgs) -> ToolResult:
+    recipes = services.find_recipes(args.name)
+    if not recipes:
+        return ToolResult(
+            True,
+            f"No saved recipe matches {args.name!r}. Call find_meals with it and days 90 "
+            "for earlier versions of the dish.",
+        )
+    data = {
+        "recipes": [
+            {
+                "recipe": _recipe_line(r),
+                "nutrition": _food_line(r),
+                "earlier_versions": services.recipe_variants(r, ctx.today),
+            }
+            for r in recipes
+        ]
+    }
+    return ToolResult(True, f"{len(recipes)} saved recipe(s).", data)
+
+
 def _matching_foods(name: str) -> list[Food]:
     return list(Food.objects.filter(key__contains=" ".join(name.lower().split()))[:15])
 
@@ -410,7 +437,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.19.0"
+    version = "0.20.0"
     menu_url = "meals:today"
     icon = "fork-knife"
     dashboard_order = 10  # first card, on the left
@@ -476,28 +503,31 @@ weight: a saved cooked one if there is one, else a new one named like "cooked pa
 with cooked nutrition per 100 g. Never save a new raw food just to log it.
 
 Dishes and recipes:
-- A mixed dish that is not a known food or saved recipe ("rice bowl", "stir fry", \
-"salad", "sandwich", "curry", "wrap") is not one food: never save it as a new food \
-with guessed nutrition. Call ask_user for what was in it and roughly how much, e.g. \
-"What was in the rice bowl, and roughly how much of each?". For choices, call \
-find_meals with the dish name and days 90: it lists earlier versions under \
-earlier_dishes (and any saved food or recipe of that name). Offer up to 3 of them, \
-written like "200 g rice, 150 g chicken, 80 g broccoli". If there are none, give no \
-choices. Then log each ingredient as its own item, following the rules here, with dish \
-set to the dish name ("Rice bowl"). If the answer is "Use your best estimate", log a \
-typical version as separate ingredients (e.g. rice, a protein, vegetables) with \
-estimated amounts and the dish name, never one food named after the dish.
+- Recipes come first. When the person names a dish or anything that could be one \
+("rice bowl", "stir fry", "my overnight oats"), call find_recipes with its name \
+before find_meals or find_foods. "Saved recipes" above lists them all.
+- If a saved recipe matches and the person does not say it was the usual or give \
+amounts ("had a rice bowl"), still ask: call ask_user whether it was the recipe or \
+different, e.g. "Was the rice bowl your usual (200 g rice, 150 g chicken), or \
+different?". Choices: the recipe as written (its ingredients and amounts from \
+find_recipes), then up to 2 of its earlier_versions. If they pick the recipe, or \
+said it was the usual, log the recipe by name with servings 1 (or the portion they \
+said). If they pick an earlier version or describe what was in it, log each \
+ingredient with dish set to the recipe's name.
 - A saved recipe is logged like any food, by its name: servings for a portion of it, \
 or grams if you know the weight. It becomes a dish with its ingredients copied in, so \
 a change for this time ("extra berries") is made to that dish, never to the recipe.
-- When the person names a dish that is a saved recipe but does not say it was the usual \
-or give amounts ("had a rice bowl"), still ask: call find_meals with the dish name and \
-days 90, then ask_user whether it was the recipe or different, e.g. "Was the rice bowl \
-your usual (200 g rice, 150 g chicken), or different?". Choices: the recipe as written \
-from saved_recipes (its ingredients and amounts), then up to 2 earlier_dishes that \
-differ from it. If they pick the recipe, log the recipe by name with servings 1 (or the \
-portion they said). If they pick an earlier version or describe what was in it, log \
-each ingredient with dish set to the recipe's name.
+- Only when find_recipes finds no recipe: a mixed dish that is not a known food \
+("rice bowl", "stir fry", "salad", "sandwich", "curry", "wrap") is not one food: never \
+save it as a new food with guessed nutrition. Call ask_user for what was in it and \
+roughly how much, e.g. "What was in the rice bowl, and roughly how much of each?". For \
+choices, call find_meals with the dish name and days 90: it lists earlier versions \
+under earlier_dishes. Offer up to 3 of them, written like "200 g rice, 150 g chicken, \
+80 g broccoli". If there are none, give no choices. Then log each ingredient as its \
+own item, following the rules here, with dish set to the dish name ("Rice bowl"). If \
+the answer is "Use your best estimate", log a typical version as separate ingredients \
+(e.g. rice, a protein, vegetables) with estimated amounts and the dish name, never \
+one food named after the dish.
 - When the person gives exact nutrition (from a label or an app), call save_food with \
 from_person true. To save a homemade dish for reuse, call save_recipe with its \
 ingredients as weighed. To save a dish already logged ("save tonight's rice bowl as a \
@@ -560,6 +590,15 @@ remove_dish or delete_meal. Never call log_meal to change or remove something.""
             ),
             Tool("delete_meal", "Delete a whole meal, by id.", MealIdArgs, _delete_meal),
             Tool(
+                "find_recipes",
+                "Look up saved recipes by dish name, before anything else when a dish is "
+                "eaten. Shows each recipe's ingredients and amounts, its nutrition, and up "
+                "to 2 earlier times it was eaten differently.",
+                FindRecipesArgs,
+                _find_recipes,
+                kind="read",
+            ),
+            Tool(
                 "find_meals",
                 "Find meals on a day, in the last few days or with one food. Shows each "
                 "meal's id, dishes, foods, nutrition and the day's totals. With food (a food "
@@ -583,7 +622,10 @@ remove_dish or delete_meal. Never call log_meal to change or remove something.""
         today = services.day_totals(ctx.today)
         if today.meals:
             lines.append(f"Today so far: {today.total.label()}")
-        foods = services.known_foods()
+        recipes = services.recipe_names()
+        if recipes:
+            lines.append(f"Saved recipes (find_recipes shows them): {'; '.join(recipes)}")
+        foods = [f for f in services.known_foods() if not f.is_recipe]
         if foods:
             names = "; ".join(
                 f"{f.name} ({f.basis_label()}{' raw' if f.is_raw else ''})" for f in foods
