@@ -34,7 +34,9 @@ class ToolContext:
 
     @property
     def today(self) -> date:
-        return self.now.date()
+        """The day the entry was typed: the model reads "yesterday" from then, even when
+        the task runs later (a question answered after midnight, a re-run)."""
+        return self.entered_at.date()
 
     @property
     def entered_at(self) -> datetime:

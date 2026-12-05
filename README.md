@@ -15,22 +15,23 @@ network.
    starts a new line). Dagda saves an **Entry** and queues an **analyse** job. You stay
    on the dashboard: the bar clears and the job appears in the queue below.
 2. The worker (`manage.py run_worker`) asks the LLM to split the entry into small **tasks**,
-   one tracker each, marked *log* or *ask*, with any dependencies between them.
+   one tracker each, marked *change* or *ask*, with any dependencies between them.
 3. Each task runs as its own job with only its tracker's tools. A task that depends on another
    waits until that one is done and sees its result.
 4. Tool errors go back to the model so it can correct itself. If llama.cpp can't be reached,
    the job is retried later (30 s, 2 min, 10 min) and carries on where it stopped.
 5. If a task needs a detail only you know, it calls `ask_user`. That task pauses (status
-   *needs input*), the question appears under "Questions for you" on the dashboard and on
-   the entry page, and the nav shows a badge. Your answer goes back into the same
+   *needs input*), the question appears in the bell's drawer (Questions tab) and on the
+   entry page, and the bell shows a count. Your answer goes back into the same
    conversation and the task carries on. Dismissing a question finishes the task with
    whatever it had already recorded. Other tasks from the entry carry on meanwhile; ones
    that depend on the paused task wait. A task can ask at most 3 questions. Dagda asks
    rather than guessing portions, workout numbers and the nutrition of pre-made food,
    Its answer buttons are your own earlier answers for the same thing (up to 3 past runs
    or portions, say), plus "Use your best estimate" and a box for any answer.
-   Meals won't log a weight in grams unless the entry or an answer has a number in it,
-   so a portion can't be guessed silently.
+   Meals won't log a weight in grams, and Exercise won't log a workout, unless the entry
+   or an answer has a number in it (times and dates don't count), so nothing can be
+   guessed silently.
 6. The entry page shows each task, its result and the tool calls it made, and updates
    itself while Dagda works (as does the dashboard). Records created from an entry link
    back to it.
@@ -88,7 +89,7 @@ git-ignored `.env` file next to `manage.py`.
 | `DAGDA_LOG_LEVEL` | `INFO` | |
 | `LLM_BASE_URL` | `http://brigit.lan:8080/v1` | OpenAI-style llama.cpp endpoint. |
 | `LLM_MODEL` | empty | Model name the server expects. |
-| `LLM_TIMEOUT_S` | `120` | Per request. |
+| `LLM_TIMEOUT_S` | `300` | Per request (5 minutes). |
 | `LLM_THINKING_ANALYSE` | `false` | Let Qwen-style models think before splitting an entry (slower). |
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
@@ -285,9 +286,15 @@ How the current versions were reached:
 | | #30 | Listed in the Dagda menu, with an icon | 0.9.1 |
 | | #33 | Back links, buttons and clickable cards; workouts list renamed | 0.9.2 |
 | | #36 | Exercise page redesign: week drum, heatmap, gym tracker, workout labels, records, volume and lift progress; seated rows no longer count as rowing | 0.10.0 |
+| | #37 | Dashboard card: heatmap, gym lamps and days since | 0.11.0 |
+| | #38 | Workout history list; days-since plates | 0.12.0 |
+| | #39 | Gym lamps catch fire past the weekly goal | 0.13.0 |
+| | #41 | Workout detail page in the new look | 0.14.0 |
 | | #42 | Fix: Strong import reads the current export layout (Workout, Exercise, Set, units in headers, timezone) | 0.14.1 |
+| | #46 | Estimated 1RM counts sets of up to 15 reps | 0.15.1 |
 | | #47 | Workout edit in the new look (set sheets per exercise); shared Change card; Delete flips to Confirm/Cancel | 0.16.0 |
 | | #51 | Strong import in the new look (steps, drop box, LCD preview with problems as cards) | 0.17.0 |
+| | #58 | Won't log a workout when no number was given; asks a gym session's length; find_workouts matches part of a name and shows the length | 0.18.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -306,6 +313,8 @@ How the current versions were reached:
 | | #33 | Back links, buttons and clickable cards | 0.10.2 |
 | | #34 | New day page: day strip, target gauges, meal cards with macro rings | 0.11.0 |
 | | #35 | Dashboard card shows the day page gauges and comes first | 0.12.0 |
+| | #37 | Dashboard card cut to the gauges | 0.13.0 |
+| | #39 | Meal view page | 0.14.0 |
 | | #44 | Food page, Foods list and food edit in the new look | 0.15.0 |
 | | #45 | Every dish a version of a recipe: recipe pages, list, edit, update to match | 0.16.0 |
 | | #47 | Meal edit in the new look; shared Change card; Delete flips to Confirm/Cancel; foods and recipes can be deleted | 0.17.0 |
@@ -313,6 +322,7 @@ How the current versions were reached:
 | | #52 | Recipe edit: LCD food search box (type to narrow, arrows + Enter, new food when nothing matches), framed ingredient rows; seven-segment kcal on recipe and meal edit rows | 0.19.0 |
 | | #55 | Meal logging checks saved recipes first (find_recipes) | 0.20.0 |
 | | #57 | Recipe ratings: stars out of 5 with notes on the recipe page, a Rating sort on the Recipes list, Rate it on the meal view | 0.21.0 |
+| | #58 | Rules reordered with recipes first; estimate answer on a recipe question; branded food asked about; food changes can't break logged meals; recipe edit adds per-serving foods in servings; moved meals merge | 0.22.0 |
 
 ## Layout
 
@@ -320,7 +330,7 @@ How the current versions were reached:
 dagda/      project settings (read from the environment), URLs, WSGI
 agent/      tracker contract and registry, LLM client, prompts, analyse step and task loop
 journal/    entries, jobs, the queue, the worker, the dashboard and entry pages
-trackers/   one Django app per tracker (exercise so far)
+trackers/   one Django app per tracker (exercise, meals)
 templates/  base layout and login page
 static/     CSS, and htmx 2.0.4 (vendored, so pages need nothing from the internet)
 tests/      pytest suite
@@ -333,13 +343,18 @@ tests/      pytest suite
    exercise with Strong CSV import
 2. Meals rebuild
 3. Clarifying questions that pause and resume a job
-4. Interface: one dashboard, entry history with undo (this phase)
-5. Steps and calendar (CalDAV sync)
-6. Inventory and shopping list
-7. Meal planning
-8. Analysis and goals
-9. Chores, the "what needs doing" board and ntfy alerts
-10. Budgeting alongside inventory
+4. Interface: one dashboard, entry history with undo, recipe ratings (this phase)
+5. Outside access, a device API and ntfy alerts
+6. Body tracking: steps, sleep, weight, water
+7. Calendar (CalDAV sync)
+8. Household: inventory, shopping, chores
+9. Cooking mode
+10. Analysis and goals
+11. Meal planning
+12. The "what needs doing" board
+13. Budgeting
+14. Workout mode (a live logger)
+15. Email (read-only)
 
 ## Adding a tracker
 

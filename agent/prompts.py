@@ -44,9 +44,10 @@ saved it.
 
 CHANGE_RULES = """- Never invent numbers the person did not give unless your rules below say a \
 default is fine. Ask instead: call ask_user before saving that item, with one short \
-question. One question can cover several missing numbers. Choices are only for \
-answers the person has given before (your rules below say where to find them). \
-"Use your best estimate" and a box for any answer are always shown. If the answer is \
+question. One question can cover several missing numbers. Choices come only from \
+the records: answers the person gave before, or a saved recipe as written (your rules \
+below say where to find them). "Use your best estimate" and a box for any answer are \
+always shown. If the answer is \
 "Use your best estimate", estimate.
 - To correct or delete a record, look it up first to get its id, then use \
 that id.
@@ -56,6 +57,8 @@ that id.
 
 ASK_RULES = """- You can only look data up. Answer from what the tools return, and say \
 so if the data is not there.
+- Call ask_user only when the question itself is unclear (which day, which meal), \
+never to ask for data that should be recorded.
 """
 
 

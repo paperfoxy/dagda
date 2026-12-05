@@ -76,8 +76,31 @@ def save_food(name: str, values: FoodValues, *, estimate: bool) -> tuple[Food, b
     food.fibre_g = values.fibre_g  # keep "unknown" rather than 0
     food.is_raw = values.raw
     food.is_estimate = estimate
+    if not created:
+        check_measurable(food)
     food.save()
     return food, created
+
+
+def check_measurable(food: Food) -> None:
+    """Refuse a change to a food that leaves an amount already logged with it (in a
+    meal or a recipe) impossible to measure, such as servings of a food that no
+    longer has a serving weight. Without this, every page totalling them breaks."""
+    rows = [*food.meal_items.select_related("meal"), *food.used_in.select_related("recipe")]
+    for row in rows:
+        try:
+            food.nutrition_for(grams=row.grams, servings=row.servings)
+        except ValueError as exc:
+            where = (
+                f"the recipe {row.recipe.name}"
+                if isinstance(row, RecipeItem)
+                else f"{row.meal} ({row.meal.date:%a %d %b})"
+            )
+            amount = f"{row.grams:g} g" if row.grams is not None else f"{row.servings:g} serving(s)"
+            raise ValueError(
+                f"{food.name} is logged as {amount} in {where}, which these values can't "
+                f"measure: {exc} Keep a serving weight, or change that amount first."
+            ) from exc
 
 
 def _check_values(name: str, values: FoodValues) -> None:
@@ -209,6 +232,36 @@ def find_open_meal(
 
 
 @transaction.atomic
+def merge_into_open_meal(meal: Meal) -> Meal:
+    """Breakfast, lunch and dinner happen once a day: if another meal of this type is
+    already on this meal's day (after a change of day or type), move this one's dishes
+    and foods into it and delete this one. Returns the meal that remains."""
+    if meal.meal_type == Meal.Type.SNACK:
+        return meal
+    other = (
+        Meal.objects.filter(date=meal.date, meal_type=meal.meal_type, user=meal.user)
+        .exclude(pk=meal.pk)
+        .order_by("id")
+        .first()
+    )
+    if other is None:
+        return meal
+    meal.dishes.update(meal=other)
+    meal.items.update(meal=other)
+    changed = []
+    if meal.notes:
+        other.notes = f"{other.notes}\n{meal.notes}".strip()
+        changed.append("notes")
+    if meal.time and (other.time is None or meal.time < other.time):
+        other.time = meal.time
+        changed.append("time")
+    if changed:
+        other.save(update_fields=changed)
+    meal.delete()
+    return other
+
+
+@transaction.atomic
 def log_meal(
     *,
     day: date,
@@ -265,7 +318,11 @@ def log_meal(
         if changed:
             meal.save(update_fields=changed)
     dishes: dict[str, Dish] = {}
-    for (food, grams, servings), item in zip(resolved, items, strict=True):
+    pairs = list(zip(resolved, items, strict=True))
+    # Recipes first, so an extra food for the same dish ("Rice bowl" plus honey in it)
+    # joins the recipe's dish instead of starting a second dish of that name.
+    pairs.sort(key=lambda pair: not pair[0][0].is_recipe)
+    for (food, grams, servings), item in pairs:
         if food.is_recipe:
             _add_recipe_dish(meal, food, grams, servings, item.dish, source_entry)
             continue

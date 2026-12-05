@@ -90,9 +90,7 @@ def test_ask_mode_only_gets_read_tools(settings):
     assert [t.name for t in reg.tools_for("demo", "ask")] == ["read_it"]
     assert reg.resolve("demo", "ask", "write_it") is None
     assert reg.resolve("demo", "change", "write_it").name == "write_it"
-    # older prefixed names from saved conversations, and the old "log" mode
-    assert reg.resolve("demo", "log", "demo__write_it").name == "write_it"
-    assert reg.resolve("demo", "change", "other__write_it") is None
+    assert reg.resolve("demo", "change", "demo__write_it") is None  # old prefixed names are gone
 
 
 def test_disabled_tracker_is_hidden(settings):

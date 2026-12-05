@@ -19,7 +19,8 @@ def test_shared_rules_forbid_invented_numbers():
     system = prompts.task_system(name="Exercise", mode="change", guidance="")
     assert "Never invent numbers the person did not give" in system
     assert '"Use your best estimate"' in system
-    assert "Choices are only for answers the person has given before" in system
+    assert "Choices come only from the records" in system
+    assert "a saved recipe as written" in system
     # Question tasks never save, so they don't get the asking rule.
     ask = prompts.task_system(name="Exercise", mode="ask", guidance="")
     assert "Never invent numbers" not in ask
@@ -120,7 +121,7 @@ def test_new_food_field_allows_estimates_for_plain_food_only():
     from trackers.meals.tracker import ItemArgs
 
     description = ItemArgs.model_fields["new_food"].description
-    assert "fine for plain food, never for pre-made food" in description
+    assert "fine for plain food; for pre-made food only if the person chose" in description
 
 
 def test_meals_asks_what_was_in_a_mixed_dish():
@@ -196,15 +197,18 @@ def test_find_meals_also_reports_a_saved_food_of_that_name():
 
 def test_meal_rules_are_grouped_and_cover_adding_and_saving_dishes():
     guidance = MealsTracker().guidance_for("change")
-    for heading in (
-        "Names:",
+    headings = (
+        "Order of work for food eaten:",
+        "Dishes and recipes:",
+        "Names and nutrition:",
         "Amounts and asking:",
         "Raw and cooked:",
-        "Dishes and recipes:",
         "Meal and time:",
         "Corrections:",
-    ):
-        assert heading in guidance
+    )
+    # Recipes come first: the order of work, then dishes and recipes, before the rest.
+    positions = [guidance.index(heading) for heading in headings]
+    assert positions == sorted(positions)
     assert "Adding food is always log_meal" in guidance
     assert "copy the dish's foods and amounts into save_recipe" in guidance
     assert "Never call log_meal to change or remove something" in guidance

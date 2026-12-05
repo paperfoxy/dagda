@@ -438,6 +438,12 @@ def meal_edit(request, pk: int):
                 meal.delete()
                 messages.success(request, "Removed every food, so the meal was deleted.")
                 return redirect("meals:day", day.isoformat())
+            kept = services.merge_into_open_meal(meal)
+        if kept is not meal:
+            messages.success(
+                request, f"Saved, and joined that day's {kept.get_meal_type_display().lower()}."
+            )
+            return redirect("meals:meal", kept.pk)
         messages.success(request, "Meal saved.")
         return redirect("meals:meal", meal.pk)
     # Each row's nutrition per gram and per serving (where known), so the page can
@@ -502,6 +508,7 @@ def food_in_use(food: Food) -> str:
     return ", ".join(parts)
 
 
+@require_http_methods(["GET", "POST"])
 def food_delete(request, pk: int):
     """Delete a food or recipe nothing uses any more. A GET goes back to its page,
     where Delete flips to Confirm."""
@@ -573,13 +580,18 @@ def food_edit(request, pk: int):
     if food.is_recipe:
         form = None
     if request.method == "POST" and form is not None and form.is_valid():
-        with transaction.atomic():
-            food = form.save(commit=False)
-            food.is_estimate = False  # checked by the person now
-            food.save()
-            services.refresh_recipes_using(food)
-        messages.success(request, f"Saved {food.name}.")
-        return redirect("meals:food", food.pk)
+        food = form.save(commit=False)
+        try:
+            services.check_measurable(food)
+        except ValueError as exc:
+            form.add_error(None, str(exc))
+        else:
+            with transaction.atomic():
+                food.is_estimate = False  # checked by the person now
+                food.save()
+                services.refresh_recipes_using(food)
+            messages.success(request, f"Saved {food.name}.")
+            return redirect("meals:food", food.pk)
     saved = Food.objects.get(pk=food.pk)  # the values before this edit, for the side LCD
     return render(
         request,
@@ -859,7 +871,7 @@ def recipe_edit(request, pk: int):
                 kept = {item.pk for item, _ in keep}
                 recipe.ingredients.exclude(pk__in=kept).delete()
                 if add is not None:
-                    recipe.ingredients.create(food=add, grams=new_amount)
+                    _add_ingredient(recipe, add, new_amount)
                 recipe.recipe_servings = servings
                 recipe.cooked_grams = cooked
                 recipe.save()
@@ -901,6 +913,19 @@ def recipe_edit(request, pk: int):
     )
 
 
+def _add_ingredient(recipe: Food, food: Food, amount: float) -> None:
+    """Add an amount of a food to a recipe: in servings for a food measured per serving,
+    else grams (the unit the amount box shows). A food already in the recipe gets the
+    amount added to its row rather than a second row."""
+    unit = "servings" if food.basis == Food.Basis.PER_SERVING else "grams"
+    row = recipe.ingredients.filter(food=food).first()
+    if row is not None and getattr(row, unit) is not None:
+        setattr(row, unit, getattr(row, unit) + amount)
+        row.save(update_fields=[unit])
+        return
+    recipe.ingredients.create(food=food, **{unit: amount})
+
+
 @require_http_methods(["POST"])
 def dish_to_recipe(request, pk: int):
     """Make the dish's recipe match this time's version of it."""
@@ -935,6 +960,10 @@ def recipe_add_food(request, pk: int):
             return None
 
     amount = number("nf_amount", required=False)
+    values = {field: number(field) for field in ("kcal", "carbs_g", "fat_g", "protein_g")}
+    if None in values.values() and request.POST.get("how") != "estimate":
+        messages.error(request, "Every value must be a number (or leave it blank for 0).")
+        return back
     if not name or not amount:
         messages.error(request, "Give the new food a name and an amount in this recipe.")
         return back
@@ -950,8 +979,8 @@ def recipe_add_food(request, pk: int):
             is_estimate=estimate,
         )
         if not estimate:
-            for field in ("kcal", "carbs_g", "fat_g", "protein_g"):
-                setattr(food, field, number(field) or 0.0)
+            for field, value in values.items():
+                setattr(food, field, value or 0.0)
         food.save()
         recipe.ingredients.create(
             food=food,
@@ -1000,6 +1029,8 @@ def food_search(request):
                     if f.basis == Food.Basis.PER_100G
                     else (f.serving_label or "serving"),
                     "est": f.is_estimate,
+                    # The unit an amount of it is given in (a recipe stores it that way).
+                    "unit": "g" if f.basis == Food.Basis.PER_100G else "\u00d7",
                 }
                 for f in found[:12]
             ],

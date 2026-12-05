@@ -64,8 +64,7 @@ class Registry:
         tracker = self.get(slug)
         if tracker is None:
             return []
-        # "log" is the old name for "change", kept for jobs saved before the rename.
-        kinds = {"write", "read"} if mode in ("change", "log") else {"read"}
+        kinds = {"write", "read"} if mode == "change" else {"read"}
         return [tool for tool in tracker.tools() if tool.kind in kinds]
 
     def tool_specs(self, slug: str, mode: str) -> list[dict[str, Any]]:
@@ -83,16 +82,8 @@ class Registry:
             for tool in self.tools_for(slug, mode)
         ]
 
-    def resolve(self, slug: str, mode: str, full_name: str) -> Tool | None:
-        """Find a tool by name, only among the tools this task was given. Also
-        accepts the older "slug__name" form found in saved conversations."""
-        prefix, sep, rest = full_name.partition(SEPARATOR)
-        if sep:
-            if prefix != slug:
-                return None
-            name = rest
-        else:
-            name = full_name
+    def resolve(self, slug: str, mode: str, name: str) -> Tool | None:
+        """Find a tool by name, only among the tools this task was given."""
         for tool in self.tools_for(slug, mode):
             if tool.name == name:
                 return tool

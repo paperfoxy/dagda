@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from agent.amounts import gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
@@ -144,6 +145,15 @@ def _with_id(workout: Workout) -> str:
 
 
 def _log_workout(ctx: ToolContext, args: LogWorkoutArgs) -> ToolResult:
+    if not gave_numbers(ctx):
+        # Ben: ask, never invent. With no number anywhere, every rep, weight, distance
+        # or time below would be made up.
+        return ToolResult(
+            False,
+            "The person gave no numbers, so these sets would be a guess. Call ask_user for "
+            "what is missing (sets, reps, weight; or distance and time), with earlier "
+            "results from find_workouts as choices.",
+        )
     # "today" is the day the entry was typed, even if the job runs after midnight.
     entered = ctx.entered_at
     day = resolve_date(args.date, entered.date())
@@ -226,7 +236,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Exercise"
-    version = "0.17.0"
+    version = "0.18.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     description = "Workouts: strength sets (reps, weight), runs, rides and other cardio."
@@ -243,12 +253,18 @@ class ExerciseTracker(Tracker):
 person gave. If either is missing, call ask_user first, e.g. "How far and how long \
 was the walk?". If they answer only one, log only that one; never invent the other.
 - For a strength exercise, ask for any missing sets, reps or weight (for a weighted \
-lift) before logging it. Ask about all the missing numbers of a workout in one \
-question.
+lift) before logging it.
+- For a gym session (strength exercises) with no length given, ask how long the \
+whole session took, and put it in duration_minutes.
+- Ask about all the missing numbers of a workout in one question, e.g. "How many \
+sets and reps of bench, at what weight, and how long was the session?".
 - For a question's choices, call find_workouts with that exercise and days 90 and \
 offer up to 3 of the person's earlier results for it, written like "5 km in 27:00" or \
-"3 × 8 reps @ 60 kg". If there are none, give no choices. Never log numbers from an \
+"3 × 8 reps @ 60 kg" (with the session length, e.g. "3 × 8 reps @ 60 kg, 50 min", \
+when you also ask that). If there are none, give no choices. Never log numbers from an \
 earlier workout unless the person picks them or says "same as last time".
+- log_workout refuses when neither the message nor an answer has any number: ask \
+first.
 - To correct or delete a workout, call find_workouts first (with date when the person \
 names a day), then use delete_workout, update_workout, replace_sets or remove_exercise \
 with its id. Never call log_workout to correct or delete something.
@@ -292,8 +308,9 @@ automatically. Set new_session only when the person says it was a separate worko
             Tool(
                 name="find_workouts",
                 description=(
-                    "Find workouts on a day, in the last few days or with one exercise. "
-                    "Shows each workout's id, date, exercises and sets."
+                    "Find workouts on a day, in the last few days or with one exercise "
+                    "(any part of its name). Shows each workout's id, date, length, "
+                    "exercises and sets."
                 ),
                 args=FindWorkoutsArgs,
                 handler=_find_workouts,

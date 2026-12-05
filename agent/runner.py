@@ -45,9 +45,9 @@ class AskUserArgs(BaseModel):
     choices: list[str] = Field(
         default_factory=list,
         max_length=MAX_CHOICES + 1,
-        description="Up to 3 answers the person gave before for the same thing, from their "
-        'records. Leave empty if there are none; "Use your best estimate" and a box for '
-        "any answer are always shown",
+        description="Up to 3 choices from the records: answers the person gave before for "
+        "the same thing, or a saved recipe as written. Leave empty if there are none; "
+        '"Use your best estimate" and a box for any answer are always shown',
     )
 
 
@@ -229,7 +229,7 @@ def _run_tool(job: Job, ctx: ToolContext, name: str, raw_args: str) -> ToolResul
     return result
 
 
-def _ask_user(job: Job, tool_call, already_asked) -> tuple[ToolResult, Clarification | None]:
+def _ask_user(job: Job, tool_call) -> tuple[ToolResult, Clarification | None]:
     """Turn an ask_user call into a question in the inbox. Returns the tool result
     to send back now (only on a problem) and the new question, if one was made."""
     started = time.monotonic()
@@ -241,9 +241,7 @@ def _ask_user(job: Job, tool_call, already_asked) -> tuple[ToolResult, Clarifica
     except (json.JSONDecodeError, ValidationError) as exc:
         result = ToolResult(False, f"Invalid arguments for ask_user: {exc}")
     else:
-        if already_asked is not None:
-            result = ToolResult(False, "Ask one question at a time.")
-        elif job.clarifications.count() >= MAX_QUESTIONS:
+        if job.clarifications.count() >= MAX_QUESTIONS:
             result = ToolResult(
                 False,
                 f"You have already asked {MAX_QUESTIONS} questions. Use your best estimate "
@@ -330,9 +328,15 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
                 raise JobFailed("The model finished without doing anything.")
             return summary
         asked = None
-        for tool_call in reply.tool_calls:
+        for n, tool_call in enumerate(reply.tool_calls):
+            if asked is not None:
+                # Calls after a question are dropped unrun: the answer must be the last
+                # result, because Qwen's chat template pairs results with calls by order,
+                # not id. The model makes them again once it has the answer.
+                messages[-1]["tool_calls"] = messages[-1]["tool_calls"][:n]
+                break
             if tool_call.name == ASK_USER:
-                result, question = _ask_user(job, tool_call, asked)
+                result, question = _ask_user(job, tool_call)
                 if question is not None:
                     asked = question
                     continue  # its result is the person's answer, added when they reply

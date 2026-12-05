@@ -115,7 +115,7 @@ def test_invalid_plan_twice_fails(enqueue, bad):
 
 
 def _run_single_task(enqueue, replies, instruction="Log bench"):
-    entry = enqueue("bench")
+    entry = enqueue("bench 3x5 at 60")
     client = ScriptedLLM([plan(task(1, instruction)), *replies])
     drain(client)
     return entry.jobs.get(kind="task"), client
@@ -189,7 +189,7 @@ def test_final_reply_without_text_uses_tool_results(enqueue):
 
 
 def test_llm_unavailable_retries_and_resumes_without_repeating_tools(enqueue, now):
-    entry = enqueue("bench")
+    entry = enqueue("bench 3x5 at 60")
     client = ScriptedLLM(
         [
             plan(task(1, "Log bench")),

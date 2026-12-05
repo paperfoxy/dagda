@@ -1,9 +1,0 @@
-{% if records %}
-  <ul class="records rows small">
-    {% for tracker, items in records %}
-      {% for record in items %}
-        <li>{% if record.url %}<a class="row-link" href="{{ record.url }}"><span><span class="muted">{{ tracker.name }}</span> {{ record.label }}</span><span class="chev"><i class="ph ph-caret-right" aria-hidden="true"></i></span></a>{% else %}<span class="row-link static"><span><span class="muted">{{ tracker.name }}</span> {{ record.label }}</span></span>{% endif %}</li>
-      {% endfor %}
-    {% endfor %}
-  </ul>
-{% endif %}
