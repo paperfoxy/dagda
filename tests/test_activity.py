@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time, timedelta
 
 import pytest
 from django.urls import reverse
@@ -109,3 +109,59 @@ def test_pages(logged_in, user):
     assert a.kind == "hill walk" and a.duration_s == 5400 and a.distance_m == 7500
     logged_in.post(reverse("activity:activity_delete", args=[a.pk]))
     assert not Activity.objects.exists()
+
+
+def _at(days_ago, hour=11, **kw):
+    from dagda import days
+
+    d = days.today() - timedelta(days=days_ago)
+    return Activity.objects.create(started_at=days.at_on(d, time(hour, 0)), **kw)
+
+
+def test_family_groups_kinds():
+    from trackers.activity.page import family
+
+    assert family("hill walk") == "walk"
+    assert family("bubble football") == "sport"
+    assert family("bouldering") == "climb"
+    assert family("kayaking") == "other"
+
+
+def test_streak_runs_back_from_today_or_yesterday():
+    from dagda import days
+    from trackers.activity.page import streak
+
+    for back in (1, 2, 3, 5):
+        _at(back, kind="walk", duration_s=1800)
+    assert streak(days.today()) == 3  # yesterday, 2 and 3 days ago; today not yet
+    _at(0, kind="walk", duration_s=1800)
+    assert streak(days.today()) == 4
+
+
+def test_week_stats_compare_with_last_week():
+    from dagda import days
+    from trackers.activity import page
+
+    monday = page.week_start(days.today())
+    Activity.objects.create(
+        kind="walk", started_at=days.at_on(monday, time(12, 0)), duration_s=3600
+    )
+    Activity.objects.create(
+        kind="ride", started_at=days.at_on(monday - timedelta(days=3), time(12, 0)), duration_s=1200
+    )
+    stats = {s["key"]: s for s in page.week_stats(monday, days.today())}
+    assert stats["minutes"]["value"] == 60
+    assert stats["delta"]["value"] == "+40" and stats["delta"]["cls"] == "up"
+
+
+def test_out_and_about_page(logged_in):
+    _at(0, kind="hike", duration_s=7200, distance_m=9000, notes="Up Kinder Scout")
+    _at(20, kind="run", duration_s=1500, distance_m=5000)
+    html = logged_in.get(reverse("activity:activity_list")).content.decode()
+    assert "Up Kinder Scout" in html and "fam-hike" in html
+    assert "Personal bests" in html and "5:00 /km" in html  # fastest run pace
+    assert "Every activity" in html
+    old = logged_in.get(reverse("activity:activity_list") + "?week=2000-01-03").content.decode()
+    assert "Nothing that week" in old
+    table = logged_in.get(reverse("activity:activity_all")).content.decode()
+    assert "Hike" in table and "Run" in table

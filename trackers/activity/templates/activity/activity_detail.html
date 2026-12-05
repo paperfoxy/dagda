@@ -5,7 +5,7 @@
 {% block content %}
 <div class="ex-page wd-page">
   <div class="split-main">
-    <section class="card wcard labelcard wd-head cat-other">
+    <section class="card wcard labelcard wd-head oa-card fam-{{ activity.fam }}">
       <header class="lc-band"><h1>{{ activity.title }}</h1></header>
       <p class="muted">{{ activity.day|date:"l j F" }}, {{ activity.started_at|time:"H:i" }}{% if activity.effort %} · {{ activity.get_effort_display|lower }}{% endif %}</p>
       <div class="lc-meters wd-meters">

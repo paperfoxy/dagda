@@ -6,7 +6,7 @@
 <form method="post" class="ex-page wd-page we-page">
   {% csrf_token %}
   {{ form.non_field_errors }}
-  <section class="card wcard labelcard wd-head cat-other">
+  <section class="card wcard labelcard wd-head oa-card fam-{{ activity.fam }}">
     <header class="lc-band we-band">
       <input class="we-name" type="text" name="kind" value="{{ form.kind.value|default:'' }}" placeholder="walk" aria-label="Activity" required>
     </header>

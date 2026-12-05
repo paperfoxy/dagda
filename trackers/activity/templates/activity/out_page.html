@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Out and about · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
+{% block content %}
+{% comment %}
+Out and about (Ben, 5 Dec): the week drum like the Gym page; a 12-week heatmap coloured by
+kind beside this week's minutes per day (stacked by kind) and three mini LCDs; a cassette
+label per activity. The side third (a drawer below 1200px) has steps, bests and 30 days by kind.
+{% endcomment %}
+<div class="split-layout ex-page oa-page">
+  <div class="split-main" id="oa-main">
+    <section class="card daycard expanel"><div class="panel">
+      <nav class="daystrip weekstrip" aria-label="Choose a week">
+        <a class="daykey arrow" href="{{ strip.2.url }}" aria-label="Previous week"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
+        <div class="drum"><div class="days">
+          {% for w in strip %}
+            <a class="daykey day{% if w.today %} is-today{% endif %}{% if w.filled %} is-filled{% endif %}{% if w.selected %} is-selected{% endif %}" href="{{ w.url }}"{% if w.selected %} aria-current="date"{% endif %} title="Week of {{ w.start|date:'j F' }}{% if w.today %} (this week){% endif %}">
+              <span class="dwk">wk</span><span class="dnum">{{ w.num }}</span>{% if w.selected %}<span class="dmon">{{ w.start|date:"j M" }}–{{ w.end|date:"j M" }}</span>{% endif %}
+            </a>
+          {% endfor %}
+        </div></div>
+        <a class="daykey arrow" href="{{ strip.4.url }}" aria-label="Next week"><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+      </nav>
+      <h1 class="day-title">{% if is_this_week %}This week{% else %}Week {{ strip.3.num }}{% endif %} <span class="muted small">{{ week|date:"j M" }} – {{ week_end|date:"j M" }}</span></h1>
+
+      <div class="ex-deck ex-deck-b">
+        <div class="hm-wrap">
+          <div class="lcd heatmap" role="img" aria-label="Activities over the last 12 weeks, coloured by kind">
+            <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
+            {% for col in heatmap %}<a class="hm-col{% if col.selected %} is-selected{% endif %}" href="{{ col.url }}" title="Week of {{ col.start|date:'j M' }}">{% for d in col.days %}<i class="hm{% if d.fam %} oa-hm fam-{{ d.fam }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</a>{% endfor %}
+          </div>
+        </div>
+        {% include "exercise/_ogham.html" %}
+        <div class="oa-chartside">
+          <div class="lcd oa-week" role="img" aria-label="Minutes out each day this week: {% for d in chart %}{{ d.day|date:'D' }} {{ d.total }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+            {% for d in chart %}
+              <div class="oa-col{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">
+                <div class="oa-stack">{% for p in d.parts %}<i class="fam-{{ p.fam }}" style="height: {{ p.pc }}%"></i>{% endfor %}</div>
+                <span class="oa-dl">{{ d.day|date:"D"|slice:":2" }}</span><span class="oa-dm">{% if d.total %}{{ d.total }}{% endif %}</span>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="oa-stats">{% for m in stats %}<div class="lcd lc-meter oa-stat{% if m.cls %} is-{{ m.cls }}{% endif %}"><span class="lc-v">{{ m.value }}</span><span class="lc-l">{{ m.label }}</span></div>{% endfor %}</div>
+        </div>
+      </div>
+      <ul class="ring-key ex-key oa-key">{% for key, label in families %}<li><i class="sw fam-{{ key }}"></i>{{ label }}</li>{% endfor %}</ul>
+    </div></section>
+
+    {% if not weight and activities %}
+      <p class="muted small">Add your body weight in Settings to see estimated calories. <a class="btn sm" href="{% url 'settings' %}"><i class="ph ph-gear-six" aria-hidden="true"></i> Settings</a></p>
+    {% endif %}
+    {% if not activities %}
+      <section class="card"><p class="muted">Nothing {% if is_this_week %}yet this week{% else %}that week{% endif %}. Tell brigit about a walk, ride or hike on the dashboard.</p></section>
+    {% endif %}
+    <div class="mealgrid wgrid">
+      {% for a in activities %}{% include "activity/_activity_card.html" %}{% endfor %}
+    </div>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="oa-side" aria-expanded="false" aria-label="Steps, bests and the last 30 days"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side" id="oa-side" aria-label="Steps, bests and the last 30 days">
+    <section class="card sidepanel">
+      <h2>Steps{% if steps.avg %} <span class="muted small">avg {{ steps.avg }} a day</span>{% endif %}</h2>
+      <div class="lcd oa-steps" role="img" aria-label="Steps each day this week">
+        <i class="oa-sgoal" style="--g: {{ steps.goal_pc }}"><span>{{ steps.goal_label }}</span></i>
+        {% for d in steps.days %}<div class="oa-scol{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}{% if d.hit %} is-hit{% endif %}"><span class="oa-sk">{{ d.k }}</span><div class="oa-sbar"><i style="height: {{ d.pc }}%"></i></div><span class="oa-dl">{{ d.day|date:"D"|slice:":2" }}</span></div>{% endfor %}
+      </div>
+      {% if not steps.avg %}<p class="muted small">Steps from your watch arrive with Health Connect.</p>{% endif %}
+    </section>
+    <section class="card sidepanel">
+      <h2>Personal bests</h2>
+      {% if bests %}
+        <div class="lcd"><table class="wd-table oa-bests">
+          <thead><tr><th>kind</th><th>farthest</th><th>longest</th><th>fastest</th></tr></thead>
+          <tbody>{% for b in bests %}<tr><td><i class="sw fam-{{ b.fam }}"></i>{{ b.label }}</td><td>{% if b.far %}{{ b.far.km }} km{% else %}–{% endif %}</td><td>{{ b.long.minutes|default:"–" }} min</td><td>{% if b.fast %}{{ b.fast.pace }}{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      {% else %}<p class="muted small">Bests show once you've logged something.</p>{% endif %}
+    </section>
+    <section class="card sidepanel">
+      <h2>Last 30 days by kind</h2>
+      {% if month %}
+        <div class="lcd oa-month">
+          <div class="oa-mbar">{% for m in month %}<i class="fam-{{ m.fam }}" style="width: {{ m.pc }}%" title="{{ m.label }}: {{ m.min }} min"></i>{% endfor %}</div>
+          <ul>{% for m in month %}<li><i class="sw fam-{{ m.fam }}"></i>{{ m.label }}<span>{{ m.min }} min</span></li>{% endfor %}</ul>
+        </div>
+      {% else %}<p class="muted small">Nothing in the last 30 days.</p>{% endif %}
+    </section>
+    <p class="oa-all"><a class="btn" href="{% url 'activity:activity_all' %}"><i class="ph ph-list" aria-hidden="true"></i> Every activity</a></p>
+  </aside>
+</div>
+{% endblock %}

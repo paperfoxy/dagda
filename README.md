@@ -300,8 +300,15 @@ as just finished when you typed it, so the start is worked back from its length.
 for the length (and the distance for a walk, run, ride or hike) when you leave it out.
 Anything done at the gym, treadmill and exercise bike included, stays in Gym.
 
-The pages (`/activity/out/`) are a plain list, an activity page and an edit form for now; the
-Activity page that brings Gym and Out and about together comes next.
+The Out and about page (`/activity/out/`) shows one week at a time on a drum, like the Gym
+page. Kinds are grouped into walks, hikes, runs, rides, sport, climbs and other, each with a
+colour. The top card has a 12-week heatmap coloured by kind, this week's minutes per day
+stacked by kind, and three mini LCDs: minutes, minutes against last week, and the streak (days
+in a row with an activity, ending today, or yesterday while today is still empty). Each
+activity is a cassette label with its effort, notes and min, km, pace and kcal meters. The side
+third has steps for the week against a 10k line (empty until Health Connect arrives), personal
+bests per kind (farthest, longest, fastest pace) and the last 30 days by kind. **Every
+activity** (`/activity/out/all/`) lists them all in one table.
 
 ## Calorie estimates
 
@@ -400,6 +407,7 @@ How the current versions were reached:
 | | #63 | The day starts at 5am: a 1am snack counts to the day before and sits last on its day | 0.24.0 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
+| | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
 
 ## Layout
 

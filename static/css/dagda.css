@@ -1542,3 +1542,50 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .en-meta .hx-dev { margin: 0; align-self: center; }
 .dv-row .confirm-key { justify-self: end; }
 .dv-row .confirm-key .btn { padding: 8px 12px; font-size: .78rem; }
+
+/* Out and about (Ben, 5 Dec): kinds grouped into families, each with a colour, used by the
+   heatmap, week chart, cards, bests and the 30-day bar. Top card right side: minutes per day
+   stacked by kind, then three mini LCDs. Side third opens with steps against a 10k line. */
+:root { --fam-walk: #58a6ff; --fam-hike: #9dff3b; --fam-run: #ff8a3d; --fam-ride: #ffe14d;
+  --fam-sport: #ff3ea8; --fam-climb: #b38bff; --fam-other: #2ff5e3; --steps: #2ff5e3; }
+.fam-walk { --fam: var(--fam-walk); } .fam-hike { --fam: var(--fam-hike); } .fam-run { --fam: var(--fam-run); }
+.fam-ride { --fam: var(--fam-ride); } .fam-sport { --fam: var(--fam-sport); } .fam-climb { --fam: var(--fam-climb); }
+.fam-other { --fam: var(--fam-other); }
+.sw[class*="fam-"], tr[class*="fam-"] .sw { background: var(--fam); }
+.oa-card { --cat: var(--fam); }
+.oa-card .lc-band h2 i { vertical-align: -2px; }
+.oa-line { margin: 8px 0; min-height: 1.4em; display: flex; gap: 8px; align-items: center; }
+.oa-effort { text-transform: uppercase; letter-spacing: .1em; font-size: .65rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: var(--lcd-bg); color: var(--lcd-fg); }
+.oa-effort.oa-hard { color: #ff6b4a; } .oa-effort.oa-easy { color: #9dff3b; }
+.oa-meters { grid-template-columns: repeat(4, 1fr); }
+.oa-page .oa-key { color: var(--muted); } .oa-page .oa-key .sw { background: var(--fam); }
+.oa-hm { background: var(--fam) !important; box-shadow: 0 0 6px var(--fam); }
+.oa-chartside { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.oa-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 170px; padding: 8px 10px 4px; }
+.oa-col { display: grid; grid-template-rows: 1fr auto auto; justify-items: center; gap: 2px; min-height: 0; }
+.oa-col.is-future { opacity: .35; }
+.oa-stack { width: 70%; height: 100%; display: flex; flex-direction: column-reverse; background: rgba(255,255,255,.03); border-radius: 2px; }
+.oa-stack i { display: block; background: repeating-linear-gradient(0deg, var(--fam) 0 6px, transparent 6px 8px); filter: drop-shadow(0 0 4px var(--fam)); }
+.oa-dl { font-family: var(--mono, ui-monospace, monospace); font-size: .7rem; color: var(--lcd-dim); text-transform: uppercase; }
+.oa-col.is-today .oa-dl, .oa-scol.is-today .oa-dl { color: var(--lcd-fg); }
+.oa-dm { font-family: var(--mono, ui-monospace, monospace); font-size: .7rem; color: var(--lcd-fg); min-height: 1em; }
+.oa-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.oa-stat { padding: 6px 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.oa-stat .lc-v { font-size: 1.15rem; } .oa-stat .lc-l { font-size: .58rem; }
+.oa-stat.is-up .lc-v { color: #9dff3b; text-shadow: 0 0 6px rgba(157,255,59,.6); } .oa-stat.is-down .lc-v { color: #ff6b4a; }
+.oa-steps { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 160px; padding: 10px 10px 4px; }
+.oa-scol { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 2px; min-height: 0; }
+.oa-scol.is-future { opacity: .35; }
+.oa-sbar { width: 70%; height: 100%; display: flex; align-items: flex-end; background: rgba(255,255,255,.03); border-radius: 2px; }
+.oa-sbar i { display: block; width: 100%; background: repeating-linear-gradient(0deg, var(--steps) 0 5px, transparent 5px 7px); opacity: .75; }
+.oa-scol.is-hit .oa-sbar i { opacity: 1; filter: drop-shadow(0 0 4px var(--steps)); }
+.oa-sk { font-family: var(--mono, ui-monospace, monospace); font-size: .62rem; color: var(--lcd-fg); min-height: 1em; }
+.oa-sgoal { position: absolute; left: 10px; right: 10px; bottom: calc(24px + (100% - 52px) * var(--g) / 100); border-top: 1px dashed var(--lcd-fg); opacity: .8; pointer-events: none; z-index: 1; }
+.oa-sgoal span { position: absolute; right: 0; top: -13px; font-size: .58rem; color: var(--lcd-fg); font-family: var(--mono, ui-monospace, monospace); }
+.oa-bests { width: 100%; font-size: .78rem; } .oa-bests td, .oa-bests th { padding: 4px; white-space: nowrap; } .oa-bests .sw { margin-right: 6px; }
+.oa-month .oa-mbar { display: flex; height: 16px; border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+.oa-mbar i { display: block; background: var(--fam); box-shadow: 0 0 6px var(--fam); }
+.oa-month ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--mono, ui-monospace, monospace); font-size: .8rem; color: var(--lcd-fg); }
+.oa-month li { display: flex; gap: 6px; align-items: center; } .oa-month li span { margin-left: auto; color: var(--lcd-dim); }
+.oa-all { text-align: center; }
+@media (max-width: 700px) { .oa-meters { grid-template-columns: repeat(2, 1fr); } }

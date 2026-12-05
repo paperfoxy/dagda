@@ -1,10 +1,13 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
+from dagda import days
 from journal.models import body_weight_kg
-from trackers.activity.calories import annotate
+from trackers.activity import page
 from trackers.activity.forms import ActivityForm
 from trackers.activity.models import Activity
 
@@ -13,23 +16,51 @@ PER_PAGE = 30
 
 @require_GET
 def activity_list(request):
-    """Every activity, newest first. A plain LCD table until the Activity page is designed."""
+    """The Out and about page: one week at a time (this week unless ?week= names another)."""
+    today = days.today()
+    selected = page.parse_week(request.GET.get("week", ""), today)
+    weight = body_weight_kg(request.user)
+    return render(
+        request,
+        "activity/out_page.html",
+        {
+            "weight": weight,
+            "week": selected,
+            "week_end": selected + timedelta(days=6),
+            "is_this_week": selected == page.week_start(today),
+            "strip": page.week_strip(selected, today),
+            "heatmap": page.heatmap(today, selected),
+            "chart": page.week_chart(selected, today),
+            "stats": page.week_stats(selected, today),
+            "activities": page.week_activities(selected, weight),
+            "families": page.families(),
+            "steps": page.week_steps(selected, today),
+            "bests": page.bests(),
+            "month": page.month_by_kind(today),
+        },
+    )
+
+
+@require_GET
+def activity_all(request):
+    """Every activity, newest first, as one LCD table."""
     pager = Paginator(Activity.objects.all(), PER_PAGE)
-    page = pager.get_page(request.GET.get("page"))
-    annotate(page.object_list, body_weight_kg(request.user))
-    return render(request, "activity/activity_list.html", {"page": page})
+    listing = pager.get_page(request.GET.get("page"))
+    listing.object_list = page.dress(list(listing.object_list), body_weight_kg(request.user))
+    return render(request, "activity/activity_list.html", {"page": listing})
 
 
 @require_GET
 def activity_detail(request, pk):
     activity = get_object_or_404(Activity, pk=pk)
-    annotate([activity], body_weight_kg(request.user))
+    page.dress([activity], body_weight_kg(request.user))
     return render(request, "activity/activity_detail.html", {"activity": activity})
 
 
 @require_http_methods(["GET", "POST"])
 def activity_edit(request, pk):
     activity = get_object_or_404(Activity, pk=pk)
+    page.dress([activity], None)
     form = ActivityForm(request.POST or None, instance=activity)
     if request.method == "POST" and form.is_valid():
         form.save()
