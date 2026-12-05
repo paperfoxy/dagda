@@ -554,3 +554,55 @@ document.addEventListener("change", (e) => {
   const drop = e.target.closest("[data-drop]");
   if (drop && e.target.files?.length) drop.querySelector("[data-drop-name]").textContent = e.target.files[0].name;
 });
+
+/* Questions panel from the bell (journal/_qpanel.html). */
+(() => {
+  const panel = () => document.getElementById("qpanel");
+  const csrf = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] || document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+  const setBell = () => {
+    const c = document.querySelector("[data-q-count]"); if (!c) return;
+    const q = parseInt(document.querySelector("[data-q-n]")?.textContent) || 0, a = parseInt(c.dataset.alerts) || 0;
+    c.textContent = q + a; c.hidden = !(q + a);
+    document.querySelectorAll("[data-q-open]").forEach((b) => b.classList.toggle("has-alert", !!(q + a)));
+  };
+  const markRead = (p) => {
+    const c = document.querySelector("[data-q-count]");
+    if (!c || !(parseInt(c.dataset.alerts) || 0)) return;
+    fetch(p.dataset.readUrl, { method: "POST", headers: { "X-CSRFToken": csrf() } });
+    c.dataset.alerts = 0; document.querySelector("[data-a-n]")?.remove(); setBell();
+    setTimeout(() => p.querySelectorAll(".qa.is-new").forEach((r) => r.classList.remove("is-new")), 1200);
+  };
+  document.addEventListener("click", (e) => {
+    const p = panel(); if (!p) return;
+    const opener = e.target.closest("[data-q-open]");
+    if (opener) {
+      if (opener.dataset.qFocus) p.dataset.tab = "questions";
+      p.showModal(); p.classList.add("is-in");
+      if (p.dataset.tab === "alerts") markRead(p);
+      // From an entry page's question: that question's card, lit up, cursor in its answer line.
+      const card = opener.dataset.qFocus && document.getElementById(opener.dataset.qFocus);
+      if (card) {
+        p.querySelectorAll(".qc.is-focus").forEach((c) => c.classList.remove("is-focus"));
+        card.classList.add("is-focus"); card.scrollIntoView({ block: "start" });
+        setTimeout(() => card.querySelector(".qc-type input")?.focus({ preventScroll: true }), 350);
+      }
+      return;
+    }
+    const tab = e.target.closest("[data-q-tab]");
+    if (tab) { p.dataset.tab = tab.dataset.qTab; if (tab.dataset.qTab === "alerts") markRead(p); return; }
+    if (e.target.closest("[data-q-close]") || e.target === p) { p.classList.remove("is-in"); p.classList.add("is-out"); setTimeout(() => { p.close(); p.classList.remove("is-out"); }, 180); }
+  });
+  document.addEventListener("keydown", (e) => { const p = panel(); if (e.key === "Escape" && p?.open) { e.preventDefault(); p.classList.remove("is-in"); p.classList.add("is-out"); setTimeout(() => { p.close(); p.classList.remove("is-out"); }, 180); } });
+  // The answered card folds away while the request runs; the list swaps in after.
+  document.addEventListener("htmx:beforeRequest", (e) => {
+    const id = e.target.closest?.("[data-q-card]")?.dataset.qCard;
+    if (id) document.getElementById(id)?.classList.add("is-leaving");
+  });
+  document.addEventListener("questions-changed", (e) => {
+    const n = document.querySelector("[data-q-n]"); if (n) n.textContent = e.detail?.count ?? 0;
+    setBell();
+    // On an entry page, show the answer there too (and the work it restarts).
+    const live = document.getElementById("entry-live");
+    if (live && window.htmx) htmx.ajax("GET", location.pathname.replace(/\/?$/, "/live/"), { target: "#entry-live", swap: "outerHTML" });
+  });
+})();

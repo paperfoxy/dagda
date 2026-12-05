@@ -1,10 +1,4 @@
 {% url 'dashboard' as dashboard_url %}<div id="dashboard-live"{% if working %} hx-get="{% url 'dashboard_live' %}" hx-trigger="every 3s [!document.querySelector('#dashboard-live :focus')]" hx-swap="outerHTML"{% endif %}>
-{% if questions %}
-<section class="card inbox" id="questions">
-  <h2><i class="ph ph-question" aria-hidden="true"></i>Questions for you</h2>
-  {% for q in questions %}{% include "journal/_question.html" with next=dashboard_url %}{% endfor %}
-</section>
-{% endif %}
 
 {% if widgets %}
 <div class="widgets">

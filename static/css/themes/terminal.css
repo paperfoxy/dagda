@@ -103,3 +103,4 @@ button.danger:hover { background: var(--error); color: #000; }
 .lamp, .lc-band, .lc-clock, .pr, .side-fab { border-radius: 0; }
 .groove { border-top: 1px dashed var(--border); border-bottom: 0; }
 .nf-modal { background: var(--bg); }
+.qp { background: var(--bg); }

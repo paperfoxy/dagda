@@ -52,12 +52,21 @@ def test_dashboard_polls_while_an_entry_is_active(logged_in, enqueue):
     assert "hx-get" not in logged_in.get(live).content.decode()
 
 
-def test_questions_on_the_polled_dashboard_return_to_the_dashboard(logged_in, enqueue):
+def test_questions_are_answered_in_the_bell_drawer(logged_in, enqueue):
     entry = enqueue("bench")
     job = Job.objects.create(entry=entry, kind=Job.Kind.TASK, status=Job.Status.NEEDS_INPUT)
     Clarification.objects.create(job=job, question="How heavy?", tool_call_id="c1")
     part = logged_in.get(reverse("dashboard_live")).content.decode()
-    assert 'name="next" value="/"' in part
+    assert "How heavy?" not in part  # questions moved to the bell's drawer
+    drawer = logged_in.get(reverse("dashboard")).content.decode()
+    assert "How heavy?" in drawer and 'hx-target="#qp-list"' in drawer
+    swapped = logged_in.post(
+        reverse("answer_question", args=[Clarification.objects.get().pk]),
+        {"answer": "60 kg"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert "How heavy?" not in swapped.content.decode()
+    assert '"questions-changed"' in swapped["HX-Trigger"]
 
 
 def test_dashboard_shows_the_queue_not_recent_entries(logged_in, enqueue):

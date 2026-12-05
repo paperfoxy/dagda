@@ -32,20 +32,9 @@
     {% endif %}
     <div class="topbar-side topbar-right">
       {% if user.is_authenticated %}
-        <details class="dropdown bellmenu">
-          <summary class="roundkey{% if open_questions %} has-alert{% endif %}" title="Notifications and questions" aria-label="Notifications and questions{% if open_questions %}: {{ open_questions }} waiting{% endif %}">
-            <i class="ph ph-bell" aria-hidden="true"></i>{% if open_questions %}<span class="alert-count">{{ open_questions }}</span>{% endif %}
-          </summary>
-          <div class="menu menu-right bell-panel">
-            <p class="menu-title">Questions</p>
-            {% for q in question_list %}
-              <a href="{% url 'dashboard' %}#question-{{ q.pk }}"><i class="ph ph-question" aria-hidden="true"></i><span><strong>{{ q.question|truncatechars:70 }}</strong><span class="muted small">{{ q.job.tracker|title }} · {{ q.job.entry.text|truncatechars:40 }}</span></span></a>
-            {% empty %}
-              <p class="muted small menu-empty">Nothing needs you right now.</p>
-            {% endfor %}
-            {% if open_questions > 5 %}<a href="{% url 'dashboard' %}#questions"><i class="ph ph-arrow-right" aria-hidden="true"></i>All {{ open_questions }} questions</a>{% endif %}
-          </div>
-        </details>
+        <button type="button" class="roundkey bell-key{% if bell_count %} has-alert{% endif %}{% if new_alerts %} is-ping{% endif %}" data-q-open aria-controls="qpanel" title="Questions and alerts" aria-label="Questions and alerts{% if bell_count %}: {{ bell_count }} new{% endif %}">
+          <i class="ph ph-bell" aria-hidden="true"></i><span class="alert-count" data-q-count data-alerts="{{ unread_alerts }}"{% if not bell_count %} hidden{% endif %}>{{ bell_count }}</span>
+        </button>
         <details class="dropdown acctmenu">
           <summary class="roundkey" title="Menu" aria-label="Menu"><i class="ph ph-list" aria-hidden="true"></i></summary>
           <nav class="menu menu-right" aria-label="Menu">
@@ -59,8 +48,9 @@
       {% endif %}
     </div>
   </header>
+  {% if user.is_authenticated %}{% include "journal/_qpanel.html" %}{% endif %}
   <main class="container {% block main_class %}{% endblock %}">
-    {% for message in messages %}
+    {% for message in page_messages %}
       <p class="message {{ message.tags }}">{{ message }}</p>
     {% endfor %}
     {% block content %}{% endblock %}
