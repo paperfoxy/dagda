@@ -119,25 +119,65 @@ def dismiss_question(request: HttpRequest, pk: int) -> HttpResponse:
 
 @require_GET
 def entry_detail(request: HttpRequest, pk: int) -> HttpResponse:
-    return render(request, "journal/entry_detail.html", _entry_context(pk))
+    return render(request, "journal/entry_detail.html", _entry_context(pk, _variant(request)))
 
 
 @require_GET
 def entry_live(request: HttpRequest, pk: int) -> HttpResponse:
     """The entry page's changing part, polled while Dagda works on it."""
-    return render(request, "journal/_entry_live.html", _entry_context(pk))
+    return render(request, "journal/_entry_live.html", _entry_context(pk, _variant(request)))
 
 
-def _entry_context(pk: int) -> dict:
+def _task_events(calls: list, questions: list) -> list[dict]:
+    """A task's tool calls in order, each question placed after the call that asked it;
+    each becomes its own sub-card on the entry page (Ben: nothing to expand)."""
+    events, left = [], list(questions)
+    for call in calls:
+        tracker, _, name = call.tool.partition("__")
+        events.append({"kind": "call", "call": call, "name": (name or tracker).replace("_", " ")})
+        if name == "ask" and left:
+            events.append({"kind": "question", "q": left.pop(0)})
+    events += [{"kind": "question", "q": q} for q in left]
+    return events
+
+
+def _variant(request) -> str:
+    """MOCK: ?v=a|b|c picks the entry page's tasks layout."""
+    return request.GET.get("v") if request.GET.get("v") in ("a", "b", "c") else "a"
+
+
+def _entry_context(pk: int, variant: str = "a") -> dict:
     entry = get_object_or_404(Entry, pk=pk)
-    jobs = entry.jobs.prefetch_related("tool_calls", "depends_on", "clarifications")
+    jobs = list(entry.jobs.prefetch_related("tool_calls", "depends_on", "clarifications"))
     records = queue.entry_records(entry)
+    tasks = [j for j in jobs if j.kind == "task"]
+    for job in jobs:
+        tracker = registry.get(job.tracker) if job.tracker else None
+        job.icon = tracker.icon if tracker else "brain"
+        job.label = tracker.name if tracker else (job.tracker or "brigit").title()
+        job.secs = (
+            round((job.finished_at - job.started_at).total_seconds())
+            if job.started_at and job.finished_at
+            else None
+        )
+        job.calls = list(job.tool_calls.all())
+        job.questions = list(job.clarifications.all())
+        job.events = _task_events(job.calls, job.questions)
+    calls = [c for j in jobs for c in j.calls]
+    starts = [j.started_at for j in jobs if j.started_at]
+    ends = [j.finished_at for j in jobs if j.finished_at]
     return {
         "entry": entry,
         "analyse_jobs": [j for j in jobs if j.kind == "analyse"],
-        "tasks": [j for j in jobs if j.kind == "task"],
+        "tasks": tasks,
         "processing": entry.is_active,
         "records": records,
+        "n_records": sum(len(items) for _, items in records),
+        "n_calls": len(calls),
+        "n_errors": sum(1 for c in calls if not c.ok),
+        "n_questions": sum(len(j.questions) for j in jobs),
+        "took": round((max(ends) - min(starts)).total_seconds()) if starts and ends else None,
+        "variant": variant,
         **_action_hints(sum(len(items) for _, items in records)),
     }
 
