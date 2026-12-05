@@ -80,7 +80,7 @@
   </div>
 {% endif %}
 <hr class="groove">
-{% if rv|slice:":1" == "b" and rv != "b" %}
+{% if rv == "b2" or rv == "b3" %}
 <div class="rv-week">
   {% for d in rings %}
     <span class="rvw-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}" title="{{ d.day|date:'D j M' }}: {{ d.vals.active }} active min{% if d.vals.kcal %}, {{ d.vals.kcal }} kcal{% endif %}">
