@@ -30,6 +30,9 @@ class Entry(models.Model):
     undone_at = models.DateTimeField(
         null=True, blank=True, help_text="When what it added was removed again."
     )
+    cancelled_at = models.DateTimeField(
+        null=True, blank=True, help_text="When it was cancelled while Dagda worked on it."
+    )
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -50,8 +53,10 @@ class Entry(models.Model):
 
         queued: waiting for the worker to split it up. analysing: being split up.
         processing: its tasks are waiting or running. Then done, partial, failed or
-        needs_input. undone: what it added was removed.
+        needs_input. undone: what it added was removed. cancelled: stopped part way.
         """
+        if self.cancelled_at is not None:
+            return "cancelled"
         if self.undone_at is not None:
             return "undone"
         jobs = list(self.jobs.all())  # uses the prefetch cache when there is one
@@ -65,7 +70,9 @@ class Entry(models.Model):
             return "queued"
         if any(j.status in (Job.Status.QUEUED, Job.Status.RUNNING) for j in tasks):
             return "processing"
-        statuses = {j.status for j in jobs}
+        statuses = {j.status for j in jobs} - {Job.Status.CANCELLED}
+        if not statuses:
+            return "done"
         # A task waiting for an answer comes before tasks blocked behind it.
         if Job.Status.NEEDS_INPUT in statuses:
             return "needs_input"
@@ -83,6 +90,11 @@ class Entry(models.Model):
     @property
     def is_active(self) -> bool:
         return self.status in self.ACTIVE_STATUSES
+
+    @property
+    def can_cancel(self) -> bool:
+        """Still being worked on, or waiting on an answer: Cancel stops it."""
+        return self.status in (*self.ACTIVE_STATUSES, "needs_input")
 
 
 class Job(models.Model):
@@ -104,6 +116,7 @@ class Job(models.Model):
         DONE = "done", "Done"
         FAILED = "failed", "Failed"
         SKIPPED = "skipped", "Skipped"
+        CANCELLED = "cancelled", "Cancelled"
 
     entry = models.ForeignKey(Entry, related_name="jobs", on_delete=models.CASCADE)
     kind = models.CharField(max_length=16, choices=Kind.choices)
@@ -135,6 +148,9 @@ class Job(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+    # Set when the person stops this task (or cancels its entry) while brigit runs it:
+    # the worker sees it within a second and hangs up (agent.llm.CancelWatch).
+    cancelled_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["id"]
@@ -146,7 +162,17 @@ class Job(models.Model):
 
     @property
     def is_finished(self) -> bool:
-        return self.status in {self.Status.DONE, self.Status.FAILED, self.Status.SKIPPED}
+        return self.status in {
+            self.Status.DONE,
+            self.Status.FAILED,
+            self.Status.SKIPPED,
+            self.Status.CANCELLED,
+        }
+
+    @property
+    def can_stop(self) -> bool:
+        """A task that hasn't finished and isn't already being stopped."""
+        return not self.is_finished and self.cancelled_at is None
 
 
 class Clarification(models.Model):

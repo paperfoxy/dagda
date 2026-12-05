@@ -17,7 +17,7 @@
       {% with row_records=records %}<ul class="hx-chips">{% for tracker, items in records %}{% for record in items %}<li>{% if record.url %}<a class="hx-chip" href="{{ record.url }}">{% else %}<span class="hx-chip">{% endif %}<i class="ph ph-{{ tracker.icon }}" aria-hidden="true"></i> {{ record.label }}{% if record.url %}</a>{% else %}</span>{% endif %}</li>{% endfor %}{% endfor %}</ul>{% endwith %}
     </section>
     {% elif not processing %}
-    <section class="card"><p class="muted small">{% if entry.status == "undone" %}Undone {{ entry.undone_at|date:"D j M, H:i" }}.{% else %}Nothing was added.{% endif %}</p></section>
+    <section class="card"><p class="muted small">{% if entry.status == "cancelled" %}Cancelled {{ entry.cancelled_at|date:"D j M, H:i" }}. Nothing it logged was kept.{% elif entry.status == "undone" %}Undone {{ entry.undone_at|date:"D j M, H:i" }}.{% else %}Nothing was added.{% endif %}</p></section>
     {% endif %}
 
     {% if tasks %}{% include "journal/_entry_tasks.html" %}{% endif %}
@@ -26,6 +26,17 @@
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="en-side" aria-expanded="false" aria-label="Undo, re-run and how it went"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
   <aside class="split-side mv-side" id="en-side" aria-label="Undo, re-run and how it went">
+    {% if entry.can_cancel %}
+    <section class="card sidepanel en-stop">
+      <h2>Stop this entry</h2>
+      <div class="en-keys">
+        {% url 'entry_action' entry.pk 'cancel' as cancel_url %}{% include "includes/confirm_key.html" with url=cancel_url label="Cancel entry" icon="x-circle" danger=True no_label="Keep going" hint="Stops brigit now and removes everything this entry has logged. Re-run brings it back." %}
+        {% for job in tasks %}{% if job.can_stop %}
+        <div class="en-stop-row"><span class="en-stop-label"><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i><b>{{ job.plan_ref|default:forloop.counter|stringformat:"02d" }}</b> {{ job.instruction|truncatechars:48 }}</span>{% url 'stop_task' job.pk as stop_url %}{% include "includes/confirm_key.html" with url=stop_url label="Stop task" icon="stop-circle" danger=True no_label="Keep going" hint="Removes what this task logged. The rest of the entry carries on." %}</div>
+        {% endif %}{% endfor %}
+      </div>
+    </section>
+    {% endif %}
     {% if not processing %}
     <section class="card sidepanel">
       <h2>Change this entry</h2>

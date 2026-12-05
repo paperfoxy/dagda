@@ -30,7 +30,7 @@ def enqueue_entry(text: str, *, source: str = Entry.Source.WEB, user=None, devic
 
 def claim_next(worker: str, now=None) -> Job | None:
     now = now or timezone.now()
-    ready = Job.objects.filter(status=Job.Status.QUEUED).filter(
+    ready = Job.objects.filter(status=Job.Status.QUEUED, entry__cancelled_at__isnull=True).filter(
         Q(available_at__isnull=True) | Q(available_at__lte=now)
     )
     for job_id in ready.order_by("id").values_list("id", flat=True)[:10]:
@@ -188,6 +188,10 @@ def release_stale(now=None) -> int:
     now = now or timezone.now()
     count = 0
     for job in Job.objects.filter(status=Job.Status.RUNNING, locked_until__lt=now):
+        if job.cancelled_at is not None or job.entry.cancelled_at is not None:
+            stop_cancelled(job, now)
+            count += 1
+            continue
         retry_later(job, "The worker stopped while running this job.", now)
         count += 1
     return count
@@ -278,6 +282,107 @@ def rerun(entry: Entry) -> int:
         removed = _remove_records(entry)
         entry.jobs.all().delete()
         entry.undone_at = None
-        entry.save(update_fields=["undone_at"])
+        entry.cancelled_at = None
+        entry.save(update_fields=["undone_at", "cancelled_at"])
         Job.objects.create(entry=entry, kind=Job.Kind.ANALYSE, status=Job.Status.QUEUED)
     return removed
+
+
+CANCELLED = "Cancelled with its entry."
+STOPPED = "Stopped."
+
+
+def cancel(entry: Entry, now=None) -> int:
+    """Cancel an entry part way (Ben: it kills and unlogs the whole thing). Waiting
+    tasks are cancelled, open questions dismissed and what it already added removed.
+    A task brigit is running right now is hung up on by the worker within a second
+    or so (agent.llm.CancelWatch). Returns how many records went."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        entry = Entry.objects.select_for_update().get(pk=entry.pk)
+        if not entry.can_cancel:
+            raise ValueError("This entry has already finished, so there is nothing to cancel.")
+        entry.cancelled_at = entry.undone_at = now
+        entry.save(update_fields=["cancelled_at", "undone_at"])
+        entry.jobs.filter(status=Job.Status.RUNNING).update(cancelled_at=now)
+        _close_questions(Clarification.objects.filter(job__entry=entry), now)
+        entry.jobs.filter(status__in=UNFINISHED).update(
+            status=Job.Status.CANCELLED, error=CANCELLED, finished_at=now, cancelled_at=now
+        )
+        removed = _remove_records(entry)
+    return removed
+
+
+def stop_task(job: Job, now=None) -> int:
+    """Stop one task (Ben: undo what that task logged, leave the rest of the entry
+    alone). Tasks that wait on it can't run without it, so they are skipped. A running
+    task is stopped by the worker, which hangs up on brigit. Returns records removed."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        job = Job.objects.select_for_update().get(pk=job.pk)
+        if job.kind != Job.Kind.TASK:
+            raise ValueError("Reading the entry is not a task on its own: cancel the entry.")
+        if not job.can_stop:
+            raise ValueError("This task has already finished.")
+        job.cancelled_at = now
+        if job.status == Job.Status.RUNNING:
+            job.save(update_fields=["cancelled_at", "updated_at"])
+            return 0
+        return _finish_stopped(job, now)
+
+
+def stop_cancelled(job: Job, now=None) -> None:
+    """The worker noticed its job was stopped or its entry cancelled: finish it."""
+    now = now or timezone.now()
+    with transaction.atomic():
+        entry = Entry.objects.get(pk=job.entry_id)
+        if entry.cancelled_at is not None:
+            job.status = Job.Status.CANCELLED
+            job.error = CANCELLED
+            job.locked_until = None
+            job.finished_at = now
+            job.save()
+            sweep_cancelled(entry, now)
+        else:
+            _finish_stopped(job, now)
+
+
+def sweep_cancelled(entry: Entry, now=None) -> None:
+    """Make a cancelled entry stay cancelled: cancel any task created after the cancel
+    (an analysis that was just finishing) and remove anything written in the last
+    moment before the worker hung up."""
+    now = now or timezone.now()
+    entry.refresh_from_db(fields=["cancelled_at", "undone_at"])
+    if entry.cancelled_at is None:
+        return
+    with transaction.atomic():
+        _close_questions(Clarification.objects.filter(job__entry=entry), now)
+        entry.jobs.filter(status__in=UNFINISHED).update(
+            status=Job.Status.CANCELLED, error=CANCELLED, finished_at=now, cancelled_at=now
+        )
+        _remove_records(entry)
+
+
+def _finish_stopped(job: Job, now) -> int:
+    from agent.registry import registry
+
+    _close_questions(job.clarifications.all(), now)
+    job.status = Job.Status.CANCELLED
+    job.error = STOPPED
+    job.locked_until = None
+    job.finished_at = now
+    job.save()
+    removed = sum(tracker.undo_job(job) for tracker in registry.all())
+    for dependent in job.dependents.filter(status__in=[Job.Status.BLOCKED, Job.Status.QUEUED]):
+        dependent.status = Job.Status.SKIPPED
+        dependent.error = f"Skipped because task #{job.plan_ref or job.id} was stopped."
+        dependent.finished_at = now
+        dependent.save()
+        _skip_dependents(dependent, now)
+    return removed
+
+
+def _close_questions(questions, now) -> None:
+    questions.filter(status=Clarification.Status.OPEN).update(
+        status=Clarification.Status.DISMISSED, answered_at=now
+    )

@@ -217,7 +217,7 @@ def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
 class ActivityTracker(Tracker):
     slug = "activity"
     name = "Out and about"
-    version = "0.3.1"
+    version = "0.4.0"
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30
@@ -307,6 +307,12 @@ call log_activity to correct something."""
 
     def undo_entry(self, entry) -> int:
         return services.undo_entry(entry)
+
+    def claim_records(self, entry, job) -> None:
+        services.claim_records(entry, job)
+
+    def undo_job(self, job) -> int:
+        return services.undo_job(job)
 
     def dashboard_widget(self, request, today) -> Widget:
         return Widget(

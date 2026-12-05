@@ -20,7 +20,7 @@ from dagda.security import access_status
 from devices import views as device_views
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
-from journal.models import TARGET_FIELDS, Alert, Clarification, Entry, Profile
+from journal.models import TARGET_FIELDS, Alert, Clarification, Entry, Job, Profile
 
 logger = logging.getLogger(__name__)
 
@@ -202,7 +202,7 @@ HISTORY_FILTERS = [
     ("", "All", "list"),
     ("needs_input", "Needs input", "question"),
     ("failed", "Failed", "warning"),
-    ("undone", "Undone", "arrow-counter-clockwise"),
+    ("undone", "Undone or cancelled", "arrow-counter-clockwise"),
 ]
 HISTORY_DAYS = 14
 
@@ -211,6 +211,8 @@ def _filter_of(status: str) -> str:
     """Which History filter an entry's status falls under ("" for none)."""
     if status in ("failed", "partial"):
         return "failed"
+    if status == "cancelled":
+        return "undone"
     return status if status in ("needs_input", "undone") else ""
 
 
@@ -304,6 +306,11 @@ ACTIONS = {
         "Re-run",
         "Removed {n} record{s}. Dagda is reading the entry again.",
     ),
+    "cancel": (
+        queue.cancel,
+        "Cancel",
+        "Entry cancelled. Removed {n} record{s}.",
+    ),
 }
 
 
@@ -323,6 +330,29 @@ def entry_action(request: HttpRequest, pk: int, action: str) -> HttpResponse:
         messages.error(request, str(exc))
     else:
         messages.success(request, done.format(n=removed, s="" if removed == 1 else "s"))
+    back = back_from(request)
+    return redirect(back.url if back else entry.get_absolute_url())
+
+
+@require_http_methods(["GET", "POST"])
+def stop_task(request: HttpRequest, pk: int) -> HttpResponse:
+    """Stop one task: what it logged is removed, the rest of its entry carries on."""
+    job = get_object_or_404(Job.objects.select_related("entry"), pk=pk)
+    entry = job.entry
+    if request.method != "POST":
+        return redirect(entry.get_absolute_url())
+    try:
+        removed = queue.stop_task(job)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        if job.status == Job.Status.RUNNING:
+            messages.success(request, "Stopping the task. brigit is being told to drop it.")
+        else:
+            messages.success(
+                request,
+                f"Task stopped. Removed {removed} record{'' if removed == 1 else 's'}.",
+            )
     back = back_from(request)
     return redirect(back.url if back else entry.get_absolute_url())
 
