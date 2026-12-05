@@ -12,8 +12,8 @@ from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, 
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
 from dagda import days
-from trackers.activity import services
-from trackers.activity.models import Activity
+from trackers.activity import pace, services
+from trackers.activity.models import Activity, normalise_kind
 
 KIND = (
     'What it was, short and lower case: "walk", "run", "bike ride", "hike", "climbing", '
@@ -38,8 +38,10 @@ class LogActivityArgs(BaseModel):
         default=None,
         description=f"{TIME_WORDS}. Leave out unless the person says when it started",
     )
-    duration_minutes: float = Field(gt=0, le=1440, description="How long it lasted")
-    distance_km: float | None = Field(default=None, ge=0, le=1000, description="Only if given")
+    duration_minutes: float | None = Field(
+        default=None, gt=0, le=1440, description="How long it lasted, if given"
+    )
+    distance_km: float | None = Field(default=None, gt=0, le=1000, description="Only if given")
     effort: str | None = Field(default=None, description=EFFORT)
     notes: str = Field(default="", description="Anything else the person said about it")
 
@@ -117,9 +119,17 @@ def _log_activity(ctx: ToolContext, args: LogActivityArgs) -> ToolResult:
         # Ben: ask, never invent. With no number anywhere, the length is a guess.
         return ToolResult(
             False,
-            "The person gave no length, so duration_minutes would be a guess. Call ask_user "
-            "for how long it took (and how far, if it was a walk, run, ride or hike), with "
-            "earlier results from find_activities as choices.",
+            "The person gave no length or distance, so either would be a guess. Call "
+            "ask_user for how long it took (or how far, for a walk, hike, run or ride), "
+            "with earlier results from find_activities as choices.",
+        )
+    paced = pace.is_paced(normalise_kind(args.kind))
+    if args.duration_minutes is None and not (paced and args.distance_km):
+        what = "how long it took" if not paced else "how long it took or how far it was"
+        return ToolResult(
+            False,
+            f"An activity needs its length. Call ask_user for {what}, with earlier ones "
+            "from find_activities as choices.",
         )
     entered = ctx.entered_at
     day = resolve_date(args.date, ctx.today)
@@ -127,23 +137,30 @@ def _log_activity(ctx: ToolContext, args: LogActivityArgs) -> ToolResult:
     if start is not None:
         began = days.at_on(day, start)
     elif day == ctx.today:
-        # No time given: it has just finished, so work back from when it was typed.
-        began = entered - timedelta(minutes=args.duration_minutes)
-        if days.day_of(began) != day:
-            began = days.day_start(day)
+        began = entered  # worked back below, once the length is known
     else:
         began = days.at_on(day, time(12, 0))
-    activity = Activity.objects.create(
+    activity = Activity(
         user=ctx.entry.user if ctx.entry else None,
         kind=args.kind,
-        started_at=began.replace(second=0, microsecond=0),
-        duration_s=round(args.duration_minutes * 60),
+        duration_s=round(args.duration_minutes * 60) if args.duration_minutes else None,
         distance_m=args.distance_km * 1000 if args.distance_km else None,
         effort=_effort(args.effort),
         notes=args.notes,
         source_entry=ctx.entry,
     )
-    return ToolResult(True, f"Logged {services.describe(activity)}", {"activity_id": activity.pk})
+    estimated = pace.fill_in(activity)
+    if start is None and day == ctx.today:
+        # No time given: it has just finished, so work back from when it was typed.
+        began = entered - timedelta(seconds=activity.duration_s or 0)
+        if days.day_of(began) != day:
+            began = days.day_start(day)
+    activity.started_at = began.replace(second=0, microsecond=0)
+    activity.save()
+    note = f" ({estimated})" if estimated else ""
+    return ToolResult(
+        True, f"Logged {services.describe(activity)}{note}", {"activity_id": activity.pk}
+    )
 
 
 def _find_activities(ctx: ToolContext, args: FindActivitiesArgs) -> ToolResult:
@@ -176,20 +193,31 @@ def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
         activity.kind = args.kind
     if args.duration_minutes is not None:
         activity.duration_s = round(args.duration_minutes * 60)
+        activity.duration_estimated = False
     if args.distance_km is not None:
         activity.distance_m = args.distance_km * 1000 or None
+        activity.distance_estimated = False
+    # A value worked out from the old one is redone from the new one.
+    if args.duration_minutes is not None and activity.distance_estimated:
+        activity.distance_m, activity.distance_estimated = None, False
+    if args.distance_km is not None and activity.duration_estimated:
+        activity.duration_s, activity.duration_estimated = None, False
     if args.effort is not None:
         activity.effort = _effort(args.effort)
     if args.notes is not None:
         activity.notes = args.notes
+    # Clearing a value on purpose (0) leaves it empty rather than estimating it back.
+    cleared = args.duration_minutes == 0 or args.distance_km == 0
+    estimated = "" if cleared else pace.fill_in(activity)
     activity.save()
-    return ToolResult(True, f"Updated {_with_id(activity)}", {"activity_id": activity.pk})
+    note = f" ({estimated})" if estimated else ""
+    return ToolResult(True, f"Updated {_with_id(activity)}{note}", {"activity_id": activity.pk})
 
 
 class ActivityTracker(Tracker):
     slug = "activity"
     name = "Out and about"
-    version = "0.2.0"
+    version = "0.3.0"
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30
@@ -206,13 +234,15 @@ class ActivityTracker(Tracker):
 not for this tracker.
 - Activities are found by id: find_activities shows each one as [id N]."""
     change_guidance = """- Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
-- Every activity needs its length. If the person did not say how long it took, call \
-ask_user first, e.g. "How long was the walk, and roughly how far?". Ask for distance \
-too for a walk, run, ride or hike, in the same question. If they answer only the \
-length, log it without a distance; never invent one.
+- Walks, hikes, runs and rides: if the person gave either how long or how far, log it \
+with just that one and leave the other out. Dagda works out the other from their \
+usual pace and marks it as an estimate. Never make up the missing one yourself. If \
+they gave neither, call ask_user first, e.g. "How long was the walk, or how far?".
+- Any other activity needs its length. If the person did not say how long it took, \
+call ask_user first, e.g. "How long was the football?".
 - For a question's choices, call find_activities with that kind and days 90 and \
-offer up to 3 of the person's earlier ones, written like "45 min, 3.2 km". If there \
-are none, give no choices.
+offer up to 3 of the person's earlier ones, written like "45 min" or "3.2 km". If \
+there are none, give no choices.
 - A vague answer such as "a couple of hours" or "most of the afternoon" is fine: turn \
 it into minutes (120, 180).
 - Leave out start_time unless the person says when it started; it is then worked \
@@ -261,6 +291,9 @@ call log_activity to correct something."""
         kinds = services.known_kinds()
         if kinds:
             lines.append("Known kinds: " + "; ".join(kinds))
+        paces = pace.summary()
+        if paces:
+            lines.append("Usual pace: " + "; ".join(paces))
         last = services.recent(ctx.today, days=30)
         if last:
             lines.append("Last activity: " + services.describe(last[0]))
