@@ -78,7 +78,7 @@ class PlannedTask(BaseModel):
 
 
 class Plan(BaseModel):
-    # Required, so the schema grammar cannot let the model skip the list.
+    # Required, so a reply without the list is invalid and gets asked again.
     tasks: list[PlannedTask] = Field(max_length=MAX_TASKS)
 
 
@@ -124,6 +124,14 @@ def _tracker_line(tracker) -> str:
     return f"{line} Tools: {tools}."
 
 
+def _json_part(text: str) -> str:
+    """The JSON object in a reply, without a ```json fence or words around it."""
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end < start:
+        return text
+    return text[start : end + 1]
+
+
 def plan_schema(slugs) -> dict:
     """The Plan schema with tracker limited to the enabled trackers, so the
     model cannot invent one."""
@@ -153,17 +161,19 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
     messages, slugs = analyse_messages(job.entry.text, job.entry.created_at or now)
     if not slugs:
         raise JobFailed("No trackers are enabled: check DAGDA_TRACKERS in .env.")
-    schema = plan_schema(slugs)
     thinking = settings.LLM_THINKING_ANALYSE
 
     plan: Plan | None = None
     checked_empty = False
     attempt = 0
     while True:
-        raw = client.structured(messages, schema, thinking=thinking)
+        # The JSON shape is asked for in the prompt, not forced with a grammar: with
+        # the grammar and thinking off, Qwen4 answered {"tasks":[]} to short entries
+        # like "went on a walk" (5 Dec). The reply is still validated below.
+        raw = client.chat(messages, [], thinking=thinking).content
         messages.append({"role": "assistant", "content": raw})
         try:
-            plan = Plan.model_validate_json(raw)
+            plan = Plan.model_validate_json(_json_part(raw))
             _validate_plan(plan, slugs)
         except (ValidationError, ValueError) as exc:
             plan = None

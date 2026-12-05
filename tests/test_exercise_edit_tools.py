@@ -127,14 +127,16 @@ def test_analyse_prompt_keeps_a_session_as_one_task(enqueue):
     assert "one task per workout session" in client.calls[0]["messages"][1]["content"]
 
 
-def test_analyse_schema_limits_trackers_to_enabled_ones(enqueue):
+def test_analyse_asks_for_json_in_the_prompt_without_a_grammar(enqueue):
+    """Qwen4 with a forced schema grammar and thinking off answered {"tasks":[]} to
+    "went on a walk" (5 Dec); asked in the prompt it records the walk."""
     enqueue("ran 5k")
-    client = ScriptedLLM([plan()])
+    client = ScriptedLLM([plan()] * 2)
     drain(client)
-    schema = client.calls[0]["schema"]
-    task_props = schema["$defs"]["PlannedTask"]["properties"]
-    assert task_props["tracker"]["enum"] == ["activity", "exercise", "meals"]
-    assert task_props["mode"]["enum"] == ["change", "ask"]
+    first = client.calls[0]
+    assert first["kind"] == "chat" and first["tools"] == []
+    assert "Reply with JSON only" in first["messages"][0]["content"]
+    assert "- activity:" in first["messages"][1]["content"]
 
 
 def test_ask_tasks_get_ask_rules_only(enqueue):

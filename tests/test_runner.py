@@ -105,6 +105,27 @@ def test_empty_plan_recheck_can_find_tasks(enqueue):
     assert entry.jobs.get(kind="task").tracker == "meals"
 
 
+def test_walk_in_a_json_fence_is_recorded(enqueue):
+    """The reply Qwen4 gives without a grammar: fenced JSON, read as the plan."""
+    entry = enqueue("went on a walk")
+    fenced = (
+        "```json\n"
+        '{"tasks":[{"id":1,"tracker":"activity","mode":"change",'
+        '"instruction":"Record a walk.","depends_on":[]}]}\n```'
+    )
+    process_one(ScriptedLLM([fenced]))
+    task_job = entry.jobs.get(kind="task")
+    assert (task_job.tracker, task_job.instruction) == ("activity", "Record a walk.")
+
+
+def test_plan_without_the_task_list_is_asked_again(enqueue):
+    entry = enqueue("went on a walk")
+    client = ScriptedLLM(["{}", plan(task(1, "Record a walk.", tracker="activity"))])
+    process_one(client)
+    assert entry.jobs.get(kind="task").tracker == "activity"
+    assert "not valid" in client.calls[1]["messages"][-1]["content"]
+
+
 def test_plan_schema_requires_the_task_list():
     from agent.runner import plan_schema
 

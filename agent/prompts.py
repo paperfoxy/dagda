@@ -24,7 +24,13 @@ did not give: "went on a walk" stays "Record a walk", not "Record a 5 km walk".
 - If a task needs another task's result first (such as a question about something \
 recorded in the same message), put that task's id in depends_on. Only use earlier ids.
 - Number tasks from 1.
-- Return an empty task list only if nothing in the message fits any tracker."""
+- Return an empty task list only if nothing in the message fits any tracker.
+
+Reply with JSON only, in this shape:
+{"tasks": [{"id": 1, "tracker": "<tracker name>", "mode": "change", \
+"instruction": "<one sentence>", "depends_on": []}]}
+mode is "change" or "ask". depends_on lists earlier task ids, or is empty. \
+If nothing fits any tracker, reply {"tasks": []}."""
 
 ANALYSE_EMPTY_CHECK = """Your task list is empty. Read the message again: if any part of it \
 fits a tracker in the list, list those tasks. Reply with an empty list again only if \

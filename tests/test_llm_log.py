@@ -23,9 +23,8 @@ def test_every_llm_call_is_logged(enqueue):
     )
     drain(client)
     logs = list(LLMCallLog.objects.filter(job__entry=entry))
-    assert [log.kind for log in logs] == ["structured", "chat", "chat"]
+    assert [log.kind for log in logs] == ["chat", "chat", "chat"]
     assert "bench 3x8 at 60" in logs[0].request["messages"][1]["content"]
-    assert logs[0].request["schema"]
     assert logs[1].tool_calls[0]["function"]["name"] == "log_workout"
     assert logs[1].request["tools"]
     assert logs[2].content == "Logged bench."
@@ -42,7 +41,7 @@ def test_raw_response_and_usage_are_kept(enqueue):
 
     enqueue("ran")
     drain(RawClient([plan(task(1, "log a run")), "Nothing to do."]))
-    log = LLMCallLog.objects.get(kind="chat")
+    log = LLMCallLog.objects.get(job__kind="task")
     assert (log.reasoning, log.prompt_tokens, log.completion_tokens) == ("hmm", 120, 7)
     assert log.response["usage"]["prompt_tokens"] == 120
 
