@@ -59,6 +59,10 @@ burned inside). Below, the week's gym sessions and activities as their own cards
       </div>
     </div></section>
 
+    <nav class="av-go">
+      <a class="btn" href="{% url 'exercise:workout_list' %}?week={{ week|date:'Y-m-d' }}"><i class="ph ph-barbell" aria-hidden="true"></i> Gym</a>
+      <a class="btn" href="{% url 'activity:activity_list' %}?week={{ week|date:'Y-m-d' }}"><i class="ph ph-person-simple-hike" aria-hidden="true"></i> Out and about</a>
+    </nav>
     {% if not items %}
       <section class="card"><p class="muted">Nothing {% if is_this_week %}yet this week{% else %}that week{% endif %}. Tell brigit about a gym session, walk or ride on the dashboard.</p></section>
     {% endif %}
@@ -90,10 +94,6 @@ burned inside). Below, the week's gym sessions and activities as their own cards
       </div>
       {% if not weight %}<p class="muted small">Add your body weight in Settings to fill the calories ring.</p>{% endif %}
     </section>
-    <nav class="av-go">
-      <a class="btn" href="{% url 'exercise:workout_list' %}?week={{ week|date:'Y-m-d' }}"><i class="ph ph-barbell" aria-hidden="true"></i> Gym</a>
-      <a class="btn" href="{% url 'activity:activity_list' %}?week={{ week|date:'Y-m-d' }}"><i class="ph ph-person-simple-hike" aria-hidden="true"></i> Out and about</a>
-    </nav>
   </aside>
 </div>
 {% endblock %}

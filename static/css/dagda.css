@@ -1786,3 +1786,4 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .av-ringside:has(.rv) .r-steps { --rl2: #ff5ce1; } .av-ringside:has(.rv) .r-active { --rl2: #5dff6a; } .av-ringside:has(.rv) .r-kcal { --rl2: #b45cff; }
 .rv .reel .led.on.lap2 { stroke: var(--rl2); filter: drop-shadow(0 0 2.5px var(--rl2)); }
 .rvw-bar.blv2 i.over.on { background: var(--rl2); box-shadow: 0 0 3px var(--rl2); }
+.split-main > .av-go { margin: 16px 0; justify-content: flex-start; } .split-main > .av-go .btn { flex: 1; justify-content: center; }
