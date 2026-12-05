@@ -3,7 +3,7 @@
   {% for q in questions %}
   <article class="qc" id="qc-{{ q.pk }}">
     <header class="qc-head">
-      <span class="qc-tag">{{ q.job.tracker|upper }}</span>
+      <span class="qc-tag">{{ q.job.tracker|default:"brigit"|upper }}</span>
       <span class="qc-dots" aria-hidden="true"></span>
       {% with t=q.created_at|timesince %}<span class="qc-age">{% if t|slice:":2" == "0 " or t|slice:":2" == "0 " %}just now{% else %}{{ t }} ago{% endif %}</span>{% endwith %}
     </header>
@@ -18,7 +18,7 @@
     </form>
     <form method="post" action="{% url 'dismiss_question' q.pk %}" class="qc-dismiss" hx-post="{% url 'dismiss_question' q.pk %}" hx-target="#qp-list" hx-swap="outerHTML swap:280ms" data-q-card="qc-{{ q.pk }}">
       {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button type="submit" class="btn sm" title="Keep what was already recorded"><i class="ph ph-x" aria-hidden="true"></i> Dismiss, keep what's recorded</button>
+      <button type="submit" class="btn sm" title="{% if q.job.kind == 'analyse' %}Log nothing from this entry{% else %}Keep what was already recorded{% endif %}"><i class="ph ph-x" aria-hidden="true"></i> {% if q.job.kind == 'analyse' %}Dismiss, log nothing{% else %}Dismiss, keep what's recorded{% endif %}</button>
     </form>
   </article>
   {% empty %}

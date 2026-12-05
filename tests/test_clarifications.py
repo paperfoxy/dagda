@@ -183,3 +183,23 @@ def test_calls_after_a_question_are_dropped(enqueue):
     queue.answer(Clarification.objects.get(), "250 g")
     job.refresh_from_db()
     assert job.messages[-1]["role"] == "tool" and "250 g" in job.messages[-1]["content"]
+
+
+def test_unclear_entry_question_in_drawer_and_entry_page(enqueue, logged_in):
+    """Ben (5 Dec): "bowl o soop" asks what was meant, with brigit's guesses."""
+    entry = enqueue("bowl o soop")
+    guesses = json.dumps({"tasks": [], "guesses": ["Log a bowl of soup (meal)"]})
+    drain(ScriptedLLM([plan(), guesses]))
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    drawer = page[page.index('id="qpanel"') : page.index("</dialog>")]
+    assert "What did you mean?" in drawer and 'value="Log a bowl of soup (meal)"' in drawer
+    assert "BRIGIT" in drawer and "Dismiss, log nothing" in drawer
+    detail = logged_in.get(entry.get_absolute_url()).content.decode()
+    assert "couldn't tell what this meant" in detail and "What did you mean?" in detail
+    question = Clarification.objects.get()
+    logged_in.post(
+        reverse("answer_question", args=[question.pk]), {"answer": "Log a bowl of soup (meal)"}
+    )
+    drain(ScriptedLLM([plan(task(1, "Record a bowl of soup", tracker="meals")), "Asked."]))
+    detail = logged_in.get(entry.get_absolute_url()).content.decode()
+    assert "you said “Log a bowl of soup (meal)”" in detail

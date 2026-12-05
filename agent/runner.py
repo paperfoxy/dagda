@@ -88,6 +88,40 @@ class PlannedTask(BaseModel):
 class Plan(BaseModel):
     # Required, so a reply without the list is invalid and gets asked again.
     tasks: list[PlannedTask] = Field(max_length=MAX_TASKS)
+    # Only with an empty list: what the person might have meant. Not length-limited
+    # here (extra guesses are dropped, never a reason to reject the reply).
+    guesses: list[str] = Field(
+        default_factory=list, description="With an empty task list: up to 3 guesses"
+    )
+
+
+MAX_GUESSES = 3
+MAX_GUESS_LEN = 80
+
+
+def clean_guesses(guesses: list[str]) -> list[str]:
+    """Up to 3 distinct, short guesses, ready to be choice buttons."""
+    out: list[str] = []
+    for guess in guesses:
+        guess = " ".join(str(guess).split())
+        if not guess or len(guess) > MAX_GUESS_LEN:
+            continue
+        if guess.casefold() not in {g.casefold() for g in out}:
+            out.append(guess)
+    return out[:MAX_GUESSES]
+
+
+def entry_text(entry) -> str:
+    """The entry's text, plus what the person said they meant if brigit asked."""
+    answer = (
+        Clarification.objects.filter(
+            job__entry=entry, job__kind=Job.Kind.ANALYSE, status=Clarification.Status.ANSWERED
+        )
+        .order_by("-id")
+        .values_list("answer", flat=True)
+        .first()
+    )
+    return prompts.with_clarification(entry.text, answer) if answer else entry.text
 
 
 def _now_text(now) -> str:
@@ -166,7 +200,9 @@ def analyse_messages(text: str, when) -> tuple[list[dict], set[str]]:
 
 def run_analyse(job: Job, client: LLMClient, now=None) -> str:
     now = now or timezone.now()
-    messages, slugs = analyse_messages(job.entry.text, job.entry.created_at or now)
+    # Asked once already (the answer is in the text now): never ask a second time.
+    asked = job.clarifications.exists()
+    messages, slugs = analyse_messages(entry_text(job.entry), job.entry.created_at or now)
     if not slugs:
         raise JobFailed("No trackers are enabled: check DAGDA_TRACKERS in .env.")
     schema = plan_schema(slugs)
@@ -202,6 +238,18 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
         messages.append({"role": "user", "content": prompts.ANALYSE_EMPTY_CHECK})
 
     assert plan is not None
+    if not plan.tasks and not asked and job.entry.text.strip():
+        # Ben: nonsense to brigit is not "nothing to record". Ask what was meant,
+        # with brigit's guesses as buttons; picking one reads the entry again.
+        with transaction.atomic():
+            Clarification.objects.create(
+                job=job,
+                question=prompts.UNCLEAR_QUESTION.format(text=job.entry.text.strip()[:80]),
+                choices=clean_guesses(plan.guesses),
+            )
+            job.messages = messages
+            job.save(update_fields=["messages", "updated_at"])
+        raise NeedsInput("What did you mean?")
     with transaction.atomic():
         created: dict[int, Job] = {}
         for task in plan.tasks:
@@ -357,7 +405,7 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
             "role": "user",
             "content": prompts.task_user(
                 now_text=_now_text(job.entry.created_at or now),
-                message=job.entry.text,
+                message=entry_text(job.entry),
                 instruction=job.instruction,
                 mode=job.mode,
                 context=tracker.context(ctx),
