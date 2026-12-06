@@ -139,6 +139,7 @@ def test_analyse_schema_limits_trackers_to_enabled_ones(enqueue, settings):
         "exercise",
         "meals",
         "sleep",
+        "steps",
         "water",
         "weight",
     ]

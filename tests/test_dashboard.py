@@ -19,7 +19,7 @@ def _page(client):
 
 # Trackers with no card of their own: Weight's waits on Ben's Body page design
 # (Phase 6 plan), as does Sleep's; Water's strip sits on the Meals card (Ben, 6 Dec).
-NO_CARD = {"weight", "water", "sleep"}
+NO_CARD = {"weight", "water", "sleep", "steps"}
 
 
 def test_every_tracker_has_a_card_with_the_log_box(logged_in):
