@@ -11,3 +11,5 @@ class ExerciseConfig(AppConfig):
         from trackers.exercise.tracker import ExerciseTracker
 
         registry.register(ExerciseTracker())
+
+        from trackers.exercise import signals  # noqa: F401

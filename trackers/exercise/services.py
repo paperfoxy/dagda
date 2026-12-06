@@ -203,6 +203,7 @@ def merge_workouts(workouts: list[Workout]) -> Workout:
             target.notes = f"{target.notes}\n{other.notes}".strip()
         if not target.name and other.name:
             target.name = other.name
+        other.watch_sessions.update(workout=target)
         other.delete()
     target.save()
     return target

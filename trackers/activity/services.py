@@ -63,8 +63,8 @@ SAME_OUTING = timedelta(minutes=60)  # a typed walk this close to the watch's is
 
 
 def save_health(records: list[dict], user) -> int:
-    """HC Webhook `exercise` sessions done away from the gym (walks, runs, rides...),
-    auto-detected or started on the watch. Keyed by Health Connect id. A typed activity
+    """HC Webhook `exercise` sessions (walks, runs, rides, and gym types that fit no Gym
+    workout), auto-detected or started on the watch. Keyed by Health Connect id. A typed activity
     of the same family that started within the hour is taken over: the watch's time
     and distance replace what was typed or estimated (synced data takes precedence)."""
     from agent import health
@@ -74,20 +74,21 @@ def save_health(records: list[dict], user) -> int:
     for r in records:
         if health.skip_exercise(r):
             continue  # e.g. Strong's copy of a gym workout
-        _code, name, place = health.exercise_type(r)
-        if place != health.OUT:
-            continue
+        _code, name, _place = health.exercise_type(r)
         try:
             start, end = health.when(r, "start_time"), health.when(r, "end_time")
         except health.BadRecord:
             continue
         if end <= start:
             continue
+        from trackers.exercise.models import WatchSession
         from trackers.exercise.watch import during_workout, stays_out
 
-        if not stays_out(name) and during_workout(start, end) is not None:
-            continue  # inside a gym workout: the Gym tracker takes it (never a walk)
         key = health.key(r, f"hc:exercise:{start.isoformat()}")
+        if WatchSession.objects.filter(external_key=key, workout__isnull=False).exists():
+            continue  # already on a Gym workout
+        if not stays_out(name) and during_workout(start, end) is not None:
+            continue  # fits a Gym workout: the Gym tracker takes it (never a walk)
         fields = {
             "started_at": start,
             "duration_s": int((end - start).total_seconds()),
@@ -109,6 +110,8 @@ def save_health(records: list[dict], user) -> int:
             )
             if row is not None and family(row.kind) != family(name):
                 row = None
+            elif row is not None and family(name) == "other" and row.kind != name:
+                row = None  # "weights" from the watch is not a typed bubble football
         if row is None:
             row = Activity(kind=name, source=Activity.Source.DEVICE, user=user)
         for field, value in fields.items():

@@ -1,8 +1,9 @@
-"""Phase 6: watch exercise sessions from Health Connect: walks to Out and about, gym
-sessions joined to the workout logged then, or a bare one brigit asks about."""
+"""Watch exercise sessions from Health Connect (Ben, 6 Dec): the watch never makes a Gym
+workout. Every session lands in Out and about, and moves onto a Gym workout (typed or
+from Strong) when its time fits one. "Other workout" sessions are never imported."""
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 
 import pytest
 from django.utils.dateparse import parse_datetime
@@ -13,7 +14,6 @@ from trackers.activity.models import Activity
 from trackers.exercise import services as gym
 from trackers.exercise.models import WatchSession, Workout
 from trackers.exercise.services import SetData
-from trackers.exercise.watch import ask_unexplained
 
 
 @pytest.fixture
@@ -105,50 +105,66 @@ def test_a_gym_session_joins_the_workout_logged_then(client, token):
     assert not Activity.objects.exists()
 
 
-def test_with_no_workout_a_bare_one_is_made_and_brigit_asks_later(client, token):
+def test_with_no_workout_gym_sessions_stay_out_and_about(client, token):
     _send(client, token, [BIKE, WEIGHTS])
-    bare = Workout.objects.get()
-    assert bare.name == "From watch: stationary bike"
-    assert bare.duration_seconds == 80 * 60  # 14:00 to 15:20, both sessions
-    ended = parse_datetime(WEIGHTS["end_time"])
-    assert ask_unexplained(ended + timedelta(hours=4)) == 0  # waits for a Strong import
-    morning = datetime(2026, 12, 6, 9, 0, tzinfo=ended.tzinfo)
-    assert ask_unexplained(morning - timedelta(minutes=1)) == 0
-    assert ask_unexplained(morning) == 1
-    entry = Entry.objects.get()
-    assert entry.source == "watch"
-    assert "stationary bike and weights, from 14:00 to 15:20 (80 min)" in entry.text
-    assert "date 2026-12-05 and start_time 14:00" in entry.text
-    assert entry.jobs.filter(kind="analyse").exists()
-    assert ask_unexplained(morning + timedelta(hours=1)) == 0  # asked once
+    assert not Workout.objects.exists() and not WatchSession.objects.exists()
+    assert set(Activity.objects.values_list("kind", flat=True)) == {"stationary bike", "weights"}
+    assert not Entry.objects.exists()  # nothing to ask about
 
 
-def test_a_workout_typed_afterwards_fills_the_bare_one(client, token):
-    _send(client, token, [WEIGHTS])
-    gym.log_workout(
+def test_a_workout_typed_afterwards_pulls_them_out_of_out_and_about(client, token):
+    _send(client, token, [BIKE, WEIGHTS, WALK])
+    workout, _ = gym.log_workout(
         day=datetime(2026, 12, 5).date(),
         exercises=[("Leg Press", [SetData(reps=10, weight_kg=120)])],
         start_time=datetime(2026, 12, 5, 14, 30).time(),
     )
-    assert Workout.objects.count() == 1
-    assert ask_unexplained(datetime(2026, 12, 6, 10, 0, tzinfo=UTC)) == 0
-    assert not Entry.objects.exists()
+    assert set(workout.watch_sessions.values_list("kind", flat=True)) == {
+        "stationary bike",
+        "weights",
+    }
+    assert list(Activity.objects.values_list("kind", flat=True)) == ["walk"]
+    _send(client, token, [BIKE, WEIGHTS])  # a later sync leaves them on the workout
+    assert workout.watch_sessions.count() == 2 and Activity.objects.count() == 1
 
 
-def test_a_deleted_session_takes_its_empty_bare_workout(client, token):
+def test_deleting_the_workout_gives_them_back(client, token):
+    workout, _ = gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Leg Press", [SetData(reps=10, weight_kg=120)])],
+        start_time=datetime(2026, 12, 5, 14, 30).time(),
+    )
+    _send(client, token, [BIKE, WEIGHTS])
+    assert workout.watch_sessions.count() == 2
+    workout.delete()
+    assert not WatchSession.objects.exists()
+    bike = Activity.objects.get(external_key="hc:bike-1")
+    assert (bike.kind, bike.minutes, bike.source) == ("stationary bike", 25, "device")
+
+
+def test_a_deleted_session_goes(client, token):
     _send(client, token, [BIKE])
     _send(client, token, deleted=[{"type": "exercise", "id": "bike-1"}])
-    assert not Workout.objects.exists() and not WatchSession.objects.exists()
+    assert not Activity.objects.exists() and not WatchSession.objects.exists()
 
 
-def test_the_worker_tick_runs_tracker_upkeep(client, token, monkeypatch):
-    from journal import worker
-
-    _send(client, token, [BIKE])
-    later = datetime(2026, 12, 6, 9, 30, tzinfo=UTC)  # the morning after
-    monkeypatch.setattr(worker.timezone, "now", lambda: later)
-    worker.alerts_tick()
-    assert Entry.objects.filter(source="watch").count() == 1
+def test_merging_workouts_keeps_watch_sessions(client, token):
+    day = datetime(2026, 12, 5).date()
+    a, _ = gym.log_workout(
+        day=day,
+        exercises=[("Leg Press", [SetData(reps=10, weight_kg=120)])],
+        start_time=datetime(2026, 12, 5, 14, 0).time(),
+    )
+    b, _ = gym.log_workout(
+        day=day,
+        exercises=[("Squat", [SetData(reps=5, weight_kg=100)])],
+        start_time=datetime(2026, 12, 5, 14, 40).time(),
+        new_session=True,
+    )
+    _send(client, token, [BIKE, WEIGHTS])
+    gym.merge_workouts([a, b])
+    assert WatchSession.objects.filter(workout=a).count() == 2
+    assert not Activity.objects.exists()
 
 
 RIDE = _session("ride-1", 8, "2026-12-05T13:20:00Z", "2026-12-05T13:55:00Z", distance_meters=9000)
@@ -168,6 +184,11 @@ def test_a_bike_ride_inside_a_gym_workout_is_the_gyms(client, token):
 
 
 def test_a_ride_right_after_the_watch_gym_session_joins_it(client, token):
+    gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Leg Press", [SetData(reps=10, weight_kg=120)])],
+        start_time=datetime(2026, 12, 5, 14, 30).time(),
+    )
     after = _session("ride-2", 8, "2026-12-05T15:25:00Z", "2026-12-05T15:50:00Z")
     _send(client, token, [BIKE, WEIGHTS, after])
     assert not Activity.objects.exists()
@@ -251,6 +272,11 @@ def test_strongs_copy_of_a_workout_is_skipped(client, token):
     strong = _session("strong-1", 81, "2026-12-05T13:55:00Z", "2026-12-05T15:20:00Z")
     strong["metadata"]["data_origin"] = "io.strongapp.strong"
     watch = dict(WEIGHTS, metadata={"id": "lift-1", "data_origin": "com.sec.android.app.shealth"})
+    gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Leg Press", [SetData(reps=10, weight_kg=120)])],
+        start_time=datetime(2026, 12, 5, 14, 30).time(),
+    )
     _send(client, token, [BIKE, watch, strong])
     assert WatchSession.objects.count() == 2
     assert WatchSession.objects.get(kind="weights").origin == "com.sec.android.app.shealth"
@@ -262,8 +288,12 @@ def test_migration_drops_a_session_lying_over_the_others(client, token):
 
     from django.apps import apps
 
+    workout, _ = gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Leg Press", [SetData(reps=10, weight_kg=120)])],
+        start_time=datetime(2026, 12, 5, 14, 30).time(),
+    )
     _send(client, token, [BIKE, WEIGHTS])
-    workout = Workout.objects.get()
     WatchSession.objects.create(
         external_key="hc:strong-1",
         kind="weights",
@@ -280,11 +310,18 @@ def test_migration_drops_a_session_lying_over_the_others(client, token):
     }
 
 
-def test_a_ride_before_the_weights_in_one_sync_is_the_gyms(client, token):
-    """Review 4 B1: the ride came first in the payload, so Gym skipped it (no workout
-    yet) and Out and about then skipped it too (it lay on the new bare workout)."""
+def test_a_ride_before_the_weights_is_the_gyms_once_a_workout_is_logged(client, token):
+    """Review 4 B1, now: with no workout both stay out; Strong's import pulls both in."""
+    from trackers.exercise.strong import import_strong
+
     ride = _session("r1", 8, "2026-12-05T14:00:00Z", "2026-12-05T14:25:00Z")
     _send(client, token, [ride, WEIGHTS])
+    assert Activity.objects.count() == 2 and not Workout.objects.exists()
+    import_strong(
+        "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,"
+        "Notes,Workout Notes,RPE\n"
+        "2026-12-05 14:30:00,Legs,50m,Leg Press,1,120,10,,,,,\n"
+    )
     assert set(WatchSession.objects.values_list("kind", flat=True)) == {
         "indoor bike ride",
         "weights",
@@ -292,13 +329,51 @@ def test_a_ride_before_the_weights_in_one_sync_is_the_gyms(client, token):
     assert Workout.objects.count() == 1 and not Activity.objects.exists()
 
 
-def test_an_other_workout_away_from_the_gym_is_out_and_about(client, token):
+def test_an_other_workout_is_never_imported(client, token):
+    gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Leg Press", [SetData(reps=10, weight_kg=120)])],
+        start_time=datetime(2026, 12, 5, 10, 0).time(),
+    )
     _send(client, token, [_session("o1", 0, "2026-12-05T10:00:00Z", "2026-12-05T10:40:00Z")])
-    assert not Workout.objects.exists()
-    assert Activity.objects.get().kind == "workout"
+    assert not Activity.objects.exists() and not WatchSession.objects.exists()
 
 
-def test_a_strong_import_takes_over_the_bare_workout(client, token):
+def test_migration_undoes_bare_watch_workouts(client, token):
+    import importlib
+
+    from django.apps import apps
+
+    start, end = parse_datetime(BIKE["start_time"]), parse_datetime(BIKE["end_time"])
+    bare = Workout.objects.create(name="From watch: stationary bike", started_at=start)
+    WatchSession.objects.create(
+        external_key="hc:bike-1",
+        kind="stationary bike",
+        started_at=start,
+        ended_at=end,
+        workout=bare,
+    )
+    answered, _ = gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Squat", [SetData(reps=5, weight_kg=100)])],
+        start_time=datetime(2026, 12, 5, 18, 0).time(),
+    )
+    answered.name = "From watch: weights"
+    answered.save()
+    WatchSession.objects.create(
+        external_key="hc:o1", kind="workout", started_at=start, ended_at=end, workout=answered
+    )
+    Activity.objects.create(kind="workout", started_at=start, source="device", external_key="hc:o2")
+    importlib.import_module(
+        "trackers.exercise.migrations.0010_watch_never_makes_workouts"
+    ).forwards(apps, None)
+    assert list(Workout.objects.all()) == [answered]
+    assert not WatchSession.objects.exists()
+    bike = Activity.objects.get()
+    assert (bike.kind, bike.minutes, bike.external_key) == ("stationary bike", 25, "hc:bike-1")
+
+
+def test_a_strong_import_pulls_in_the_watch_sessions(client, token):
     from trackers.exercise.strong import import_strong
 
     _send(client, token, [BIKE, WEIGHTS])
@@ -310,6 +385,7 @@ def test_a_strong_import_takes_over_the_bare_workout(client, token):
     import_strong(csv_text)
     w = Workout.objects.get()
     assert w.source == "strong" and w.watch_sessions.count() == 2
+    assert not Activity.objects.exists()
 
 
 def test_a_watch_entry_is_not_numbers_typed(db):

@@ -162,9 +162,9 @@ class Set(models.Model):
 
 
 class WatchSession(models.Model):
-    """A gym session the watch recorded (stationary bike, weight machines...), from
-    Health Connect. It joins the workout logged at that time; with none, a bare
-    "From watch" workout is made and brigit later asks what was done."""
+    """A watch session (stationary bike, weight machines...) from Health Connect that
+    fits a Gym workout's time. Sessions that fit none are Out and about activities;
+    see trackers.exercise.watch."""
 
     external_key = models.CharField(max_length=200, unique=True)
     kind = models.CharField(max_length=80)
