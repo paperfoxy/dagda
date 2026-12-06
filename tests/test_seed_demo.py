@@ -1,4 +1,5 @@
 import io
+from datetime import UTC, datetime
 
 import pytest
 from django.core.management import CommandError, call_command
@@ -10,10 +11,17 @@ from trackers.exercise.models import Workout
 from trackers.meals.models import Food, Meal, RecipeRating
 from trackers.steps.models import StepDay
 
+# The demo is built back from "now", and how much of today is filled depends on the time
+# of day, so a real clock made the counts below drift (50 meals at 11:00, more in the
+# evening). Seed from a fixed evening instead.
+FIXED_NOW = datetime(2026, 12, 5, 21, 0, tzinfo=UTC)
+
 
 @pytest.fixture
 def seeded(db):
-    call_command("seed_demo", days=28, stdout=io.StringIO())
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("journal.demo.timezone.now", lambda: FIXED_NOW)
+        call_command("seed_demo", days=28, stdout=io.StringIO())
 
 
 def test_fills_every_tracker(seeded):
