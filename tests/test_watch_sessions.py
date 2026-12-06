@@ -101,7 +101,7 @@ def test_a_gym_session_joins_the_workout_logged_then(client, token):
         "weights",
     }
     s = WatchSession.objects.get(kind="stationary bike")
-    assert (s.avg_hr, s.max_hr, s.minutes) == (128, 151, 25)
+    assert s.minutes == 25
     assert not Activity.objects.exists()
 
 
@@ -194,39 +194,85 @@ def test_migration_moves_rides_already_filed(client, token):
     assert WatchSession.objects.get().workout == workout
 
 
-def test_heart_rate_prices_the_workout(client, token, user):
-    from journal.models import Profile
-    from trackers.exercise.calories import annotate_workout, hr_kcal
-
-    Profile.objects.create(user=user, birth_year=1990, sex="male")
+def test_a_walk_next_to_a_gym_workout_stays_out(client, token):
     workout, _ = gym.log_workout(
         day=datetime(2026, 12, 5).date(),
-        exercises=[
-            ("Cycling (Stationary)", [SetData(distance_m=8000, duration_s=20 * 60)]),
-            ("Bench Press", [SetData(reps=8, weight_kg=80), SetData(reps=8, weight_kg=80)]),
-        ],
-        start_time=datetime(2026, 12, 5, 14, 0).time(),
-        duration_seconds=80 * 60,
+        exercises=[("Bench Press", [SetData(reps=5, weight_kg=80)])],
+        start_time=datetime(2026, 12, 5, 10, 30).time(),
+        duration_seconds=60 * 60,
     )
-    annotate_workout(workout, 80)
-    met_total = workout.kcal
-    assert not workout.kcal_hr
+    _send(client, token, [WALK])
+    assert list(Activity.objects.values_list("kind", flat=True)) == ["walk"]
+    assert not WatchSession.objects.exists()
+    assert workout.watch_sessions.count() == 0
+
+
+def test_migration_gives_walks_back(client, token):
+    import importlib
+
+    from django.apps import apps
+
+    workout, _ = gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Bench Press", [SetData(reps=5, weight_kg=80)])],
+        start_time=datetime(2026, 12, 5, 10, 30).time(),
+    )
+    WatchSession.objects.create(
+        external_key="hc:walk-1",
+        kind="indoor walk",
+        started_at=parse_datetime(WALK["start_time"]),
+        ended_at=parse_datetime(WALK["end_time"]),
+        distance_m=3600.4,
+        workout=workout,
+    )
+    bare = Workout.objects.create(
+        name="From watch: walk", started_at=parse_datetime(WALK["start_time"])
+    )
+    WatchSession.objects.create(
+        external_key="hc:walk-2",
+        kind="walk",
+        started_at=parse_datetime(WALK["start_time"]),
+        ended_at=parse_datetime(WALK["end_time"]),
+        workout=bare,
+    )
+    importlib.import_module("trackers.exercise.migrations.0007_walks_back_out").give_back(
+        apps, None
+    )
+    assert not WatchSession.objects.exists()
+    walk = Activity.objects.get(external_key="hc:walk-1")
+    assert (walk.kind, walk.minutes, walk.distance_m, walk.source) == ("walk", 45, 3600, "device")
+    assert Activity.objects.count() == 2
+    assert list(Workout.objects.all()) == [workout]
+
+
+def test_strongs_copy_of_a_workout_is_skipped(client, token):
+    strong = _session("strong-1", 81, "2026-12-05T13:55:00Z", "2026-12-05T15:20:00Z")
+    strong["metadata"]["data_origin"] = "io.strongapp.strong"
+    watch = dict(WEIGHTS, metadata={"id": "lift-1", "data_origin": "com.sec.android.app.shealth"})
+    _send(client, token, [BIKE, watch, strong])
+    assert WatchSession.objects.count() == 2
+    assert WatchSession.objects.get(kind="weights").origin == "com.sec.android.app.shealth"
+    assert not Activity.objects.exists()
+
+
+def test_migration_drops_a_session_lying_over_the_others(client, token):
+    import importlib
+
+    from django.apps import apps
+
     _send(client, token, [BIKE, WEIGHTS])
-    workout = Workout.objects.prefetch_related(
-        "watch_sessions", "exercises__exercise", "exercises__sets"
-    ).get()
-    annotate_workout(workout, 80)
-    assert workout.kcal_hr and workout.kcal != met_total
-    bike = hr_kcal(128, 25, 80, 36, "male")
-    blocks = list(workout.exercises.all())
-    assert round(blocks[0].kcal) == round(bike) and blocks[0].watch_hr == 128
-    assert blocks[1].kcal_hr is False  # the weights session has no heart rate
-
-
-def test_no_heart_profile_keeps_effort_estimates(client, token):
-    from trackers.exercise.calories import annotate_workout
-
-    _send(client, token, [BIKE])
     workout = Workout.objects.get()
-    annotate_workout(workout, 80)
-    assert not workout.kcal_hr
+    WatchSession.objects.create(
+        external_key="hc:strong-1",
+        kind="weights",
+        started_at=parse_datetime("2026-12-05T13:58:00Z"),
+        ended_at=parse_datetime("2026-12-05T15:20:00Z"),
+        workout=workout,
+    )
+    importlib.import_module("trackers.exercise.migrations.0009_strong_sessions").drop_covering(
+        apps, None
+    )
+    assert set(WatchSession.objects.values_list("external_key", flat=True)) == {
+        "hc:bike-1",
+        "hc:lift-1",
+    }

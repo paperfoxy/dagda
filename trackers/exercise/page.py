@@ -658,8 +658,7 @@ def exercise_page(exercise: ExerciseType) -> dict:
 
 def _watch(w: Workout) -> None:
     """The watch's view of a workout (Health Connect sessions joined to it): each
-    session with its clock times and heart rate, the span they cover, and the average
-    heart rate over that span (weighted by length)."""
+    session with its clock times, and the span they cover."""
     sessions = sorted(w.watch_sessions.all(), key=lambda s: s.started_at)
     w.watch = None
     if not sessions:
@@ -674,21 +673,14 @@ def _watch(w: Workout) -> None:
                 "start": timezone.localtime(s.started_at),
                 "end": timezone.localtime(s.ended_at),
                 "minutes": s.minutes,
-                "avg_hr": s.avg_hr,
-                "max_hr": s.max_hr,
                 "left": round((s.started_at - start).total_seconds() / span * 100, 2),
                 "width": round((s.ended_at - s.started_at).total_seconds() / span * 100, 2),
                 "bike": "bike" in s.kind,
             }
         )
-    timed = [(s.minutes, s.avg_hr) for s in sessions if s.avg_hr]
     w.watch = {
         "sessions": rows,
         "start": timezone.localtime(start),
         "end": timezone.localtime(end),
         "minutes": round(span / 60),
-        "avg_hr": round(sum(m * h for m, h in timed) / sum(m for m, _ in timed))
-        if timed and sum(m for m, _ in timed)
-        else None,
-        "max_hr": max((s.max_hr for s in sessions if s.max_hr), default=None),
     }

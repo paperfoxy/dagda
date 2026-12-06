@@ -203,7 +203,9 @@ for its day. Body fat and metabolic rate join the weigh-in from the same go on t
 Watch sessions at the gym (stationary bike, weights, rowing machine...) join the Gym
 workout logged around then; with none, a bare "From watch" workout is made, and if
 nothing is added to it within 3 hours brigit asks what you did. Any other session that
-overlaps a gym workout (indoor cycling the watch calls a bike ride) joins it too. Walks,
+overlaps a gym workout (indoor cycling the watch calls a bike ride) joins it too, except
+walks and hikes, which are never the gym's. Sessions Strong writes to Health Connect
+are skipped (workouts come from its CSV import). Walks,
 runs, rides and other sessions go to Out and about, taking over a typed one of the same kind within the
 hour. Types Dagda doesn't use yet (heart rate and so on) are listed as `ignored` in the
 reply.
@@ -383,11 +385,6 @@ activity** (`/activity/out/all/`) lists them all in one table.
 
 ## Calorie estimates
 
-With heart rate from the watch and your year born and sex in Settings > You, gym
-calories come from heart rate instead (Keytel formula): bike sessions price the cycling
-exercises, the other sessions everything else, spread over the exercises by effort.
-They show with a heart instead of ~. Without them, the effort-level estimates below stay.
-
 Log a weigh-in ("weighed 82.4kg") and the exercise pages show estimated calories per
 set, per exercise and per workout. They use METs from the Compendium of Physical Activities
 (kcal = MET × kg × hours). Runs, walks and rides use their pace (Out and about activities too; other kinds use a MET for the activity, scaled by the effort word). Strength sets count about
@@ -498,6 +495,7 @@ How the current versions were reached:
 | | Phase 6 | Gym sessions from the watch join the workout logged then; with none, a bare "From watch" workout that brigit asks about | 0.28.0 |
 | | Phase 6 | Any watch session inside a gym workout is the gym's, so indoor cycling the watch files as a bike ride joins the workout | 0.29.0 |
 | | Phase 6 | Workout page: watch strip (timeline, sessions, heart rate); calories from heart rate when year born and sex are set | 0.30.0 |
+| | Phase 6 | Walks and hikes are never pulled into a workout (ones already pulled go back to Out and about); heart rate and heart-rate calories dropped (Health Connect doesn't send it); Strong's whole-visit sessions skipped | 0.31.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -543,6 +541,7 @@ How the current versions were reached:
 | | Phase 6 | Steps panels and the Activity steps ring show each day's total | 0.9.0 |
 | | Phase 6 | Walks, runs and rides from the watch; the watch's time and distance replace a typed one's | 0.10.0 |
 | | Phase 6 | Fix: rides inside a gym workout no longer show up here | 0.10.1 |
+| | Phase 6 | Fix: walks and hikes stay here even next to a gym workout | 0.10.2 |
 | Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
 | | Phase 6 | Weigh-ins from Health Connect, with body fat and metabolic rate | 0.2.0 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |

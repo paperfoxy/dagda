@@ -26,6 +26,16 @@ GUESS = timedelta(minutes=60)  # a workout's length when it has none
 EDGE = timedelta(minutes=10)
 
 
+STAYS_OUT = ("walk", "hike")  # Ben, 6 Dec: no treadmill walks, so never the gym's
+
+
+def stays_out(name: str) -> bool:
+    """Walks and hikes are always Out and about's, even next to a gym workout."""
+    from trackers.activity.page import family
+
+    return family(name) in STAYS_OUT
+
+
 def during_workout(start: datetime, end: datetime) -> Workout | None:
     """The gym workout this session overlaps, if any. Ben's watch can file indoor cycling
     at the gym as a bike ride (6 Dec); a session inside a gym workout is the gym's,
@@ -58,6 +68,8 @@ def save_health(records: list[dict], user) -> int:
 
     saved = 0
     for r in records:
+        if health.skip_exercise(r):
+            continue
         _code, name, place = health.exercise_type(r)
         try:
             start, end = health.when(r, "start_time"), health.when(r, "end_time")
@@ -66,11 +78,9 @@ def save_health(records: list[dict], user) -> int:
         if end <= start:
             continue
         if place != health.GYM:
-            if during_workout(start, end) is None:
+            if stays_out(name) or during_workout(start, end) is None:
                 continue  # Out and about's
-            name = "indoor " + name if name in ("bike ride", "run", "walk") else name
-        avg = health.number(r, "avg_heart_rate_bpm", required=False)
-        top = health.number(r, "max_heart_rate_bpm", required=False)
+            name = "indoor " + name if name in ("bike ride", "run") else name
         steps = health.number(r, "steps", required=False)
         session, _ = WatchSession.objects.update_or_create(
             external_key=health.key(r, f"hc:exercise:{start.isoformat()}"),
@@ -79,9 +89,8 @@ def save_health(records: list[dict], user) -> int:
                 "started_at": start,
                 "ended_at": end,
                 "distance_m": health.number(r, "distance_meters", required=False),
+                "origin": health.origin(r),
                 "steps": int(steps) if steps else None,
-                "avg_hr": round(avg) if avg else None,
-                "max_hr": round(top) if top else None,
             },
         )
         if session.workout_id is None:

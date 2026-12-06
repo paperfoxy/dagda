@@ -7,6 +7,7 @@ from django.db import migrations
 
 GUESS = timedelta(minutes=60)
 EDGE = timedelta(minutes=10)
+WALKS = ("walk", "stroll", "ramble", "wander", "hike", "hiking", "trek", "scramble")
 
 
 def move(apps, schema_editor):
@@ -14,6 +15,8 @@ def move(apps, schema_editor):
     Workout = apps.get_model("exercise", "Workout")
     WatchSession = apps.get_model("exercise", "WatchSession")
     for a in Activity.objects.filter(source="device", external_key__isnull=False):
+        if any(w in a.kind for w in WALKS):
+            continue  # walks stay Out and about's (Ben, 6 Dec)
         start = a.started_at
         end = start + timedelta(seconds=a.duration_s or 0)
         found = None
@@ -30,7 +33,7 @@ def move(apps, schema_editor):
                 break
         if found is None:
             continue
-        kind = f"indoor {a.kind}" if a.kind in ("bike ride", "run", "walk") else a.kind
+        kind = f"indoor {a.kind}" if a.kind in ("bike ride", "run") else a.kind
         WatchSession.objects.update_or_create(
             external_key=a.external_key,
             defaults={

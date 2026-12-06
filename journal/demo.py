@@ -487,7 +487,7 @@ class Seeder:
 
     def watch_sessions(self) -> None:
         """The watch at the gym over the last two months: weight machines for most
-        sessions, often a stationary bike warm-up first, with heart rate."""
+        sessions, often a stationary bike warm-up first."""
         from trackers.exercise.models import WatchSession
 
         rows = []
@@ -505,8 +505,6 @@ class Seeder:
                         kind="stationary bike",
                         started_at=start - bike,
                         ended_at=start - timedelta(minutes=1),
-                        avg_hr=self.rng.randint(118, 138),
-                        max_hr=self.rng.randint(145, 162),
                         workout=w,
                     )
                 )
@@ -516,8 +514,6 @@ class Seeder:
                     kind="weights",
                     started_at=start,
                     ended_at=start + length,
-                    avg_hr=self.rng.randint(96, 118),
-                    max_hr=self.rng.randint(138, 158),
                     workout=w,
                 )
             )
@@ -617,8 +613,6 @@ class Seeder:
             carbs_target_g=240,
             fat_target_g=75,
             steps_goal=10000,
-            birth_year=1990,
-            sex="male",
             active_min_goal=45,
             kcal_burned_goal=500,
             gym_visits_goal=4,
