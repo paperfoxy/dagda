@@ -147,3 +147,48 @@ def test_the_worker_tick_runs_tracker_upkeep(client, token, monkeypatch):
     monkeypatch.setattr(worker.timezone, "now", lambda: later)
     worker.alerts_tick()
     assert Entry.objects.filter(source="watch").count() == 1
+
+
+RIDE = _session("ride-1", 8, "2026-12-05T13:20:00Z", "2026-12-05T13:55:00Z", distance_meters=9000)
+
+
+def test_a_bike_ride_inside_a_gym_workout_is_the_gyms(client, token):
+    workout, _ = gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Bench Press", [SetData(reps=5, weight_kg=80)])],
+        start_time=datetime(2026, 12, 5, 13, 15).time(),
+        duration_seconds=75 * 60,
+    )
+    _send(client, token, [RIDE, WALK])
+    assert list(Activity.objects.values_list("kind", flat=True)) == ["walk"]
+    s = WatchSession.objects.get()
+    assert (s.kind, s.workout) == ("indoor bike ride", workout)
+
+
+def test_a_ride_right_after_the_watch_gym_session_joins_it(client, token):
+    after = _session("ride-2", 8, "2026-12-05T15:25:00Z", "2026-12-05T15:50:00Z")
+    _send(client, token, [BIKE, WEIGHTS, after])
+    assert not Activity.objects.exists()
+    assert Workout.objects.count() == 1 and WatchSession.objects.count() == 3
+
+
+def test_migration_moves_rides_already_filed(client, token):
+    import importlib
+
+    from django.apps import apps
+
+    workout, _ = gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Bench Press", [SetData(reps=5, weight_kg=80)])],
+        start_time=datetime(2026, 12, 5, 13, 15).time(),
+    )
+    Activity.objects.create(
+        kind="bike ride",
+        started_at=parse_datetime(RIDE["start_time"]),
+        duration_s=35 * 60,
+        source="device",
+        external_key="hc:ride-1",
+    )
+    importlib.import_module("trackers.exercise.migrations.0006_move_indoor_rides").move(apps, None)
+    assert not Activity.objects.exists()
+    assert WatchSession.objects.get().workout == workout
