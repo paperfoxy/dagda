@@ -201,9 +201,28 @@ def test_stuck_entries(ntfy, enqueue):
 
     _turn_on("dagda.stuck", minutes=30)
     enqueue("x")
-    Job.objects.update(created_at=timezone.now() - timedelta(minutes=45))
+    Job.objects.update(updated_at=timezone.now() - timedelta(minutes=45))
     service.tick(timezone.now())
     assert ntfy.call_count == 1 and "worker" in ntfy.call_args.kwargs["json"]["message"]
+
+
+def test_old_task_just_back_in_the_queue_is_not_stuck(ntfy, enqueue):
+    """Review 3: a task made long ago but answered, unblocked or restarted a moment ago
+    has only just started waiting."""
+    from journal.models import Job
+
+    _turn_on("dagda.stuck", minutes=30)
+    enqueue("x")
+    Job.objects.update(created_at=timezone.now() - timedelta(hours=3))  # updated_at: now
+    service.tick(timezone.now())
+    assert ntfy.call_count == 0
+    # A retry whose time came round 45 minutes ago has waited 45 minutes.
+    Job.objects.update(
+        updated_at=timezone.now() - timedelta(hours=1),
+        available_at=timezone.now() - timedelta(minutes=45),
+    )
+    service.tick(timezone.now())
+    assert ntfy.call_count == 1
 
 
 def test_no_workout_nudge(ntfy, db):

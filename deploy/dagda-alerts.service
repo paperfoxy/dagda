@@ -1,0 +1,16 @@
+# Alert checks and ntfy pushes while the worker is down (the worker runs them itself every
+# minute otherwise). Started by dagda-alerts.timer.
+[Unit]
+Description=Dagda alert checks when the worker is down
+
+[Service]
+Type=oneshot
+User=dagda
+Group=dagda
+WorkingDirectory=/opt/dagda
+ExecStart=/opt/dagda/.venv/bin/python manage.py alerts_tick --if-worker-down 5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/dagda

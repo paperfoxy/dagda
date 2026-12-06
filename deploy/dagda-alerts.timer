@@ -1,0 +1,10 @@
+# Every 5 minutes, so "Entries stuck: is the worker running?" can fire when it isn't.
+[Unit]
+Description=Dagda alert checks when the worker is down
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

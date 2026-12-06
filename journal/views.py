@@ -394,8 +394,12 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             **{name: getattr(profile, name) for name in (*TARGET_FIELDS, *GOAL_FIELDS)},
         },
     )
-    alert_errors = alert_settings.save(request.POST) if request.method == "POST" else []
+    # Both parts are checked before either is saved, so an error saves nothing.
+    alert_errors = (
+        alert_settings.save(request.POST, commit=False) if request.method == "POST" else []
+    )
     if request.method == "POST" and form.is_valid() and not alert_errors:
+        alert_settings.save(request.POST)
         profile.body_weight_kg = form.cleaned_data["body_weight_kg"]
         profile.theme = form.cleaned_data["theme"] or profile.theme
         profile.day_starts_late = form.cleaned_data["day_starts_late"]

@@ -536,9 +536,13 @@ def run_job(job: Job, client: LLMClient) -> None:
         outcome = None
     if cancelled():  # the stop came after brigit's last reply
         queue.stop_cancelled(job)
-    elif isinstance(outcome, NeedsInput):
+        return
+    if isinstance(outcome, NeedsInput):
         queue.wait_for_answer(job)
     elif outcome is not None:
         queue.fail(job, str(outcome))
     else:
         queue.complete(job, result)
+    if cancelled():  # pressed in the moment between the check above and the save
+        job.refresh_from_db(fields=["cancelled_at"])
+        queue.stop_cancelled(job)

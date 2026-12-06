@@ -11,7 +11,8 @@ WorkingDirectory=/opt/dagda
 ExecStart=/opt/dagda/.venv/bin/python manage.py run_worker
 Restart=on-failure
 RestartSec=10
-# The worker stops cleanly on SIGTERM; give a running LLM call time to finish.
+# On SIGTERM the worker hangs up on brigit within a second and puts its job back in the
+# queue, so a restart never leaves an entry stuck.
 TimeoutStopSec=30
 NoNewPrivileges=true
 ProtectSystem=strict

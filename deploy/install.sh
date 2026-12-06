@@ -32,8 +32,9 @@ sudo -u dagda .venv/bin/python manage.py createcachetable
 sudo -u dagda .venv/bin/python manage.py collectstatic --noinput
 sudo -u dagda .venv/bin/python manage.py check --deploy --fail-level ERROR
 
-install -m 644 deploy/dagda-web.service deploy/dagda-worker.service /etc/systemd/system/
+install -m 644 deploy/dagda-web.service deploy/dagda-worker.service \
+  deploy/dagda-alerts.service deploy/dagda-alerts.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now dagda-web dagda-worker
+systemctl enable --now dagda-web dagda-worker dagda-alerts.timer
 echo "Dagda is running. Make your login with:"
 echo "  sudo -u dagda $APP/.venv/bin/python $APP/manage.py createsuperuser"

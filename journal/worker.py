@@ -8,16 +8,21 @@ import socket
 import threading
 import time
 
-from django.db import close_old_connections
+from django.core.cache import cache
+from django.db import close_old_connections, connection
 from django.utils import timezone
 
-from agent.llm import LLMClient, LLMUnavailable, get_client
+from agent.llm import LLMClient, LLMUnavailable, ShuttingDown, get_client
 from agent.runner import run_job
 from alerts import core as alerts_core
 from alerts import service as alerts
 from journal import queue
 
 logger = logging.getLogger(__name__)
+
+# When the worker's alert thread last ran. `manage.py alerts_tick --if-worker-down` (the
+# systemd timer) only runs the checks itself when this is old, i.e. the worker is down.
+ALERTS_SEEN_KEY = "alerts:worker-seen"
 
 
 def worker_name() -> str:
@@ -32,6 +37,9 @@ def process_one(client: LLMClient, name: str | None = None) -> bool:
     logger.info("Running %s", job)
     try:
         run_job(job, client)
+    except ShuttingDown:
+        logger.info("Stopping: job %s goes back in the queue.", job.pk)
+        queue.put_back(job)
     except LLMUnavailable as exc:
         logger.warning("LLM unavailable for job %s: %s", job.pk, exc)
         alerts_core.llm_failed(timezone.now())
@@ -44,6 +52,27 @@ def process_one(client: LLMClient, name: str | None = None) -> bool:
     return True
 
 
+def alerts_tick() -> None:
+    """One round of alert checks and ntfy pushes, and a note that the worker ran it."""
+    try:
+        alerts.tick()  # alert checks, then ntfy pushes (quiet hours, daily cap)
+    except Exception:
+        logger.exception("Alerts tick failed")
+    cache.set(ALERTS_SEEN_KEY, time.time(), timeout=None)
+
+
+def _alerts_loop(stop: threading.Event, every: float) -> None:
+    """Alerts on their own thread, so a 5-minute brigit call doesn't hold up a push."""
+    try:
+        while True:
+            close_old_connections()
+            alerts_tick()
+            if stop.wait(every):
+                return
+    finally:
+        connection.close()
+
+
 def run_forever(
     stop: threading.Event,
     *,
@@ -54,7 +83,14 @@ def run_forever(
     client = client or get_client()
     name = worker_name()
     logger.info("Worker %s started.", name)
+    orphans = queue.release_orphans(name)
+    if orphans:
+        logger.warning("Put back %d job(s) left running by an earlier worker.", orphans)
     queue.release_stale()
+    alert_thread = threading.Thread(
+        target=_alerts_loop, args=(stop, stale_check_seconds), name="alerts", daemon=True
+    )
+    alert_thread.start()
     last_stale_check = time.monotonic()
     while not stop.is_set():
         close_old_connections()
@@ -63,10 +99,6 @@ def run_forever(
             if released:
                 logger.warning("Returned %d stale job(s) to the queue.", released)
             queue.prune_llm_logs()
-            try:
-                alerts.tick()  # alert checks, then ntfy pushes (quiet hours, daily cap)
-            except Exception:
-                logger.exception("Alerts tick failed")
             last_stale_check = time.monotonic()
         try:
             worked = process_one(client, name)
@@ -76,4 +108,5 @@ def run_forever(
             stop.wait(5)
         if not worked:
             stop.wait(poll_seconds)
+    alert_thread.join(10)
     logger.info("Worker %s stopped.", name)

@@ -11,6 +11,7 @@ from datetime import timedelta
 
 from django.db import transaction
 from django.db.models import F, Q
+from django.db.models.functions import Greatest
 from django.utils import timezone
 
 from journal.models import Clarification, Entry, Job
@@ -19,6 +20,11 @@ from journal.models import Clarification, Entry, Job
 # looks like a dead worker. The lease is renewed before each call.
 LEASE = timedelta(minutes=10)
 BACKOFF = [timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=10)]
+
+
+# What the worker writes when a job ends. Never the whole row: the person may have pressed
+# Stop a moment earlier, and a full save would wipe that job's cancelled_at.
+FINISH_FIELDS = ["status", "error", "locked_until", "finished_at", "updated_at"]
 
 
 def enqueue_entry(text: str, *, source: str = Entry.Source.WEB, user=None, device=None) -> Entry:
@@ -61,7 +67,7 @@ def complete(job: Job, result: str, now=None) -> None:
         job.error = ""
         job.locked_until = None
         job.finished_at = now
-        job.save()
+        job.save(update_fields=[*FINISH_FIELDS, "result"])
         _unblock_dependents(job)
 
 
@@ -72,7 +78,7 @@ def fail(job: Job, error: str, now=None) -> None:
         job.error = error
         job.locked_until = None
         job.finished_at = now
-        job.save()
+        job.save(update_fields=FINISH_FIELDS)
         _skip_dependents(job, now)
         # Ben: a failed task also lands in the bell drawer's Alerts tab; nothing else changes.
         # Phase 5: it is the "A task failed" alert type, so it can also go to ntfy.
@@ -95,7 +101,7 @@ def wait_for_answer(job: Job, now=None) -> None:
     now = now or timezone.now()
     job.status = Job.Status.NEEDS_INPUT
     job.locked_until = None
-    job.save()
+    job.save(update_fields=["status", "locked_until", "updated_at"])
 
 
 def answer(clarification: Clarification, text: str, now=None) -> None:
@@ -185,7 +191,52 @@ def retry_later(job: Job, error: str, now=None) -> None:
     job.error = error
     job.locked_until = None
     job.available_at = now + delay
-    job.save()
+    job.save(update_fields=["status", "error", "locked_until", "available_at", "updated_at"])
+
+
+def put_back(job: Job) -> None:
+    """Return a job to the queue because the worker is stopping, not because anything
+    went wrong: the claim's attempt is given back, and a task carries on from its saved
+    conversation."""
+    Job.objects.filter(pk=job.pk, status=Job.Status.RUNNING).update(
+        status=Job.Status.QUEUED,
+        worker="",
+        locked_until=None,
+        available_at=None,
+        attempts=Greatest(F("attempts") - 1, 0),
+        updated_at=timezone.now(),
+    )
+
+
+def release_orphans(worker: str, now=None) -> int:
+    """At start-up: jobs still marked running by an earlier worker on this machine whose
+    process is gone (killed before it could put them back) return to the queue now,
+    instead of waiting out their 10-minute lease."""
+    host, _, _pid = worker.rpartition(":")
+    count = 0
+    for job in Job.objects.filter(status=Job.Status.RUNNING, worker__startswith=f"{host}:"):
+        if job.worker == worker or _process_alive(job.worker.rpartition(":")[2]):
+            continue
+        if job.cancelled_at is not None or job.entry.cancelled_at is not None:
+            stop_cancelled(job, now)
+        else:
+            put_back(job)
+        count += 1
+    return count
+
+
+def _process_alive(pid: str) -> bool:
+    import os
+
+    if not pid.isdigit():
+        return False
+    try:
+        os.kill(int(pid), 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:  # alive, but someone else's
+        return True
+    return True
 
 
 def release_stale(now=None) -> int:
