@@ -195,3 +195,28 @@ def test_a_big_first_sync_is_read(client, token):
     beats = [{"bpm": 60, "time": "2026-12-06T08:00:00Z", "pad": "x" * 200}] * 14000
     r = _send(client, token, {"heart_rate": beats, "steps": _hours("2026-12-06", [(8, 900)])})
     assert r.status_code == 200 and r.json()["saved"] == {"steps": 1}
+
+
+def test_changing_the_resolution_does_not_add_steps_twice(client, token, settings):
+    settings.TIME_ZONE = "UTC"
+    full = [
+        {
+            "count": 700,
+            "start_time": "2026-12-06T08:03:00Z",
+            "end_time": "2026-12-06T08:21:00Z",
+            "metadata": {"id": "raw-1"},
+        }
+    ]
+    _send(client, token, {"steps": full})
+    quarters = [
+        {
+            "count": n,
+            "start_time": f"2026-12-06T08:{m:02d}:00Z",
+            "end_time": f"2026-12-06T08:{m + 15:02d}:00Z",
+        }
+        for m, n in ((0, 300), (15, 450))
+    ]
+    _send(client, token, {"steps": quarters})
+    assert steps.on(date(2026, 12, 6)) == 750
+    _send(client, token, {"steps": quarters})  # sent again: still 750
+    assert steps.on(date(2026, 12, 6)) == 750 and StepBucket.objects.count() == 2
