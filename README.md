@@ -199,6 +199,24 @@ Import as often as you like: sets already in Dagda are skipped, sets you edited 
 are updated, and only new ones are added. Use `--weight-unit lb` or `--distance-unit mi`
 if your export uses those units and has no unit columns.
 
+## Demo data
+
+To see every page full without touching your own data, make a separate database and fill
+it with a made-up year (meals, recipes and ratings, Gym sessions with steady progress and
+records, walks, rides and hikes, a history with the odd failed, undone and cancelled
+entry, two questions waiting, and alerts):
+
+```bash
+export DAGDA_DB_PATH=demo.sqlite3
+uv run python manage.py migrate
+uv run python manage.py seed_demo            # --days 365 --end YYYY-MM-DD --seed 7
+uv run python manage.py runserver
+```
+
+Log in as `demo` / `dagda-demo`. The year ends on the day you run it, so make a fresh
+file now and then. `seed_demo` refuses any database that already has entries, foods,
+meals, workouts or activities. Steps stay empty until Phase 6 adds them.
+
 ## Meals
 
 Type what you ate ("porridge with 60 g oats and a banana for breakfast") and the meals
