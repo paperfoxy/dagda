@@ -239,6 +239,22 @@ Import as often as you like: sets already in Dagda are skipped, sets you edited 
 are updated, and only new ones are added. Use `--weight-unit lb` or `--distance-unit mi`
 if your export uses those units and has no unit columns.
 
+## Importing weigh-ins
+
+Scale history (such as the gym's FitQuest readings) comes in from a CSV with a `date` and
+`weight_kg` column, plus any of `time`, `fat_kg`, `fat_pct`, `muscle_kg`, `water_kg`,
+`water_pct`, `water_intra_pct`, `water_extra_pct`, `metabolic_age` and
+`metabolic_rate_kcal`. Upload it at **Settings → Import → Weigh-ins** (preview first) or run:
+
+```
+uv run python manage.py import_weigh_ins weigh-ins.csv --dry-run
+uv run python manage.py import_weigh_ins weigh-ins.csv
+```
+
+Rows with no time are filed at 12:00, and `water_kg` becomes a % of that day's weight.
+Re-importing only changes what changed. A day that already has a synced or typed weigh-in
+keeps it and the row is skipped.
+
 ## Demo data
 
 To see every page full without touching your own data, make a separate database and fill
@@ -544,6 +560,7 @@ How the current versions were reached:
 | | Phase 6 | Fix: walks and hikes stay here even next to a gym workout | 0.10.2 |
 | Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
 | | Phase 6 | Weigh-ins from Health Connect, with body fat and metabolic rate | 0.2.0 |
+| | Phase 6 | Weigh-in CSV import (Settings → Import, `import_weigh_ins`) for scale history | 0.4.0 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
 | | Phase 6 | Hydration from Health Connect | 0.2.0 |
 | Sleep | Phase 6 | Added: nights (asleep to woke, counted to the wake day), quality word, sleep goal | 0.1.0 |

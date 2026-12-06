@@ -17,5 +17,6 @@ urlpatterns = [
     path("activity/out/", include("trackers.activity.urls")),
     path("meals/", include("trackers.meals.urls")),
     path("steps/", include("trackers.steps.urls")),
+    path("weight/", include("trackers.weight.urls")),
     path("", include("journal.urls")),
 ]
