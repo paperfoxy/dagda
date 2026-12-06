@@ -8,7 +8,7 @@ from typing import Any
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
-from agent.contract import AlertType, QuickAction, Tool, Tracker
+from agent.contract import AlertType, HealthType, QuickAction, Tool, Tracker
 from agent.schema import compact_schema
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
@@ -109,3 +109,15 @@ def quick_actions() -> dict[str, tuple[Tracker, QuickAction]]:
 
 def tracker_alert_types() -> list[tuple[Tracker, AlertType]]:
     return [(t, a) for t in registry.enabled() for a in t.alert_types()]
+
+
+def health_types() -> dict[str, tuple[Tracker, HealthType]]:
+    """Every enabled tracker's Health Connect record kinds, by payload key ("sleep"),
+    in tracker order (weight comes before body_fat, which joins a weigh-in)."""
+    found: dict[str, tuple[Tracker, HealthType]] = {}
+    for tracker in registry.enabled():
+        for kind in tracker.health_types():
+            if kind.key in found:
+                raise ImproperlyConfigured(f"Health type {kind.key!r} is claimed twice.")
+            found[kind.key] = (tracker, kind)
+    return found

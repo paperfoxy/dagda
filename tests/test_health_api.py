@@ -1,0 +1,197 @@
+"""Phase 6: Health Connect records from the HC Webhook app (POST /api/health)."""
+
+import json
+from datetime import date
+
+import pytest
+from django.urls import reverse
+
+from devices.models import Device
+from trackers.sleep import services as sleep
+from trackers.sleep.models import Night
+from trackers.steps import services as steps
+from trackers.steps.models import StepBucket, StepDay
+from trackers.water.models import Drink
+from trackers.weight.models import WeighIn
+
+URL = "/api/health"
+
+
+@pytest.fixture
+def token(db, user):
+    _d, token = Device.create_with_token("Phone", allow_entries=False, allow_health=True)
+    return token
+
+
+def _send(client, token, body):
+    return client.post(
+        URL,
+        data=json.dumps(body),
+        content_type="application/json; charset=utf-8",
+        HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+
+
+def _meta(rid):
+    return {"id": rid, "data_origin": "com.example", "last_modified_time": "2026-12-06T08:00:00Z"}
+
+
+def _hours(day, counts, offset="+00:00"):
+    return [
+        {
+            "count": n,
+            "start_time": f"{day}T{h:02d}:00:00{offset}",
+            "end_time": f"{day}T{h:02d}:59:59{offset}",
+        }
+        for h, n in counts
+    ]
+
+
+PAYLOAD = {
+    "timestamp": "2026-12-06T09:00:00Z",
+    "app_version": "1.9.30",
+    "timezone": "UTC",
+    "steps": _hours("2026-12-05", [(9, 1200), (13, 3000), (23, 400)])
+    + _hours("2026-12-06", [(2, 100), (8, 900)]),
+    "sleep": [
+        {
+            "session_end_time": "2026-12-06T07:10:00Z",
+            "duration_seconds": 8 * 3600,
+            "stages": [
+                {
+                    "stage": "DEEP",
+                    "start_time": "2026-12-05T23:10:00Z",
+                    "end_time": "2026-12-06T00:40:00Z",
+                    "duration_seconds": 5400,
+                }
+            ],
+            "metadata": _meta("sleep-1"),
+        }
+    ],
+    "weight": [{"kilograms": 82.35, "time": "2026-12-06T07:30:00Z", "metadata": _meta("w-1")}],
+    "body_fat": [{"percentage": 20.0, "time": "2026-12-06T07:30:05Z", "metadata": _meta("f-1")}],
+    "basal_metabolic_rate": [{"watts": 85.0, "time": "2026-12-06T07:30:05Z"}],
+    "hydration": [
+        {
+            "liters": 0.3,
+            "start_time": "2026-12-06T08:00:00Z",
+            "end_time": "2026-12-06T08:00:00Z",
+            "metadata": _meta("h-1"),
+        }
+    ],
+    "heart_rate": [{"bpm": 61, "time": "2026-12-06T08:00:00Z"}],
+}
+
+
+def test_a_payload_fills_every_tracker(client, token, settings):
+    settings.TIME_ZONE = "UTC"
+    r = _send(client, token, PAYLOAD)
+    assert r.status_code == 200, r.content
+    body = r.json()
+    assert body["saved"] == {
+        "steps": 5,
+        "sleep": 1,
+        "weight": 1,
+        "body_fat": 1,
+        "basal_metabolic_rate": 1,
+        "hydration": 1,
+    }
+    assert body["ignored"] == ["heart_rate"]
+    # Dagda days: 02:00 on the 6th still counts to the 5th.
+    assert steps.on(date(2026, 12, 5)) == 1200 + 3000 + 400 + 100
+    assert steps.on(date(2026, 12, 6)) == 900
+    night = Night.objects.get()
+    assert night.source == "device" and night.minutes == 480 and night.day == date(2026, 12, 6)
+    assert night.stages[0]["stage"] == "deep"
+    w = WeighIn.objects.get()
+    assert (w.weight_kg, w.fat_kg, w.metabolic_rate_kcal, w.source) == (82.35, 16.5, 1755, "device")
+    assert Drink.objects.get().ml == 300
+
+
+def test_a_resend_changes_nothing_and_an_edit_updates(client, token):
+    _send(client, token, PAYLOAD)
+    _send(client, token, PAYLOAD)
+    assert StepBucket.objects.count() == 5 and Night.objects.count() == 1
+    assert WeighIn.objects.count() == 1 and Drink.objects.count() == 1
+    edited = {"timestamp": "x", "weight": [dict(PAYLOAD["weight"][0], kilograms=82.0)]}
+    _send(client, token, edited)
+    assert WeighIn.objects.get().weight_kg == 82.0
+    # A bucket resent with a new count replaces the old one.
+    _send(client, token, {"steps": _hours("2026-12-06", [(8, 1500)])})
+    assert StepBucket.objects.count() == 5
+
+
+def test_deleted_records_go(client, token):
+    _send(client, token, PAYLOAD)
+    r = _send(
+        client,
+        token,
+        {
+            "deleted": [
+                {"type": "sleep", "id": "sleep-1"},
+                {"type": "weight", "id": "w-1"},
+                {"type": "hydration", "id": "h-1"},
+                {"type": "heart_rate", "id": "nope"},
+            ]
+        },
+    )
+    assert r.json()["deleted"] == 3
+    assert not Night.objects.exists() and not WeighIn.objects.exists()
+    assert not Drink.objects.exists()
+
+
+def test_the_phones_steps_win_over_typed(client, token, settings):
+    settings.TIME_ZONE = "UTC"
+    StepDay.objects.create(day=date(2026, 12, 6), count=4000, source="typed")
+    _send(client, token, {"steps": _hours("2026-12-06", [(8, 900)])})
+    assert steps.on(date(2026, 12, 6)) == 900
+
+
+def test_the_phones_night_wins_over_a_typed_one(client, token, settings):
+    settings.TIME_ZONE = "UTC"
+    from django.utils.dateparse import parse_datetime
+
+    Night.objects.create(
+        asleep_at=parse_datetime("2026-12-05T22:00:00Z"),
+        woke_at=parse_datetime("2026-12-06T08:00:00Z"),
+        source="typed",
+    )
+    _send(client, token, PAYLOAD)
+    assert sleep.on(date(2026, 12, 6)).source == "device"
+
+
+def test_a_whole_day_total_keeps_its_date(client, token, settings):
+    settings.TIME_ZONE = "UTC"
+    day = {"count": 9000, "start_time": "2026-12-04T00:00:00Z", "end_time": "2026-12-05T00:00:00Z"}
+    _send(client, token, {"steps": [day]})
+    assert steps.on(date(2026, 12, 4)) == 9000
+
+
+def test_bad_records_are_skipped(client, token):
+    r = _send(
+        client,
+        token,
+        {"steps": [{"count": "lots"}, "nonsense"], "weight": [{"kilograms": 82, "time": "soon"}]},
+    )
+    assert r.status_code == 200 and r.json()["saved"] == {"steps": 0, "weight": 0}
+
+
+def test_only_devices_allowed_health(client, db, user):
+    _d, other = Device.create_with_token("Button", allow_entries=True)
+    assert _send(client, other, PAYLOAD).status_code == 403
+    assert _send(client, "dgd_wrong", PAYLOAD).status_code == 401
+    assert not StepBucket.objects.exists()
+
+
+def test_settings_makes_a_health_token(client, user):
+    client.force_login(user)
+    client.post(reverse("device_create"), {"name": "Phone HC", "allow_health": "on"})
+    device = Device.objects.get(name="Phone HC")
+    assert device.allow_health and not device.allow_entries
+
+
+def test_a_big_first_sync_is_read(client, token):
+    """Larger than Django's 2.5 MB form limit, as a first sync of two days can be."""
+    beats = [{"bpm": 60, "time": "2026-12-06T08:00:00Z", "pad": "x" * 200}] * 14000
+    r = _send(client, token, {"heart_rate": beats, "steps": _hours("2026-12-06", [(8, 900)])})
+    assert r.status_code == 200 and r.json()["saved"] == {"steps": 1}

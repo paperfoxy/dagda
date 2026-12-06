@@ -7,7 +7,15 @@ from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agent.amounts import was_typed
-from agent.contract import EntryRecord, QuickAction, Tool, ToolContext, ToolResult, Tracker
+from agent.contract import (
+    EntryRecord,
+    HealthType,
+    QuickAction,
+    Tool,
+    ToolContext,
+    ToolResult,
+    Tracker,
+)
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
 from dagda import days
@@ -172,7 +180,7 @@ def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
 class WaterTracker(Tracker):
     slug = "water"
     name = "Water"
-    version = "0.1.0"
+    version = "0.2.0"
     icon = "drop"
     dashboard_order = 45
     description = (
@@ -251,3 +259,6 @@ ask_user for how much they drank, in ml.
                 example={"container": "bottle"},
             )
         ]
+
+    def health_types(self) -> list[HealthType]:
+        return [HealthType("hydration", services.save_health, services.forget_health)]

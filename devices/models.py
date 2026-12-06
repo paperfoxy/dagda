@@ -30,6 +30,10 @@ class Device(models.Model):
     allow_entries = models.BooleanField(
         default=True, help_text="May send free text to brigit (POST /api/entries)."
     )
+    allow_health = models.BooleanField(
+        default=False,
+        help_text="May send Health Connect data from the HC Webhook app (POST /api/health).",
+    )
     actions = models.JSONField(
         default=list, blank=True, help_text='Quick actions it may run, e.g. ["meals.log"].'
     )

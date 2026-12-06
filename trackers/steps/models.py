@@ -45,3 +45,20 @@ class StepDay(models.Model):
 
     def __str__(self) -> str:
         return f"{self.count} steps on {self.day} ({self.source})"
+
+
+class StepBucket(models.Model):
+    """A count from Health Connect for a stretch of time (an hour, say). The day's phone
+    total (StepDay source "device") is the sum of its buckets."""
+
+    day = models.DateField(db_index=True)
+    start = models.DateTimeField()
+    end = models.DateTimeField()
+    count = models.PositiveIntegerField()
+    external_key = models.CharField(max_length=200, unique=True)
+
+    class Meta:
+        ordering = ["start"]
+
+    def __str__(self) -> str:
+        return f"{self.count} steps from {self.start}"

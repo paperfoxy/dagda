@@ -8,7 +8,7 @@ from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agent.amounts import was_typed
-from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker
+from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE, TIME_WORDS
 from dagda import days
@@ -223,7 +223,7 @@ def _update_weigh_in(ctx: ToolContext, args: UpdateWeighInArgs) -> ToolResult:
 class WeightTracker(Tracker):
     slug = "weight"
     name = "Weight"
-    version = "0.1.0"
+    version = "0.2.0"
     icon = "scales"
     dashboard_order = 40
     description = (
@@ -296,3 +296,11 @@ delete_weigh_in."""
 
     def undo_job(self, job) -> int:
         return services.undo_job(job)
+
+    def health_types(self) -> list[HealthType]:
+        # weight first: body_fat and basal_metabolic_rate join the weigh-in it saved
+        return [
+            HealthType("weight", services.save_health, services.forget_health),
+            HealthType("body_fat", services.save_body_fat),
+            HealthType("basal_metabolic_rate", services.save_metabolic_rate),
+        ]

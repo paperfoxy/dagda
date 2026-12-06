@@ -43,3 +43,76 @@ def undo_job(job) -> int:
 
 def claim_records(entry, job) -> None:
     StepDay.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
+
+
+# -- Health Connect ---------------------------------------------------------------------
+
+LONG = timedelta(hours=20)  # a record this long is a whole day's total
+
+
+def _bucket_day(start, end) -> date:
+    """Hours go to their Dagda day. A whole-day total from Health Connect starts at local
+    midnight, which the 5am rule would put on the day before, so it keeps its date."""
+    from django.utils import timezone
+
+    from dagda.days import day_of
+
+    if end - start >= LONG:
+        return timezone.localtime(start).date()
+    return day_of(start)
+
+
+def _retotal(days: set[date], user) -> None:
+    from django.db.models import Sum
+
+    from trackers.steps.models import StepBucket
+
+    for day in days:
+        total = StepBucket.objects.filter(day=day).aggregate(n=Sum("count"))["n"]
+        if total is None:
+            StepDay.objects.filter(day=day, source=StepDay.Source.DEVICE).delete()
+        else:
+            StepDay.objects.update_or_create(
+                day=day, source=StepDay.Source.DEVICE, defaults={"count": total, "user": user}
+            )
+
+
+def save_health(records: list[dict], user) -> int:
+    """HC Webhook `steps`: {count, start_time, end_time, metadata?}. Hourly buckets are
+    keyed by their start (a resent bucket replaces the old one); raw records by id."""
+    from agent import health
+    from trackers.steps.models import StepBucket
+
+    days: set[date] = set()
+    saved = 0
+    for r in records:
+        try:
+            start, end = health.when(r, "start_time"), health.when(r, "end_time")
+            count = int(health.number(r, "count"))
+        except health.BadRecord:
+            continue
+        if count < 0 or end < start:
+            continue
+        key = health.key(r, f"hc:steps:{start.isoformat()}")
+        old = StepBucket.objects.filter(external_key=key).first()
+        if old:
+            days.add(old.day)
+        day = _bucket_day(start, end)
+        StepBucket.objects.update_or_create(
+            external_key=key, defaults={"day": day, "start": start, "end": end, "count": count}
+        )
+        days.add(day)
+        saved += 1
+    _retotal(days, user)
+    return saved
+
+
+def forget_health(ids: list[str]) -> int:
+    from agent import health
+    from trackers.steps.models import StepBucket
+
+    gone = StepBucket.objects.filter(external_key__in=health.keys(ids))
+    days = set(gone.values_list("day", flat=True))
+    removed, _ = gone.delete()
+    _retotal(days, None)
+    return removed

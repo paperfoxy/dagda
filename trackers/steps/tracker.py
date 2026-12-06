@@ -4,7 +4,7 @@ from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent.amounts import typed_numbers
-from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker
+from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE
 from trackers.steps import services
@@ -88,7 +88,7 @@ def _delete_steps(ctx: ToolContext, args: StepDayIdArgs) -> ToolResult:
 class StepsTracker(Tracker):
     slug = "steps"
     name = "Steps"
-    version = "0.1.0"
+    version = "0.2.0"
     icon = "footprints"
     dashboard_order = 55
     description = (
@@ -147,3 +147,6 @@ delete_steps."""
 
     def undo_job(self, job) -> int:
         return services.undo_job(job)
+
+    def health_types(self) -> list[HealthType]:
+        return [HealthType("steps", services.save_health, services.forget_health)]

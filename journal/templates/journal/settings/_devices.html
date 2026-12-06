@@ -15,7 +15,7 @@
             <span class="dv-name"><i class="st-led{% if not d.last_used_at %} is-idle{% endif %}" aria-hidden="true"></i>{{ d.name }}</span>
             <span class="dv-hint">…{{ d.token_hint }}</span>
             <span class="dv-used">{% if d.last_used_at %}{% with ago=d.last_used_at|timesince %}{% if ago|slice:":2" == "0 " or ago|slice:":2" == "0 " %}used just now{% else %}used {{ ago }} ago{% endif %}{% endwith %}{% else %}never used{% endif %}</span>
-            <span class="dv-scope">{% if d.allow_entries %}<span class="fl-tag">entries</span>{% endif %}{% for a in d.actions %}<span class="fl-tag">{{ a }}</span>{% endfor %}</span>
+            <span class="dv-scope">{% if d.allow_entries %}<span class="fl-tag">entries</span>{% endif %}{% if d.allow_health %}<span class="fl-tag">health</span>{% endif %}{% for a in d.actions %}<span class="fl-tag">{{ a }}</span>{% endfor %}</span>
           </div>
           {% url 'device_revoke' d.pk as revoke_url %}{% include "includes/confirm_key.html" with url=revoke_url label="Revoke" icon="prohibit" danger=True hint="Its token stops working at once." %}
         </div>
@@ -30,6 +30,7 @@
     <label class="lcd fe-box dv-namebox"><span class="lcd-label">name</span><input type="text" name="name" maxlength="60" placeholder="Phone" required></label>
     <div class="dv-allow" role="group" aria-label="What it may do">
       <label class="sw-key"><input type="checkbox" name="allow_entries" checked><i class="sw-led" aria-hidden="true"></i> Send entries</label>
+      <label class="sw-key" title="Steps, sleep, weigh-ins and water from the HC Webhook app"><input type="checkbox" name="allow_health"><i class="sw-led" aria-hidden="true"></i> Health Connect</label>
       {% for q in quick_actions %}<label class="sw-key" title="{{ q.action.description }}"><input type="checkbox" name="actions" value="{{ q.name }}"><i class="sw-led" aria-hidden="true"></i> {{ q.name }}</label>{% endfor %}
     </div>
     <button type="submit" class="btn primary mv-key"><i class="ph ph-key" aria-hidden="true"></i> Make a token</button>
@@ -40,6 +41,7 @@
     <div class="lcd dv-api">
       <div><b>POST</b> {{ api_base }}entries <span>{"text": "250 ml water"}</span><small>read by brigit, like the log box</small></div>
       <div><b>GET</b> {{ api_base }}entries/&lt;id&gt; <small>its status, what it added, open questions</small></div>
+      <div><b>POST</b> {{ api_base }}health <span>HC Webhook JSON</span><small>steps, sleep, weight, body fat and water from Health Connect; set the token as an Authorization header in the app</small></div>
       {% for q in quick_actions %}<div><b>POST</b> {{ api_base }}quick/{{ q.name }} <span>{{ q.example_json }}</span><small>{{ q.action.description }}</small></div>{% endfor %}
       <div><b>GET</b> {{ api_base }} <small>which device this token is, and what it may do</small></div>
     </div>
