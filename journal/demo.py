@@ -47,6 +47,7 @@ from trackers.meals.models import (
     RecipeRating,
     normalise_name,
 )
+from trackers.sleep.models import Night
 from trackers.water.models import Container, Drink
 from trackers.weight.models import WeighIn
 
@@ -54,7 +55,7 @@ DEMO_USERNAME = "demo"
 DEMO_PASSWORD = "dagda-demo"
 
 # Tables that must be empty before seeding: anything a real Dagda would have in them.
-GUARDED = (Entry, Meal, Food, Workout, ExerciseType, Activity, WeighIn, Drink, Alert, Device)
+GUARDED = (Entry, Meal, Food, Workout, ExerciseType, Activity, WeighIn, Drink, Night, Alert, Device)
 
 
 @contextmanager
@@ -413,6 +414,21 @@ class Seeder:
         WeighIn.objects.bulk_create(rows)
         self.bump("weigh-ins", len(rows))
 
+    def nights(self) -> None:
+        """Most nights, from Sleep as Android when remembered (about 4 nights in 5)."""
+        rows, day = [], self.start + timedelta(days=1)
+        while day <= self.end:
+            if self.chance(0.8):
+                woke = self.jitter(day, (6, 30), 70)
+                asleep = self.jitter(day - timedelta(days=1), (22, 45), 100)
+                if self.in_past(woke):
+                    rows.append(
+                        Night(user=self.user, asleep_at=asleep, woke_at=woke, source="device")
+                    )
+            day += timedelta(days=1)
+        Night.objects.bulk_create(rows)
+        self.bump("nights", len(rows))
+
     def drinks(self) -> None:
         """Measured containers and a day of glasses, bottles and mugs of tea."""
         sizes = {"glass": 300, "bottle": 750, "mug": 350, "big mug": 450}
@@ -511,6 +527,7 @@ class Seeder:
         AlertPrefs.load()
         self.weigh_ins()
         self.drinks()
+        self.nights()
         start_at = self.at(self.start, 9)
         self.phone, _ = Device.create_with_token("Phone", actions=[])
         Device.objects.filter(pk=self.phone.pk).update(

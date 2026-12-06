@@ -278,6 +278,8 @@ class Profile(models.Model):
     gym_visits_goal = models.PositiveSmallIntegerField(default=4)
     # Water (Phase 6): ml of water and tea a day, for the meals day page gauge.
     water_goal_ml = models.PositiveIntegerField(default=2500)
+    # Sleep (Phase 6): hours a night.
+    sleep_goal_h = models.FloatField(default=8)
     theme = models.CharField(
         max_length=32, blank=True, help_text="How Dagda looks; see dagda/themes.py."
     )
@@ -305,6 +307,7 @@ GOAL_FIELDS = (
     "kcal_burned_goal",
     "gym_visits_goal",
     "water_goal_ml",
+    "sleep_goal_h",
 )
 
 

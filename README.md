@@ -119,7 +119,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -379,6 +379,14 @@ as given. The meals day page and the dashboard Meals card show a water strip und
 gauges: one segment per glass (250 ml until the glass is measured). A water button can
 call the `water.drink` quick action with `{"container": "bottle"}`.
 
+## Sleep
+
+"Slept 11 till 7" logs a night from 23:00 to 07:00. A night counts to the day you woke.
+A wake time plus either the time you fell asleep or how long you slept is needed;
+brigit asks for whichever is missing and never guesses one. The sleep goal (8 hours to
+start) is in Settings > Activity goals. Sleep as Android nights, with their stages,
+arrive through Health Connect later in Phase 6 and take precedence over typed ones.
+
 ## Development
 
 ```bash
@@ -483,6 +491,7 @@ How the current versions were reached:
 | | #81 | Fix: a far-off ?week= date no longer crashes the page | 0.8.1 |
 | Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
+| Sleep | Phase 6 | Added: nights (asleep to woke, counted to the wake day), quality word, sleep goal | 0.1.0 |
 
 ## Layout
 
