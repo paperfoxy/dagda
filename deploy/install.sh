@@ -26,6 +26,20 @@ chmod 640 .env
 chown -R dagda:dagda "$APP"
 
 command -v uv >/dev/null || { echo "Install uv first: https://docs.astral.sh/uv/" >&2; exit 1; }
+
+# PostgreSQL: a dagda role and database, reached over the local socket. The dagda system
+# user logs in as the dagda role with no password (peer auth). Skipped if .env has no
+# DAGDA_DATABASE_URL (then Dagda uses SQLite at DAGDA_DB_PATH).
+if grep -q '^DAGDA_DATABASE_URL=postgres' .env; then
+  command -v psql >/dev/null || { echo "Install PostgreSQL first: apt install postgresql" >&2; exit 1; }
+  systemctl enable --now postgresql
+  if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='dagda'" | grep -q 1; then
+    sudo -u postgres createuser dagda
+  fi
+  if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='dagda'" | grep -q 1; then
+    sudo -u postgres createdb -O dagda -E UTF8 dagda
+  fi
+fi
 sudo -u dagda uv sync --no-dev --frozen
 sudo -u dagda .venv/bin/python manage.py migrate --noinput
 sudo -u dagda .venv/bin/python manage.py createcachetable

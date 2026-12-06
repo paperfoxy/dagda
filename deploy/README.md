@@ -9,7 +9,7 @@ The live VM runs Dagda with gunicorn and systemd, and Pangolin publishes it as
 On a fresh Debian or Ubuntu VM, as root:
 
 ```bash
-apt install -y git curl
+apt install -y git curl postgresql
 curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
 git clone https://github.com/paperfoxy/dagda /opt/dagda
 cd /opt/dagda
@@ -30,14 +30,20 @@ What it sets up:
 | Piece | Where |
 | --- | --- |
 | Code and `.env` | `/opt/dagda` (owned by the `dagda` user; `.env` is readable by it only) |
-| Database | `/var/lib/dagda/db.sqlite3` |
+| Database | PostgreSQL database `dagda`, role `dagda` (local socket, no password) |
 | Web | `dagda-web.service`: gunicorn on port 8000, 2 workers |
 | Worker | `dagda-worker.service`: brigit jobs, alert checks, ntfy pushes |
 | Alerts timer | `dagda-alerts.timer`: runs the alert checks every 5 minutes when the worker is down |
 
-To move your data over from coeus, stop Dagda there, copy its database with
-`sqlite3 db.sqlite3 ".backup dagda.sqlite3"`, put the copy at `/var/lib/dagda/db.sqlite3`
-(owned by `dagda`), then run `deploy/update.sh`.
+The live VM starts with a fresh database; coeus and the demo database stay on SQLite
+(they don't set `DAGDA_DATABASE_URL`).
+
+Back up the database with:
+
+```bash
+sudo -u dagda pg_dump -Fc dagda > dagda-$(date +%F).dump
+# restore into an empty database: sudo -u dagda pg_restore -d dagda dagda-YYYY-MM-DD.dump
+```
 
 ## 2. Update
 

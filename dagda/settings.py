@@ -123,19 +123,57 @@ TEMPLATES = [
 ]
 
 # --- Database ---------------------------------------------------------------
-# SQLite in WAL mode so the web app and the worker can use it at the same time.
+# The live VM uses PostgreSQL: set DAGDA_DATABASE_URL, e.g. postgres:///dagda (local
+# socket, the dagda system user logs in as the dagda role with no password) or
+# postgres://user:password@host:5432/name. Without it Dagda uses SQLite at DAGDA_DB_PATH,
+# which is what coeus and the demo database use.
+# SQLite runs in WAL mode so the web app and the worker can use it at the same time.
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": env_str("DAGDA_DB_PATH", str(BASE_DIR / "db.sqlite3")),
-        "OPTIONS": {
-            "timeout": 5,
-            "transaction_mode": "IMMEDIATE",
-            "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
-        },
+DATABASE_URL = env_str("DAGDA_DATABASE_URL", "")
+
+
+def database_from_url(url: str) -> dict:
+    """Django's DATABASES entry for a postgres:// URL."""
+    from urllib.parse import parse_qsl, unquote, urlsplit
+
+    parts = urlsplit(url)
+    if parts.scheme not in ("postgres", "postgresql"):
+        raise ImproperlyConfigured(
+            "DAGDA_DATABASE_URL must start with postgres:// (leave it unset for SQLite)."
+        )
+    name = unquote(parts.path.lstrip("/"))
+    if not name:
+        raise ImproperlyConfigured(
+            "DAGDA_DATABASE_URL needs a database name, e.g. postgres:///dagda"
+        )
+    return {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": name,
+        "USER": unquote(parts.username or ""),
+        "PASSWORD": unquote(parts.password or ""),
+        "HOST": unquote(parts.hostname or ""),
+        "PORT": str(parts.port or ""),
+        # Keep connections open between requests, checking them before reuse.
+        "CONN_MAX_AGE": 600,
+        "CONN_HEALTH_CHECKS": True,
+        "OPTIONS": dict(parse_qsl(parts.query)),
     }
-}
+
+
+if DATABASE_URL:
+    DATABASES = {"default": database_from_url(DATABASE_URL)}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": env_str("DAGDA_DB_PATH", str(BASE_DIR / "db.sqlite3")),
+            "OPTIONS": {
+                "timeout": 5,
+                "transaction_mode": "IMMEDIATE",
+                "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
+            },
+        }
+    }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
