@@ -116,6 +116,5 @@ def overview(request):
             "split": ov.week_split(rings, selected),
             "items": ov.week_items(selected, weight),
             "steps": page.week_steps(selected, today),
-            "tw": request.GET.get("tw", ""),
         },
     )

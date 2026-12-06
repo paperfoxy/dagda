@@ -262,7 +262,7 @@ button.btn { color: var(--text); }
 .sevenseg polygon.on, .lc-clock polygon.on { filter: drop-shadow(0 0 5px rgba(255,179,64,1)) drop-shadow(0 0 2px rgba(255,179,64,1)); }
 .hm[class*="hm-"], .av-hm-c .hm[class*="hm-"]:not(.av-mix) { box-shadow: 0 0 5px var(--cat), 0 0 2px var(--cat); }
 .oa-hm { box-shadow: 0 0 5px var(--fam), 0 0 2px var(--fam); }
-.av-hm .hm.av-gym, .av-hm .hm.av-out, .av-split .av-sbar i { box-shadow: 0 0 5px var(--av), 0 0 2px var(--av); }
+.av-hm .hm.av-gym, .av-hm .hm.av-out { box-shadow: 0 0 5px var(--av), 0 0 2px var(--av); }
 .av-hm .hm.av-mix { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) 50%, var(--fam)), 0 0 2px color-mix(in srgb, var(--cat) 50%, var(--fam)); }
 .oa-hm.oa-split { box-shadow: 0 0 5px color-mix(in srgb, var(--fam) 50%, var(--fam2)), 0 0 2px color-mix(in srgb, var(--fam) 50%, var(--fam2)); }
 .vol-bar i { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) var(--f, 100%), transparent), 0 0 2px color-mix(in srgb, var(--cat) var(--f, 100%), transparent); }

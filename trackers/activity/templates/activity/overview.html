@@ -64,22 +64,10 @@ burned inside). Below, the week's gym sessions and activities as their own cards
     </section>
     <section class="card sidepanel">
       <h2>This week</h2>
-      {% if tw == "a" %}
-      {% comment %} Mock A: recoloured. The bar and rows break down by gym split and out-and-about kind, each in its own colour. {% endcomment %}
-      <div class="lcd av-split tw tw-a">
-        <div class="av-sbar">{% for p in split.parts %}<i class="{{ p.cls }}" style="width: {{ p.pc }}%"></i>{% endfor %}</div>
-        <ul>
-          <li class="tw-h">gym<span>{{ split.gym }} min</span></li>
-          {% for p in split.gym_parts %}<li class="tw-p"><i class="sw {{ p.cls }}"></i>{{ p.label }}<span>{{ p.min }} min</span></li>{% endfor %}
-          <li class="tw-h">out and about<span>{{ split.out }} min</span></li>
-          {% for p in split.out_parts %}<li class="tw-p"><i class="sw {{ p.cls }}"></i>{{ p.label }}<span>{{ p.min }} min</span></li>{% endfor %}
-          <li class="av-strong tw-h">active days<span>{{ split.active_days }} / 7</span></li>
-        </ul>
-      </div>
-      {% elif tw == "b" %}
-      {% comment %} Mock B: LCD-ified. A week chart like Out and about's (LED stacks per day in each split/kind colour),
-         a lamp under each active day, and three mini LCD meters for the totals. {% endcomment %}
-      <div class="tw tw-b">
+      {% comment %} This week (Ben picked B, 6 Dec): a week chart like Out and about's, LED stacks per day in each
+         gym split and out-and-about kind's own colour, a lamp under each active day, then three mini LCD
+         meters for the totals and a colour key. {% endcomment %}
+      <div class="tw">
         <div class="lcd oa-week tw-week">
           {% for d in split.days %}
             <div class="oa-col{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">
@@ -95,16 +83,6 @@ burned inside). Below, the week's gym sessions and activities as their own cards
         </div>
         <ul class="tw-key">{% for p in split.parts %}<li><i class="sw {{ p.cls }}"></i>{{ p.label }}</li>{% endfor %}</ul>
       </div>
-      {% else %}
-      <div class="lcd av-split">
-        <div class="av-sbar">{% if split.total %}<i class="av-gym" style="width: {{ split.gym_pc }}%"></i><i class="av-out" style="flex: 1"></i>{% endif %}</div>
-        <ul>
-          <li><i class="sw av-gym"></i>gym<span>{{ split.gym }} min</span></li>
-          <li><i class="sw av-out"></i>out and about<span>{{ split.out }} min</span></li>
-          <li class="av-strong">active days<span>{{ split.active_days }} / 7</span></li>
-        </ul>
-      </div>
-      {% endif %}
       {% if not weight %}<p class="muted small">Add your body weight in Settings to fill the calories ring.</p>{% endif %}
     </section>
   </aside>
