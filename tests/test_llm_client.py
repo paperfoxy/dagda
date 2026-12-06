@@ -55,6 +55,8 @@ def test_chat_parses_tool_calls(monkeypatch):
     assert sent["json"]["reasoning_effort"] == "none"
     assert sent["json"]["tool_choice"] == "auto"
     assert reply.tool_calls[0].name == "log_workout"
+    # Ben: brigit's own settings decide sampling, so Dagda sends none.
+    assert not {"temperature", "top_p", "top_k", "min_p", "presence_penalty"} & set(sent["json"])
     assert reply.as_message()["tool_calls"][0]["function"]["arguments"] == '{"x": 1}'
 
 
@@ -67,6 +69,7 @@ def test_structured_sends_schema(monkeypatch):
     assert "model" not in sent["json"]
     # thinking on: no reasoning_effort, so the model's own default applies
     assert "reasoning_effort" not in sent["json"]
+    assert "temperature" not in sent["json"]
 
 
 @pytest.mark.parametrize(

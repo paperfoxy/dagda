@@ -5,11 +5,34 @@ shares."""
 from __future__ import annotations
 
 import time
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.decorators import login_not_required
 from django.core.cache import cache
 from django.http import HttpRequest
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+
+FORWARDED_HEADERS = ("HTTP_X_FORWARDED_FOR", "HTTP_X_FORWARDED_PROTO", "HTTP_X_FORWARDED_HOST")
+
+
+class TrustedProxyMiddleware:
+    """Drop X-Forwarded-* headers unless the request came from the proxy (DAGDA_PROXY_IPS).
+    Otherwise anything that can reach port 8000 directly could mark itself as HTTPS or
+    give a new made-up address for every wrong password."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest):
+        trusted = getattr(settings, "PROXY_IPS", [])
+        if trusted and request.META.get("REMOTE_ADDR", "") not in trusted:
+            for header in FORWARDED_HEADERS:
+                request.META.pop(header, None)
+        return self.get_response(request)
 
 
 class SecureCookiesMiddleware:
@@ -68,6 +91,24 @@ def record_login_failure(ip: str) -> None:
         cache.set(key, 1, timeout=window)
 
 
+def safe_next(request: HttpRequest, target: str) -> str | None:
+    """A "next" path from a form, only if it stays on this site ("/\\evil.com" doesn't)."""
+    if target.startswith("/") and url_has_allowed_host_and_scheme(
+        target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return target
+    return None
+
+
+@login_not_required
+def admin_login(request: HttpRequest):
+    """The admin's own login page skipped the lockout, so it sends you to Dagda's."""
+    target = reverse("login")
+    if request.GET.get("next"):
+        target += "?" + urlencode({"next": request.GET["next"]})
+    return redirect(target)
+
+
 class LoginView(auth_views.LoginView):
     """Django's login, refusing an address after too many wrong passwords."""
 
@@ -111,6 +152,12 @@ def access_status(request: HttpRequest) -> list[dict]:
             "value": "trusted" if settings.BEHIND_PROXY else "ignored",
             "ok": True if settings.BEHIND_PROXY else None,
             "note": "X-Forwarded-Proto from Pangolin marks a visit as HTTPS.",
+        },
+        {
+            "label": "Proxy address",
+            "value": ", ".join(settings.PROXY_IPS) if settings.PROXY_IPS else "any",
+            "ok": True if settings.PROXY_IPS else (None if settings.BEHIND_PROXY else True),
+            "note": "DAGDA_PROXY_IPS: forwarded headers count only from here (esus).",
         },
         {
             "label": "Secure cookies",

@@ -2,10 +2,12 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
-from dagda.security import LoginView
+from dagda.security import LoginView, admin_login
 from trackers.activity import views as activity_views
 
 urlpatterns = [
+    # Before admin.site.urls, so the admin's login can't skip the lockout.
+    path("admin/login/", admin_login),
     path("admin/", admin.site.urls),
     path("login/", LoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),

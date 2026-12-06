@@ -191,7 +191,6 @@ class LlamaCppClient:
     ) -> AssistantMessage:
         payload: dict[str, Any] = {
             "messages": messages,
-            "temperature": 0.2,
             **_thinking_fields(thinking),
         }
         if tools:
@@ -213,7 +212,6 @@ class LlamaCppClient:
     ) -> str:
         payload = {
             "messages": messages,
-            "temperature": 0.1,
             **_thinking_fields(thinking),
             "response_format": {
                 "type": "json_schema",

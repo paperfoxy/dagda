@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
 from dagda import days
+from dagda.security import safe_next
 from dagda.segments import SEVEN_SEG_DIGITS, SEVEN_SEG_SHAPES, seven_seg  # noqa: F401
 from journal.models import nutrition_targets
 from trackers.meals import services
@@ -1057,7 +1058,7 @@ def recipe_rate(request, pk: int):
             recipe=recipe, stars=stars, notes=request.POST.get("notes", "").strip(), dish=dish
         )
         messages.success(request, f"Rated {recipe.name} {stars}/5.")
-    back = request.POST.get("next", "")
-    if back.startswith("/") and not back.startswith("//"):
+    back = safe_next(request, request.POST.get("next", ""))
+    if back:
         return redirect(back)
     return redirect("meals:food", pk=recipe.pk)
