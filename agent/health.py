@@ -47,6 +47,24 @@ def key(record: dict, fallback: str = "") -> str | None:
     return fallback[:200] or None
 
 
+def origin(record: dict) -> str:
+    """The package name of the app that wrote the record, or ""."""
+    meta = record.get("metadata")
+    value = meta.get("data_origin") if isinstance(meta, dict) else None
+    return str(value)[:120] if value else ""
+
+
+# Apps whose exercise sessions Dagda already has another way: Strong writes each
+# workout to Health Connect as one long session, but workouts come in from its CSV
+# import (Ben, 6 Dec: a "weights" session spanning the whole visit sat over the watch's).
+SKIP_EXERCISE_FROM = ("strong",)
+
+
+def skip_exercise(record: dict) -> bool:
+    app = origin(record).lower()
+    return any(s in app for s in SKIP_EXERCISE_FROM)
+
+
 def keys(ids: list[str]) -> list[str]:
     return [f"hc:{i}"[:200] for i in ids]
 

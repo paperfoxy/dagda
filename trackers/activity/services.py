@@ -72,6 +72,8 @@ def save_health(records: list[dict], user) -> int:
 
     saved = 0
     for r in records:
+        if health.skip_exercise(r):
+            continue  # e.g. Strong's copy of a gym workout
         _code, name, place = health.exercise_type(r)
         if place != health.OUT:
             continue

@@ -243,3 +243,36 @@ def test_migration_gives_walks_back(client, token):
     assert (walk.kind, walk.minutes, walk.distance_m, walk.source) == ("walk", 45, 3600, "device")
     assert Activity.objects.count() == 2
     assert list(Workout.objects.all()) == [workout]
+
+
+def test_strongs_copy_of_a_workout_is_skipped(client, token):
+    strong = _session("strong-1", 81, "2026-12-05T13:55:00Z", "2026-12-05T15:20:00Z")
+    strong["metadata"]["data_origin"] = "io.strongapp.strong"
+    watch = dict(WEIGHTS, metadata={"id": "lift-1", "data_origin": "com.sec.android.app.shealth"})
+    _send(client, token, [BIKE, watch, strong])
+    assert WatchSession.objects.count() == 2
+    assert WatchSession.objects.get(kind="weights").origin == "com.sec.android.app.shealth"
+    assert not Activity.objects.exists()
+
+
+def test_migration_drops_a_session_lying_over_the_others(client, token):
+    import importlib
+
+    from django.apps import apps
+
+    _send(client, token, [BIKE, WEIGHTS])
+    workout = Workout.objects.get()
+    WatchSession.objects.create(
+        external_key="hc:strong-1",
+        kind="weights",
+        started_at=parse_datetime("2026-12-05T13:58:00Z"),
+        ended_at=parse_datetime("2026-12-05T15:20:00Z"),
+        workout=workout,
+    )
+    importlib.import_module("trackers.exercise.migrations.0009_strong_sessions").drop_covering(
+        apps, None
+    )
+    assert set(WatchSession.objects.values_list("external_key", flat=True)) == {
+        "hc:bike-1",
+        "hc:lift-1",
+    }

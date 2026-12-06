@@ -204,7 +204,8 @@ Watch sessions at the gym (stationary bike, weights, rowing machine...) join the
 workout logged around then; with none, a bare "From watch" workout is made, and if
 nothing is added to it within 3 hours brigit asks what you did. Any other session that
 overlaps a gym workout (indoor cycling the watch calls a bike ride) joins it too, except
-walks and hikes, which are never the gym's. Walks,
+walks and hikes, which are never the gym's. Sessions Strong writes to Health Connect
+are skipped (workouts come from its CSV import). Walks,
 runs, rides and other sessions go to Out and about, taking over a typed one of the same kind within the
 hour. Types Dagda doesn't use yet (heart rate and so on) are listed as `ignored` in the
 reply.
@@ -494,7 +495,7 @@ How the current versions were reached:
 | | Phase 6 | Gym sessions from the watch join the workout logged then; with none, a bare "From watch" workout that brigit asks about | 0.28.0 |
 | | Phase 6 | Any watch session inside a gym workout is the gym's, so indoor cycling the watch files as a bike ride joins the workout | 0.29.0 |
 | | Phase 6 | Workout page: watch strip (timeline, sessions, heart rate); calories from heart rate when year born and sex are set | 0.30.0 |
-| | Phase 6 | Walks and hikes are never pulled into a workout (ones already pulled go back to Out and about); heart rate and heart-rate calories dropped (Health Connect doesn't send it) | 0.31.0 |
+| | Phase 6 | Walks and hikes are never pulled into a workout (ones already pulled go back to Out and about); heart rate and heart-rate calories dropped (Health Connect doesn't send it); Strong's whole-visit sessions skipped | 0.31.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |

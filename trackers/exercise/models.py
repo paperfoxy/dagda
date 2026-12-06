@@ -172,6 +172,9 @@ class WatchSession(models.Model):
     ended_at = models.DateTimeField()
     distance_m = models.FloatField(null=True, blank=True)
     steps = models.PositiveIntegerField(null=True, blank=True)
+    origin = models.CharField(
+        max_length=120, blank=True, help_text="The app that wrote it to Health Connect."
+    )
     workout = models.ForeignKey(
         Workout, null=True, blank=True, related_name="watch_sessions", on_delete=models.SET_NULL
     )

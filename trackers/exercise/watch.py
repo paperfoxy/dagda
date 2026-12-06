@@ -68,6 +68,8 @@ def save_health(records: list[dict], user) -> int:
 
     saved = 0
     for r in records:
+        if health.skip_exercise(r):
+            continue
         _code, name, place = health.exercise_type(r)
         try:
             start, end = health.when(r, "start_time"), health.when(r, "end_time")
@@ -87,6 +89,7 @@ def save_health(records: list[dict], user) -> int:
                 "started_at": start,
                 "ended_at": end,
                 "distance_m": health.number(r, "distance_meters", required=False),
+                "origin": health.origin(r),
                 "steps": int(steps) if steps else None,
             },
         )
