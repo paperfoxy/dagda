@@ -2,7 +2,10 @@
 watch. Bare "From watch" workouts nothing was added to go, and their watch sessions
 become Out and about activities (any pending "what did you do?" question for them is
 cancelled). Bare workouts that got exercises (Ben answered brigit) stay. Watch "other
-workout" sessions are dropped from both trackers."""
+workout" sessions on a workout are dropped; ones in Out and about wait to be asked about
+(trackers.activity.unknown), or dropped by its tick if they line up with something."""
+
+from datetime import timedelta
 
 from django.db import migrations
 
@@ -19,7 +22,19 @@ def forwards(apps, schema_editor):
     Clarification = apps.get_model("journal", "Clarification")
 
     WatchSession.objects.filter(kind__in=(OTHER, "indoor " + OTHER)).delete()
-    Activity.objects.filter(kind=OTHER, source="device").delete()
+    UnknownSession = apps.get_model("activity", "UnknownSession")
+    for a in Activity.objects.filter(kind=OTHER, source="device", source_entry=None):
+        if a.external_key:
+            UnknownSession.objects.get_or_create(
+                external_key=a.external_key,
+                defaults={
+                    "started_at": a.started_at,
+                    "ended_at": a.started_at + timedelta(seconds=a.duration_s or 0),
+                    "distance_m": a.distance_m,
+                    "user_id": a.user_id,
+                },
+            )
+        a.delete()
 
     for w in Workout.objects.filter(name__startswith=BARE):
         if w.exercises.exists():
@@ -51,7 +66,7 @@ def forwards(apps, schema_editor):
 class Migration(migrations.Migration):
     dependencies = [
         ("exercise", "0009_strong_sessions"),
-        ("activity", "0003_cancel_and_stop"),
+        ("activity", "0004_watch_parts_and_unknown"),
         ("journal", "0021_drop_heart_rate"),
     ]
 

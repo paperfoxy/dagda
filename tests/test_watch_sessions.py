@@ -3,7 +3,7 @@ workout. Every session lands in Out and about, and moves onto a Gym workout (typ
 from Strong) when its time fits one. "Other workout" sessions are never imported."""
 
 import json
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from django.utils.dateparse import parse_datetime
@@ -397,3 +397,129 @@ def test_a_watch_entry_is_not_numbers_typed(db):
 
     e = Entry.objects.create(text="My watch recorded a gym session ... (60 min).", source="watch")
     assert not gave_numbers(ToolContext(now=timezone.now(), entry=e))
+
+
+# -- Ben, 6 Dec (2): walks the watch broke up, "other workout" questions, periodic pass --
+
+PIECES = [
+    _session("p1", 79, "2026-12-05T10:00:00Z", "2026-12-05T10:20:00Z", distance_meters=1500),
+    _session("p2", 79, "2026-12-05T10:40:00Z", "2026-12-05T11:00:00Z", distance_meters=1600),
+    _session("p3", 79, "2026-12-05T11:20:00Z", "2026-12-05T11:40:00Z", distance_meters=1400),
+]
+
+
+def test_a_walk_broken_into_pieces_is_one_walk(client, token, logged_in):
+    from trackers.activity.models import ActivityPart
+
+    _send(client, token, [PIECES[2], PIECES[0], PIECES[1]])
+    walk = Activity.objects.get()
+    assert walk.started_at == parse_datetime("2026-12-05T10:00:00Z")
+    assert (walk.minutes, walk.distance_m) == (60, 4500)  # moving time
+    assert ActivityPart.objects.filter(activity=walk).count() == 3
+    page = logged_in.get(walk.get_absolute_url()).content.decode()
+    assert page.count("is-rest") >= 2 and "60 min moving" in page
+    _send(client, token, [PIECES[1]])  # a resend changes nothing
+    assert Activity.objects.count() == 1 and walk.parts.count() == 3
+    _send(client, token, deleted=[{"type": "exercise", "id": "p1"}])
+    walk = Activity.objects.get()
+    assert walk.started_at == parse_datetime("2026-12-05T10:40:00Z") and walk.minutes == 40
+
+
+def test_walks_far_apart_stay_apart(client, token):
+    late = _session("p9", 79, "2026-12-05T12:30:00Z", "2026-12-05T12:50:00Z")
+    _send(client, token, [PIECES[0], late])
+    assert Activity.objects.count() == 2
+
+
+OTHER = _session("o1", 0, "2026-12-05T16:00:00Z", "2026-12-05T16:40:00Z", distance_meters=2900)
+MORNING = datetime(2026, 12, 6, 9, 0, tzinfo=UTC)
+
+
+def test_an_other_workout_is_asked_about_and_logged_as_the_answer(client, token):
+    from journal import queue
+    from journal.models import Clarification
+    from trackers.activity import unknown
+
+    _send(client, token, [OTHER])
+    assert not Activity.objects.exists()
+    assert unknown.tick(MORNING - timedelta(minutes=1)) == 0
+    assert unknown.tick(MORNING) == 1
+    q = Clarification.objects.get(status="open")
+    assert "16:00 to 16:40 (40 min, 2.9 km)" in q.question
+    assert q.choices[0] == "Walk" and q.choices[-1] == "Not a workout"
+    queue.answer(q, "Walk")
+    a = Activity.objects.get()
+    assert (a.kind, a.minutes, a.distance_m) == ("walk", 40, 2900)
+    q.job.refresh_from_db()
+    assert q.job.status == "done"
+    assert unknown.tick(MORNING + timedelta(hours=1)) == 0  # asked once
+    _send(client, token, [OTHER])  # a resend doesn't ask again or log twice
+    assert Activity.objects.count() == 1
+    from agent.registry import registry
+
+    registry.get("activity").undo_entry(q.job.entry)  # undoing the answer's entry
+    assert not Activity.objects.exists()
+
+
+def test_the_question_shows_in_the_drawer_and_entry(client, token, logged_in):
+    from journal.models import Clarification
+    from trackers.activity import unknown
+
+    _send(client, token, [OTHER])
+    unknown.tick(MORNING)
+    q = Clarification.objects.get()
+    assert logged_in.get(q.job.entry.get_absolute_url()).status_code == 200
+    assert logged_in.get("/").status_code == 200
+
+
+def test_not_a_workout_logs_nothing(client, token):
+    from journal import queue
+    from journal.models import Clarification
+    from trackers.activity import unknown
+
+    _send(client, token, [OTHER])
+    unknown.tick(MORNING)
+    queue.answer(Clarification.objects.get(), "Not a workout")
+    assert not Activity.objects.exists()
+
+
+def test_an_other_workout_on_a_walk_is_dropped(client, token):
+    from trackers.activity.models import UnknownSession
+
+    on_walk = _session("o2", 0, "2026-12-05T10:05:00Z", "2026-12-05T10:30:00Z")
+    _send(client, token, [WALK, on_walk])
+    assert Activity.objects.count() == 1 and not UnknownSession.objects.exists()
+
+
+def test_a_strong_import_before_the_question_drops_it(client, token):
+    from journal.models import Clarification
+    from trackers.activity import unknown
+    from trackers.activity.models import UnknownSession
+
+    _send(client, token, [OTHER])
+    gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Leg Press", [SetData(reps=10, weight_kg=120)])],
+        start_time=datetime(2026, 12, 5, 16, 0).time(),
+    )
+    assert unknown.tick(MORNING) == 0
+    assert UnknownSession.objects.get().done and not Clarification.objects.exists()
+    assert not WatchSession.objects.exists()  # never joins the workout either
+
+
+def test_the_periodic_pass_claims_and_asks(client, token, monkeypatch):
+    from journal import worker
+
+    _send(client, token, [BIKE, OTHER])
+    # A workout saved without the signal (e.g. a bulk write) is caught by the tick.
+    Workout.objects.bulk_create(
+        [Workout(name="Legs", started_at=parse_datetime("2026-12-05T14:00:00Z"))]
+    )
+    assert Activity.objects.count() == 1
+    monkeypatch.setattr(worker.timezone, "now", lambda: MORNING)
+    worker.alerts_tick()
+    assert WatchSession.objects.get().workout.name == "Legs"
+    assert not Activity.objects.exists()
+    from journal.models import Clarification
+
+    assert Clarification.objects.filter(status="open").count() == 1

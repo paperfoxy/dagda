@@ -341,6 +341,17 @@ person names a day), then update_activity or delete_activity."""
             },
         )
 
+    def tick(self, now) -> None:
+        from trackers.activity import unknown
+
+        unknown.join_recent(now)
+        unknown.tick(now)
+
+    def answer_local(self, clarification, text: str) -> str:
+        from trackers.activity import unknown
+
+        return unknown.answer(clarification, text)
+
     def health_types(self) -> list[HealthType]:
         # Watch sessions away from the gym; the Gym tracker takes the gym ones.
         return [HealthType("exercise", services.save_health, services.forget_health)]

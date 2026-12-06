@@ -205,8 +205,13 @@ typing them. Every watch session lands in Out and about first. When a Gym workou
 saved (imported, typed, edited or merged), watch sessions whose time fits it (within 10
 minutes either side) move out of Out and about onto the workout; when a workout is
 deleted, they go back. Indoor cycling the watch files as a bike ride is pulled in the
-same way. Walks and hikes are never the gym's. The watch's "other workout" sessions are
-often wrong, so they are not imported at all. Sessions Strong writes to Health Connect
+same way. Walks and hikes are never the gym's. The worker's tick redoes this matching
+for the last three days. Watch walks and hikes less than 30 minutes apart (the watch
+paused and restarted) are joined into one, whose page shows walk / rest / walk; its time
+is the moving time (`manage.py join_walks` joins older history). The watch's "other
+workout" is often wrong: one that lines up with a workout or an activity is dropped; the
+rest are asked about in the question drawer from 9am the next morning (pick or type
+what it was, logged with the watch's times, or "Not a workout"). Sessions Strong writes to Health Connect
 are skipped (workouts come from its CSV import). Walks,
 runs, rides and other sessions go to Out and about, taking over a typed one of the same kind within the
 hour. Types Dagda doesn't use yet (heart rate and so on) are listed as `ignored` in the
@@ -528,7 +533,7 @@ How the current versions were reached:
 | | Phase 6 | Any watch session inside a gym workout is the gym's, so indoor cycling the watch files as a bike ride joins the workout | 0.29.0 |
 | | Phase 6 | Workout page: watch strip (timeline, sessions, heart rate); calories from heart rate when year born and sex are set | 0.30.0 |
 | | Phase 6 | Walks and hikes are never pulled into a workout (ones already pulled go back to Out and about); heart rate and heart-rate calories dropped (Health Connect doesn't send it); Strong's whole-visit sessions skipped | 0.31.0 |
-| | #94 | The watch never makes a workout: its sessions wait in Out and about and move onto a typed or Strong workout whose time fits (back out if it's deleted); empty "From watch" workouts go back to Out and about; "other workout" sessions ignored | 0.33.0 |
+| | #94 | The watch never makes a workout: its sessions wait in Out and about and move onto a typed or Strong workout whose time fits (back out if it's deleted); empty "From watch" workouts go back to Out and about; "other workout" sessions never join a workout; a periodic pass redoes the matching | 0.33.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -575,7 +580,7 @@ How the current versions were reached:
 | | Phase 6 | Walks, runs and rides from the watch; the watch's time and distance replace a typed one's | 0.10.0 |
 | | Phase 6 | Fix: rides inside a gym workout no longer show up here | 0.10.1 |
 | | Phase 6 | Fix: walks and hikes stay here even next to a gym workout | 0.10.2 |
-| | #94 | Every watch session lands here until a Gym workout's time fits it; the watch's "other workout" is ignored | 0.11.0 |
+| | #94 | Every watch session lands here until a Gym workout's time fits it; walks the watch broke into pieces are joined (walk / rest / walk on the page); an "other workout" that fits nothing is asked about in the drawer | 0.11.0 |
 | Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
 | | Phase 6 | Weigh-ins from Health Connect, with body fat and metabolic rate | 0.2.0 |
 | | Phase 6 | Body page: weight chart and trend, body composition, sleep timeline, water and steps for the week; dashboard Body card | 0.3.0 |

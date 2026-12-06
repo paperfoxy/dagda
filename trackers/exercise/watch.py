@@ -5,8 +5,9 @@ Ben, 6 Dec: a Gym workout only ever comes from a Strong CSV import or from typin
 lands in Out and about first. When a Gym workout exists, or is added later, a watch
 session whose time fits it is taken out of Out and about and put on the workout
 (claim). One that fits no workout stays in Out and about. Walks and hikes never join a
-workout. The watch's "other workout" type is often wrong, so it is not imported at all
-(agent.health.skip_exercise)."""
+workout. The watch's "other workout" type is often wrong: it never joins a workout, and
+Out and about drops it or asks what it was (trackers.activity.unknown). A periodic pass
+(claim_recent, the tracker's tick) redoes the matching for the last few days."""
 
 from __future__ import annotations
 
@@ -76,7 +77,9 @@ def save_health(records: list[dict], user) -> int:
     for r in records:
         if health.skip_exercise(r):
             continue
-        _code, name, _place = health.exercise_type(r)
+        code, name, _place = health.exercise_type(r)
+        if code in health.OTHER_TYPES:
+            continue  # never joins a workout (trackers.activity.unknown)
         try:
             start, end = health.when(r, "start_time"), health.when(r, "end_time")
         except health.BadRecord:
@@ -137,6 +140,20 @@ def claim(workout: Workout) -> int:
             )
             a.delete()
         moved += 1
+    return moved
+
+
+RECENT = timedelta(days=3)
+
+
+def claim_recent(now: datetime) -> int:
+    """The periodic pass (Ben, 6 Dec): every workout of the last few days takes any
+    watch session that fits it, whatever order things arrived in."""
+    moved = 0
+    for w in Workout.objects.filter(started_at__gte=now - RECENT).prefetch_related(
+        "watch_sessions"
+    ):
+        moved += claim(w)
     return moved
 
 

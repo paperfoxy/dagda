@@ -1811,6 +1811,13 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .wd-wsw { width: 9px; height: 9px; border-radius: 2px; background: #ff5b6e; box-shadow: 0 0 5px #ff5b6e; }
 .wd-wsw.is-bike { background: #8fd0ff; box-shadow: 0 0 5px #8fd0ff; }
 .wd-wk { text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A walk the watch broke into pieces (6 Dec): the same strip, moving parts in the
+   kind's colour, rests as dim gaps. */
+.oa-parts .wd-wlabel { color: var(--fam); text-shadow: 0 0 5px var(--fam); }
+.oa-parts .wd-wline i, .oa-parts .wd-wsw { background: var(--fam); box-shadow: 0 0 5px var(--fam); filter: none; }
+.oa-parts .wd-wline i { background: repeating-linear-gradient(90deg, var(--fam) 0 5px, transparent 5px 7px); filter: drop-shadow(0 0 4px var(--fam)); box-shadow: none; }
+.oa-parts .wd-wsw.is-rest { background: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.oa-parts .wd-wrow.is-rest { opacity: .6; }
 
 /* Body page (Ben picked A, 6 Dec): weight lime, fat amber, muscle blue, body water teal, sleep lavender, water aqua. */
 .bd-page { --bd-w: #c6ff5a; --bd-fat: #ffb340; --bd-mus: #6f8cff; --bd-rest: #4fd8c8; --bd-sleep: #b19bff; --bd-water: #4fc3ff; }

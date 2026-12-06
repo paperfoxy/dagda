@@ -60,16 +60,15 @@ def origin(record: dict) -> str:
 SKIP_EXERCISE_FROM = ("strong",)
 
 
-# Ben, 6 Dec: the watch's "other workout" sessions are often wrong, so none are imported.
-SKIP_EXERCISE_TYPES = (0,)
+# Ben, 6 Dec: the watch's "other workout" sessions are often wrong. One that lines up
+# with something logged is dropped; Out and about asks about the rest.
+OTHER_TYPES = (0,)
 
 
 def skip_exercise(record: dict) -> bool:
-    """Exercise records Dagda never imports: other apps' copies and "other workout"."""
+    """Exercise records Dagda never imports: other apps' copies."""
     app = origin(record).lower()
-    if any(s in app for s in SKIP_EXERCISE_FROM):
-        return True
-    return exercise_type(record)[0] in SKIP_EXERCISE_TYPES
+    return any(s in app for s in SKIP_EXERCISE_FROM)
 
 
 def keys(ids: list[str]) -> list[str]:
@@ -119,7 +118,7 @@ EXERCISE_TYPES: dict[int, tuple[str, str]] = {
     75: ("table tennis", OUT),
     76: ("tennis", OUT),
     79: ("walk", OUT),
-    # "Other workout": never imported (skip_exercise), Ben 6 Dec.
+    # "Other workout": dropped or asked about (OTHER_TYPES), Ben 6 Dec.
     0: ("workout", OUT),
 }
 

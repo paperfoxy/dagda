@@ -392,3 +392,8 @@ automatically. Set new_session only when the person says it was a separate worko
 
         # Watch sessions that fit a Gym workout; Out and about takes the rest.
         return [HealthType("exercise", watch.save_health, watch.forget_health)]
+
+    def tick(self, now) -> None:
+        from trackers.exercise import watch
+
+        watch.claim_recent(now)

@@ -111,3 +111,58 @@ class Activity(models.Model):
         """The pace split into its number and unit for a meter: ("6:05", "/km")."""
         value, _, unit = self.pace.partition(" ")
         return value, unit or "pace"
+
+
+class ActivityPart(models.Model):
+    """One watch session of an activity the watch broke into pieces (Ben, 6 Dec): it
+    paused and restarted during one walk, so close-together walks are joined into one
+    activity, walk / rest / walk. The activity's time is the moving time (its parts)."""
+
+    activity = models.ForeignKey(Activity, related_name="parts", on_delete=models.CASCADE)
+    external_key = models.CharField(max_length=200, unique=True)
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField()
+    distance_m = models.FloatField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["started_at"]
+
+    def __str__(self) -> str:
+        return f"{self.activity.kind} part {self.started_at:%H:%M}"
+
+    @property
+    def seconds(self) -> int:
+        return int((self.ended_at - self.started_at).total_seconds())
+
+
+class UnknownSession(models.Model):
+    """A watch session of type "other workout" (Ben, 6 Dec: often wrong). One that lines
+    up with a Gym workout or an activity is dropped; the rest wait here, and brigit's
+    question drawer asks what it was (trackers.activity.unknown)."""
+
+    external_key = models.CharField(max_length=200, unique=True)
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField()
+    distance_m = models.FloatField(null=True, blank=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
+    )
+    asked = models.ForeignKey(
+        "journal.Clarification",
+        null=True,
+        blank=True,
+        related_name="+",
+        on_delete=models.SET_NULL,
+    )
+    done = models.BooleanField(default=False, help_text="Answered, dismissed or dropped.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+    def __str__(self) -> str:
+        return f"other workout {self.started_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def seconds(self) -> int:
+        return int((self.ended_at - self.started_at).total_seconds())

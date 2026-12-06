@@ -8,7 +8,7 @@ from django.db.models import Count
 from django.utils import timezone
 
 from dagda.days import bounds, day_of, day_start
-from trackers.activity.models import Activity, normalise_kind
+from trackers.activity.models import Activity, ActivityPart, UnknownSession, normalise_kind
 
 
 def describe(activity: Activity) -> str:
@@ -64,37 +64,53 @@ SAME_OUTING = timedelta(minutes=60)  # a typed walk this close to the watch's is
 
 def save_health(records: list[dict], user) -> int:
     """HC Webhook `exercise` sessions (walks, runs, rides, and gym types that fit no Gym
-    workout), auto-detected or started on the watch. Keyed by Health Connect id. A typed activity
-    of the same family that started within the hour is taken over: the watch's time
-    and distance replace what was typed or estimated (synced data takes precedence)."""
+    workout), auto-detected or started on the watch. Keyed by Health Connect id. A typed
+    activity of the same family that started within the hour is taken over: the watch's
+    time and distance replace what was typed or estimated (synced data takes precedence).
+    A walk the watch broke into pieces is joined back up (pieces.join). An "other
+    workout" is dropped if it lines up with something, else kept to ask about."""
     from agent import health
+    from trackers.activity import pieces, unknown
     from trackers.activity.page import family
+    from trackers.exercise.models import WatchSession
+    from trackers.exercise.watch import during_workout, stays_out
 
     saved = 0
     for r in records:
         if health.skip_exercise(r):
             continue  # e.g. Strong's copy of a gym workout
-        _code, name, _place = health.exercise_type(r)
+        code, name, _place = health.exercise_type(r)
         try:
             start, end = health.when(r, "start_time"), health.when(r, "end_time")
         except health.BadRecord:
             continue
         if end <= start:
             continue
-        from trackers.exercise.models import WatchSession
-        from trackers.exercise.watch import during_workout, stays_out
-
         key = health.key(r, f"hc:exercise:{start.isoformat()}")
+        metres = health.number(r, "distance_meters", required=False)
+        if code in health.OTHER_TYPES:
+            known = UnknownSession.objects.filter(external_key=key).exists()
+            if not known and not unknown.lines_up(start, end):
+                unknown.save(key, start, end, metres, user)
+                saved += 1
+            continue
         if WatchSession.objects.filter(external_key=key, workout__isnull=False).exists():
             continue  # already on a Gym workout
         if not stays_out(name) and during_workout(start, end) is not None:
             continue  # fits a Gym workout: the Gym tracker takes it (never a walk)
+        part = ActivityPart.objects.filter(external_key=key).select_related("activity").first()
+        if part is not None:
+            part.started_at, part.ended_at, part.distance_m = start, end, metres
+            part.save()
+            pieces.recompute(part.activity)
+            pieces.join(part.activity)
+            saved += 1
+            continue
         fields = {
             "started_at": start,
             "duration_s": int((end - start).total_seconds()),
             "duration_estimated": False,
         }
-        metres = health.number(r, "distance_meters", required=False)
         if metres:
             fields.update(distance_m=round(metres), distance_estimated=False)
         row = Activity.objects.filter(external_key=key).first()
@@ -118,18 +134,30 @@ def save_health(records: list[dict], user) -> int:
             setattr(row, field, value)
         row.external_key = key
         row.save()
+        pieces.join(row)
         saved += 1
     return saved
 
 
 def forget_health(ids: list[str]) -> int:
     """Remove watch activities deleted from Health Connect. A typed one the watch took
-    over stays; it just loses the link."""
+    over stays; it just loses the link. A piece of a joined walk leaves the walk."""
     from agent import health
+    from trackers.activity import pieces, unknown
 
     keys = health.keys(ids)
-    removed, _ = Activity.objects.filter(
-        external_key__in=keys, source=Activity.Source.DEVICE
-    ).delete()
+    removed = unknown.forget(keys)
+    for part in ActivityPart.objects.filter(external_key__in=keys).select_related("activity"):
+        a = part.activity
+        part.delete()
+        removed += 1
+        if not a.parts.exists():
+            if a.source == Activity.Source.DEVICE:
+                a.delete()
+            else:
+                Activity.objects.filter(pk=a.pk).update(external_key=None)
+        else:
+            pieces.recompute(a)
+    gone, _ = Activity.objects.filter(external_key__in=keys, source=Activity.Source.DEVICE).delete()
     Activity.objects.filter(external_key__in=keys).update(external_key=None)
-    return removed
+    return removed + gone
