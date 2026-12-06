@@ -111,13 +111,13 @@ def tracker_alert_types() -> list[tuple[Tracker, AlertType]]:
     return [(t, a) for t in registry.enabled() for a in t.alert_types()]
 
 
-def health_types() -> dict[str, tuple[Tracker, HealthType]]:
-    """Every enabled tracker's Health Connect record kinds, by payload key ("sleep"),
-    in tracker order (weight comes before body_fat, which joins a weigh-in)."""
-    found: dict[str, tuple[Tracker, HealthType]] = {}
+def health_types() -> dict[str, list[tuple[Tracker, HealthType]]]:
+    """Every enabled tracker's Health Connect record kinds, by payload key ("sleep"), in
+    tracker order (weight comes before body_fat, which joins a weigh-in). A key can have
+    more than one taker: watch sessions ("exercise") go to Gym or Out and about by type,
+    and each takes only its own."""
+    found: dict[str, list[tuple[Tracker, HealthType]]] = {}
     for tracker in registry.enabled():
         for kind in tracker.health_types():
-            if kind.key in found:
-                raise ImproperlyConfigured(f"Health type {kind.key!r} is claimed twice.")
-            found[kind.key] = (tracker, kind)
+            found.setdefault(kind.key, []).append((tracker, kind))
     return found

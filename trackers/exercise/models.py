@@ -159,3 +159,40 @@ class Set(models.Model):
         if parts:
             return " in ".join(parts)
         return str(self)
+
+
+class WatchSession(models.Model):
+    """A gym session the watch recorded (stationary bike, weight machines...), from
+    Health Connect. It joins the workout logged at that time; with none, a bare
+    "From watch" workout is made and brigit later asks what was done."""
+
+    external_key = models.CharField(max_length=200, unique=True)
+    kind = models.CharField(max_length=80)
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField()
+    distance_m = models.FloatField(null=True, blank=True)
+    steps = models.PositiveIntegerField(null=True, blank=True)
+    avg_hr = models.PositiveSmallIntegerField(null=True, blank=True)
+    max_hr = models.PositiveSmallIntegerField(null=True, blank=True)
+    workout = models.ForeignKey(
+        Workout, null=True, blank=True, related_name="watch_sessions", on_delete=models.SET_NULL
+    )
+    asked = models.ForeignKey(
+        "journal.Entry",
+        null=True,
+        blank=True,
+        related_name="+",
+        on_delete=models.SET_NULL,
+        help_text="The entry made to ask what was done in it.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+    def __str__(self) -> str:
+        return f"{self.kind} from the watch ({self.started_at:%Y-%m-%d %H:%M})"
+
+    @property
+    def minutes(self) -> int:
+        return round((self.ended_at - self.started_at).total_seconds() / 60)

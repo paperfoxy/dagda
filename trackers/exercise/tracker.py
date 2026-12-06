@@ -385,3 +385,15 @@ automatically. Set new_session only when the person says it was a separate worko
         from trackers.exercise.alerts import ALERT_TYPES
 
         return ALERT_TYPES
+
+    def health_types(self):
+        from agent.contract import HealthType
+        from trackers.exercise import watch
+
+        # Watch sessions at the gym; Out and about takes the rest.
+        return [HealthType("exercise", watch.save_health, watch.forget_health)]
+
+    def tick(self, now) -> None:
+        from trackers.exercise import watch
+
+        watch.ask_unexplained(now)

@@ -49,3 +49,63 @@ def key(record: dict, fallback: str = "") -> str | None:
 
 def keys(ids: list[str]) -> list[str]:
     return [f"hc:{i}"[:200] for i in ids]
+
+
+# Health Connect exercise types (ExerciseSessionRecord.EXERCISE_TYPE_*; HC Webhook sends
+# the number as a string) -> (Dagda name, where it belongs). "gym" sessions join a Gym
+# workout; "out" ones become Out and about activities. Ben records gym visits on his
+# watch as stationary bike or weight machines (6 Dec); anything unlisted is "out".
+GYM, OUT = "gym", "out"
+EXERCISE_TYPES: dict[int, tuple[str, str]] = {
+    0: ("workout", GYM),
+    9: ("stationary bike", GYM),
+    10: ("boot camp", GYM),
+    13: ("calisthenics", GYM),
+    25: ("elliptical", GYM),
+    26: ("exercise class", GYM),
+    36: ("HIIT", GYM),
+    48: ("pilates", GYM),
+    54: ("rowing machine", GYM),
+    57: ("treadmill run", GYM),
+    69: ("stair machine", GYM),
+    70: ("strength training", GYM),
+    71: ("stretching", GYM),
+    81: ("weights", GYM),
+    83: ("yoga", GYM),
+    2: ("badminton", OUT),
+    5: ("basketball", OUT),
+    8: ("bike ride", OUT),
+    11: ("boxing", OUT),
+    16: ("dancing", OUT),
+    32: ("golf", OUT),
+    37: ("hike", OUT),
+    44: ("martial arts", OUT),
+    46: ("paddling", OUT),
+    51: ("climb", OUT),
+    53: ("rowing", OUT),
+    55: ("rugby", OUT),
+    56: ("run", OUT),
+    61: ("skiing", OUT),
+    64: ("football", OUT),
+    66: ("squash", OUT),
+    68: ("stair climb", OUT),
+    73: ("open water swim", OUT),
+    74: ("swim", OUT),
+    75: ("table tennis", OUT),
+    76: ("tennis", OUT),
+    79: ("walk", OUT),
+}
+
+
+def exercise_type(record: dict) -> tuple[int, str, str]:
+    """(code, name, "gym" | "out") of an exercise record."""
+    raw = record.get("type")
+    try:
+        code = int(raw)
+    except (TypeError, ValueError):
+        code = -1
+    name, place = EXERCISE_TYPES.get(code, ("", OUT))
+    title = record.get("title")
+    if not name:
+        name = str(title or raw or "activity").replace("_", " ").lower()[:80]
+    return code, name, place

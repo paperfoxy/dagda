@@ -55,3 +55,72 @@ def undo_job(job) -> int:
 
 def claim_records(entry, job) -> None:
     Activity.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
+
+
+# -- Health Connect ---------------------------------------------------------------------
+
+SAME_OUTING = timedelta(minutes=60)  # a typed walk this close to the watch's is the same
+
+
+def save_health(records: list[dict], user) -> int:
+    """HC Webhook `exercise` sessions done away from the gym (walks, runs, rides...),
+    auto-detected or started on the watch. Keyed by Health Connect id. A typed activity
+    of the same family that started within the hour is taken over: the watch's time
+    and distance replace what was typed or estimated (synced data takes precedence)."""
+    from agent import health
+    from trackers.activity.page import family
+
+    saved = 0
+    for r in records:
+        _code, name, place = health.exercise_type(r)
+        if place != health.OUT:
+            continue
+        try:
+            start, end = health.when(r, "start_time"), health.when(r, "end_time")
+        except health.BadRecord:
+            continue
+        if end <= start:
+            continue
+        key = health.key(r, f"hc:exercise:{start.isoformat()}")
+        fields = {
+            "started_at": start,
+            "duration_s": int((end - start).total_seconds()),
+            "duration_estimated": False,
+        }
+        metres = health.number(r, "distance_meters", required=False)
+        if metres:
+            fields.update(distance_m=round(metres), distance_estimated=False)
+        row = Activity.objects.filter(external_key=key).first()
+        if row is None:
+            row = (
+                Activity.objects.filter(
+                    external_key__isnull=True,
+                    started_at__gte=start - SAME_OUTING,
+                    started_at__lte=start + SAME_OUTING,
+                )
+                .order_by("started_at")
+                .first()
+            )
+            if row is not None and family(row.kind) != family(name):
+                row = None
+        if row is None:
+            row = Activity(kind=name, source=Activity.Source.DEVICE, user=user)
+        for field, value in fields.items():
+            setattr(row, field, value)
+        row.external_key = key
+        row.save()
+        saved += 1
+    return saved
+
+
+def forget_health(ids: list[str]) -> int:
+    """Remove watch activities deleted from Health Connect. A typed one the watch took
+    over stays; it just loses the link."""
+    from agent import health
+
+    keys = health.keys(ids)
+    removed, _ = Activity.objects.filter(
+        external_key__in=keys, source=Activity.Source.DEVICE
+    ).delete()
+    Activity.objects.filter(external_key__in=keys).update(external_key=None)
+    return removed

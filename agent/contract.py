@@ -226,3 +226,7 @@ class Tracker(ABC):
     def health_types(self) -> list[HealthType]:
         """Health Connect records this tracker takes from the phone (POST /api/health)."""
         return []
+
+    def tick(self, now: datetime) -> None:
+        """Background upkeep, run every few minutes on the worker's alerts thread."""
+        return None
