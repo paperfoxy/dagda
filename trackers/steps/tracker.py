@@ -88,7 +88,7 @@ def _delete_steps(ctx: ToolContext, args: StepDayIdArgs) -> ToolResult:
 class StepsTracker(Tracker):
     slug = "steps"
     name = "Steps"
-    version = "0.3.2"
+    version = "0.4.0"
     icon = "footprints"
     dashboard_order = 55
     description = (
@@ -102,6 +102,7 @@ class StepsTracker(Tracker):
 - Step totals are found by id: find_steps shows each one as [id N]."""
     change_guidance = """- log_steps sets the day's TOTAL; logging again for the same day replaces \
 it. "8.5k" is 8500. Never estimate steps from a walk.
+- No count given: call ask_user for it. If they answer "Leave it blank", log nothing.
 - To correct a total, log the new one for that day. To remove one, find_steps then \
 delete_steps."""
 
@@ -133,9 +134,8 @@ delete_steps."""
         return f"Steps today so far: {today:,}" if today is not None else ""
 
     def entry_records(self, entry) -> list[EntryRecord]:
-        url = reverse("activity_overview")
         return [
-            EntryRecord(services.describe(r), url)
+            EntryRecord(services.describe(r), reverse("steps:day", args=[r.day.isoformat()]))
             for r in StepDay.objects.filter(source_entry=entry)
         ]
 

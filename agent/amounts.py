@@ -31,12 +31,15 @@ def _answers(ctx: ToolContext) -> list[str]:
 def _entry_text(ctx: ToolContext) -> str:
     """The entry, plus what the person said when brigit asked what they meant (that
     answer is part of what the task reads, so "200 g rice" there is an amount given)."""
-    from journal.models import Clarification, Job
+    from journal.models import Clarification, Entry, Job
 
     meant = Clarification.objects.filter(
         job__entry=ctx.entry, job__kind=Job.Kind.ANALYSE, status="answered"
     ).values_list("answer", flat=True)
-    return " ".join([ctx.entry.text, *meant])
+    # A watch entry is Dagda's own question ("from 14:00 to 15:20 (80 min)"), not
+    # something the person typed: only their answers count (review 4).
+    typed = "" if ctx.entry.source == Entry.Source.WATCH else ctx.entry.text
+    return " ".join([typed, *meant])
 
 
 def _is(answer: str, choice: str) -> bool:
@@ -67,6 +70,7 @@ def chose_estimate(ctx: ToolContext) -> bool:
 
 
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+_HALF = re.compile(r"\b(\d+)\s*(?:and a half\b|½)", re.IGNORECASE)
 
 
 def typed_numbers(ctx: ToolContext) -> list[float] | None:
@@ -77,6 +81,7 @@ def typed_numbers(ctx: ToolContext) -> list[float] | None:
         return None
     text = " ".join([_entry_text(ctx), *_answers(ctx)])
     text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
+    text = _HALF.sub(lambda m: f"{m.group(1)}.5", text)  # "7 and a half" is 7.5
     return [float(n.replace(",", ".")) for n in _NUMBER.findall(text)]
 
 

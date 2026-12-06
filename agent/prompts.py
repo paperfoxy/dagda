@@ -27,7 +27,8 @@ recorded in the same message), put that task's id in depends_on. Only use earlie
 - Messages are typed fast on a phone. Read misspellings, slang and missing words as \
 what they sound like: "bowl o soop" is a bowl of soup, "leg dat" is leg day, "aple" is \
 an apple. Write the instruction with the words spelled right.
-- A food or drink on its own, even one word, is something eaten: log it as a meal.
+- A food or drink on its own, even one word, is something eaten: log it as a meal. \
+Plain water is the exception: it goes to the water tracker only. Tea goes to both.
 - Return an empty task list only if nothing in the message fits any tracker. Then add \
 0 to 3 guesses at what the person meant. Each guess is something a tracker can record, \
 written "Log <what> (<tracker name>)" with a tracker name exactly as listed, like \

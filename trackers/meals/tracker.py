@@ -433,11 +433,14 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.27.1"
+    version = "0.27.2"
     menu_url = "meals:today"
     icon = "fork-knife"
     dashboard_order = 10  # first card, on the left
-    description = "Food and drink: meals, snacks, foods' nutrition and recipes."
+    description = (
+        "Food and drink: meals, snacks, foods' nutrition and recipes. Not plain water "
+        "(the water tracker has it)."
+    )
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
         "a food's nutrition or a recipe is its own task."

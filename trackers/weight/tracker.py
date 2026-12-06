@@ -175,6 +175,19 @@ def _log_weigh_in(ctx: ToolContext, args: LogWeighInArgs) -> ToolResult:
         measured = ctx.entered_at  # no time: weighed when it was typed
     else:
         measured = days.at_on(day, time(12, 0))
+    phone = services.same_go(measured, typed=False)
+    if phone is not None:
+        # The scales already sent this go to the phone: its weight wins, and the body
+        # composition typed here joins it (review 4) rather than a second weigh-in.
+        _apply_extras(phone, args)
+        if args.notes and not phone.notes:
+            phone.notes = args.notes
+        phone.save()
+        return ToolResult(
+            True,
+            f"The phone already has this weigh-in; added what was typed to it: {_with_id(phone)}",
+            {"weigh_in_id": phone.pk},
+        )
     weigh_in = WeighIn(
         user=ctx.entry.user if ctx.entry else None,
         measured_at=measured.replace(second=0, microsecond=0),
@@ -231,7 +244,7 @@ def _update_weigh_in(ctx: ToolContext, args: UpdateWeighInArgs) -> ToolResult:
 class WeightTracker(Tracker):
     slug = "weight"
     name = "Weight"
-    version = "0.4.0"
+    version = "0.5.0"
     icon = "scales"
     dashboard_order = 40
     description = (
@@ -245,7 +258,7 @@ class WeightTracker(Tracker):
         """The Body card: the 12-week weight chart, then last night, this week's sleep
         average and the 4-week weight change."""
         from trackers.activity.page import week_start
-        from trackers.sleep.models import Night
+        from trackers.sleep import services as sleep_services
         from trackers.weight import body
 
         profile = body.profile()
@@ -257,7 +270,8 @@ class WeightTracker(Tracker):
             icon="person",
             context={
                 "weight": body.weight(today, profile.height_cm if profile else None),
-                "last": Night.objects.order_by("-woke_at").first(),
+                # Only a night that ended today counts as "last night" (review 4).
+                "last": sleep_services.on(today),
                 "url": reverse("body"),
                 "sleep_avg": body.sleep(week_start(today), today, 8)["avg"],
             },
@@ -313,7 +327,7 @@ delete_weigh_in."""
         return f"Last weigh-in: {services.describe(last)}" if last else ""
 
     def entry_records(self, entry) -> list[EntryRecord]:
-        url = reverse("settings") + "#st-you"
+        url = reverse("body")
         return [
             EntryRecord(services.describe(w), url)
             for w in WeighIn.objects.filter(source_entry=entry)

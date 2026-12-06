@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 from django.urls import reverse
+from django.utils.dateparse import parse_datetime
 
 from devices.models import Device
 from trackers.sleep import services as sleep
@@ -261,3 +262,37 @@ def test_a_day_spread_evenly_keeps_its_calendar_date(client, token, settings):
     _send(client, token, {"steps": _hours("2026-12-06", [(2, 100), (9, 2000), (13, 50)])})
     assert steps.on(date(2026, 12, 5)) == 48 * 93 + 48 * 94 + 100
     assert steps.on(date(2026, 12, 6)) == 2050
+
+
+def test_a_phone_weigh_in_fills_the_typed_one_from_the_same_go(client, token):
+    """Review 4 B3: one go on the gym scales gave two weigh-ins (typed and synced)."""
+    typed = WeighIn.objects.create(
+        measured_at=parse_datetime("2026-12-05T08:40:00Z"), weight_kg=130.0, fat_kg=55
+    )
+    _send(
+        client,
+        token,
+        {
+            "weight": [
+                {"kilograms": 130.4, "time": "2026-12-05T08:00:00Z", "metadata": {"id": "w-9"}}
+            ]
+        },
+    )
+    w = WeighIn.objects.get()
+    assert w.pk == typed.pk and w.weight_kg == 130.4 and w.fat_kg == 55
+    assert w.source == "device" and w.external_key == "hc:w-9"
+
+
+def test_a_bug_in_one_tracker_does_not_lose_the_others(client, token, monkeypatch):
+    """Review 4 B6: each tracker saves in its own savepoint and a failure is alerted."""
+    from journal.models import Alert
+    from trackers.sleep import services as sleep_services
+
+    def broken(records, user):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(sleep_services, "save_health", broken)
+    r = _send(client, token, PAYLOAD)
+    assert r.status_code == 200 and r.json()["failed"] == ["sleep"]
+    assert StepBucket.objects.exists() and not Night.objects.exists()
+    assert Alert.objects.filter(kind="dagda.task_failed").count() == 1

@@ -100,17 +100,32 @@ def save_health(records: list[dict], user) -> int:
             continue
         if not 20 <= kg <= 400:
             continue
-        WeighIn.objects.update_or_create(
-            external_key=health.key(r, f"hc:weight:{at.isoformat()}"),
-            defaults={
-                "measured_at": at,
-                "weight_kg": round(kg, 2),
-                "source": WeighIn.Source.DEVICE,
-                "user": user,
-            },
-        )
+        key = health.key(r, f"hc:weight:{at.isoformat()}")
+        row = WeighIn.objects.filter(external_key=key).first() or same_go(at, typed=True)
+        if row is None:
+            row = WeighIn(user=user)
+        # The phone's weight and time win; typed body composition on the row stays.
+        row.external_key = key
+        row.measured_at = at
+        row.weight_kg = round(kg, 2)
+        row.source = WeighIn.Source.DEVICE
+        row.save()
         saved += 1
     return saved
+
+
+SAME_GO = timedelta(hours=2)  # a typed weigh-in this close to the phone's is the same one
+
+
+def same_go(at, *, typed: bool) -> WeighIn | None:
+    """The other half of one go on the scales (review 4): for a phone weigh-in, a typed
+    one within 2 hours that no phone record has claimed; for a typed one, the phone's."""
+    near = WeighIn.objects.filter(measured_at__gte=at - SAME_GO, measured_at__lte=at + SAME_GO)
+    if typed:
+        near = near.filter(source=WeighIn.Source.TYPED, external_key__isnull=True)
+    else:
+        near = near.filter(source=WeighIn.Source.DEVICE)
+    return min(near, key=lambda w: abs(w.measured_at - at), default=None)
 
 
 def _reading(at):

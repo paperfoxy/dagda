@@ -14,9 +14,14 @@ PINT_ML = 568
 UNITS = {"ml": 1, "l": 1000, "litre": 1000, "liter": 1000, "pint": PINT_ML}
 
 
+# Words for a saved container (review 4: "a cup of tea" asked how much every time).
+ALIASES = {"cup": "mug", "cups": "mug", "cuppa": "mug"}
+
+
 def find_container(name: str) -> Container | None:
     """A saved container by name, forgiving plurals: "glasses", "big mugs"."""
     key = normalise(name)
+    key = ALIASES.get(key, key)
     for candidate in (key, key.removesuffix("es"), key.removesuffix("s")):
         found = Container.objects.filter(name=candidate).first()
         if found:

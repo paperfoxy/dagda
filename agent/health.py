@@ -75,7 +75,6 @@ def keys(ids: list[str]) -> list[str]:
 # watch as stationary bike or weight machines (6 Dec); anything unlisted is "out".
 GYM, OUT = "gym", "out"
 EXERCISE_TYPES: dict[int, tuple[str, str]] = {
-    0: ("workout", GYM),
     9: ("stationary bike", GYM),
     10: ("boot camp", GYM),
     13: ("calisthenics", GYM),
@@ -112,6 +111,9 @@ EXERCISE_TYPES: dict[int, tuple[str, str]] = {
     75: ("table tennis", OUT),
     76: ("tennis", OUT),
     79: ("walk", OUT),
+    # "Other workout": the gym's only when it lies on a logged workout (review 4), like
+    # any other non-gym type, else Out and about's rather than a bare gym workout.
+    0: ("workout", OUT),
 }
 
 

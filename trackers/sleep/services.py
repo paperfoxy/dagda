@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from django.utils import timezone
 
 from dagda.days import bounds, day_of, day_start
-from trackers.sleep.models import Night
+from trackers.sleep.models import Night, stage_name
 
 
 def describe(n: Night) -> str:
@@ -21,10 +21,14 @@ def on(day: date) -> Night | None:
     """The night that ended on this day: the longest, if more than one (a nap). A night
     from the phone wins over a typed one (Ben: synced data takes precedence)."""
     start, end = bounds(day)
-    nights = list(Night.objects.filter(woke_at__gte=start, woke_at__lt=end))
+    return pick(list(Night.objects.filter(woke_at__gte=start, woke_at__lt=end)))
+
+
+def pick(nights: list[Night]) -> Night | None:
+    """Of one day's nights: the phone's first, then the longest."""
     synced = [n for n in nights if n.source == Night.Source.DEVICE]
     nights = synced or nights
-    return max(nights, key=lambda n: n.minutes, default=None)
+    return max(nights, key=lambda n: n.in_bed_minutes, default=None)
 
 
 def recent(today: date, days: int = 14) -> list[Night]:
@@ -68,7 +72,7 @@ def save_health(records: list[dict], user) -> int:
             try:
                 stages.append(
                     {
-                        "stage": str(s.get("stage", "")).lower(),
+                        "stage": stage_name(s.get("stage", "")),
                         "start": health.when(s, "start_time").isoformat(),
                         "end": health.when(s, "end_time").isoformat(),
                     }

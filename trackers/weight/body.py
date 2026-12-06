@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from dagda import days
 from journal.models import Profile
+from trackers.sleep import services as sleep_services
 from trackers.sleep.models import Night
 from trackers.water.models import Drink
 from trackers.weight.models import WeighIn
@@ -106,7 +107,11 @@ def weight(today: date, height_cm: float | None) -> dict:
 def sleep(week: date, today: date, goal_h: float) -> dict:
     """The week's nights (each on the day woken), placed on a 20:00 to 12:00 timeline."""
     lo, hi = days.bounds(week)[0], days.bounds(week + timedelta(days=6))[1]
-    nights = {n.day: n for n in Night.objects.filter(woke_at__gte=lo, woke_at__lt=hi)}
+    by_day: dict[date, list[Night]] = {}
+    for n in Night.objects.filter(woke_at__gte=lo, woke_at__lt=hi):
+        by_day.setdefault(n.day, []).append(n)
+    # The same pick as sleep.services.on: the phone's night first, then the longest.
+    nights = {d: sleep_services.pick(ns) for d, ns in by_day.items()}
     rows = []
     for i in range(7):
         d = week + timedelta(days=i)
@@ -120,7 +125,7 @@ def sleep(week: date, today: date, goal_h: float) -> dict:
             start = start.replace(tzinfo=woke.tzinfo)
             from_h = (asleep - start).total_seconds() / 3600
             left = min(max(from_h, 0), SLEEP_SPAN_H)
-            right = min(max(from_h + n.minutes / 60, 0), SLEEP_SPAN_H)
+            right = min(max(from_h + n.in_bed_minutes / 60, 0), SLEEP_SPAN_H)
             row.update(
                 left=round(left / SLEEP_SPAN_H * 100, 2),
                 width=round((right - left) / SLEEP_SPAN_H * 100, 2),
@@ -140,8 +145,14 @@ def sleep(week: date, today: date, goal_h: float) -> dict:
             {"x": round(h / SLEEP_SPAN_H * 100, 2), "label": f"{(SLEEP_FROM_H + h) % 24:02d}"}
             for h in range(0, SLEEP_SPAN_H + 1, 4)
         ],
-        "last": Night.objects.order_by("-woke_at").first(),
+        "last": latest_night(),
     }
+
+
+def latest_night() -> Night | None:
+    """The night of the newest day with one, picked as sleep.services.on does."""
+    newest = Night.objects.order_by("-woke_at").first()
+    return sleep_services.on(newest.day) if newest else None
 
 
 def water(week: date, today: date, goal: int) -> dict:

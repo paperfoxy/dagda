@@ -202,7 +202,9 @@ numbers win: a day's phone steps replace a typed total, and a phone night is the
 for its day. Body fat and metabolic rate join the weigh-in from the same go on the scales.
 Watch sessions at the gym (stationary bike, weights, rowing machine...) join the Gym
 workout logged around then; with none, a bare "From watch" workout is made, and if
-nothing is added to it within 3 hours brigit asks what you did. Any other session that
+nothing is added to it by 9am the next day brigit asks what you did. A Strong CSV
+import takes a bare workout of the same visit over (its sessions move to the Strong
+workout). Any other session that
 overlaps a gym workout (indoor cycling the watch calls a bike ride) joins it too, except
 walks and hikes, which are never the gym's. Sessions Strong writes to Health Connect
 are skipped (workouts come from its CSV import). Walks,

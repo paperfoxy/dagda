@@ -3,12 +3,14 @@
 Ben records gym visits on his watch as stationary bike or weight machines (6 Dec). A
 session joins the workout logged around that time. With none, a bare "From watch"
 workout is made at once, so a workout typed afterwards joins it (find_open_session).
-If it still has nothing in it a few hours later, brigit is asked to find out what was
-done: an entry is queued that names the session, and the Gym task asks the questions."""
+If it still has nothing in it at 9am the next day, brigit is asked to find out what was
+done: an entry is queued that names the session, and the Gym task asks the questions.
+Ben still logs gym sessions in Strong (6 Dec), so that waits for a Strong import, which
+takes the bare workout over (adopt_bare)."""
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -17,7 +19,7 @@ from dagda.days import day_of
 from trackers.exercise.models import Source, WatchSession, Workout
 
 NEAR = timedelta(minutes=90)  # a workout starting this close to the session is the same visit
-ASK_AFTER = timedelta(hours=3)  # time to type the workout before brigit asks
+ASK_AT = time(9, 0)  # brigit asks the morning after (Ben logs in Strong, imported later)
 ASK_WITHIN = timedelta(days=3)  # older sessions are left alone
 BARE = "From watch"
 
@@ -67,6 +69,9 @@ def save_health(records: list[dict], user) -> int:
     from agent import health
 
     saved = 0
+    # Gym types first: a bike ride the watch filed before the weights only counts as the
+    # gym's once the weights have made (or found) the workout it sits next to.
+    records = sorted(records, key=lambda r: health.exercise_type(r)[2] != health.GYM)
     for r in records:
         if health.skip_exercise(r):
             continue
@@ -121,6 +126,31 @@ def _stretch_bare(workout: Workout) -> None:
     workout.save(update_fields=["started_at", "duration_seconds"])
 
 
+def adopt_bare(workout: Workout) -> int:
+    """A Strong workout takes over the bare "From watch" workout(s) of the same visit:
+    their watch sessions move onto it and the empty bare workout goes. Returns how many."""
+    if workout.name.startswith(BARE):
+        return 0
+    length = timedelta(seconds=workout.duration_seconds) if workout.duration_seconds else GUESS
+    start, end = workout.started_at, workout.started_at + length
+    bare = Workout.objects.filter(
+        name__startswith=BARE,
+        started_at__lt=end + NEAR,
+        started_at__gt=start - timedelta(hours=6),
+    ).exclude(pk=workout.pk)
+    taken = 0
+    for b in bare:
+        if b.exercises.exists() or day_of(b.started_at) != day_of(start):
+            continue
+        b_end = b.started_at + timedelta(seconds=b.duration_seconds or 0)
+        if not (b.started_at - NEAR < end and start < b_end + NEAR):
+            continue
+        b.watch_sessions.update(workout=workout)
+        b.delete()
+        taken += 1
+    return taken
+
+
 def forget_health(ids: list[str]) -> int:
     """A session deleted from Health Connect goes, and so does a bare workout it made
     that nothing was ever added to."""
@@ -147,26 +177,36 @@ def _question(sessions: list[WatchSession]) -> str:
     end = timezone.localtime(max(s.ended_at for s in sessions))
     kinds = " and ".join(dict.fromkeys(s.kind for s in sessions))
     minutes = round((end - start).total_seconds() / 60)
+    day = day_of(start)
     return (
-        f"My watch recorded a gym session on {day_of(start):%a %-d %b}: {kinds}, from "
-        f"{start:%H:%M} to {end:%H:%M} ({minutes} min). I haven't logged what I did. "
-        "Ask me what I did and add it to that workout."
+        f"My watch recorded a gym session on {day:%a %-d %b} ({day.isoformat()}): {kinds}, "
+        f"from {start:%H:%M} to {end:%H:%M} ({minutes} min). I haven't logged what I did. "
+        f"Ask me what I did and log it with date {day.isoformat()} and start_time "
+        f"{start:%H:%M}, so it joins that workout."
     )
 
 
+def ask_from(ended: datetime) -> datetime:
+    """9am on the calendar day after the session ended."""
+    next_day = timezone.localtime(ended).date() + timedelta(days=1)
+    return timezone.make_aware(datetime.combine(next_day, ASK_AT))
+
+
 def ask_unexplained(now: datetime) -> int:
-    """Queue one entry per bare watch workout still empty a few hours on. Returns how many."""
+    """Queue one entry per bare watch workout still empty at 9am the next day. Returns how many."""
     from journal import queue
     from journal.models import Entry
 
     waiting = WatchSession.objects.filter(
         asked__isnull=True,
         workout__isnull=False,
-        ended_at__lte=now - ASK_AFTER,
+        ended_at__lte=now,
         ended_at__gte=now - ASK_WITHIN,
     ).select_related("workout")
     by_workout: dict[int, list[WatchSession]] = {}
     for s in waiting:
+        if now < ask_from(s.ended_at):
+            continue
         if not s.workout.exercises.exists():
             by_workout.setdefault(s.workout_id, []).append(s)
     for sessions in by_workout.values():

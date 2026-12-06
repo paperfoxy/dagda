@@ -2,7 +2,7 @@
 sessions joined to the workout logged then, or a bare one brigit asks about."""
 
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from django.utils.dateparse import parse_datetime
@@ -111,13 +111,16 @@ def test_with_no_workout_a_bare_one_is_made_and_brigit_asks_later(client, token)
     assert bare.name == "From watch: stationary bike"
     assert bare.duration_seconds == 80 * 60  # 14:00 to 15:20, both sessions
     ended = parse_datetime(WEIGHTS["end_time"])
-    assert ask_unexplained(ended + timedelta(hours=1)) == 0  # time to type it first
-    assert ask_unexplained(ended + timedelta(hours=4)) == 1
+    assert ask_unexplained(ended + timedelta(hours=4)) == 0  # waits for a Strong import
+    morning = datetime(2026, 12, 6, 9, 0, tzinfo=ended.tzinfo)
+    assert ask_unexplained(morning - timedelta(minutes=1)) == 0
+    assert ask_unexplained(morning) == 1
     entry = Entry.objects.get()
     assert entry.source == "watch"
     assert "stationary bike and weights, from 14:00 to 15:20 (80 min)" in entry.text
+    assert "date 2026-12-05 and start_time 14:00" in entry.text
     assert entry.jobs.filter(kind="analyse").exists()
-    assert ask_unexplained(ended + timedelta(hours=5)) == 0  # asked once
+    assert ask_unexplained(morning + timedelta(hours=1)) == 0  # asked once
 
 
 def test_a_workout_typed_afterwards_fills_the_bare_one(client, token):
@@ -128,8 +131,7 @@ def test_a_workout_typed_afterwards_fills_the_bare_one(client, token):
         start_time=datetime(2026, 12, 5, 14, 30).time(),
     )
     assert Workout.objects.count() == 1
-    ended = parse_datetime(WEIGHTS["end_time"])
-    assert ask_unexplained(ended + timedelta(hours=4)) == 0
+    assert ask_unexplained(datetime(2026, 12, 6, 10, 0, tzinfo=UTC)) == 0
     assert not Entry.objects.exists()
 
 
@@ -143,7 +145,7 @@ def test_the_worker_tick_runs_tracker_upkeep(client, token, monkeypatch):
     from journal import worker
 
     _send(client, token, [BIKE])
-    later = parse_datetime(BIKE["end_time"]) + timedelta(hours=4)
+    later = datetime(2026, 12, 6, 9, 30, tzinfo=UTC)  # the morning after
     monkeypatch.setattr(worker.timezone, "now", lambda: later)
     worker.alerts_tick()
     assert Entry.objects.filter(source="watch").count() == 1
@@ -276,3 +278,46 @@ def test_migration_drops_a_session_lying_over_the_others(client, token):
         "hc:bike-1",
         "hc:lift-1",
     }
+
+
+def test_a_ride_before_the_weights_in_one_sync_is_the_gyms(client, token):
+    """Review 4 B1: the ride came first in the payload, so Gym skipped it (no workout
+    yet) and Out and about then skipped it too (it lay on the new bare workout)."""
+    ride = _session("r1", 8, "2026-12-05T14:00:00Z", "2026-12-05T14:25:00Z")
+    _send(client, token, [ride, WEIGHTS])
+    assert set(WatchSession.objects.values_list("kind", flat=True)) == {
+        "indoor bike ride",
+        "weights",
+    }
+    assert Workout.objects.count() == 1 and not Activity.objects.exists()
+
+
+def test_an_other_workout_away_from_the_gym_is_out_and_about(client, token):
+    _send(client, token, [_session("o1", 0, "2026-12-05T10:00:00Z", "2026-12-05T10:40:00Z")])
+    assert not Workout.objects.exists()
+    assert Activity.objects.get().kind == "workout"
+
+
+def test_a_strong_import_takes_over_the_bare_workout(client, token):
+    from trackers.exercise.strong import import_strong
+
+    _send(client, token, [BIKE, WEIGHTS])
+    csv_text = (
+        "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,"
+        "Notes,Workout Notes,RPE\n"
+        "2026-12-05 14:05:00,Legs,1h 10m,Leg Press,1,120,10,,,,,\n"
+    )
+    import_strong(csv_text)
+    w = Workout.objects.get()
+    assert w.source == "strong" and w.watch_sessions.count() == 2
+
+
+def test_a_watch_entry_is_not_numbers_typed(db):
+    """Review 4 B2: the times in Dagda's own question switched the Gym guard off."""
+    from django.utils import timezone
+
+    from agent.amounts import gave_numbers
+    from agent.contract import ToolContext
+
+    e = Entry.objects.create(text="My watch recorded a gym session ... (60 min).", source="watch")
+    assert not gave_numbers(ToolContext(now=timezone.now(), entry=e))

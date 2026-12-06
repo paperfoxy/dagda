@@ -136,3 +136,18 @@ def test_settings_shows_latest_weigh_in_and_bmi(logged_in, user):
 def test_routing_keeps_lifted_and_food_weights_out():
     description = WeightTracker().description
     assert "Never food weights or weights lifted" in description
+
+
+def test_typed_body_composition_joins_the_phones_weigh_in():
+    """Review 4 B3: typed after the scales synced, the numbers go onto the phone's row."""
+    phone = WeighIn.objects.create(
+        measured_at=timezone.make_aware(datetime(2026, 12, 6, 7, 50)),
+        weight_kg=130.4,
+        source=WeighIn.Source.DEVICE,
+        external_key="hc:w-1",
+    )
+    result = _run("log_weigh_in", weight=130.2, fat_kg=55, muscle_kg=37)
+    assert result.ok, result.message
+    phone.refresh_from_db()
+    assert WeighIn.objects.count() == 1
+    assert (phone.weight_kg, phone.fat_kg, phone.muscle_kg) == (130.4, 55, 37)
