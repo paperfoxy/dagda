@@ -440,6 +440,8 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
         request.POST or None,
         initial={
             "height_cm": profile.height_cm,
+            "birth_year": profile.birth_year,
+            "sex": profile.sex,
             "theme": themes.get(profile.theme).slug,
             "day_starts_late": profile.day_starts_late,
             **{name: getattr(profile, name) for name in (*TARGET_FIELDS, *GOAL_FIELDS)},
@@ -453,6 +455,8 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
     if request.method == "POST" and form.is_valid() and not alert_errors and not container_errors:
         alert_settings.save(request.POST)
         profile.height_cm = form.cleaned_data["height_cm"]
+        profile.birth_year = form.cleaned_data["birth_year"]
+        profile.sex = form.cleaned_data["sex"] or ""
         profile.theme = form.cleaned_data["theme"] or profile.theme
         profile.day_starts_late = form.cleaned_data["day_starts_late"]
         for name in (*TARGET_FIELDS, *GOAL_FIELDS):

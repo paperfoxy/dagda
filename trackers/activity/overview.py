@@ -190,7 +190,7 @@ def day_rings(selected: date, today: date, weight: float | None) -> list[dict]:
     goals = activity_goals()
     steps = per_day(selected, selected + timedelta(days=6))
     gyms, outs = _range(selected, selected + timedelta(days=6))
-    gyms = list(gyms.prefetch_related("exercises__exercise", "exercises__sets"))
+    gyms = list(gyms.prefetch_related("exercises__exercise", "exercises__sets", "watch_sessions"))
     outs = annotate(list(outs), weight)
     for w in gyms:
         annotate_workout(w, weight)

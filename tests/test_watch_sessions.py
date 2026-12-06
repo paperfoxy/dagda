@@ -192,3 +192,41 @@ def test_migration_moves_rides_already_filed(client, token):
     importlib.import_module("trackers.exercise.migrations.0006_move_indoor_rides").move(apps, None)
     assert not Activity.objects.exists()
     assert WatchSession.objects.get().workout == workout
+
+
+def test_heart_rate_prices_the_workout(client, token, user):
+    from journal.models import Profile
+    from trackers.exercise.calories import annotate_workout, hr_kcal
+
+    Profile.objects.create(user=user, birth_year=1990, sex="male")
+    workout, _ = gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[
+            ("Cycling (Stationary)", [SetData(distance_m=8000, duration_s=20 * 60)]),
+            ("Bench Press", [SetData(reps=8, weight_kg=80), SetData(reps=8, weight_kg=80)]),
+        ],
+        start_time=datetime(2026, 12, 5, 14, 0).time(),
+        duration_seconds=80 * 60,
+    )
+    annotate_workout(workout, 80)
+    met_total = workout.kcal
+    assert not workout.kcal_hr
+    _send(client, token, [BIKE, WEIGHTS])
+    workout = Workout.objects.prefetch_related(
+        "watch_sessions", "exercises__exercise", "exercises__sets"
+    ).get()
+    annotate_workout(workout, 80)
+    assert workout.kcal_hr and workout.kcal != met_total
+    bike = hr_kcal(128, 25, 80, 36, "male")
+    blocks = list(workout.exercises.all())
+    assert round(blocks[0].kcal) == round(bike) and blocks[0].watch_hr == 128
+    assert blocks[1].kcal_hr is False  # the weights session has no heart rate
+
+
+def test_no_heart_profile_keeps_effort_estimates(client, token):
+    from trackers.exercise.calories import annotate_workout
+
+    _send(client, token, [BIKE])
+    workout = Workout.objects.get()
+    annotate_workout(workout, 80)
+    assert not workout.kcal_hr

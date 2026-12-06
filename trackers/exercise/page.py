@@ -249,7 +249,9 @@ def history_page(
 
 def _dress(qs, weight: float | None, cats: dict) -> list[Workout]:
     workouts = list(
-        qs.prefetch_related("exercises__exercise", "exercises__sets").order_by("-started_at")
+        qs.prefetch_related("exercises__exercise", "exercises__sets", "watch_sessions").order_by(
+            "-started_at"
+        )
     )
     session_records: dict[int, dict[int, list[str]]] = {}
     for w in workouts:
@@ -482,6 +484,7 @@ def workout_detail(workout_pk: int, weight: float | None, cats: dict) -> Workout
         w.stats.append({"key": "vol", "label": "per km", "value": 0, "text": pace})
     else:
         w.stats.append({"key": "vol", "label": "kg lifted", "value": round(tonnage) or None})
+    _watch(w)
     muscles: Counter = Counter()
     w.records = []
     for we in blocks:
@@ -650,4 +653,42 @@ def exercise_page(exercise: ExerciseType) -> dict:
         "unit": "km" if cardio else "kg e1RM",
         "records": records.personal_records(exercise, hist),
         "sessions": list(reversed(hist)),
+    }
+
+
+def _watch(w: Workout) -> None:
+    """The watch's view of a workout (Health Connect sessions joined to it): each
+    session with its clock times and heart rate, the span they cover, and the average
+    heart rate over that span (weighted by length)."""
+    sessions = sorted(w.watch_sessions.all(), key=lambda s: s.started_at)
+    w.watch = None
+    if not sessions:
+        return
+    start, end = sessions[0].started_at, max(s.ended_at for s in sessions)
+    span = (end - start).total_seconds() or 1
+    rows = []
+    for s in sessions:
+        rows.append(
+            {
+                "kind": s.kind,
+                "start": timezone.localtime(s.started_at),
+                "end": timezone.localtime(s.ended_at),
+                "minutes": s.minutes,
+                "avg_hr": s.avg_hr,
+                "max_hr": s.max_hr,
+                "left": round((s.started_at - start).total_seconds() / span * 100, 2),
+                "width": round((s.ended_at - s.started_at).total_seconds() / span * 100, 2),
+                "bike": "bike" in s.kind,
+            }
+        )
+    timed = [(s.minutes, s.avg_hr) for s in sessions if s.avg_hr]
+    w.watch = {
+        "sessions": rows,
+        "start": timezone.localtime(start),
+        "end": timezone.localtime(end),
+        "minutes": round(span / 60),
+        "avg_hr": round(sum(m * h for m, h in timed) / sum(m for m, _ in timed))
+        if timed and sum(m for m, _ in timed)
+        else None,
+        "max_hr": max((s.max_hr for s in sessions if s.max_hr), default=None),
     }
