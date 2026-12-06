@@ -88,7 +88,7 @@ def _delete_steps(ctx: ToolContext, args: StepDayIdArgs) -> ToolResult:
 class StepsTracker(Tracker):
     slug = "steps"
     name = "Steps"
-    version = "0.3.1"
+    version = "0.3.2"
     icon = "footprints"
     dashboard_order = 55
     description = (

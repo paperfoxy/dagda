@@ -231,7 +231,8 @@ def post_health(request: HttpRequest) -> JsonResponse:
                 rows = [r for r in records if isinstance(r, dict)]
                 saved[key] = sum(kind.save(rows, owner) for _tracker, kind in takers)
         gone: dict[str, list[str]] = {}
-        for d in data.get("deleted") or []:
+        deleted = data.get("deleted")
+        for d in deleted if isinstance(deleted, list) else []:
             if isinstance(d, dict) and isinstance(d.get("id"), str):
                 gone.setdefault(str(d.get("type", "")), []).append(d["id"])
         for key, ids in gone.items():

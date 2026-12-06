@@ -50,6 +50,7 @@ def claim_records(entry, job) -> None:
 # -- Health Connect ---------------------------------------------------------------------
 
 LONG = timedelta(hours=20)  # a record this long is a whole day's total
+MAX_BUCKET = 200_000  # more than this in one record is junk (and too big for SQLite)
 
 
 def _bucket_day(start, end) -> date:
@@ -123,7 +124,7 @@ def save_health(records: list[dict], user) -> int:
             count = int(health.number(r, "count"))
         except health.BadRecord:
             continue
-        if count < 0 or end < start:
+        if not 0 <= count <= MAX_BUCKET or end < start:
             continue
         key = health.key(r, f"hc:steps:{start.isoformat()}")
         # Anything else covering the same time is replaced: the same hour sent again, or

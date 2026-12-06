@@ -176,6 +176,21 @@ def test_bad_records_are_skipped(client, token):
     assert r.status_code == 200 and r.json()["saved"] == {"steps": 0, "weight": 0}
 
 
+def test_odd_payloads_are_read_not_crashed_on(client, token):
+    """Review 4: a time with no offset, a "deleted" that is not a list and a step count
+    too big for SQLite each gave a 500, so HC Webhook would resend the payload forever."""
+    r = _send(client, token, {"weight": [{"kilograms": 82, "time": "2026-12-05T07:00:00"}]})
+    assert r.status_code == 200 and r.json()["saved"] == {"weight": 1}
+    assert _send(client, token, {"deleted": 5}).status_code == 200
+    huge = {
+        "count": 10**30,
+        "start_time": "2026-12-05T10:00:00Z",
+        "end_time": "2026-12-05T10:15:00Z",
+    }
+    r = _send(client, token, {"steps": [huge]})
+    assert r.status_code == 200 and r.json()["saved"] == {"steps": 0}
+
+
 def test_only_devices_allowed_health(client, db, user):
     _d, other = Device.create_with_token("Button", allow_entries=True)
     assert _send(client, other, PAYLOAD).status_code == 403

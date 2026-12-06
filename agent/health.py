@@ -7,7 +7,7 @@ updates the same row and a deletion finds it."""
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from django.utils import timezone
 
@@ -25,7 +25,7 @@ def when(record: dict, field: str) -> datetime:
     except ValueError as exc:
         raise BadRecord(f"{field} is not a time") from exc
     if timezone.is_naive(moment):
-        moment = timezone.make_aware(moment, timezone.utc)
+        moment = moment.replace(tzinfo=UTC)  # the docs promise an offset; read none as UTC
     return moment
 
 
