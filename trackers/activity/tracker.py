@@ -222,7 +222,7 @@ def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
 class ActivityTracker(Tracker):
     slug = "activity"
     name = "Out and about"
-    version = "0.10.3"
+    version = "0.11.0"
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30
@@ -340,6 +340,17 @@ person names a day), then update_activity or delete_activity."""
                 "stats": [m for m in page.week_stats(week, today) if m["key"] == "streak"],
             },
         )
+
+    def tick(self, now) -> None:
+        from trackers.activity import unknown
+
+        unknown.join_recent(now)
+        unknown.tick(now)
+
+    def answer_local(self, clarification, text: str) -> str:
+        from trackers.activity import unknown
+
+        return unknown.answer(clarification, text)
 
     def health_types(self) -> list[HealthType]:
         # Watch sessions away from the gym; the Gym tracker takes the gym ones.

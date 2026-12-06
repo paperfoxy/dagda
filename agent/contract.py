@@ -230,3 +230,8 @@ class Tracker(ABC):
     def tick(self, now: datetime) -> None:
         """Background upkeep, run every few minutes on the worker's alerts thread."""
         return None
+
+    def answer_local(self, clarification, text: str) -> str:
+        """Handle the answer to a question this tracker asked itself (its
+        tool_call_id starts "local:<slug>:"), without brigit. Returns the task result."""
+        raise NotImplementedError

@@ -104,6 +104,20 @@ def wait_for_answer(job: Job, now=None) -> None:
     job.save(update_fields=["status", "locked_until", "updated_at"])
 
 
+# Clarification.tool_call_id of a question a tracker asked itself: "local:<slug>:...".
+LOCAL = "local:"
+
+
+def _answer_local(clarification: Clarification, text: str) -> str:
+    from agent.registry import registry
+
+    slug = clarification.tool_call_id.split(":")[1]
+    tracker = registry.get(slug)
+    if tracker is None:
+        return f"Tracker {slug!r} is not enabled."
+    return tracker.answer_local(clarification, text)
+
+
 def answer(clarification: Clarification, text: str, now=None) -> None:
     """Record the person's answer and put the task back in the queue, where it
     carries on from the saved conversation."""
@@ -122,6 +136,11 @@ def answer(clarification: Clarification, text: str, now=None) -> None:
         clarification.answer = text
         clarification.answered_at = now
         clarification.save()
+        if clarification.tool_call_id.startswith(LOCAL):
+            # A question Dagda asked itself (no brigit conversation): the tracker
+            # handles the answer at once.
+            complete(job, _answer_local(clarification, text), now)
+            return
         if job.kind == Job.Kind.ANALYSE:
             # "What did you mean?": the entry is read again with the answer added
             # (agent.runner.entry_text), so nothing goes on the old conversation.

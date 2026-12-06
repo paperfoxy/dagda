@@ -23,7 +23,6 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django.db import transaction
 from django.utils import timezone
 
-from trackers.exercise import watch
 from trackers.exercise.models import Set, Source, Workout, WorkoutExercise
 from trackers.exercise.services import get_or_create_exercise
 
@@ -310,7 +309,6 @@ def import_strong(
                     external_key=pw.key,
                 )
                 report.workouts_new += 1
-            watch.adopt_bare(workout)
             for order, (exercise_name, sets) in enumerate(pw.exercises.items(), start=1):
                 exercise = get_or_create_exercise(exercise_name)
                 notes = pw.exercise_notes.get(exercise_name, "")

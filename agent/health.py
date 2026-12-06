@@ -60,7 +60,13 @@ def origin(record: dict) -> str:
 SKIP_EXERCISE_FROM = ("strong",)
 
 
+# Ben, 6 Dec: the watch's "other workout" sessions are often wrong. One that lines up
+# with something logged is dropped; Out and about asks about the rest.
+OTHER_TYPES = (0,)
+
+
 def skip_exercise(record: dict) -> bool:
+    """Exercise records Dagda never imports: other apps' copies."""
     app = origin(record).lower()
     return any(s in app for s in SKIP_EXERCISE_FROM)
 
@@ -71,8 +77,9 @@ def keys(ids: list[str]) -> list[str]:
 
 # Health Connect exercise types (ExerciseSessionRecord.EXERCISE_TYPE_*; HC Webhook sends
 # the number as a string) -> (Dagda name, where it belongs). "gym" sessions join a Gym
-# workout; "out" ones become Out and about activities. Ben records gym visits on his
-# watch as stationary bike or weight machines (6 Dec); anything unlisted is "out".
+# type; "out" ones are done away from it. Ben records gym visits on his watch as
+# stationary bike or weight machines (6 Dec). Every session lands in Out and about
+# first and moves onto a Gym workout only when one fits its time (trackers.exercise.watch).
 GYM, OUT = "gym", "out"
 EXERCISE_TYPES: dict[int, tuple[str, str]] = {
     9: ("stationary bike", GYM),
@@ -111,8 +118,7 @@ EXERCISE_TYPES: dict[int, tuple[str, str]] = {
     75: ("table tennis", OUT),
     76: ("tennis", OUT),
     79: ("walk", OUT),
-    # "Other workout": the gym's only when it lies on a logged workout (review 4), like
-    # any other non-gym type, else Out and about's rather than a bare gym workout.
+    # "Other workout": dropped or asked about (OTHER_TYPES), Ben 6 Dec.
     0: ("workout", OUT),
 }
 

@@ -13,6 +13,14 @@
       </header>
       <p class="oa-line">{% if activity.effort %}<span class="oa-effort oa-{{ activity.effort }}">{{ activity.effort }}</span>{% endif %}{% if activity.notes %}{{ activity.notes }}{% elif not activity.effort %}<span class="muted">No notes.</span>{% endif %}</p>
       {% include "activity/_meters.html" %}
+      {% if parts %}
+        {# The watch paused and restarted: the pieces joined into one, with the rests between. #}
+        <div class="lcd wd-watch oa-parts">
+          <div class="wd-wtop"><span class="wd-wlabel"><i class="ph ph-watch" aria-hidden="true"></i> watch</span>{% with last=parts|last %}<span class="wd-wspan">{{ parts.0.start|time:"H:i" }}–{{ last.end|time:"H:i" }} · {{ activity.minutes }} min moving</span>{% endwith %}</div>
+          <div class="wd-wline" aria-hidden="true">{% for x in parts %}{% if x.kind != "rest" %}<i style="left: {{ x.left }}%; width: {{ x.width }}%"></i>{% endif %}{% endfor %}</div>
+          {% for x in parts %}<div class="wd-wrow{% if x.kind == "rest" %} is-rest{% endif %}"><i class="wd-wsw{% if x.kind == "rest" %} is-rest{% endif %}" aria-hidden="true"></i><span class="wd-wk">{{ x.kind }}</span><span>{{ x.start|time:"H:i" }}–{{ x.end|time:"H:i" }}</span><span>{{ x.minutes }} min</span></div>{% endfor %}
+        </div>
+      {% endif %}
       {% if activity.estimated %}<p class="muted small">~ {% if activity.distance_estimated %}Distance{% else %}Time{% endif %} worked out from your usual pace. Edit it if you know the real one.</p>{% endif %}
     </section>
 

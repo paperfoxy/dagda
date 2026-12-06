@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from dagda import days
 from journal.models import body_weight_kg
-from trackers.activity import pace, page
+from trackers.activity import pace, page, pieces
 from trackers.activity.forms import ActivityForm
 from trackers.activity.models import Activity
 
@@ -64,6 +64,7 @@ def activity_detail(request, pk):
             "usual": pace.compare(activity),
             "best": best,
             "weight": body_weight_kg(request.user),
+            "parts": pieces.rests(activity),
         },
     )
 
