@@ -194,6 +194,57 @@ def test_migration_moves_rides_already_filed(client, token):
     assert WatchSession.objects.get().workout == workout
 
 
+def test_a_walk_next_to_a_gym_workout_stays_out(client, token):
+    workout, _ = gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Bench Press", [SetData(reps=5, weight_kg=80)])],
+        start_time=datetime(2026, 12, 5, 10, 30).time(),
+        duration_seconds=60 * 60,
+    )
+    _send(client, token, [WALK])
+    assert list(Activity.objects.values_list("kind", flat=True)) == ["walk"]
+    assert not WatchSession.objects.exists()
+    assert workout.watch_sessions.count() == 0
+
+
+def test_migration_gives_walks_back(client, token):
+    import importlib
+
+    from django.apps import apps
+
+    workout, _ = gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Bench Press", [SetData(reps=5, weight_kg=80)])],
+        start_time=datetime(2026, 12, 5, 10, 30).time(),
+    )
+    WatchSession.objects.create(
+        external_key="hc:walk-1",
+        kind="indoor walk",
+        started_at=parse_datetime(WALK["start_time"]),
+        ended_at=parse_datetime(WALK["end_time"]),
+        distance_m=3600.4,
+        workout=workout,
+    )
+    bare = Workout.objects.create(
+        name="From watch: walk", started_at=parse_datetime(WALK["start_time"])
+    )
+    WatchSession.objects.create(
+        external_key="hc:walk-2",
+        kind="walk",
+        started_at=parse_datetime(WALK["start_time"]),
+        ended_at=parse_datetime(WALK["end_time"]),
+        workout=bare,
+    )
+    importlib.import_module("trackers.exercise.migrations.0007_walks_back_out").give_back(
+        apps, None
+    )
+    assert not WatchSession.objects.exists()
+    walk = Activity.objects.get(external_key="hc:walk-1")
+    assert (walk.kind, walk.minutes, walk.distance_m, walk.source) == ("walk", 45, 3600, "device")
+    assert Activity.objects.count() == 2
+    assert list(Workout.objects.all()) == [workout]
+
+
 def test_heart_rate_prices_the_workout(client, token, user):
     from journal.models import Profile
     from trackers.exercise.calories import annotate_workout, hr_kcal

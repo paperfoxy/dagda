@@ -81,10 +81,10 @@ def save_health(records: list[dict], user) -> int:
             continue
         if end <= start:
             continue
-        from trackers.exercise.watch import during_workout
+        from trackers.exercise.watch import during_workout, stays_out
 
-        if during_workout(start, end) is not None:
-            continue  # inside a gym workout: the Gym tracker takes it
+        if not stays_out(name) and during_workout(start, end) is not None:
+            continue  # inside a gym workout: the Gym tracker takes it (never a walk)
         key = health.key(r, f"hc:exercise:{start.isoformat()}")
         fields = {
             "started_at": start,
