@@ -40,6 +40,21 @@ def forget() -> None:
     _cached = None
 
 
+# Dates outside this range come only from hand-edited URLs, and adding a week or a day to
+# date.min or date.max overflows, so pages treat them as no date at all.
+EARLIEST = date(1900, 1, 1)
+LATEST = date(2999, 12, 31)
+
+
+def parse_day(value: str | None) -> date | None:
+    """A YYYY-MM-DD date from a URL, or None if it isn't one Dagda can show."""
+    try:
+        day = date.fromisoformat(value or "")
+    except (TypeError, ValueError):
+        return None
+    return day if EARLIEST <= day <= LATEST else None
+
+
 def start_time() -> time:
     return time(start_hour())
 

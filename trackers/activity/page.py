@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from django.urls import reverse
 from django.utils import timezone
 
+from dagda import days
 from dagda.days import bounds as day_bounds
 from dagda.days import day_of
 from dagda.segments import clock
@@ -301,7 +302,4 @@ def month_by_kind(today: date) -> list[dict]:
 
 
 def parse_week(value: str, today: date) -> date:
-    try:
-        return week_start(date.fromisoformat(value))
-    except ValueError:
-        return week_start(today)
+    return week_start(days.parse_day(value) or today)

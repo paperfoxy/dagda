@@ -30,10 +30,9 @@ def day_view(request, day: str | None = None):
     if day is None:
         the_day = today
     else:
-        try:
-            the_day = date.fromisoformat(day)
-        except ValueError as exc:
-            raise Http404("Not a date.") from exc
+        the_day = days.parse_day(day)
+        if the_day is None:
+            raise Http404("Not a date.")
     totals = services.day_totals(the_day)
     targets = nutrition_targets(request.user)
     for meal in totals.meals:
