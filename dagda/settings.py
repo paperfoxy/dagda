@@ -78,6 +78,7 @@ INSTALLED_APPS = [
     "trackers.activity",
     "trackers.meals",
     "trackers.weight",
+    "trackers.water",
 ]
 
 MIDDLEWARE = [
@@ -185,7 +186,9 @@ LOGGING = {
 LLM_BASE_URL = env_str("LLM_BASE_URL", "http://brigit.lan:8080/v1")
 LLM_MODEL = env_str("LLM_MODEL", "")
 LLM_TIMEOUT_S = env_int("LLM_TIMEOUT_S", 300)
-DAGDA_TRACKERS = env_list("DAGDA_TRACKERS", default=["exercise", "activity", "meals", "weight"])
+DAGDA_TRACKERS = env_list(
+    "DAGDA_TRACKERS", default=["exercise", "activity", "meals", "weight", "water"]
+)
 # Qwen3-style "thinking" before answering. Slower on CPU; worth it mainly for splitting.
 LLM_THINKING_ANALYSE = env_bool("LLM_THINKING_ANALYSE", default=False)
 # Force the analyse reply into the plan's JSON schema with a llama.cpp grammar.

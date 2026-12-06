@@ -17,9 +17,9 @@ def _page(client):
     return client.get(reverse("dashboard")).content.decode()
 
 
-# Trackers with no dashboard card yet: Weight's card waits on Ben's Body page design
-# (Phase 6 plan).
-NO_CARD = {"weight"}
+# Trackers with no card of their own: Weight's waits on Ben's Body page design
+# (Phase 6 plan); Water's strip sits on the Meals card (Ben, 6 Dec).
+NO_CARD = {"weight", "water"}
 
 
 def test_every_tracker_has_a_card_with_the_log_box(logged_in):
@@ -104,7 +104,7 @@ def test_default_widget_is_none():
 
 def test_meals_card_shows_gauges_and_comes_first(logged_in):
     page = _page(logged_in)
-    assert 'class="meals-widget"' in page and "gauge-kcal" in page
+    assert 'class="meals-widget' in page and "gauge-kcal" in page
     assert page.index("widget-meals") < page.index("widget-activity")
 
 

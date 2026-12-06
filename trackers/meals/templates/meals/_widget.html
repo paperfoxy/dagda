@@ -1,4 +1,5 @@
 {# The meals page's gauges, shrunk: the card matches the Exercise card's heatmap panel. #}
-<div class="meals-widget">
+<div class="meals-widget{% if w.water %} has-water{% endif %}">
   {% with gauges=w.gauges %}{% include "meals/_gauges.html" %}{% endwith %}
+  {% with water=w.water %}{% include "meals/_water.html" %}{% endwith %}
 </div>

@@ -433,7 +433,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.26.0"
+    version = "0.27.0"
     menu_url = "meals:today"
     icon = "fork-knife"
     dashboard_order = 10  # first card, on the left
@@ -637,14 +637,18 @@ remove_dish or delete_meal."""
 
     def dashboard_widget(self, request, today: date) -> Widget:
         from journal.models import nutrition_targets
-        from trackers.meals.views import gauges
+        from trackers.meals.views import gauges, water_gauge
 
         totals = services.day_totals(today)
         return Widget(
             template="meals/_widget.html",
             url=reverse("meals:today"),
             period="Today",
-            context={"gauges": gauges(totals.total, nutrition_targets(request.user))},
+            context={
+                "gauges": gauges(totals.total, nutrition_targets(request.user)),
+                # Ben (6 Dec): the water strip sits on the dashboard card too.
+                "water": water_gauge(today, request.user),
+            },
         )
 
     def entry_records(self, entry) -> list[EntryRecord]:
