@@ -1,0 +1,80 @@
+from datetime import date, datetime, timedelta
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+
+from trackers.sleep.models import Night
+from trackers.water.models import Drink
+from trackers.weight import body
+from trackers.weight.models import WeighIn
+
+pytestmark = pytest.mark.django_db
+
+TODAY = date(2026, 12, 6)
+
+
+def _at(day, hh, mm=0):
+    return timezone.make_aware(datetime(day.year, day.month, day.day, hh, mm))
+
+
+def _weigh(day, kg, fat=None, muscle=None):
+    return WeighIn.objects.create(
+        measured_at=_at(day, 8), weight_kg=kg, fat_kg=fat, muscle_kg=muscle
+    )
+
+
+def test_the_page_renders_empty(logged_in):
+    page = logged_in.get(reverse("body")).content.decode()
+    assert "No weigh-ins in the last 12 weeks" in page
+    assert "No nights yet" in page
+
+
+def test_the_page_renders_with_data(logged_in):
+    today = date.today()
+    for i in range(6):
+        _weigh(today - timedelta(weeks=5 - i), 85 - i * 0.5, fat=20 - i * 0.2, muscle=34)
+    Night.objects.create(asleep_at=_at(today, 0, 30) - timedelta(hours=1), woke_at=_at(today, 7))
+    Drink.objects.create(drunk_at=_at(today, 10), ml=500)
+    page = logged_in.get(reverse("body")).content.decode()
+    assert "82.5" in page and "bd-trend" in page
+    assert "Fat" in page and "kg now" in page
+    assert 'class="bd-sbar"' in page
+    menu = page[page.index('class="dropdown appmenu"') : page.index("</details>")]
+    assert ">Body</a>" in menu
+
+
+def test_weight_change_and_trends():
+    _weigh(TODAY - timedelta(weeks=11), 86.0, fat=21.0, muscle=34.0)
+    _weigh(TODAY - timedelta(weeks=5), 84.0, fat=20.0)
+    _weigh(TODAY - timedelta(days=1), 82.5, fat=19.0, muscle=34.5)
+    w = body.weight(TODAY, 180)
+    assert w["latest"].weight_kg == 82.5
+    assert w["d4"] == -1.5 and w["d12"] == -3.5
+    assert w["bmi"] == 25.5
+    assert w["fat"]["change"] == -2.0 and w["fat"]["now"] == 19.0
+    assert w["muscle"]["change"] == 0.5  # only the two weigh-ins with muscle
+
+
+def test_one_weigh_in_has_no_change_or_trends():
+    _weigh(TODAY, 82.0, fat=18.0)
+    w = body.weight(TODAY, None)
+    assert w["d4"] is None and w["d12"] is None and w["fat"] is None and w["bmi"] is None
+
+
+def test_a_night_sits_on_the_timeline():
+    monday = date(2026, 11, 30)
+    Night.objects.create(asleep_at=_at(monday, 0) - timedelta(hours=1), woke_at=_at(monday, 7))
+    s = body.sleep(monday, TODAY, 8)
+    row = s["rows"][0]
+    # 23:00 is 3 h into a 16 h timeline from 20:00, and 8 h long.
+    assert row["left"] == 18.75 and row["width"] == 50.0 and row["hit"]
+    assert s["avg"] == 8.0 and s["count"] == 1
+
+
+def test_water_counts_each_drink_once():
+    monday = date(2026, 11, 30)
+    Drink.objects.create(drunk_at=_at(monday, 10), ml=600, count=2)  # "2 glasses"
+    Drink.objects.create(drunk_at=_at(monday, 14), ml=2000)
+    w = body.water(monday, TODAY, 2500)
+    assert w["rows"][0]["ml"] == 2600 and w["rows"][0]["hit"] and w["hit"] == 1

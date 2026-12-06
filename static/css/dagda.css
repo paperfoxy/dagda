@@ -1804,7 +1804,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .wd-wsw.is-bike { background: #8fd0ff; box-shadow: 0 0 5px #8fd0ff; }
 .wd-wk { text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Body page MOCK (6 Dec): weight lime, fat amber, muscle blue, the rest teal, sleep lavender, water aqua. */
+/* Body page (Ben picked A, 6 Dec): weight lime, fat amber, muscle blue, body water teal, sleep lavender, water aqua. */
 .bd-page { --bd-w: #c6ff5a; --bd-fat: #ffb340; --bd-mus: #6f8cff; --bd-rest: #4fd8c8; --bd-sleep: #b19bff; --bd-water: #4fc3ff; }
 .bd-deck { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
 .bd-chart { height: 210px; padding: 12px 36px 24px 12px; }
@@ -1831,18 +1831,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .bd-comp-row .lc-l { white-space: nowrap; }
 .bd-m-fat .lc-v { color: var(--bd-fat); } .bd-m-muscle .lc-v { color: var(--bd-mus); } .bd-m-water .lc-v { color: var(--bd-rest); }
 @media (max-width: 760px) { .bd-deck { grid-template-columns: 1fr; } .bd-comp-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-/* B: composition columns */
-.bd-comp { padding: 12px 14px 24px 12px; }
-.bd-ccol { position: absolute; bottom: 0; top: 0; width: 8px; display: flex; flex-direction: column-reverse; }
-.bd-ccol i { display: block; width: 100%; }
-.bd-fat { background: var(--bd-fat); box-shadow: 0 0 4px var(--bd-fat); }
-.bd-muscle { background: var(--bd-mus); box-shadow: 0 0 4px var(--bd-mus); }
-.bd-rest { background: var(--bd-rest); opacity: .6; }
-.bd-ccol .bd-rest { order: 1; } .bd-ccol .bd-muscle { order: 2; } .bd-ccol .bd-fat { order: 3; }
-.bd-key { margin-top: 8px; }
-.bd-key .sw.bd-fat { background: var(--bd-fat); } .bd-key .sw.bd-muscle { background: var(--bd-mus); } .bd-key .sw.bd-rest { background: var(--bd-rest); }
-.bd-key .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
-/* Sleep A: timeline */
+/* Sleep: the week's nights on a 20:00-12:00 timeline */
 .bd-h { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; }
 .bd-sleep { display: grid; gap: 6px; padding: 10px 12px; font: .74rem var(--mono, monospace); color: var(--lcd-fg); }
 .bd-saxis, .bd-srow { display: grid; grid-template-columns: 34px minmax(0, 1fr) 48px; gap: 10px; align-items: center; }
@@ -1855,17 +1844,8 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .bd-srow.is-future { opacity: .35; }
 .bd-srow.is-today .bd-sd { color: var(--bd-sleep); }
 .bd-sh { text-align: right; }
-/* Sleep B: hours columns */
-.bd-shours { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 220px; padding: 10px 12px 6px; font: .72rem var(--mono, monospace); color: var(--lcd-fg); }
-.bd-scol { display: grid; grid-template-rows: auto 1fr auto 26px; justify-items: center; gap: 3px; min-height: 0; }
-.bd-scol .bd-sbar { position: relative; width: 60%; height: 100%; display: flex; align-items: flex-end; background: rgba(255,255,255,.03); border-radius: 2px; }
-.bd-scol .bd-sbar i { display: block; width: 100%; background: repeating-linear-gradient(0deg, var(--bd-sleep) 0 5px, transparent 5px 7px); opacity: .75; }
-.bd-scol.is-hit .bd-sbar i { opacity: 1; filter: drop-shadow(0 0 4px var(--bd-sleep)); }
-.bd-scol.is-future { opacity: .35; }
-.bd-st { font-size: .58rem; opacity: .7; text-align: center; line-height: 1.2; }
 .bd-water { --steps: var(--bd-water); }
 .bd-water .oa-sk { font-size: .52rem; }
-.bd-sg { position: absolute; left: -20%; right: -20%; border-top: 1px dashed var(--lcd-fg); opacity: .6; }
 .bd-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
 .bd-pair > .card { margin: 0; }
 .bd-under { padding: 14px 16px; }
@@ -1878,3 +1858,5 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .bd-mhi, .bd-mlo { position: absolute; right: 6px; font: .6rem var(--mono, monospace); color: var(--lcd-fg); opacity: .7; }
 .bd-mhi { top: 8px; } .bd-mlo { bottom: 8px; }
 .bd-mini + .bd-delta { margin-top: 8px; }
+.bd-nochart { display: grid; place-items: center; padding: 16px; font-size: .85rem; color: var(--lcd-fg); }
+.bd-nochart p { margin: 0; max-width: 40ch; }

@@ -223,7 +223,7 @@ def _update_weigh_in(ctx: ToolContext, args: UpdateWeighInArgs) -> ToolResult:
 class WeightTracker(Tracker):
     slug = "weight"
     name = "Weight"
-    version = "0.2.0"
+    version = "0.3.0"
     icon = "scales"
     dashboard_order = 40
     description = (
