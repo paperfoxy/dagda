@@ -13,6 +13,7 @@ through without its own sign-in, so every view here checks the token first.
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable
 from functools import wraps
 
@@ -35,6 +36,7 @@ from journal.models import Entry
 
 MAX_TEXT = 2000
 MAX_BODY = 16 * 1024
+logger = logging.getLogger(__name__)
 MAX_HEALTH_BODY = 8 * 1024 * 1024  # a first sync can hold two days of every type
 
 
@@ -224,23 +226,53 @@ def post_health(request: HttpRequest) -> JsonResponse:
     saved: dict[str, int] = {}
     removed = 0
     ignored = []
+    failed: list[str] = []
     with transaction.atomic():
         for key, takers in kinds.items():
             records = data.get(key)
             if isinstance(records, list) and records:
                 rows = [r for r in records if isinstance(r, dict)]
-                saved[key] = sum(kind.save(rows, owner) for _tracker, kind in takers)
+                saved[key] = sum(
+                    _safely(tracker, key, failed, lambda k=kind, rows=rows: k.save(rows, owner))
+                    for tracker, kind in takers
+                )
         gone: dict[str, list[str]] = {}
-        for d in data.get("deleted") or []:
+        deleted = data.get("deleted")
+        for d in deleted if isinstance(deleted, list) else []:
             if isinstance(d, dict) and isinstance(d.get("id"), str):
                 gone.setdefault(str(d.get("type", "")), []).append(d["id"])
         for key, ids in gone.items():
-            for _tracker, kind in kinds.get(key, []):
+            for tracker, kind in kinds.get(key, []):
                 if kind.forget:
-                    removed += kind.forget(ids)
+                    removed += _safely(tracker, key, failed, lambda k=kind, ids=ids: k.forget(ids))
     for key, value in data.items():
         if isinstance(value, list) and key not in kinds and key != "deleted":
             ignored.append(key)
-    return JsonResponse(
-        {"ok": True, "saved": saved, "deleted": removed, "ignored": sorted(ignored)}
-    )
+    body = {"ok": True, "saved": saved, "deleted": removed, "ignored": sorted(ignored)}
+    if failed:
+        body["failed"] = sorted(set(failed))
+    return JsonResponse(body)
+
+
+def _safely(tracker, key: str, failed: list[str], save: Callable[[], int]) -> int:
+    """Run one tracker's save in a savepoint: a bug in one (say sleep) is logged and
+    alerted, and the others still save (review 4). The payload still answers 200, so
+    HC Webhook doesn't resend it forever; the next edit or sync brings the records again."""
+    try:
+        with transaction.atomic():
+            return save()
+    except Exception:
+        logger.exception("Health import: %s failed on %r", tracker.slug, key)
+        failed.append(key)
+        from agent.contract import AlertEvent
+        from alerts.service import notify
+
+        notify(
+            "dagda.task_failed",
+            AlertEvent(
+                f"Health Connect import: {tracker.name} couldn't save its {key} records.",
+                error=True,
+                dedupe=f"health:{tracker.slug}:{key}:{timezone.localdate()}",
+            ),
+        )
+        return 0

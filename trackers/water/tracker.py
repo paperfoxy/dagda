@@ -17,7 +17,7 @@ from agent.contract import (
     Tracker,
 )
 from agent.dates import resolve_date
-from agent.prompts import DATE_WORDS, TIME_WORDS
+from agent.prompts import DATE_WORDS, LEAVE_BLANK, TIME_WORDS
 from dagda import days
 from trackers.water import services
 from trackers.water.models import Drink
@@ -180,7 +180,7 @@ def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
 class WaterTracker(Tracker):
     slug = "water"
     name = "Water"
-    version = "0.2.0"
+    version = "0.3.0"
     icon = "drop"
     dashboard_order = 45
     description = (
@@ -191,17 +191,25 @@ class WaterTracker(Tracker):
         'one task per entry, with every drink in it. Tea drunk with a meal ("toast and a '
         'cup of tea") gets a water task as well as the meals task.'
     )
+    # Review 4: an estimate was offered and then refused (amounts must be typed), so
+    # brigit looped. Like the other body trackers, the last button leaves it blank.
+    fallback_choice = LEAVE_BLANK
+    fallback_rule = (
+        'If the answer is "Leave it blank", log nothing. Never make up an amount yourself.'
+    )
     guidance = """Water rules:
 - Drinks are found by id: find_drinks shows each one as [id N]."""
     change_guidance = """- Only water and tea count. Ignore coffee, squash, juice and other drinks.
 - Use a saved container when the person names one ("a glass", "my bottle", "2 big mugs": \
 container big mug, count 2). Its measured size is used.
-- Tea with no container named: container mug.
+- Tea with no container named, or "a cup of tea": container mug. A cup is the mug.
 - An amount the person typed ("500ml", "1.5 litres", "a pint") goes in amount + unit \
 (ml, l or pint). Never make up an amount.
 - A container with no measured size, or a drink with neither container nor amount: call \
 ask_user for how much they drank, in ml.
-- To remove a drink, call find_drinks first, then delete_drink."""
+- To remove a drink, call find_drinks first, then delete_drink.
+- To correct a drink ("that was the bottle, not a glass"), call find_drinks, then \
+delete_drink, then log_drink with the right one. That is how drinks are corrected."""
 
     def tools(self) -> list[Tool]:
         return [

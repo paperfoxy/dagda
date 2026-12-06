@@ -96,3 +96,43 @@ def test_sleep_goal_in_settings(logged_in, user):
     assert response.status_code == 302
     assert Profile.objects.get(user=user).sleep_goal_h == 7.5
     assert 'name="sleep_goal_h"' in logged_in.get(reverse("settings")).content.decode()
+
+
+def test_the_hours_number_is_not_also_a_wake_time():
+    """Review 4 P4: "slept 8 hours" gave 8, which also passed as an 08:00 wake time."""
+    result = _run("log_night", _ctx("slept 8 hours"), woke_time="08:00", hours=8)
+    assert not result.ok and "woke_time" in result.message
+    ok = _run("log_night", _ctx("slept 7 and a half hours, up at 7"), woke_time="07:00", hours=7.5)
+    assert ok.ok, ok.message
+
+
+def test_hours_are_time_asleep_without_awake_stages():
+    """Ben, 6 Dec: sleep counts time asleep; phone stages arrive as codes, kept as names."""
+    from trackers.sleep.models import stage_name
+
+    assert stage_name("4") == "light" and stage_name("1") == "awake"
+    woke = timezone.make_aware(datetime(2026, 12, 6, 7, 0))
+    n = Night.objects.create(
+        asleep_at=woke - timezone.timedelta(hours=8),
+        woke_at=woke,
+        source="device",
+        stages=[
+            {
+                "stage": "awake",
+                "start": "2026-12-06T03:00:00+00:00",
+                "end": "2026-12-06T03:30:00+00:00",
+            }
+        ],
+    )
+    assert n.in_bed_minutes == 480 and n.minutes == 450 and n.hours == 7.5
+
+
+def test_the_body_card_shows_only_a_night_that_ended_today(logged_in):
+    Night.objects.create(
+        asleep_at=timezone.make_aware(datetime(2026, 11, 20, 23, 0)),
+        woke_at=timezone.make_aware(datetime(2026, 11, 21, 7, 0)),
+    )
+    from trackers.weight.tracker import WeightTracker
+
+    widget = WeightTracker().dashboard_widget(None, NOW.date())
+    assert widget.context["last"] is None

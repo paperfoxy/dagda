@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from agent.amounts import typed_numbers, was_typed
+from agent.amounts import typed_numbers
 from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE
@@ -75,25 +75,38 @@ def _parse(value: str) -> time:
     return time(hours, minutes)
 
 
-def _clock_typed(ctx: ToolContext, value: str) -> bool:
-    """Whether the person gave this clock time: its hour on either clock (11 for 23:00)."""
-    numbers = typed_numbers(ctx)
-    if numbers is None:
-        return True
+def _hours_of(value: str) -> set[int]:
+    """A clock time's hour on either clock: 23:00 is 23 or 11."""
     hour = _parse(value).hour
-    hours = {hour, hour % 12, (hour % 12) or 12}
-    # "11.30" or "23:30" reads as one number; its whole part is the hour.
-    return any(int(n) in hours for n in numbers)
+    return {hour, hour % 12, (hour % 12) or 12}
 
 
 def _untyped(ctx: ToolContext, args) -> str | None:
+    """The first time or length the person never gave. Each needs a number of its own:
+    in "slept 8 hours" the 8 is the length, so it can't also be an 08:00 wake time
+    (review 4). "11.30" or "23:30" reads as one number; its whole part is the hour."""
+    numbers = typed_numbers(ctx)
+    if numbers is None:
+        return None
+    pool = list(numbers)
+
+    def take(match) -> bool:
+        for i, n in enumerate(pool):
+            if match(n):
+                del pool[i]
+                return True
+        return False
+
+    hours = getattr(args, "hours", None)
+    if hours is not None and not take(lambda n: abs(n - hours) < 0.05):
+        return "hours"
     for name in ("woke_time", "asleep_time"):
         value = getattr(args, name, None)
-        if value and not _clock_typed(ctx, value):
+        if not value:
+            continue
+        clock = _hours_of(value)
+        if not take(lambda n, clock=clock: int(n) in clock):
             return name
-    hours = getattr(args, "hours", None)
-    if hours is not None and not was_typed(ctx, hours):
-        return "hours"
     return None
 
 
@@ -185,7 +198,7 @@ def _delete_night(ctx: ToolContext, args: NightIdArgs) -> ToolResult:
 class SleepTracker(Tracker):
     slug = "sleep"
     name = "Sleep"
-    version = "0.2.0"
+    version = "0.3.0"
     icon = "moon-stars"
     dashboard_order = 50
     description = (
@@ -240,7 +253,7 @@ wake up?", "When did you fall asleep?"). If they answer "Leave it blank", log no
         return f"Last night logged: {services.describe(last[0])}" if last else ""
 
     def entry_records(self, entry) -> list[EntryRecord]:
-        url = reverse("activity_overview")
+        url = reverse("body")
         return [
             EntryRecord(services.describe(n), url) for n in Night.objects.filter(source_entry=entry)
         ]

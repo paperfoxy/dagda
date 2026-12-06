@@ -163,3 +163,13 @@ def test_dashboard_meals_card_has_the_strip(logged_in):
         ".meals-widget .ws-of { display: none; }"
         in pathlib.Path("static/css/dagda.css").read_text()
     )
+
+
+def test_a_cup_is_the_mug_and_the_last_button_leaves_it_blank(measured):
+    """Review 4 P1/P2: "a cup of tea" found no container, and the estimate button was
+    offered but every estimate refused."""
+    from agent.prompts import LEAVE_BLANK
+    from trackers.water.tracker import WaterTracker
+
+    assert services.find_container("cup").name == "mug"
+    assert WaterTracker.fallback_choice == LEAVE_BLANK
