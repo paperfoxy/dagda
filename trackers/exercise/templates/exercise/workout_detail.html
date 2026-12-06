@@ -3,26 +3,21 @@
 {% block main_class %}wide{% endblock %}
 {% block back %}{% url 'exercise:workout_list' as u %}{% include "includes/back.html" with url=u label="Workouts" %}{% endblock %}
 {% block content %}
-{% comment %}MOCK (Ben, 6 Dec): how watch sessions show on a workout. ?v=a a watch strip in the
-head card (timeline + one row per session with heart rate); ?v=b the watch's length and
-heart rate in the head meters, sessions listed in the side card.{% endcomment %}
+{% comment %}Watch sessions (Ben picked A, 6 Dec): a watch strip in the head card, a timeline
+and one row per session with heart rate. With heart rate (and year born + sex in Settings)
+calories come from the heart rate, marked with a heart.{% endcomment %}
 <div class="split-layout ex-page wd-page">
   <div class="split-main">
-    {% if workout.watch %}<div class="mock-switch" role="group" aria-label="Mock look">
-      <a class="btn mv-key{% if v == 'a' %} is-on{% endif %}" href="?v=a">A · watch strip</a>
-      <a class="btn mv-key{% if v == 'b' %} is-on{% endif %}" href="?v=b">B · in the meters</a>
-    </div>{% endif %}
     {# The workout's cassette label, full width: band, when, and the meters. #}
     <section class="card wcard labelcard wd-head cat-{{ workout.cat.slot }}">
       <header class="lc-band">
-        <h1>{{ workout.name|default:"Workout" }}{% if workout.watch and v == "b" %} <span class="wd-wtag" title="Times and heart rate from your watch"><i class="ph ph-watch" aria-hidden="true"></i></span>{% endif %}</h1>
+        <h1>{{ workout.name|default:"Workout" }}</h1>
         <span class="lc-when"><span class="lc-day">{{ workout.day|date:"l j F" }}</span>{% include "exercise/_digits.html" with digits=workout.clock_digits cls="lc-clock" %}</span>
       </header>
-      <div class="lc-meters wd-meters{% if workout.watch and v == 'b' %} has-hr{% endif %}">
-        {% for s in workout.stats %}{% if workout.watch and v == "b" and s.key == "min" %}<div class="lcd lc-meter lc-min is-watch"><span class="lc-v">{{ workout.watch.minutes }}</span><span class="lc-l"><i class="ph ph-watch" aria-hidden="true"></i> min</span></div>{% else %}<div class="lcd lc-meter lc-{{ s.key }}"><span class="lc-v">{% if s.text %}{{ s.text }}{% elif s.value is None %}–{% else %}{{ s.value|floatformat:"-1" }}{% endif %}</span><span class="lc-l">{{ s.label }}</span></div>{% endif %}{% endfor %}
-        {% if workout.watch and v == "b" %}<div class="lcd lc-meter lc-hr is-watch"><span class="lc-v">{{ workout.watch.avg_hr|default:"–" }}</span><span class="lc-l"><i class="ph ph-heartbeat" aria-hidden="true"></i> avg bpm</span></div><div class="lcd lc-meter lc-hr is-watch"><span class="lc-v">{{ workout.watch.max_hr|default:"–" }}</span><span class="lc-l"><i class="ph ph-heartbeat" aria-hidden="true"></i> max bpm</span></div>{% endif %}
+      <div class="lc-meters wd-meters">
+        {% for s in workout.stats %}<div class="lcd lc-meter lc-{{ s.key }}{% if s.key == 'kcal' and workout.kcal_hr %} is-watch{% endif %}"><span class="lc-v">{% if s.text %}{{ s.text }}{% elif s.value is None %}–{% else %}{{ s.value|floatformat:"-1" }}{% endif %}</span><span class="lc-l">{% if s.key == 'kcal' and workout.kcal_hr %}<i class="ph ph-heartbeat" aria-hidden="true" title="From your heart rate"></i> {% endif %}{{ s.label }}</span></div>{% endfor %}
       </div>
-      {% if workout.watch and v == "a" %}
+      {% if workout.watch %}
         <div class="lcd wd-watch">
           <div class="wd-wtop"><span class="wd-wlabel"><i class="ph ph-watch" aria-hidden="true"></i> watch</span><span class="wd-wspan">{{ workout.watch.start|time:"H:i" }}–{{ workout.watch.end|time:"H:i" }} · {{ workout.watch.minutes }} min{% if workout.watch.avg_hr %} · <i class="ph ph-heartbeat" aria-hidden="true"></i> {{ workout.watch.avg_hr }} avg{% endif %}</span></div>
           <div class="wd-wline" aria-hidden="true">{% for x in workout.watch.sessions %}<i class="{% if x.bike %}is-bike{% endif %}" style="left: {{ x.left }}%; width: {{ x.width }}%"></i>{% endfor %}</div>
@@ -60,7 +55,8 @@ heart rate in the head meters, sessions listed in the side card.{% endcomment %}
             <footer class="wd-ex-foot">
               {% if we.prev %}<span>Last time <b>{{ we.prev.best.summary }}</b> <span class="muted">{{ we.prev.workout.started_at|date:"j M" }}</span></span>{% else %}<span class="muted">First time</span>{% endif %}
               {% if we.delta is not None %}<span class="wd-delta{% if we.delta < 0 %} is-down{% endif %}">{% if we.delta >= 0 %}+{% endif %}{{ we.delta|floatformat:"-1" }} kg e1RM</span>{% endif %}
-              {% if we.kcal %}<span class="muted">~{{ we.kcal|floatformat:0 }} kcal</span>{% endif %}
+              {% if we.watch_hr %}<span class="wd-whr"><i class="ph ph-heartbeat" aria-hidden="true"></i> {{ we.watch_hr }} avg</span>{% endif %}
+              {% if we.kcal %}<span class="muted">{% if we.kcal_hr %}<i class="ph ph-heartbeat" aria-hidden="true" title="From your heart rate"></i> {% else %}~{% endif %}{{ we.kcal|floatformat:0 }} kcal</span>{% endif %}
             </footer>
           </section>
         {% endfor %}
@@ -92,12 +88,12 @@ heart rate in the head meters, sessions listed in the side card.{% endcomment %}
     <section class="card sidepanel">
       <h2>About this workout</h2>
       <p class="muted small">{{ workout.get_source_display }}{% if workout.duration_seconds %} · {% widthratio workout.duration_seconds 60 1 %} min{% endif %}</p>
-      {% if workout.watch and v == "b" %}
-        <div class="lcd wd-wlist">{% for x in workout.watch.sessions %}<div class="wd-wrow"><i class="wd-wsw{% if x.bike %} is-bike{% endif %}" aria-hidden="true"></i><span class="wd-wk">{{ x.kind }}</span><span>{{ x.start|time:"H:i" }}–{{ x.end|time:"H:i" }}</span><span class="wd-whr">{% if x.avg_hr %}{{ x.avg_hr }} bpm{% endif %}</span></div>{% endfor %}</div>
-        <p class="muted small">Length and heart rate from your watch.</p>
-      {% endif %}
       {% if workout.source_entry %}<p class="btns"><a class="btn sm" href="{{ workout.source_entry.get_absolute_url }}"><i class="ph ph-note" aria-hidden="true"></i> From this entry</a></p>{% endif %}
-      {% if workout.kcal %}
+      {% if workout.kcal_hr %}
+        <p class="muted small">Calories marked with a heart come from your watch's heart rate over each session (Keytel formula, using your weight, age and sex), spread over the exercises by effort. A guide, not a measurement.</p>
+      {% elif workout.watch and workout.kcal %}
+        <p class="muted small">Add the year you were born and your sex in Settings to work calories out from your watch's heart rate.</p>
+      {% elif workout.kcal %}
         <p class="muted small">Calories are estimates from typical effort levels and your body weight, counting about 4 seconds per rep. The total also counts rest between sets.</p>
       {% elif not weight %}
         <p class="muted small">Log a weigh-in (e.g. "weighed 82.4kg") to see estimated calories.</p>

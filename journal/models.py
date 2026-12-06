@@ -265,6 +265,12 @@ class Profile(models.Model):
         settings.AUTH_USER_MODEL, related_name="profile", on_delete=models.CASCADE
     )
     height_cm = models.FloatField(null=True, blank=True, help_text="For BMI on weigh-ins.")
+    # Heart-rate calories (Phase 6): the Keytel formula needs age and sex. Left blank,
+    # calories stay MET estimates.
+    birth_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    sex = models.CharField(
+        max_length=8, blank=True, choices=[("male", "Male"), ("female", "Female")]
+    )
     # Daily nutrition targets for the meals page gauges. Set by hand for now; later
     # the analysis phase may suggest them.
     kcal_target = models.PositiveIntegerField(default=2000)
@@ -339,6 +345,19 @@ def activity_goals(user=None) -> dict[str, int]:
         "kcal": profile.kcal_burned_goal,
         "gym": profile.gym_visits_goal,
     }
+
+
+def heart_profile(user=None) -> tuple[int, str] | None:
+    """(age, sex) for heart-rate calories, or None until both are set in Settings."""
+    profile = None
+    if user is not None and getattr(user, "pk", None):
+        profile = Profile.objects.filter(user=user).first()
+    profile = profile or Profile.objects.order_by("-updated_at").first()
+    if profile is None or not profile.birth_year or profile.sex not in ("male", "female"):
+        return None
+    from dagda import days
+
+    return days.today().year - profile.birth_year, profile.sex
 
 
 def water_goal_ml(user=None) -> int:

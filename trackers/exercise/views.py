@@ -102,10 +102,7 @@ def workout_detail(request, pk):
     get_object_or_404(Workout, pk=pk)
     weight = body_weight_kg(request.user)
     workout = page.workout_detail(pk, weight, page.categories())
-    v = "b" if request.GET.get("v") == "b" else "a"
-    return render(
-        request, "exercise/workout_detail.html", {"workout": workout, "weight": weight, "v": v}
-    )
+    return render(request, "exercise/workout_detail.html", {"workout": workout, "weight": weight})
 
 
 @require_http_methods(["GET", "POST"])

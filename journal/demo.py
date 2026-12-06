@@ -617,6 +617,8 @@ class Seeder:
             carbs_target_g=240,
             fat_target_g=75,
             steps_goal=10000,
+            birth_year=1990,
+            sex="male",
             active_min_goal=45,
             kcal_burned_goal=500,
             gym_visits_goal=4,

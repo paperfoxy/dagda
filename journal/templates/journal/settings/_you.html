@@ -9,8 +9,16 @@
     <p class="muted small">Used to work out BMI from your weigh-ins. Leave blank to hide it.</p>
   </div>
   <div class="st-you">
+    <div class="st-hr">
+      <label class="lcd fe-box st-weight"><span class="lcd-label">year born</span><span class="fe-in"><input type="number" name="birth_year" value="{{ form.birth_year.value|default_if_none:'' }}" inputmode="numeric" placeholder="1990"></span></label>
+      <label class="lcd fe-box st-weight"><span class="lcd-label">sex</span><span class="fe-in"><select name="sex">{% for v, l in form.fields.sex.choices %}<option value="{{ v }}"{% if form.sex.value == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></span></label>
+    </div>
+    <p class="muted small">With heart rate from your watch, gym calories are worked out from your heart rate (Keytel formula), which needs both. Leave blank to keep the effort-level estimates.</p>
+  </div>
+  <div class="st-you">
     <label class="sw-key"><input type="checkbox" name="day_starts_late"{% if form.day_starts_late.value %} checked{% endif %}><i class="sw-led" aria-hidden="true"></i> Day starts at 5am</label>
     <p class="muted small">On: each day runs 5am to 5am, so a snack at 1am counts to the night before. Off: midnight to midnight.</p>
   </div>
   {% for e in form.height_cm.errors %}<p class="message error">{{ e }}</p>{% endfor %}
+  {% for e in form.birth_year.errors %}<p class="message error">{{ e }}</p>{% endfor %}
 </div></section>
