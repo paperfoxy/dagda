@@ -25,6 +25,27 @@ def _profile() -> Profile | None:
     return Profile.objects.order_by("-updated_at").first()
 
 
+def _mini(rows, first, span_days, get) -> dict | None:
+    """A small 12-week trend for one composition figure: line points, the latest value,
+    and its change since the first weigh-in in the window."""
+    got = [(r, get(r)) for r in rows if get(r) is not None]
+    if len(got) < 2:
+        return None
+    vals = [v for _, v in got]
+    lo, hi = min(vals) - 0.3, max(vals) + 0.3
+    pts = []
+    for r, v in got:
+        x = (r.day - first).days / span_days * 100
+        pts.append(f"{round(x, 2)},{round(100 - (v - lo) / (hi - lo) * 100, 2)}")
+    return {
+        "points": " ".join(pts),
+        "now": vals[-1],
+        "change": round(vals[-1] - vals[0], 1),
+        "hi": round(max(vals), 1),
+        "lo": round(min(vals), 1),
+    }
+
+
 def weight(today: date) -> dict:
     """Weigh-ins over 12 weeks as chart points (0-100 boxes), the latest one, and the
     change over 4 and 12 weeks."""
@@ -71,6 +92,8 @@ def weight(today: date) -> dict:
             return None
         return round(latest.weight_kg - old[-1].weight_kg, 1)
 
+    out["fat"] = _mini(rows, first, span_days, lambda r: r.fat_kg)
+    out["muscle"] = _mini(rows, first, span_days, lambda r: r.muscle_kg)
     out["d4"], out["d12"] = change(4), change(12) if len(rows) > 1 else None
     if out["d12"] is None and len(rows) > 1:
         out["d12"] = round(latest.weight_kg - rows[0].weight_kg, 1)

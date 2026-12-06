@@ -1866,3 +1866,15 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .bd-water { --steps: var(--bd-water); }
 .bd-water .oa-sk { font-size: .52rem; }
 .bd-sg { position: absolute; left: -20%; right: -20%; border-top: 1px dashed var(--lcd-fg); opacity: .6; }
+.bd-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+.bd-pair > .card { margin: 0; }
+.bd-under { padding: 14px 16px; }
+.bd-under h2 { margin: 0 0 10px; }
+@media (max-width: 760px) { .bd-pair { grid-template-columns: 1fr; } }
+.bd-mini { position: relative; height: 110px; padding: 10px 40px 10px 10px; }
+.bd-mline { fill: none; stroke: var(--mc); stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px var(--mc)); }
+.bd-mini-fat { --mc: var(--bd-fat); } .bd-mini-muscle { --mc: var(--bd-mus); }
+.bd-mini-card .lc-meter:first-child .lc-v { color: var(--mc); }
+.bd-mhi, .bd-mlo { position: absolute; right: 6px; font: .6rem var(--mono, monospace); color: var(--lcd-fg); opacity: .7; }
+.bd-mhi { top: 8px; } .bd-mlo { bottom: 8px; }
+.bd-mini + .bd-delta { margin-top: 8px; }

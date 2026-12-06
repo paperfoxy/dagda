@@ -32,6 +32,7 @@ def body_page(request):
                 "url": reverse("body") + f"?week={start.isoformat()}&v={variant}",
             }
         )
+    wt = body.weight(today)
     return render(
         request,
         "weight/body.html",
@@ -41,7 +42,8 @@ def body_page(request):
             "week_end": week + timedelta(days=6),
             "is_this_week": week == this_week,
             "strip": strip,
-            "weight": body.weight(today),
+            "weight": wt,
+            "comp": [("fat", "Fat", wt.get("fat")), ("muscle", "Muscle", wt.get("muscle"))],
             "sleep": body.sleep(week, today, goal_h),
             "water": body.water(week, today, goal_ml),
             "steps": out_page.week_steps(week, today),
