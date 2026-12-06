@@ -64,13 +64,24 @@ burned inside). Below, the week's gym sessions and activities as their own cards
     </section>
     <section class="card sidepanel">
       <h2>This week</h2>
-      <div class="lcd av-split">
-        <div class="av-sbar">{% if split.total %}<i class="av-gym" style="width: {{ split.gym_pc }}%"></i><i class="av-out" style="flex: 1"></i>{% endif %}</div>
-        <ul>
-          <li><i class="sw av-gym"></i>gym<span>{{ split.gym }} min</span></li>
-          <li><i class="sw av-out"></i>out and about<span>{{ split.out }} min</span></li>
-          <li class="av-strong">active days<span>{{ split.active_days }} / 7</span></li>
-        </ul>
+      {% comment %} This week (Ben picked B, 6 Dec): a week chart like Out and about's, LED stacks per day in each
+         gym split and out-and-about kind's own colour, a lamp under each active day, then three mini LCD
+         meters for the totals and a colour key. {% endcomment %}
+      <div class="tw">
+        <div class="lcd oa-week tw-week">
+          {% for d in split.days %}
+            <div class="oa-col{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">
+              <div class="oa-stack">{% for p in d.stack %}<i class="{{ p.cls }}" style="height: {{ p.pc }}%"></i>{% endfor %}</div>
+              <span class="oa-dl">{{ d.day|date:"D"|slice:":2" }}</span><i class="tw-lamp{% if d.closed %} on{% endif %}" title="{% if d.closed %}active day{% endif %}"></i>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="oa-stats tw-stats">
+          <div class="lcd lc-meter tw-gym"><span class="lc-v">{{ split.gym }}</span><span class="lc-l">gym min</span></div>
+          <div class="lcd lc-meter tw-out"><span class="lc-v">{{ split.out }}</span><span class="lc-l">out min</span></div>
+          <div class="lcd lc-meter tw-days"><span class="lc-v">{{ split.active_days }}/7</span><span class="lc-l">active</span></div>
+        </div>
+        <ul class="tw-key">{% for p in split.parts %}<li><i class="sw {{ p.cls }}"></i>{{ p.label }}</li>{% endfor %}</ul>
       </div>
       {% if not weight %}<p class="muted small">Add your body weight in Settings to fill the calories ring.</p>{% endif %}
     </section>

@@ -305,3 +305,20 @@ def test_activity_goals_are_set_in_settings(client, django_user_model):
     ring = overview.day_rings(today - timedelta(days=today.weekday()), today, None)[0]
     assert [r["goal_label"] for r in ring["rings"]] == ["8k", "45", "600"]
     assert len(gym_page.gym_tracker(today)["lamps"]) == 3
+
+
+def test_this_week_panel_splits_by_gym_split_and_out_kind(client, django_user_model):
+    from trackers.activity import overview
+
+    user = django_user_model.objects.create_user("ben", password="pw")
+    client.force_login(user)
+    today = days.today()
+    monday = today - timedelta(days=today.weekday())
+    at = days.at_on(today, time(10, 0))
+    Activity.objects.create(kind="walk", started_at=at, duration_s=40 * 60)
+    split = overview.week_split(overview.day_rings(monday, today, None), monday)
+    assert [p["cls"] for p in split["parts"]] == ["fam-walk"]
+    day = split["days"][today.weekday()]
+    assert day["min"] == 40 and day["stack"][0]["cls"] == "fam-walk"
+    page = client.get(reverse("activity_overview")).content.decode()
+    assert 'class="tw"' in page and "tw-lamp" in page and "tw=" not in page

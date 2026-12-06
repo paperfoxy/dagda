@@ -1634,7 +1634,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .av-gym { --av: var(--av-gym); } .av-out { --av: var(--av-out); }
 .av-hm .hm.av-gym, .av-hm .hm.av-out { background: var(--av); box-shadow: 0 0 6px var(--av); }
 .av-hm .hm.av-both, .sw.av-both { background: linear-gradient(110deg, var(--av-gym) 0 50%, var(--av-out) 50%); box-shadow: 0 0 6px color-mix(in srgb, var(--av-gym) 50%, var(--av-out)); }
-.sw.av-gym, .sw.av-out, .av-sbar i { background: var(--av); }
+.sw.av-gym, .sw.av-out { background: var(--av); }
 .av-hm .hm.av-mix { background: linear-gradient(110deg, var(--cat) 0 50%, var(--fam) 50%) !important; box-shadow: 0 0 6px color-mix(in srgb, var(--cat) 50%, var(--fam)); }
 .av-hm-c .hm[class*="hm-"]:not(.av-mix) { box-shadow: 0 0 6px var(--cat); }
 .av-key .sw { width: 10px; height: 10px; display: inline-block; margin-right: 4px; }
@@ -1659,12 +1659,6 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .av-mini.is-future { opacity: .35; }
 .av-rday { text-transform: uppercase; letter-spacing: .1em; font-size: .6rem; font-weight: 800; }
 .av-mini.is-today .av-rday { color: var(--accent); } .av-mini.is-today .av-rings { box-shadow: inset 0 1px 3px rgba(0,0,0,.7), 0 0 0 2px var(--accent); }
-.av-split .av-sbar { display: flex; height: 16px; border-radius: 3px; overflow: hidden; margin-bottom: 8px; background: rgba(255,255,255,.04); }
-.av-split .av-sbar i { display: block; box-shadow: 0 0 6px var(--av); }
-.av-split ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--mono, ui-monospace, monospace); font-size: .8rem; color: var(--lcd-fg); }
-.av-split li { display: flex; gap: 6px; align-items: center; } .av-split li span { margin-left: auto; color: var(--lcd-dim); }
-.av-split li.av-strong span { color: var(--lcd-fg); }
-.av-split .sw { width: 10px; height: 10px; }
 .av-go { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 @media (max-width: 640px) { .av-rings.big { width: 112px; } .av-today { justify-content: center; } }
 .oa-page .av-key .sw.av-gym, .oa-page .av-key .sw.av-out { background: var(--av); }
@@ -1781,3 +1775,16 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .st-goals .ag-kcal .lcd-label, .st-goals .ag-kcal input { color: #ff3b2f; }
 .st-goals .ag-gym .lcd-label, .st-goals .ag-gym input { color: #ff8a3d; }
 .st-goals .st-check { grid-column: 1 / -1; }
+
+/* Activity page "This week" panel (Ben picked B, 6 Dec): each gym split and out-and-about kind in its own colour. */
+.tw [class*="cat-"] { --tw: var(--cat); } .tw [class*="fam-"] { --tw: var(--fam); }
+.tw { display: grid; gap: 8px; }
+.tw .oa-stack i[class*="cat-"] { --fam: var(--cat); }
+.tw-week { height: 150px; }
+.tw-lamp { width: 8px; height: 8px; border-radius: 50%; background: #2c3228; margin-top: 2px; }
+.tw-lamp.on { background: var(--lcd-fg); box-shadow: 0 0 5px var(--lcd-fg), 0 0 2px var(--lcd-fg); }
+.tw-week .oa-col { grid-template-rows: 1fr auto auto; }
+.tw-stats .lc-meter { flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; }
+.tw-stats .lc-v { color: var(--lcd-fg); text-shadow: 0 0 5px currentColor, 0 0 2px currentColor; }
+.tw-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .75rem; color: var(--muted); }
+.tw-key li { display: flex; align-items: center; gap: 4px; } .tw-key .sw { background: var(--tw); box-shadow: 0 0 5px var(--tw), 0 0 2px var(--tw); width: 9px; height: 9px; border-radius: 2px; display: inline-block; }

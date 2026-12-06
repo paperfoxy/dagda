@@ -10,6 +10,7 @@ from django.utils import timezone
 from agent.contract import AlertEvent
 from alerts import service
 from alerts.models import AlertPrefs, AlertSetting, PushLog
+from dagda import days
 from journal.models import Alert, Clarification, Job
 
 
@@ -24,8 +25,9 @@ def ntfy(settings):
 
 
 def _at(hour, minute=0):
-    local = timezone.localtime().replace(hour=hour, minute=minute, second=0, microsecond=0)
-    return local
+    # A clock time within the current Dagda day (5am to 5am), so pushes sent "now" count
+    # towards the same day even when the suite runs between midnight and 5am.
+    return days.at_on(days.today(), time(hour, minute))
 
 
 def _question(enqueue, minutes_ago=10):
