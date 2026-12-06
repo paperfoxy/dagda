@@ -173,11 +173,32 @@ it there too. Send it as `Authorization: Bearer dgd_...`. Replies are small JSON
 | `POST /api/entries` `{"text": "..."}` | Queues the text for brigit, exactly like the log box (202) |
 | `GET /api/entries/<id>` | That entry's status, what it added, and any open questions |
 | `POST /api/quick/<action>` `{...}` | A fixed action straight into a tracker, no LLM (201) |
+| `POST /api/health` | Health Connect records from the HC Webhook app (200) |
 
 Entries from devices show in History with the device's name, and undo like any other.
 A quick action's entry can be undone but not re-run. Trackers declare quick actions in
 `quick_actions()`; the first is `meals.log`, `{"food": "Porridge", "servings": 1}` (or
 `grams`), which logs a saved food or recipe and refuses anything Dagda doesn't know yet.
+
+### Health Connect
+
+Steps, sleep, weigh-ins (with body fat and metabolic rate) and water come from the phone
+through [HC Webhook](https://github.com/mcnaveen/health-connect-webhook). To set it up:
+
+1. In **Settings → Devices**, make a token with only **Health Connect** ticked.
+2. In HC Webhook, add a webhook to `https://<dagda>/api/health`, JSON delivery, with a
+   custom header `Authorization: Bearer dgd_...`.
+3. Turn on Steps, Sleep, Weight, Body fat, Basal metabolic rate and Hydration (Exercise
+   is read from 0.6.6). Set Steps to a **60 minute** resolution with **Count overlapping
+   apps once** on, so the phone and the watch aren't added together and each hour lands
+   on the right Dagda day.
+
+Records are matched by their Health Connect id (hourly step buckets by their start), so
+a resend or an edit updates what was saved before and a deletion removes it. The phone's
+numbers win: a day's phone steps replace a typed total, and a phone night is the one shown
+for its day. Body fat and metabolic rate join the weigh-in from the same go on the scales.
+Types Dagda doesn't use yet (heart rate and so on) are listed as `ignored` in the reply.
+Trackers say what they take in `health_types()`.
 
 ## Alerts
 
@@ -385,7 +406,7 @@ call the `water.drink` quick action with `{"container": "bottle"}`.
 A wake time plus either the time you fell asleep or how long you slept is needed;
 brigit asks for whichever is missing and never guesses one. The sleep goal (8 hours to
 start) is in Settings > Activity goals. Sleep as Android nights, with their stages,
-arrive through Health Connect later in Phase 6 and take precedence over typed ones.
+come in through Health Connect (see Device API) and take precedence over typed ones.
 
 ## Steps
 
@@ -499,9 +520,13 @@ How the current versions were reached:
 | | #81 | Fix: a far-off ?week= date no longer crashes the page | 0.8.1 |
 | | Phase 6 | Steps panels and the Activity steps ring show each day's total | 0.9.0 |
 | Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
+| | Phase 6 | Weigh-ins from Health Connect, with body fat and metabolic rate | 0.2.0 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
+| | Phase 6 | Hydration from Health Connect | 0.2.0 |
 | Sleep | Phase 6 | Added: nights (asleep to woke, counted to the wake day), quality word, sleep goal | 0.1.0 |
+| | Phase 6 | Nights with their stages from Health Connect; the phone's night wins | 0.2.0 |
 | Steps | Phase 6 | Added: a step total per day, typed now; the phone's count wins once it sends one | 0.1.0 |
+| | Phase 6 | Hourly counts from Health Connect make the day's phone total | 0.2.0 |
 
 ## Layout
 

@@ -4,6 +4,7 @@
     POST /api/entries          {"text": "..."}: read by brigit, like the log box
     GET  /api/entries/<id>     how that entry is getting on
     POST /api/quick/<action>   {...args}: straight into a tracker, no LLM
+    POST /api/health           Health Connect records from the HC Webhook app
 
 Send the token as `Authorization: Bearer dgd_...`. This is the one path Pangolin lets
 through without its own sign-in, so every view here checks the token first.
@@ -26,7 +27,7 @@ from django.views.decorators.http import require_GET, require_POST
 from pydantic import ValidationError
 
 from agent.contract import ToolContext
-from agent.registry import quick_actions
+from agent.registry import health_types, quick_actions
 from dagda.security import hit
 from devices.models import Device
 from journal import queue
@@ -34,6 +35,7 @@ from journal.models import Entry
 
 MAX_TEXT = 2000
 MAX_BODY = 16 * 1024
+MAX_HEALTH_BODY = 8 * 1024 * 1024  # a first sync can hold two days of every type
 
 
 def _error(status: int, message: str) -> JsonResponse:
@@ -97,6 +99,7 @@ def whoami(request: HttpRequest) -> JsonResponse:
             "ok": True,
             "device": device.name,
             "entries": device.allow_entries,
+            "health": device.allow_health,
             "actions": [
                 {
                     "name": name,
@@ -192,4 +195,52 @@ def run_quick(request: HttpRequest, action: str) -> JsonResponse:
         entry.save(update_fields=["text"])
     return JsonResponse(
         {"ok": True, "message": result.message, "entry": entry.pk, **result.data}, status=201
+    )
+
+
+@device_api
+@require_POST
+def post_health(request: HttpRequest) -> JsonResponse:
+    """A payload from the HC Webhook app (docs/webhook.md in mcnaveen/health-connect-webhook):
+    {"timestamp", "app_version", "timezone", "<type>": [records], "deleted": [{type, id}]}.
+    Each enabled tracker saves the types it knows; others are listed as ignored. A record
+    that is resent or edited updates the row it made before, so a retry is harmless.
+    Answers 200 when the payload was read, even if some records were skipped, so the
+    app does not keep resending it."""
+    device: Device = request.device
+    if not device.allow_health:
+        return _error(403, "This device may not send health data.")
+    raw = request.read(MAX_HEALTH_BODY + 1)
+    if len(raw) > MAX_HEALTH_BODY:
+        return _error(413, "The payload is too large; sync fewer days or data types.")
+    try:
+        data = json.loads(raw or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return _error(400, "The body is not valid JSON.")
+    if not isinstance(data, dict):
+        return _error(400, "The body must be a JSON object.")
+    kinds = health_types()
+    owner = _owner()
+    saved: dict[str, int] = {}
+    removed = 0
+    ignored = []
+    with transaction.atomic():
+        for key, (_tracker, kind) in kinds.items():
+            records = data.get(key)
+            if isinstance(records, list) and records:
+                rows = [r for r in records if isinstance(r, dict)]
+                saved[key] = kind.save(rows, owner)
+        gone: dict[str, list[str]] = {}
+        for d in data.get("deleted") or []:
+            if isinstance(d, dict) and isinstance(d.get("id"), str):
+                gone.setdefault(str(d.get("type", "")), []).append(d["id"])
+        for key, ids in gone.items():
+            found = kinds.get(key)
+            if found and found[1].forget:
+                removed += found[1].forget(ids)
+    for key, value in data.items():
+        if isinstance(value, list) and key not in kinds and key != "deleted":
+            ignored.append(key)
+    return JsonResponse(
+        {"ok": True, "saved": saved, "deleted": removed, "ignored": sorted(ignored)}
     )

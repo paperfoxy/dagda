@@ -81,3 +81,93 @@ def undo_job(job) -> int:
 
 def claim_records(entry, job) -> None:
     WeighIn.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
+
+
+# -- Health Connect ---------------------------------------------------------------------
+
+SAME_READING = timedelta(minutes=15)  # body fat and weight from one go on the scales
+
+
+def save_health(records: list[dict], user) -> int:
+    """HC Webhook `weight`: {kilograms, time, metadata}. Keyed by Health Connect id."""
+    from agent import health
+
+    saved = 0
+    for r in records:
+        try:
+            at, kg = health.when(r, "time"), health.number(r, "kilograms")
+        except health.BadRecord:
+            continue
+        if not 20 <= kg <= 400:
+            continue
+        WeighIn.objects.update_or_create(
+            external_key=health.key(r, f"hc:weight:{at.isoformat()}"),
+            defaults={
+                "measured_at": at,
+                "weight_kg": round(kg, 2),
+                "source": WeighIn.Source.DEVICE,
+                "user": user,
+            },
+        )
+        saved += 1
+    return saved
+
+
+def _reading(at):
+    """The phone weigh-in taken with this reading (within 15 minutes), if any."""
+    return (
+        WeighIn.objects.filter(
+            source=WeighIn.Source.DEVICE,
+            measured_at__gte=at - SAME_READING,
+            measured_at__lte=at + SAME_READING,
+        )
+        .order_by("measured_at")
+        .first()
+    )
+
+
+def save_body_fat(records: list[dict], user) -> int:
+    """HC Webhook `body_fat`: {percentage, time}. Joins the weigh-in from the same go on
+    the scales as fat in kg; skipped when there is no such weigh-in."""
+    from agent import health
+
+    saved = 0
+    for r in records:
+        try:
+            at, pct = health.when(r, "time"), health.number(r, "percentage")
+        except health.BadRecord:
+            continue
+        w = _reading(at)
+        if w is None or not 0 < pct < 80:
+            continue
+        w.fat_kg = round(w.weight_kg * pct / 100, 1)
+        w.save(update_fields=["fat_kg"])
+        saved += 1
+    return saved
+
+
+def save_metabolic_rate(records: list[dict], user) -> int:
+    """HC Webhook `basal_metabolic_rate`: {watts, time}, as kcal a day on the weigh-in
+    from the same go on the scales."""
+    from agent import health
+
+    saved = 0
+    for r in records:
+        try:
+            at, watts = health.when(r, "time"), health.number(r, "watts")
+        except health.BadRecord:
+            continue
+        w = _reading(at)
+        if w is None or watts <= 0:
+            continue
+        w.metabolic_rate_kcal = round(watts * 86400 / 4184)
+        w.save(update_fields=["metabolic_rate_kcal"])
+        saved += 1
+    return saved
+
+
+def forget_health(ids: list[str]) -> int:
+    from agent import health
+
+    removed, _ = WeighIn.objects.filter(external_key__in=health.keys(ids)).delete()
+    return removed

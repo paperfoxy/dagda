@@ -8,7 +8,7 @@ from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agent.amounts import typed_numbers, was_typed
-from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker
+from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE
 from trackers.sleep import services
@@ -185,7 +185,7 @@ def _delete_night(ctx: ToolContext, args: NightIdArgs) -> ToolResult:
 class SleepTracker(Tracker):
     slug = "sleep"
     name = "Sleep"
-    version = "0.1.0"
+    version = "0.2.0"
     icon = "moon-stars"
     dashboard_order = 50
     description = (
@@ -253,3 +253,6 @@ wake up?", "When did you fall asleep?"). If they answer "Leave it blank", log no
 
     def undo_job(self, job) -> int:
         return services.undo_job(job)
+
+    def health_types(self) -> list[HealthType]:
+        return [HealthType("sleep", services.save_health, services.forget_health)]

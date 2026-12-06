@@ -64,3 +64,36 @@ def undo_job(job) -> int:
 
 def claim_records(entry, job) -> None:
     Drink.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
+
+
+# -- Health Connect ---------------------------------------------------------------------
+
+
+def save_health(records: list[dict], user) -> int:
+    """HC Webhook `hydration`: {liters, start_time, end_time, metadata}, as water."""
+    from agent import health
+    from trackers.water.models import Drink
+
+    saved = 0
+    for r in records:
+        try:
+            at, litres = health.when(r, "start_time"), health.number(r, "liters")
+        except health.BadRecord:
+            continue
+        ml = round(litres * 1000)
+        if not 0 < ml <= 5000:
+            continue
+        Drink.objects.update_or_create(
+            external_key=health.key(r, f"hc:hydration:{at.isoformat()}"),
+            defaults={"drunk_at": at, "ml": ml, "source": Drink.Source.DEVICE, "user": user},
+        )
+        saved += 1
+    return saved
+
+
+def forget_health(ids: list[str]) -> int:
+    from agent import health
+    from trackers.water.models import Drink
+
+    removed, _ = Drink.objects.filter(external_key__in=health.keys(ids)).delete()
+    return removed

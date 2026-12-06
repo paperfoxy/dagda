@@ -43,10 +43,15 @@ def create(request: HttpRequest) -> HttpResponse:
     known = quick_actions()
     actions = [a for a in request.POST.getlist("actions") if a in known]
     allow_entries = request.POST.get("allow_entries") == "on"
-    if not allow_entries and not actions:
-        messages.error(request, "Let the device send entries or run at least one quick action.")
+    allow_health = request.POST.get("allow_health") == "on"
+    if not allow_entries and not allow_health and not actions:
+        messages.error(
+            request, "Let the device send entries, health data or at least one quick action."
+        )
         return redirect("/settings/#st-devices")
-    device, token = Device.create_with_token(name, allow_entries=allow_entries, actions=actions)
+    device, token = Device.create_with_token(
+        name, allow_entries=allow_entries, allow_health=allow_health, actions=actions
+    )
     request.session[NEW_TOKEN] = {"id": device.pk, "name": device.name, "token": token}
     messages.success(request, f"Added {device.name}. Copy its token now; it won't show again.")
     return redirect("/settings/#st-devices")

@@ -111,6 +111,18 @@ class QuickAction:
 
 
 @dataclass
+class HealthType:
+    """One kind of Health Connect record a tracker saves (POST /api/health, sent by the
+    HC Webhook app). `key` is the payload's array name ("steps", "sleep"). `save` gets
+    that array and the owner, and returns how many records it added or changed; `forget`
+    gets Health Connect ids from the payload's "deleted" list for this key."""
+
+    key: str
+    save: Callable[[list[dict], Any], int]
+    forget: Callable[[list[str]], int] | None = None
+
+
+@dataclass
 class AlertParam:
     """A number on an alert type that can be changed in Settings (days, minutes...)."""
 
@@ -209,4 +221,8 @@ class Tracker(ABC):
 
     def alert_types(self) -> list[AlertType]:
         """Alerts this tracker can send (Settings → Alerts)."""
+        return []
+
+    def health_types(self) -> list[HealthType]:
+        """Health Connect records this tracker takes from the phone (POST /api/health)."""
         return []
