@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Import weigh-ins · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'settings' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
+{% block content %}
+{% comment %}
+Weigh-in import, same two-step deck as the Strong import: drop a CSV in, check every row on
+the LCD, then Import. Re-uploading only changes what changed; synced or typed weigh-ins on
+the same day win.
+{% endcomment %}
+<div class="si">
+  <section class="card"><div class="panel">
+    <div class="si-head">
+      <span class="st-import-icon"><i class="ph ph-scales" aria-hidden="true"></i></span>
+      <div><h1 class="day-title">Import weigh-ins</h1>
+      <p class="muted small">A CSV with a date and weight_kg column, plus any of time, fat_kg, fat_pct, muscle_kg, water_kg, water_pct, metabolic_age and metabolic_rate_kcal. Rows with no time are filed at 12:00. A day that already has a synced or typed weigh-in keeps it.</p></div>
+    </div>
+    <ol class="si-steps" aria-label="Steps"><li class="{% if not report %}is-on{% else %}is-done{% endif %}"><b>1</b> Choose file</li><li class="{% if report %}is-on{% endif %}"><b>2</b> Check</li><li><b>3</b> Import</li></ol>
+  </div></section>
+
+  {% if report %}
+  <section class="card"><div class="panel">
+    <h2 class="st-h"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Ready to import</h2>
+    <div class="lcd en-stats si-stats wi-stats">
+      <div><b>{{ report.new }}</b><span>new</span></div>
+      <div><b>{{ report.changed }}</b><span>changed</span></div>
+      <div><b>{{ report.unchanged }}</b><span>already here</span></div>
+      <div class="{% if report.skipped %}si-warn{% endif %}"><b>{{ report.skipped }}</b><span>rows skipped</span></div>
+    </div>
+    {% if report.rows %}
+    <div class="lcd wi-rows"><table class="wd-table">
+      <thead><tr><th>Date</th><th>Weight kg</th><th>Fat kg</th><th>Muscle kg</th><th>Water %</th></tr></thead>
+      <tbody>{% for r in report.rows %}<tr>
+        <td>{{ r.measured_at|date:"d M y" }}</td>
+        <td>{{ r.values.weight_kg|floatformat:1 }}</td>
+        <td>{% if r.values.fat_kg is not None %}{{ r.values.fat_kg|floatformat:1 }}{% else %}–{% endif %}</td>
+        <td>{% if r.values.muscle_kg is not None %}{{ r.values.muscle_kg|floatformat:1 }}{% else %}–{% endif %}</td>
+        <td>{% if r.values.water_pct is not None %}{{ r.values.water_pct|floatformat:1 }}{% else %}–{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+    {% if report.problems %}
+      <h3 class="si-sub">{{ report.problems|length }} problem{{ report.problems|length|pluralize }}</h3>
+      <div class="en-subs si-problems">{% for p in report.problems|slice:":20" %}<div class="en-sub is-err"><span class="en-sub-head"><i class="ph ph-warning" aria-hidden="true"></i> skipped</span><span class="en-sub-msg">{{ p }}</span></div>{% endfor %}</div>
+    {% endif %}
+    <form method="post" class="si-go">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="confirm">
+      <button type="submit" class="btn primary mv-key big"><i class="ph ph-download-simple" aria-hidden="true"></i> Import {{ report.new|add:report.changed }} weigh-in{{ report.new|add:report.changed|pluralize }}</button>
+      <a class="btn mv-key" href="{% url 'weight:import' %}"><i class="ph ph-x" aria-hidden="true"></i> Cancel</a>
+    </form>
+  </div></section>
+  {% else %}
+  <form method="post" enctype="multipart/form-data" class="card"><div class="panel">
+    {% csrf_token %}
+    <label class="lcd si-drop" data-drop>
+      <i class="ph ph-file-csv" aria-hidden="true"></i>
+      <span class="si-drop-main" data-drop-name>Drop your weigh-ins CSV here</span>
+      <span class="si-drop-sub">or tap to choose a file</span>
+      <input type="file" name="csv_file" accept=".csv,text/csv" required>
+    </label>
+    {% for e in form.csv_file.errors %}<p class="message error">{{ e }}</p>{% endfor %}
+    <div class="si-go"><button type="submit" class="btn primary mv-key big"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Check the file</button></div>
+  </div></form>
+  {% endif %}
+</div>
+{% endblock %}

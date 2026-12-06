@@ -14,6 +14,7 @@ class WeighIn(models.Model):
         TYPED = "typed", "Typed"
         DEVICE = "device", "Phone or scales"
         SETTINGS = "settings", "Old Settings value"
+        IMPORT = "import", "Imported file"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL

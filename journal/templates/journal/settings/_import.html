@@ -1,10 +1,15 @@
-{% url 'exercise:strong_import' as strong_url %}{% if strong_url %}
+{% url 'exercise:strong_import' as strong_url %}{% url 'weight:import' as weight_url %}{% if strong_url or weight_url %}
 <section class="card st-sec" id="st-import"><div class="panel">
   <h2 class="st-h"><i class="ph ph-upload-simple" aria-hidden="true"></i> Import</h2>
-  <a class="st-import has-stretch" href="{{ strong_url }}">
+  {% if strong_url %}<a class="st-import has-stretch" href="{{ strong_url }}">
     <span class="st-import-icon"><i class="ph ph-barbell" aria-hidden="true"></i></span>
     <span><b>Strong</b><span class="muted small">Workout history from a Strong CSV export. Upload it as often as you like; only new sets are added.</span></span>
     <i class="ph ph-caret-right" aria-hidden="true"></i>
-  </a>
+  </a>{% endif %}
+  {% if weight_url %}<a class="st-import has-stretch" href="{{ weight_url }}">
+    <span class="st-import-icon"><i class="ph ph-scales" aria-hidden="true"></i></span>
+    <span><b>Weigh-ins</b><span class="muted small">Scale history from a CSV, such as the gym's FitQuest readings. Days with a synced or typed weigh-in keep theirs.</span></span>
+    <i class="ph ph-caret-right" aria-hidden="true"></i>
+  </a>{% endif %}
 </div></section>
 {% endif %}
