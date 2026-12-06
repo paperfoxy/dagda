@@ -79,8 +79,6 @@ def save_health(records: list[dict], user) -> int:
             if stays_out(name) or during_workout(start, end) is None:
                 continue  # Out and about's
             name = "indoor " + name if name in ("bike ride", "run") else name
-        avg = health.number(r, "avg_heart_rate_bpm", required=False)
-        top = health.number(r, "max_heart_rate_bpm", required=False)
         steps = health.number(r, "steps", required=False)
         session, _ = WatchSession.objects.update_or_create(
             external_key=health.key(r, f"hc:exercise:{start.isoformat()}"),
@@ -90,8 +88,6 @@ def save_health(records: list[dict], user) -> int:
                 "ended_at": end,
                 "distance_m": health.number(r, "distance_meters", required=False),
                 "steps": int(steps) if steps else None,
-                "avg_hr": round(avg) if avg else None,
-                "max_hr": round(top) if top else None,
             },
         )
         if session.workout_id is None:

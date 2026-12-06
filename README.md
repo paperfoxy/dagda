@@ -384,11 +384,6 @@ activity** (`/activity/out/all/`) lists them all in one table.
 
 ## Calorie estimates
 
-With heart rate from the watch and your year born and sex in Settings > You, gym
-calories come from heart rate instead (Keytel formula): bike sessions price the cycling
-exercises, the other sessions everything else, spread over the exercises by effort.
-They show with a heart instead of ~. Without them, the effort-level estimates below stay.
-
 Log a weigh-in ("weighed 82.4kg") and the exercise pages show estimated calories per
 set, per exercise and per workout. They use METs from the Compendium of Physical Activities
 (kcal = MET × kg × hours). Runs, walks and rides use their pace (Out and about activities too; other kinds use a MET for the activity, scaled by the effort word). Strength sets count about
@@ -499,7 +494,7 @@ How the current versions were reached:
 | | Phase 6 | Gym sessions from the watch join the workout logged then; with none, a bare "From watch" workout that brigit asks about | 0.28.0 |
 | | Phase 6 | Any watch session inside a gym workout is the gym's, so indoor cycling the watch files as a bike ride joins the workout | 0.29.0 |
 | | Phase 6 | Workout page: watch strip (timeline, sessions, heart rate); calories from heart rate when year born and sex are set | 0.30.0 |
-| | Phase 6 | Fix: a walk or hike next to a workout is no longer pulled into it; ones already pulled go back to Out and about | 0.30.1 |
+| | Phase 6 | Walks and hikes are never pulled into a workout (ones already pulled go back to Out and about); heart rate and heart-rate calories dropped (Health Connect doesn't send it) | 0.31.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |

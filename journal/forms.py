@@ -20,12 +20,6 @@ class EntryForm(forms.Form):
 
 class ProfileForm(forms.Form):
     height_cm = forms.FloatField(label="Height (cm)", min_value=50, max_value=260, required=False)
-    birth_year = forms.IntegerField(
-        label="Year born", min_value=1900, max_value=2030, required=False
-    )
-    sex = forms.ChoiceField(
-        label="Sex", required=False, choices=[("", "–"), ("male", "Male"), ("female", "Female")]
-    )
     kcal_target = forms.IntegerField(
         label="Calories (kcal)", min_value=500, max_value=10000, required=False
     )

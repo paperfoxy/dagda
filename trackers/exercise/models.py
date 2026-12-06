@@ -172,8 +172,6 @@ class WatchSession(models.Model):
     ended_at = models.DateTimeField()
     distance_m = models.FloatField(null=True, blank=True)
     steps = models.PositiveIntegerField(null=True, blank=True)
-    avg_hr = models.PositiveSmallIntegerField(null=True, blank=True)
-    max_hr = models.PositiveSmallIntegerField(null=True, blank=True)
     workout = models.ForeignKey(
         Workout, null=True, blank=True, related_name="watch_sessions", on_delete=models.SET_NULL
     )

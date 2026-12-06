@@ -89,65 +89,6 @@ def set_kcal(exercise: ExerciseType, s: Set, weight_kg: float) -> float:
     return set_met(exercise, s) * weight_kg * set_seconds(s) / 3600
 
 
-BIKE_WORDS = ("cycl", "bike", "spin")
-
-
-def hr_kcal(avg_hr: float, minutes: float, weight_kg: float, age: int, sex: str) -> float:
-    """Calories from average heart rate (Keytel et al. 2005, no VO2max), never below
-    standing about. Meant for heart rates of roughly 90-150; a guide, like the rest."""
-    if sex == "female":
-        per_min = (-20.4022 + 0.4472 * avg_hr - 0.1263 * weight_kg + 0.074 * age) / 4.184
-    else:
-        per_min = (-55.0969 + 0.6309 * avg_hr + 0.1988 * weight_kg + 0.2017 * age) / 4.184
-    floor = REST_MET * weight_kg / 60
-    return max(per_min, floor) * minutes
-
-
-def _scale(blocks, factor: float) -> None:
-    for we in blocks:
-        we.kcal *= factor
-        we.kcal_hr = True
-        for s in we.sets.all():
-            if hasattr(s, "kcal"):  # only when the sets were prefetched
-                s.kcal *= factor
-
-
-def _heart_rate(workout: Workout, blocks: list, weight_kg: float, met_rest: float) -> None:
-    """Swap the effort-level estimate for one from the watch's heart rate where it has
-    one (Ben, 6 Dec). Bike sessions price the cycling exercises; the other sessions
-    (weights) price everything else, rest included. Each part is spread over its
-    exercises in proportion to their effort-level estimates."""
-    sessions = [s for s in workout.watch_sessions.all() if s.avg_hr]
-    if not sessions:
-        return
-    from journal.models import heart_profile
-
-    heart = heart_profile(workout.user)
-    if heart is None:
-        return
-    age, sex = heart
-    bike_blocks = [we for we in blocks if any(k in we.exercise.key for k in BIKE_WORDS)]
-    other_blocks = [we for we in blocks if we not in bike_blocks]
-    bike = [s for s in sessions if any(k in s.kind for k in BIKE_WORDS)]
-    other = [s for s in sessions if s not in bike]
-    total = 0.0
-    for part, sess, extra in ((bike_blocks, bike, 0.0), (other_blocks, other, met_rest)):
-        met = sum(we.kcal for we in part) + extra
-        if not sess:
-            total += met
-            continue
-        hr = sum(hr_kcal(s.avg_hr, s.minutes, weight_kg, age, sex) for s in sess)
-        if met > 0:
-            _scale(part, hr / met)
-        for we in part:
-            we.watch_hr = round(
-                sum(s.avg_hr * s.minutes for s in sess) / max(sum(s.minutes for s in sess), 1)
-            )
-        total += hr
-    workout.kcal = total
-    workout.kcal_hr = True
-
-
 def annotate_workout(workout: Workout, weight_kg: float | None) -> None:
     """Attach kcal estimates to the workout, its exercises and sets (for templates).
 
@@ -155,7 +96,6 @@ def annotate_workout(workout: Workout, weight_kg: float | None) -> None:
     the recorded duration, or 90 seconds per strength set when there is none.
     """
     workout.kcal = None
-    workout.kcal_hr = False
     if not weight_kg:
         return
     active_s = 0
@@ -164,8 +104,6 @@ def annotate_workout(workout: Workout, weight_kg: float | None) -> None:
     blocks = list(workout.exercises.all())
     for we in blocks:
         we.kcal = 0.0
-        we.kcal_hr = False
-        we.watch_hr = None
         cardio = is_cardio(we.exercise)
         for s in we.sets.all():
             s.kcal = set_kcal(we.exercise, s, weight_kg)
@@ -180,4 +118,3 @@ def annotate_workout(workout: Workout, weight_kg: float | None) -> None:
         rest_s = max(strength_sets - 1, 0) * REST_BETWEEN_SETS_S
     met_rest = REST_MET * weight_kg * rest_s / 3600
     workout.kcal = total + met_rest
-    _heart_rate(workout, blocks, weight_kg, met_rest)

@@ -1799,11 +1799,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .wd-wline { position: relative; height: 10px; background: rgba(255,255,255,.05); border-radius: 2px; }
 .wd-wline i { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, #ff5b6e 0 5px, transparent 5px 7px); filter: drop-shadow(0 0 4px #ff5b6e); }
 .wd-wline i.is-bike, .wd-wsw.is-bike { --wc: #8fd0ff; background: repeating-linear-gradient(90deg, #8fd0ff 0 5px, transparent 5px 7px); filter: drop-shadow(0 0 4px #8fd0ff); }
-.wd-wrow { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto auto; gap: 10px; align-items: center; }
+.wd-wrow { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; }
 .wd-wsw { width: 9px; height: 9px; border-radius: 2px; background: #ff5b6e; box-shadow: 0 0 5px #ff5b6e; }
 .wd-wsw.is-bike { background: #8fd0ff; box-shadow: 0 0 5px #8fd0ff; }
 .wd-wk { text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wd-whr { color: #ff8f9c; }
-.lc-meter.is-watch .lc-l i { color: #ff5b6e; }
-.st-hr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.st-hr select { background: transparent; border: 0; color: inherit; font: inherit; width: 100%; }
