@@ -214,11 +214,65 @@ def day_rings(selected: date, today: date, weight: float | None) -> list[dict]:
     return days
 
 
-def week_split(rings: list[dict]) -> dict:
+def week_split(rings: list[dict], selected: date | None = None) -> dict:
     gym = sum(d["gym_min"] for d in rings)
     out = sum(d["out_min"] for d in rings)
     total = gym + out
+    parts: dict[str, dict] = {}
+    per_day: list[dict[str, int]] = [{} for _ in range(7)]
+    if selected is not None:
+        gyms, outs = _range(selected, selected + timedelta(days=6))
+        cats = gym_page.categories()
+        entries = [
+            (
+                "cat-" + (c := gym_page.category_of(w, cats))["slot"],
+                c["label"],
+                "gym",
+                w.started_at,
+                gym_minutes(w),
+            )
+            for w in gyms
+        ] + [
+            (
+                "fam-" + (f := out_page.family(a.kind)),
+                out_page.LABELS.get(f, f),
+                "out",
+                a.started_at,
+                a.minutes or 0,
+            )
+            for a in outs
+        ]
+        for cls, label, side, at, m in entries:
+            p = parts.setdefault(cls, {"cls": cls, "label": label, "side": side, "min": 0})
+            p["min"] += m
+            i = (day_of(at) - selected).days
+            per_day[i][cls] = per_day[i].get(cls, 0) + m
+    order = sorted(parts.values(), key=lambda p: (p["side"] != "gym", -p["min"]))
+    for p in order:
+        p["pc"] = round(p["min"] / total * 100) if total else 0
+    peak = max([sum(d.values()) for d in per_day] + [60])
+    days = []
+    for i, d in enumerate(rings):
+        stack = [
+            {"cls": p["cls"], "pc": round(per_day[i][p["cls"]] / peak * 100)}
+            for p in order
+            if per_day[i].get(p["cls"])
+        ]
+        days.append(
+            {
+                "day": d["day"],
+                "min": sum(per_day[i].values()),
+                "stack": stack,
+                "closed": d["closed"],
+                "today": d["today"],
+                "future": d["future"],
+            }
+        )
     return {
+        "parts": order,
+        "gym_parts": [p for p in order if p["side"] == "gym"],
+        "out_parts": [p for p in order if p["side"] == "out"],
+        "days": days,
         "gym": gym,
         "out": out,
         "total": total,

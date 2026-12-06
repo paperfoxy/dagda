@@ -1781,3 +1781,20 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .st-goals .ag-kcal .lcd-label, .st-goals .ag-kcal input { color: #ff3b2f; }
 .st-goals .ag-gym .lcd-label, .st-goals .ag-gym input { color: #ff8a3d; }
 .st-goals .st-check { grid-column: 1 / -1; }
+
+/* MOCK (This week panel, ?tw=a|b): each gym split and out-and-about kind in its own colour. */
+.tw [class*="cat-"] { --tw: var(--cat); } .tw [class*="fam-"] { --tw: var(--fam); }
+.tw-a .av-sbar i, .tw .sw { background: var(--tw); box-shadow: 0 0 5px var(--tw), 0 0 2px var(--tw); }
+.tw-a li.tw-h { color: var(--lcd-fg); text-transform: uppercase; font-size: .72rem; letter-spacing: .08em; margin-top: 4px; }
+.tw-a li.tw-h span { color: var(--lcd-fg); }
+.tw-a li.tw-p { padding-left: 8px; }
+.tw-b { display: grid; gap: 8px; }
+.tw-b .oa-stack i[class*="cat-"] { --fam: var(--cat); }
+.tw-week { height: 150px; }
+.tw-lamp { width: 8px; height: 8px; border-radius: 50%; background: #2c3228; margin-top: 2px; }
+.tw-lamp.on { background: var(--lcd-fg); box-shadow: 0 0 5px var(--lcd-fg), 0 0 2px var(--lcd-fg); }
+.tw-week .oa-col { grid-template-rows: 1fr auto auto; }
+.tw-stats .lc-meter { flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; }
+.tw-stats .lc-v { color: var(--lcd-fg); text-shadow: 0 0 5px currentColor, 0 0 2px currentColor; }
+.tw-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .75rem; color: var(--muted); }
+.tw-key li { display: flex; align-items: center; gap: 4px; } .tw-key .sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
