@@ -7,7 +7,13 @@ os.environ.setdefault("DAGDA_DEBUG", "false")
 
 from dagda.settings import *  # noqa: E402,F403
 
-DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
+# DAGDA_TEST_DATABASE_URL=postgres://... runs the suite on PostgreSQL (the live VM's
+# database); Django makes and drops a test_<name> database there.
+if os.environ.get("DAGDA_TEST_DATABASE_URL"):
+    DATABASES = {"default": database_from_url(os.environ["DAGDA_TEST_DATABASE_URL"])}  # noqa: F405
+    DATABASES["default"]["CONN_MAX_AGE"] = 0
+else:
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
