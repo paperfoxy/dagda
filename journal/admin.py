@@ -131,7 +131,7 @@ class LLMCallLogAdmin(admin.ModelAdmin):
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
-    list_display = ("user", "body_weight_kg", "updated_at")
+    list_display = ("user", "height_cm", "updated_at")
 
 
 @admin.register(Clarification)

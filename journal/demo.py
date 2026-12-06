@@ -47,12 +47,13 @@ from trackers.meals.models import (
     RecipeRating,
     normalise_name,
 )
+from trackers.weight.models import WeighIn
 
 DEMO_USERNAME = "demo"
 DEMO_PASSWORD = "dagda-demo"
 
 # Tables that must be empty before seeding: anything a real Dagda would have in them.
-GUARDED = (Entry, Meal, Food, Workout, ExerciseType, Activity, Alert, Device)
+GUARDED = (Entry, Meal, Food, Workout, ExerciseType, Activity, WeighIn, Alert, Device)
 
 
 @contextmanager
@@ -388,6 +389,29 @@ class Seeder:
 
     # -- helpers --------------------------------------------------------------------------
 
+    def weigh_ins(self) -> None:
+        """A weekly weigh-in on the gym scales, drifting from about 86 kg to 82 kg."""
+        rows, day = [], self.start
+        total = max((self.end - self.start).days, 1)
+        while day <= self.end:
+            gone = (day - self.start).days / total
+            kg = round(86 - 4 * gone + self.rng.uniform(-0.6, 0.6), 1)
+            fat = round(kg * (0.24 - 0.03 * gone), 1)
+            rows.append(
+                WeighIn(
+                    user=self.user,
+                    measured_at=self.jitter(day, (7, 30), 40),
+                    weight_kg=kg,
+                    fat_kg=fat,
+                    muscle_kg=round(kg * 0.42, 1),
+                    water_pct=round(52 + 3 * gone, 1),
+                    source=WeighIn.Source.TYPED,
+                )
+            )
+            day += timedelta(days=7)
+        WeighIn.objects.bulk_create(rows)
+        self.bump("weigh-ins", len(rows))
+
     def at(self, day: date, hh: int, mm: int = 0) -> datetime:
         return datetime.combine(day, time(hh % 24, mm), tzinfo=self.tz) + timedelta(days=hh // 24)
 
@@ -446,7 +470,7 @@ class Seeder:
         )
         Profile.objects.create(
             user=self.user,
-            body_weight_kg=82,
+            height_cm=180,
             kcal_target=2200,
             protein_target_g=150,
             carbs_target_g=240,
@@ -457,6 +481,7 @@ class Seeder:
             gym_visits_goal=4,
         )
         AlertPrefs.load()
+        self.weigh_ins()
         start_at = self.at(self.start, 9)
         self.phone, _ = Device.create_with_token("Phone", actions=[])
         Device.objects.filter(pk=self.phone.pk).update(

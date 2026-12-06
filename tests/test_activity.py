@@ -6,10 +6,11 @@ from django.utils import timezone
 
 from agent.contract import ToolContext
 from dagda import days
-from journal.models import Entry, Profile
+from journal.models import Entry
 from trackers.activity import calories, services
 from trackers.activity.models import Activity
 from trackers.activity.tracker import ActivityTracker
+from trackers.weight.models import WeighIn
 
 pytestmark = pytest.mark.django_db
 
@@ -87,7 +88,7 @@ def test_routing_keeps_gym_and_out_and_about_apart():
 
 
 def test_pages(logged_in, user):
-    Profile.objects.update_or_create(user=user, defaults={"body_weight_kg": 80})
+    WeighIn.objects.create(user=user, measured_at=timezone.now(), weight_kg=80)
     a = Activity.objects.create(
         kind="hike", started_at=timezone.now(), duration_s=7200, distance_m=9000
     )

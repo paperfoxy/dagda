@@ -117,7 +117,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise,activity,meals` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,activity,meals,weight` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -345,11 +345,21 @@ activity** (`/activity/out/all/`) lists them all in one table.
 
 ## Calorie estimates
 
-Add your body weight under **Settings** and the exercise pages show estimated calories per
+Log a weigh-in ("weighed 82.4kg") and the exercise pages show estimated calories per
 set, per exercise and per workout. They use METs from the Compendium of Physical Activities
 (kcal = MET × kg × hours). Runs, walks and rides use their pace (Out and about activities too; other kinds use a MET for the activity, scaled by the effort word). Strength sets count about
 4 seconds per rep, and the workout total adds rest between sets. To override the guess for an
-exercise, set its MET value in the admin.
+exercise, set its MET value in the admin. The latest weigh-in is the body weight used.
+
+## Weight
+
+Weigh-ins are typed into the log box: "weighed 130.2kg, fat 55kg, muscle 37kg, water
+43.2%". Stone and pounds ("13st 2") are converted to kg. Everything a FitQuest gym scale
+prints can be kept: weight, fat (kg or %), muscle, total, intra and extracellular water,
+metabolic age and metabolic rate; only the weight is needed. brigit never guesses any of
+them: a number the person didn't type is refused. Settings > You shows the latest
+weigh-in, with BMI once your height is set. Health Connect weigh-ins come later in
+Phase 6.
 
 ## Development
 
@@ -449,6 +459,7 @@ How the current versions were reached:
 | | #68 | Fix: label meters no longer push each other off the card (two rows on a narrow card); the activity page uses the two-thirds layout, with pace against your usual, bests for the kind and the Change card | 0.3.1 |
 | | #71 | Activities remember the task that added them, so stopping one task undoes only its activities | 0.4.0 |
 | | #75 | "Use your best estimate" gives a typical length, marked with a ~; sets and reps at home go to Gym | 0.5.0 |
+| Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
 
 ## Layout
 
@@ -473,8 +484,8 @@ tests/      pytest suite
 2. Meals rebuild
 3. Clarifying questions that pause and resume a job
 4. Interface: one dashboard, entry history with undo, recipe ratings
-5. Outside access, a device API and ntfy alerts (this phase)
-6. Body tracking: steps, sleep, weight, water
+5. Outside access, a device API and ntfy alerts
+6. Body tracking: steps, sleep, weight, water (this phase)
 7. Calendar (CalDAV sync)
 8. Household: inventory, shopping, chores
 9. Cooking mode

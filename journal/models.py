@@ -257,14 +257,13 @@ class LLMCallLog(models.Model):
 
 
 class Profile(models.Model):
-    """Personal numbers other trackers need, e.g. body weight for calorie estimates."""
+    """Personal numbers other trackers need: targets, goals, height (body weight lives
+    in the weight tracker's weigh-ins)."""
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, related_name="profile", on_delete=models.CASCADE
     )
-    body_weight_kg = models.FloatField(
-        null=True, blank=True, help_text="Used to estimate calories burned."
-    )
+    height_cm = models.FloatField(null=True, blank=True, help_text="For BMI on weigh-ins.")
     # Daily nutrition targets for the meals page gauges. Set by hand for now; later
     # the analysis phase may suggest them.
     kcal_target = models.PositiveIntegerField(default=2000)
@@ -331,14 +330,12 @@ def activity_goals(user=None) -> dict[str, int]:
 
 
 def body_weight_kg(user=None) -> float | None:
-    """The user's body weight, or any recorded one (Dagda is single-user)."""
-    profiles = Profile.objects.filter(body_weight_kg__isnull=False)
-    if user is not None and getattr(user, "pk", None):
-        own = profiles.filter(user=user).first()
-        if own:
-            return own.body_weight_kg
-    first = profiles.order_by("-updated_at").first()
-    return first.body_weight_kg if first else None
+    """Body weight for calorie estimates: the latest weigh-in (Phase 6; the weight
+    tracker), or None when nobody has weighed in yet."""
+    from trackers.weight.services import latest
+
+    weigh_in = latest(user)
+    return weigh_in.weight_kg if weigh_in else None
 
 
 class Alert(models.Model):

@@ -17,12 +17,19 @@ def _page(client):
     return client.get(reverse("dashboard")).content.decode()
 
 
+# Trackers with no dashboard card yet: Weight's card waits on Ben's Body page design
+# (Phase 6 plan).
+NO_CARD = {"weight"}
+
+
 def test_every_tracker_has_a_card_with_the_log_box(logged_in):
     page = _page(logged_in)
     assert "What happened?" in page
     enabled = {t.slug for t in registry.enabled()}
     for tracker in registry.enabled():
-        if tracker.dashboard_inside in enabled:
+        if tracker.slug in NO_CARD:
+            assert f"widget-{tracker.slug}" not in page
+        elif tracker.dashboard_inside in enabled:
             # Gym sits inside the Activity card, not on a card of its own (Ben, 5 Dec).
             assert f"widget-{tracker.slug}" not in page
         else:
