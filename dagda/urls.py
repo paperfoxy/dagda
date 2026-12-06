@@ -4,6 +4,7 @@ from django.urls import include, path
 
 from dagda.security import LoginView, admin_login
 from trackers.activity import views as activity_views
+from trackers.weight import views as weight_views
 
 urlpatterns = [
     # Before admin.site.urls, so the admin's login can't skip the lockout.
@@ -17,5 +18,6 @@ urlpatterns = [
     path("activity/out/", include("trackers.activity.urls")),
     path("meals/", include("trackers.meals.urls")),
     path("steps/", include("trackers.steps.urls")),
+    path("body/", weight_views.body_page, name="body"),
     path("", include("journal.urls")),
 ]
