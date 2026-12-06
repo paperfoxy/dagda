@@ -4,7 +4,7 @@
   <div class="lcd ws-lcd{% if water.percent > 100 %} is-over{% endif %}">
     <span class="lcd-label ws-label" title="One segment = {{ water.per }}"><i class="ph-fill ph-drop" aria-hidden="true"></i> water</span>
     <div class="ws-segs" aria-hidden="true">{% for s in water.segments %}<i class="seg{% if s.lit %} lit{% endif %}{% if s.over %} over{% endif %}" style="--f: {{ s.fill }}%"></i>{% endfor %}<span class="ws-goal" style="left: {{ water.mark }}%"></span></div>
-    <span class="ws-read"><b>{{ water.ml }}</b><small> / {{ water.goal }} ml</small></span>
+    <span class="ws-read"><b>{{ water.ml }}</b><small><span class="ws-of"> / {{ water.goal }}</span> ml</small></span>
   </div>
 </div>
 {% endif %}

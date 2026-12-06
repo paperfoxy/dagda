@@ -1,3 +1,4 @@
+import pathlib
 from datetime import datetime
 
 import pytest
@@ -158,3 +159,7 @@ def test_strip_goes_past_the_goal(user):
 def test_dashboard_meals_card_has_the_strip(logged_in):
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert "meals-widget has-water" in page and "ws-segs" in page
+    assert (
+        ".meals-widget .ws-of { display: none; }"
+        in pathlib.Path("static/css/dagda.css").read_text()
+    )

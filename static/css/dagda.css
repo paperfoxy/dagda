@@ -1816,3 +1816,4 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .meals-widget .ws-segs { grid-column: auto; grid-row: auto; height: 16px; }
 .meals-widget .ws-read b { font-size: .95rem; } .meals-widget .ws-read small { font-size: .7rem; }
 .meals-widget.has-water .meter { height: 190px; }
+.meals-widget .ws-of { display: none; } /* Ben (6 Dec): the card shows just the total */
