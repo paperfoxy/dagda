@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from datetime import date, timedelta
 
 from django.contrib import messages
@@ -23,6 +24,8 @@ GAUGE_SEGMENTS = 12  # segments in each bar, whatever the scale
 RING_COLOURS = ("protein", "carbs", "fat")
 RING_GAP = 1.6  # a small break between ring segments, in hundredths of the circle
 MEAL_LINES = 5  # food lines a meal card shows, so it never grows past its LCD
+WATER_STEP_ML = 250  # a water segment until Ben's glass is measured
+WATER_MAX_SEGMENTS = 30  # past this a segment holds more, so the strip stays readable
 
 
 @require_GET
@@ -53,8 +56,45 @@ def day_view(request, day: str | None = None):
             "week": week_glance(the_day, targets),
             "left": left_to_go(totals.total, targets),
             "quick_adds": quick_adds() if the_day == today else [],
+            "water": water_gauge(the_day, request.user),
         },
     )
+
+
+def water_gauge(day: date, user) -> dict | None:
+    """The day's water and tea as a flat strip under the macro gauges (Ben, 6 Dec:
+    option A). Each segment is one of Ben's glasses, or 250 ml until the glass is
+    measured, so the lit count reads as glasses drunk. The strip runs to the goal, or
+    past it to what was drunk; the goal tick marks where the goal falls. None when
+    Water is switched off."""
+    from agent.registry import registry
+    from journal.models import water_goal_ml
+    from trackers.water.models import Container
+    from trackers.water.services import day_total
+
+    if registry.get("water") is None:
+        return None
+    glass = Container.objects.filter(name="glass", ml__isnull=False).first()
+    step = glass.ml if glass else WATER_STEP_ML
+    goal = water_goal_ml(user) or step
+    value = day_total(day)
+    count = min(WATER_MAX_SEGMENTS, max(1, math.ceil(max(value, goal) / step)))
+    step = max(step, math.ceil(max(value, goal) / count))  # only grows past the cap
+    segments = []
+    for n in range(count):
+        fill = min(1.0, max(0.0, value / step - n))
+        segments.append(
+            {"fill": round(fill * 100), "lit": fill > 0, "over": (n + 0.5) * step > goal}
+        )
+    return {
+        "ml": value,
+        "goal": goal,
+        "step": step,
+        "per": f"a {glass.name} ({step} ml)" if glass and step == glass.ml else f"{step} ml",
+        "percent": round(value * 100 / goal),
+        "segments": segments,
+        "mark": round(goal / (count * step) * 100, 2),
+    }
 
 
 def day_strip(selected: date, today: date) -> list[dict]:

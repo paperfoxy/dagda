@@ -119,7 +119,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise,activity,meals,weight` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -369,6 +369,16 @@ them: a number the person didn't type is refused. Settings > You shows the lates
 weigh-in, with BMI once your height is set. Health Connect weigh-ins come later in
 Phase 6.
 
+## Water
+
+Water and tea count (not coffee or squash). Settings > Water holds the daily goal and the
+measured size of each container (glass, bottle, mug, big mug), so "2 glasses of water"
+or a mug of tea mentioned with a meal logs the right amount. A container with no size,
+or a drink with no amount, makes brigit ask. A typed amount ("500ml", "a pint") is used
+as given. The meals day page and the dashboard Meals card show a water strip under the
+gauges: one segment per glass (250 ml until the glass is measured). A water button can
+call the `water.drink` quick action with `{"container": "bottle"}`.
+
 ## Development
 
 ```bash
@@ -461,7 +471,8 @@ How the current versions were reached:
 | | #63 | The day starts at 5am: a 1am snack counts to the day before and sits last on its day | 0.24.0 |
 | | #71 | Meal items remember the task that added them, so stopping one task undoes only its food | 0.25.0 |
 | | #75 | Fix: an amount given when asked what you meant counts; shorter rules | 0.26.0 |
-| | #81 | Fix: a far-off day no longer crashes the day page; macro boxes fit a phone in Cassette; the Foods list key gets its spacing back | 0.26.1 |
+| | Phase 6 | Water strip under the gauges on the day page and the dashboard card (one segment per glass); gauge digits fit on phones | 0.27.0 |
+| | #81 | Fix: a far-off day no longer crashes the day page; macro boxes fit a phone in Cassette; the Foods list key gets its spacing back | 0.27.1 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
@@ -471,6 +482,7 @@ How the current versions were reached:
 | | #75 | "Use your best estimate" gives a typical length, marked with a ~; sets and reps at home go to Gym | 0.5.0 |
 | | #81 | Fix: a far-off ?week= date no longer crashes the page | 0.8.1 |
 | Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
+| Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
 
 ## Layout
 

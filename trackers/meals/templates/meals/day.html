@@ -9,6 +9,7 @@
       {% include "meals/_day_strip.html" %}
       <h1 class="day-title">{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}{% if is_today %} <span class="muted small">{{ day|date:"l j F" }}</span>{% endif %}</h1>
       {% include "meals/_gauges.html" %}
+      {% include "meals/_water.html" %}
     </div></section>
 
     {% if meals %}

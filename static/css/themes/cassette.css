@@ -275,6 +275,9 @@ button.btn { color: var(--text); }
 .gauges .sevenseg .cell, .mv-digits .sevenseg .cell { flex: 0 1 32px; min-width: 0; }
 /* Phones: the window may shrink so its digits fit the box (Protein ran 26 px off a 412 px screen). */
 .gauges .sevenseg, .mv-digits .sevenseg { max-width: 100%; box-sizing: border-box; }
+/* Phone: four 32px cells don't fit a quarter of 412px, so they share the width instead. */
+@media (max-width: 640px) { .gauges .sevenseg { min-width: 0; } .gauges .sevenseg .cell { flex: 1 1 0; min-width: 0; } }
 .meals-widget .sevenseg { padding: 3px 4px; border-width: 2px; border-radius: 6px; }
 .meals-widget .sevenseg .cell { flex: 0 0 15px; padding: 1px; }
 .sevenseg.re-seg { padding: 4px 5px; border-width: 2px; border-radius: 6px; }
+.ws-label, .ws-read b { text-shadow: 0 0 5px var(--water), 0 0 2px var(--water); }
