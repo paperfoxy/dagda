@@ -210,8 +210,9 @@ for the last three days. Watch walks and hikes less than 30 minutes apart (the w
 paused and restarted) are joined into one, whose page shows walk / rest / walk; its time
 is the moving time (`manage.py join_walks` joins older history). The watch's "other
 workout" is often wrong: one that lines up with a workout or an activity is dropped; the
-rest are asked about in the question drawer from 9am the next morning (pick or type
-what it was, logged with the watch's times, or "Not a workout"). Sessions Strong writes to Health Connect
+rest are asked about in the question drawer as soon as they arrive (pick or type
+what it was, logged with the watch's times, or "Not a workout"); a question whose time a
+workout covers later is dismissed. Sessions Strong writes to Health Connect
 are skipped (workouts come from its CSV import). Walks,
 runs, rides and other sessions go to Out and about, taking over a typed one of the same kind within the
 hour. Types Dagda doesn't use yet (heart rate and so on) are listed as `ignored` in the

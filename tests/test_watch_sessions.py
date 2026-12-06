@@ -3,7 +3,7 @@ workout. Every session lands in Out and about, and moves onto a Gym workout (typ
 from Strong) when its time fits one. "Other workout" sessions are never imported."""
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pytest
 from django.utils.dateparse import parse_datetime
@@ -17,8 +17,12 @@ from trackers.exercise.services import SetData
 
 
 @pytest.fixture
-def token(db, user, settings):
+def token(db, user, settings, monkeypatch):
     settings.TIME_ZONE = "UTC"
+    # The sessions below are on 5 Dec; "other workouts" older than 3 days aren't asked about.
+    monkeypatch.setattr(
+        "django.utils.timezone.now", lambda: datetime(2026, 12, 6, 9, 0, tzinfo=UTC)
+    )
     _d, token = Device.create_with_token("Phone", allow_entries=False, allow_health=True)
     return token
 
@@ -442,9 +446,7 @@ def test_an_other_workout_is_asked_about_and_logged_as_the_answer(client, token)
 
     _send(client, token, [OTHER])
     assert not Activity.objects.exists()
-    assert unknown.tick(MORNING - timedelta(minutes=1)) == 0
-    assert unknown.tick(MORNING) == 1
-    q = Clarification.objects.get(status="open")
+    q = Clarification.objects.get(status="open")  # asked as soon as it arrives
     assert "16:00 to 16:40 (40 min, 2.9 km)" in q.question
     assert q.choices[0] == "Walk" and q.choices[-1] == "Not a workout"
     queue.answer(q, "Walk")
@@ -452,7 +454,7 @@ def test_an_other_workout_is_asked_about_and_logged_as_the_answer(client, token)
     assert (a.kind, a.minutes, a.distance_m) == ("walk", 40, 2900)
     q.job.refresh_from_db()
     assert q.job.status == "done"
-    assert unknown.tick(MORNING + timedelta(hours=1)) == 0  # asked once
+    assert unknown.tick(MORNING) == 0  # asked once
     _send(client, token, [OTHER])  # a resend doesn't ask again or log twice
     assert Activity.objects.count() == 1
     from agent.registry import registry
@@ -463,10 +465,8 @@ def test_an_other_workout_is_asked_about_and_logged_as_the_answer(client, token)
 
 def test_the_question_shows_in_the_drawer_and_entry(client, token, logged_in):
     from journal.models import Clarification
-    from trackers.activity import unknown
 
     _send(client, token, [OTHER])
-    unknown.tick(MORNING)
     q = Clarification.objects.get()
     assert logged_in.get(q.job.entry.get_absolute_url()).status_code == 200
     assert logged_in.get("/").status_code == 200
@@ -475,10 +475,8 @@ def test_the_question_shows_in_the_drawer_and_entry(client, token, logged_in):
 def test_not_a_workout_logs_nothing(client, token):
     from journal import queue
     from journal.models import Clarification
-    from trackers.activity import unknown
 
     _send(client, token, [OTHER])
-    unknown.tick(MORNING)
     queue.answer(Clarification.objects.get(), "Not a workout")
     assert not Activity.objects.exists()
 
@@ -491,19 +489,21 @@ def test_an_other_workout_on_a_walk_is_dropped(client, token):
     assert Activity.objects.count() == 1 and not UnknownSession.objects.exists()
 
 
-def test_a_strong_import_before_the_question_drops_it(client, token):
+def test_a_strong_import_after_the_question_dismisses_it(client, token):
     from journal.models import Clarification
     from trackers.activity import unknown
     from trackers.activity.models import UnknownSession
 
     _send(client, token, [OTHER])
+    assert Clarification.objects.get().status == "open"
     gym.log_workout(
         day=datetime(2026, 12, 5).date(),
         exercises=[("Leg Press", [SetData(reps=10, weight_kg=120)])],
         start_time=datetime(2026, 12, 5, 16, 0).time(),
     )
     assert unknown.tick(MORNING) == 0
-    assert UnknownSession.objects.get().done and not Clarification.objects.exists()
+    assert UnknownSession.objects.get().done
+    assert Clarification.objects.get().status == "dismissed"
     assert not WatchSession.objects.exists()  # never joins the workout either
 
 

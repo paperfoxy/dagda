@@ -1,12 +1,13 @@
 """The watch's "other workout" sessions (Ben, 6 Dec). They are often wrong, so one that
 lines up with a Gym workout or an activity already logged is dropped. The rest wait as
-UnknownSession, and from 9am the next morning (after a Strong import has had its
-chance) the question drawer asks what it was: pick a kind, type one, or "Not a
-workout". The answer is handled here, without brigit, and keeps the watch's times."""
+UnknownSession and the question drawer asks what it was as soon as it is found (Ben,
+6 Dec): pick a kind, type one, or "Not a workout". If a Strong import or a typed
+workout covers it before it is answered, the tick dismisses the question. The answer
+is handled here, without brigit, and keeps the watch's times."""
 
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -14,7 +15,6 @@ from django.utils import timezone
 from dagda.days import day_of
 from trackers.activity.models import Activity, UnknownSession, normalise_kind
 
-ASK_AT = time(9, 0)
 ASK_WITHIN = timedelta(days=3)  # older ones are dropped without asking
 NOT_A_WORKOUT = "Not a workout"
 REF = "local:activity:unknown:"  # Clarification.tool_call_id of these questions
@@ -37,17 +37,20 @@ def lines_up(start: datetime, end: datetime) -> bool:
 
 
 def save(key: str, start: datetime, end: datetime, metres: float | None, user) -> bool:
-    """Keep an "other workout" to ask about. Returns whether it is new."""
-    _row, created = UnknownSession.objects.get_or_create(
+    """Keep an "other workout" and ask about it now (an old one is just dropped).
+    Returns whether it is new."""
+    row, created = UnknownSession.objects.get_or_create(
         external_key=key,
         defaults={"started_at": start, "ended_at": end, "distance_m": metres, "user": user},
     )
+    if created:
+        now = timezone.now()
+        if row.ended_at < now - ASK_WITHIN:
+            row.done = True
+            row.save(update_fields=["done"])
+        else:
+            _ask(row, now)
     return created
-
-
-def ask_from(ended: datetime) -> datetime:
-    next_day = timezone.localtime(ended).date() + timedelta(days=1)
-    return timezone.make_aware(datetime.combine(next_day, ASK_AT))
 
 
 def _choices() -> list[str]:
@@ -114,7 +117,7 @@ def tick(now: datetime) -> int:
             s.done = True
             s.save(update_fields=["done"])
             continue
-        if s.asked_id or now < ask_from(s.ended_at):
+        if s.asked_id:
             continue
         if s.ended_at < now - ASK_WITHIN:
             s.done = True
