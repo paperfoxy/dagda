@@ -485,6 +485,45 @@ class Seeder:
         StepDay.objects.bulk_create(totals)
         self.bump("step days", len(totals))
 
+    def watch_sessions(self) -> None:
+        """The watch at the gym over the last two months: weight machines for most
+        sessions, often a stationary bike warm-up first, with heart rate."""
+        from trackers.exercise.models import WatchSession
+
+        rows = []
+        since = self.now - timedelta(days=60)
+        for w in Workout.objects.filter(started_at__gte=since):
+            if not self.chance(0.8):
+                continue
+            length = timedelta(seconds=w.duration_seconds or 3600)
+            start = w.started_at
+            if self.chance(0.5):
+                bike = timedelta(minutes=self.rng.randint(10, 20))
+                rows.append(
+                    WatchSession(
+                        external_key=f"hc:demo-bike-{w.pk}",
+                        kind="stationary bike",
+                        started_at=start - bike,
+                        ended_at=start - timedelta(minutes=1),
+                        avg_hr=self.rng.randint(118, 138),
+                        max_hr=self.rng.randint(145, 162),
+                        workout=w,
+                    )
+                )
+            rows.append(
+                WatchSession(
+                    external_key=f"hc:demo-lift-{w.pk}",
+                    kind="weights",
+                    started_at=start,
+                    ended_at=start + length,
+                    avg_hr=self.rng.randint(96, 118),
+                    max_hr=self.rng.randint(138, 158),
+                    workout=w,
+                )
+            )
+        WatchSession.objects.bulk_create(rows)
+        self.bump("watch sessions", len(rows))
+
     def drinks(self) -> None:
         """Measured containers and a day of glasses, bottles and mugs of tea."""
         sizes = {"glass": 300, "bottle": 750, "mug": 350, "big mug": 450}
@@ -556,6 +595,7 @@ class Seeder:
                 self.seed_day(day)
                 day += timedelta(days=1)
             self.step_days()
+            self.watch_sessions()
             self.recent_questions()
             Alert.objects.bulk_create(self.alerts)
             self.bump("alerts", len(self.alerts))

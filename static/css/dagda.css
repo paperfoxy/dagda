@@ -1791,3 +1791,23 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .sh-wday.is-hit .sh-wbar i { opacity: 1; box-shadow: 0 0 5px var(--steps); }
 .sh-wn { text-align: right; }
 .steps-link { color: inherit; text-decoration: none; }
+
+/* MOCK (Ben, 6 Dec): watch sessions on a workout. A = .wd-watch strip; B = meters. */
+.mock-switch { display: flex; gap: 8px; margin-bottom: 10px; }
+.mock-switch .is-on { outline: 2px solid var(--accent, currentColor); }
+.wd-watch { margin: 10px 14px 4px; padding: 10px 12px; display: grid; gap: 6px; font-family: var(--mono, ui-monospace, monospace); font-size: .78rem; color: var(--lcd-fg); }
+.wd-wtop { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.wd-wlabel { text-transform: uppercase; letter-spacing: .1em; color: #ff5b6e; text-shadow: 0 0 5px #ff5b6e; }
+.wd-wline { position: relative; height: 10px; background: rgba(255,255,255,.05); border-radius: 2px; }
+.wd-wline i { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, #ff5b6e 0 5px, transparent 5px 7px); filter: drop-shadow(0 0 4px #ff5b6e); }
+.wd-wline i.is-bike, .wd-wsw.is-bike { --wc: #8fd0ff; background: repeating-linear-gradient(90deg, #8fd0ff 0 5px, transparent 5px 7px); filter: drop-shadow(0 0 4px #8fd0ff); }
+.wd-wrow { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto auto; gap: 10px; align-items: center; }
+.wd-wlist .wd-wrow { grid-template-columns: 10px minmax(0, 1fr) auto auto; }
+.wd-wsw { width: 9px; height: 9px; border-radius: 2px; background: #ff5b6e; box-shadow: 0 0 5px #ff5b6e; }
+.wd-wsw.is-bike { background: #8fd0ff; box-shadow: 0 0 5px #8fd0ff; }
+.wd-wk { text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wd-whr { color: #ff8f9c; }
+.wd-wlist { padding: 8px 10px; display: grid; gap: 5px; font-family: var(--mono, ui-monospace, monospace); font-size: .74rem; color: var(--lcd-fg); margin-bottom: 6px; }
+.wd-meters.has-hr { grid-template-columns: repeat(3, 1fr); }
+.lc-meter.is-watch .lc-l i { color: #ff5b6e; }
+.wd-wtag { font-size: .8em; vertical-align: middle; opacity: .85; }
