@@ -1514,10 +1514,10 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .al-rules { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border); }
 .al-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; align-content: flex-start; }
 .al-rule p { flex-basis: 100%; margin: 0; }
-.al-times { display: flex; gap: 10px; }
+.al-times { display: flex; gap: 10px; max-width: 100%; }
 .al-rule:has([data-al-quiet]:not(:checked)) .al-times { opacity: .45; }
 .al-box { padding: 6px 10px; } .al-box input { font-size: 1.25rem; width: 100%; }
-.al-times .al-box { width: 190px; } .al-cap { width: 190px; } .al-param { width: 110px; }
+.al-times .al-box { flex: 0 1 190px; min-width: 0; } .al-cap { width: 190px; } .al-param { width: 110px; }
 .al-cap .fe-in small { white-space: nowrap; }
 .al-types { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 4px; }
 .al-group { font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 6px 0 2px; }

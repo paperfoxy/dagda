@@ -278,7 +278,9 @@ button.btn { color: var(--text); }
 .sevenseg { gap: 0; padding: 5px 6px; width: fit-content; margin-inline: auto; border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164;
   border-radius: 10px; background: linear-gradient(160deg, #2a2f28, #141712); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
 .sevenseg .cell { background: transparent; border: 0; box-shadow: none; padding: 2px 3px; }
-.gauges .sevenseg .cell, .mv-digits .sevenseg .cell { flex: 0 0 32px; }
+.gauges .sevenseg .cell, .mv-digits .sevenseg .cell { flex: 0 1 32px; min-width: 0; }
+/* Phones: the window may shrink so its digits fit the box (Protein ran 26 px off a 412 px screen). */
+.gauges .sevenseg, .mv-digits .sevenseg { max-width: 100%; box-sizing: border-box; }
 .meals-widget .sevenseg { padding: 3px 4px; border-width: 2px; border-radius: 6px; }
 .meals-widget .sevenseg .cell { flex: 0 0 15px; padding: 1px; }
 .sevenseg.re-seg { padding: 4px 5px; border-width: 2px; border-radius: 6px; }
