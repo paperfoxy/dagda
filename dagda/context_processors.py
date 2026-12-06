@@ -65,6 +65,9 @@ def menu(request) -> list[MenuItem]:
     # The Activity page sits over Gym and Out and about (Ben, 5 Dec).
     if registry.get("activity") in registry.enabled():
         items.append(MenuItem("Activity", reverse("activity_overview"), "heartbeat"))
+    # The Body page shows weight, sleep and water together (Ben, 6 Dec).
+    if any(registry.get(s) in registry.enabled() for s in ("weight", "sleep", "water")):
+        items.append(MenuItem("Body", reverse("body"), "person"))
     for tracker in registry.enabled():
         if tracker.menu_url:
             items.append(MenuItem(tracker.name, reverse(tracker.menu_url), tracker.icon))

@@ -17,9 +17,9 @@ def _page(client):
     return client.get(reverse("dashboard")).content.decode()
 
 
-# Trackers with no card of their own: Weight's waits on Ben's Body page design
-# (Phase 6 plan), as does Sleep's; Water's strip sits on the Meals card (Ben, 6 Dec).
-NO_CARD = {"weight", "water", "sleep", "steps"}
+# Trackers with no card of their own: Weight's card is the Body card, which shows sleep
+# too; Water's strip sits on the Meals card and steps fill the Activity rings (Ben, 6 Dec).
+NO_CARD = {"water", "sleep", "steps"}
 
 
 def test_every_tracker_has_a_card_with_the_log_box(logged_in):

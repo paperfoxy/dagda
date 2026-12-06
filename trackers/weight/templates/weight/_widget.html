@@ -1,0 +1,17 @@
+{% comment %}Dashboard Body card (Ben picked C without fat, then readouts C, 6 Dec): the
+12-week weight chart with the latest weight, then last night, this week's sleep average
+and the 4-week weight change.{% endcomment %}
+{% with wt=w.weight n=w.last %}
+<a class="bdd" href="{{ w.url }}">
+  {% if wt.count %}
+    <div class="lcd bdd-chart" role="img" aria-label="Weight over 12 weeks"><svg viewBox="0 0 100 100" preserveAspectRatio="none" class="bd-svg"><polyline class="bd-raw" points="{{ wt.points }}"/><polyline class="bd-trend" points="{{ wt.trend }}"/></svg><span class="bdd-cv">{{ wt.latest.weight_kg }} kg</span></div>
+  {% else %}
+    <div class="lcd bdd-chart bdd-empty"><p>No weigh-ins yet. Tell brigit, e.g. "weighed 82.4kg".</p></div>
+  {% endif %}
+  <div class="oa-stats bdd-three">
+    <div class="lcd lc-meter bdd-m-s"><span class="lc-v">{% if n %}{{ n.hours }}h{% else %}–{% endif %}</span><span class="lc-l">last night</span></div>
+    <div class="lcd lc-meter bdd-m-s"><span class="lc-v">{% if w.sleep_avg %}{{ w.sleep_avg }}h{% else %}–{% endif %}</span><span class="lc-l">sleep avg wk</span></div>
+    <div class="lcd lc-meter bdd-m-d"><span class="lc-v">{% if wt.d4 is not None %}{% if wt.d4 > 0 %}+{% endif %}{{ wt.d4 }}{% else %}–{% endif %}</span><span class="lc-l">kg 4 wks</span></div>
+  </div>
+</a>
+{% endwith %}
