@@ -78,3 +78,18 @@ def test_water_counts_each_drink_once():
     Drink.objects.create(drunk_at=_at(monday, 14), ml=2000)
     w = body.water(monday, TODAY, 2500)
     assert w["rows"][0]["ml"] == 2600 and w["rows"][0]["hit"] and w["hit"] == 1
+
+
+def test_the_dashboard_body_card(logged_in):
+    today = date.today()
+    _weigh(today - timedelta(weeks=5), 84.0)
+    _weigh(today - timedelta(days=1), 82.5)
+    Night.objects.create(asleep_at=_at(today, 0) - timedelta(hours=1), woke_at=_at(today, 7))
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    card = page[page.index("widget-weight") :]
+    assert "82.5 kg" in card and "-1.5" in card and "8.0h" in card and "sleep avg wk" in card
+
+
+def test_the_dashboard_body_card_with_nothing_logged(logged_in):
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert "No weigh-ins yet" in page

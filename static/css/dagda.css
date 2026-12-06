@@ -1860,3 +1860,18 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .bd-mini + .bd-delta { margin-top: 8px; }
 .bd-nochart { display: grid; place-items: center; padding: 16px; font-size: .85rem; color: var(--lcd-fg); }
 .bd-nochart p { margin: 0; max-width: 40ch; }
+/* Dashboard Body card (Ben picked C, 6 Dec): weight chart, then three readouts. */
+.bdd { --bd-w: #c6ff5a; --bd-sleep: #b19bff; display: grid; grid-template-rows: 226px auto; gap: 8px; color: inherit; text-decoration: none; }
+.bdd .lcd { position: relative; min-width: 0; padding: 10px 12px; font-family: var(--mono, monospace); color: var(--lcd-fg); }
+.bdd-chart { display: flex; flex-direction: column; padding-top: 34px !important; }
+.bdd-chart .bd-svg { flex: 1; min-height: 40px; display: block; width: 100%; }
+.bdd-chart .bd-raw { fill: none; stroke: var(--bd-w); stroke-opacity: .35; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bdd-chart .bd-trend { fill: none; stroke: var(--bd-w); stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px var(--bd-w)); }
+.bdd-cv { position: absolute; top: 8px; left: 12px; font-size: 1.1rem; color: var(--bd-w); text-shadow: 0 0 5px var(--bd-w); }
+.bdd-empty { padding-top: 10px !important; justify-content: center; font-size: .8rem; }
+.bdd-empty p { margin: 0; }
+.bdd-three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.bdd-three .lc-meter { padding: 6px 8px; }
+.bdd-three .lc-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bdd-three .lc-meter { flex-direction: column; align-items: flex-start; gap: 2px; }
+.bdd-m-s .lc-v { color: var(--bd-sleep); } .bdd-m-d .lc-v { color: var(--bd-w); }

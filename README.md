@@ -402,6 +402,9 @@ timeline (bright when they reach the sleep goal), then water and steps for the w
 by side; steps opens the hourly page. The side third has last night and 12-week trends
 for fat and muscle. Each part shows only when its tracker is on.
 
+The dashboard's Body card shows the 12-week weight chart with the latest weight, then
+last night, this week's sleep average and the change in weight over 4 weeks.
+
 ## Weight
 
 Weigh-ins are typed into the log box: "weighed 130.2kg, fat 55kg, muscle 37kg, water
@@ -555,7 +558,7 @@ How the current versions were reached:
 | | Phase 6 | Fix: walks and hikes stay here even next to a gym workout | 0.10.2 |
 | Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
 | | Phase 6 | Weigh-ins from Health Connect, with body fat and metabolic rate | 0.2.0 |
-| | Phase 6 | Body page: weight chart and trend, body composition, sleep timeline, water and steps for the week | 0.3.0 |
+| | Phase 6 | Body page: weight chart and trend, body composition, sleep timeline, water and steps for the week; dashboard Body card | 0.3.0 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
 | | Phase 6 | Hydration from Health Connect | 0.2.0 |
 | Sleep | Phase 6 | Added: nights (asleep to woke, counted to the wake day), quality word, sleep goal | 0.1.0 |
