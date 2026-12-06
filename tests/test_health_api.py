@@ -220,3 +220,29 @@ def test_changing_the_resolution_does_not_add_steps_twice(client, token, setting
     assert steps.on(date(2026, 12, 6)) == 750
     _send(client, token, {"steps": quarters})  # sent again: still 750
     assert steps.on(date(2026, 12, 6)) == 750 and StepBucket.objects.count() == 2
+
+
+def test_a_day_spread_evenly_keeps_its_calendar_date(client, token, settings):
+    """HC Webhook spreads a once-a-day record evenly over the hours. The 5am start would
+    push 00:00-05:00 onto the day before, so an even day stays on its date (Ben, 6 Dec)."""
+    settings.TIME_ZONE = "UTC"
+    quarters = []
+    for q in range(96):
+        h, m = divmod(q * 15, 60)
+        end_h, end_m = divmod(q * 15 + 15, 60)
+        end = "2026-12-06T00:00:00Z" if end_h == 24 else f"2026-12-05T{end_h:02d}:{end_m:02d}:00Z"
+        quarters.append(
+            {
+                "count": 94 if q % 2 else 93,
+                "start_time": f"2026-12-05T{h:02d}:{m:02d}:00Z",
+                "end_time": end,
+            }
+        )
+    _send(client, token, {"steps": quarters})
+    assert steps.on(date(2026, 12, 5)) == 48 * 93 + 48 * 94
+    assert steps.on(date(2026, 12, 4)) is None
+    assert steps.hourly(date(2026, 12, 5)) is None  # no real hours to show
+    # Real hourly data for the next day still follows the 5am start.
+    _send(client, token, {"steps": _hours("2026-12-06", [(2, 100), (9, 2000), (13, 50)])})
+    assert steps.on(date(2026, 12, 5)) == 48 * 93 + 48 * 94 + 100
+    assert steps.on(date(2026, 12, 6)) == 2050

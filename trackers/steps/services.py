@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
+
+from django.utils import timezone
 
 from trackers.steps.models import StepDay
 
@@ -53,13 +55,40 @@ LONG = timedelta(hours=20)  # a record this long is a whole day's total
 def _bucket_day(start, end) -> date:
     """Hours go to their Dagda day. A whole-day total from Health Connect starts at local
     midnight, which the 5am rule would put on the day before, so it keeps its date."""
-    from django.utils import timezone
-
     from dagda.days import day_of
 
     if end - start >= LONG:
         return timezone.localtime(start).date()
     return day_of(start)
+
+
+def _spread(counts: list[int]) -> bool:
+    """A day's total spread evenly over its buckets, as HC Webhook does when the app on
+    top in Health Connect writes one record a day: every bucket within a step of the
+    others. Such a day has no real hours, so it keeps its calendar date (Ben, 6 Dec:
+    the 5am start was pushing five hours of it onto the day before)."""
+    return len(counts) >= 8 and max(counts) - min(counts) <= 1
+
+
+def _settle(dates: set[date]) -> set[date]:
+    """Put each calendar date's buckets on the right day: the calendar date when the
+    date was spread evenly, else the Dagda day of each bucket. Returns the days touched."""
+    from trackers.steps.models import StepBucket
+
+    touched: set[date] = set()
+    for d in dates:
+        first = timezone.make_aware(datetime.combine(d, time.min))
+        rows = list(
+            StepBucket.objects.filter(start__gte=first, start__lt=first + timedelta(days=1))
+        )
+        even = _spread([b.count for b in rows if b.end - b.start < LONG])
+        for b in rows:
+            day = d if even else _bucket_day(b.start, b.end)
+            touched.update({b.day, day})
+            if b.day != day:
+                b.day = day
+                b.save(update_fields=["day"])
+    return touched
 
 
 def _retotal(days: set[date], user) -> None:
@@ -86,6 +115,7 @@ def save_health(records: list[dict], user) -> int:
     from trackers.steps.models import StepBucket
 
     days: set[date] = set()
+    dates: set[date] = set()
     saved = 0
     for r in records:
         try:
@@ -107,8 +137,9 @@ def save_health(records: list[dict], user) -> int:
             external_key=key, defaults={"day": day, "start": start, "end": end, "count": count}
         )
         days.add(day)
+        dates.add(timezone.localtime(start).date())
         saved += 1
-    _retotal(days, user)
+    _retotal(days | _settle(dates), user)
     return saved
 
 
@@ -130,9 +161,9 @@ def hourly(day: date) -> list[int] | None:
     from trackers.steps.models import StepBucket
 
     start, end = bounds(day)
-    buckets = StepBucket.objects.filter(day=day)
-    if not buckets.exists():
-        return None
+    buckets = list(StepBucket.objects.filter(day=day))
+    if not buckets or _spread([b.count for b in buckets]):
+        return None  # nothing from the phone, or only a day's total spread over the hours
     hours = [0] * 24
     for b in buckets:
         if b.end - b.start >= LONG:  # a whole-day total: no hours to show

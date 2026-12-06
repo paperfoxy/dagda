@@ -190,8 +190,11 @@ through [HC Webhook](https://github.com/mcnaveen/health-connect-webhook). To set
    custom header `Authorization: Bearer dgd_...`.
 3. Turn on Steps, Sleep, Weight, Body fat, Basal metabolic rate, Hydration and Exercise.
    Set Steps to a **15 min** resolution with **Count overlapping apps once** on, so the
-   phone and the watch aren't added together and each stretch lands on the right Dagda day. Changing the resolution later is fine: new counts replace
-   the old ones for the same time.
+   phone and the watch aren't added together and each stretch lands on the right Dagda day.
+   Changing the resolution later is fine: new counts replace the old ones for the same
+   time. If the app on top of Health Connect's step sources writes one record a day, HC
+   Webhook spreads it evenly over the hours; Dagda spots an even day and keeps it on its
+   calendar date, with no hourly breakdown.
 
 Records are matched by their Health Connect id (step buckets by their start), so
 a resend or an edit updates what was saved before and a deletion removes it. The phone's
@@ -199,8 +202,9 @@ numbers win: a day's phone steps replace a typed total, and a phone night is the
 for its day. Body fat and metabolic rate join the weigh-in from the same go on the scales.
 Watch sessions at the gym (stationary bike, weights, rowing machine...) join the Gym
 workout logged around then; with none, a bare "From watch" workout is made, and if
-nothing is added to it within 3 hours brigit asks what you did. Walks, runs, rides and
-other sessions go to Out and about, taking over a typed one of the same kind within the
+nothing is added to it within 3 hours brigit asks what you did. Any other session that
+overlaps a gym workout (indoor cycling the watch calls a bike ride) joins it too. Walks,
+runs, rides and other sessions go to Out and about, taking over a typed one of the same kind within the
 hour. Types Dagda doesn't use yet (heart rate and so on) are listed as `ignored` in the
 reply.
 Trackers say what they take in `health_types()`.
@@ -487,6 +491,7 @@ How the current versions were reached:
 | | #75 | Never guesses: questions end with "Leave it blank"; strength sets at home are Gym too; anything said to be at the gym goes here | 0.24.0 |
 | | #81 | Fix: a far-off ?week= date no longer crashes the page; unused helpers removed | 0.27.1 |
 | | Phase 6 | Gym sessions from the watch join the workout logged then; with none, a bare "From watch" workout that brigit asks about | 0.28.0 |
+| | Phase 6 | Any watch session inside a gym workout is the gym's, so indoor cycling the watch files as a bike ride joins the workout | 0.29.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -531,6 +536,7 @@ How the current versions were reached:
 | | #81 | Fix: a far-off ?week= date no longer crashes the page | 0.8.1 |
 | | Phase 6 | Steps panels and the Activity steps ring show each day's total | 0.9.0 |
 | | Phase 6 | Walks, runs and rides from the watch; the watch's time and distance replace a typed one's | 0.10.0 |
+| | Phase 6 | Fix: rides inside a gym workout no longer show up here | 0.10.1 |
 | Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
 | | Phase 6 | Weigh-ins from Health Connect, with body fat and metabolic rate | 0.2.0 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
@@ -541,6 +547,7 @@ How the current versions were reached:
 | | Phase 6 | Counts from Health Connect make the day's phone total | 0.2.0 |
 | | Phase 6 | Fix: changing HC Webhook's step resolution no longer counts the same time twice | 0.2.1 |
 | | Phase 6 | Steps page: the day climbing to the goal with hourly bars, opened from the Steps panels | 0.3.0 |
+| | Phase 6 | Fix: a day's total spread evenly over the hours keeps its calendar date instead of losing 00:00-05:00 to the day before | 0.3.1 |
 
 ## Layout
 

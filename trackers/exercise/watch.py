@@ -22,6 +22,28 @@ ASK_WITHIN = timedelta(days=3)  # older sessions are left alone
 BARE = "From watch"
 
 
+GUESS = timedelta(minutes=60)  # a workout's length when it has none
+EDGE = timedelta(minutes=10)
+
+
+def during_workout(start: datetime, end: datetime) -> Workout | None:
+    """The gym workout this session overlaps, if any. Ben's watch can file indoor cycling
+    at the gym as a bike ride (6 Dec); a session inside a gym workout is the gym's,
+    whatever type the watch gave it. Its own watch sessions count as the workout too."""
+    near = Workout.objects.filter(
+        started_at__lt=end + EDGE, started_at__gt=start - timedelta(hours=6)
+    ).prefetch_related("watch_sessions")
+    for w in near:
+        w_end = w.started_at + (
+            timedelta(seconds=w.duration_seconds) if w.duration_seconds else GUESS
+        )
+        for s in w.watch_sessions.all():
+            w_end = max(w_end, s.ended_at)
+        if w.started_at - EDGE < end and start < w_end + EDGE:
+            return w
+    return None
+
+
 def _match(start: datetime, end: datetime) -> Workout | None:
     day = day_of(start)
     near = Workout.objects.filter(started_at__gte=start - NEAR, started_at__lte=end + NEAR)
@@ -30,20 +52,23 @@ def _match(start: datetime, end: datetime) -> Workout | None:
 
 
 def save_health(records: list[dict], user) -> int:
-    """HC Webhook `exercise` sessions done at the gym; others are Out and about's."""
+    """HC Webhook `exercise` sessions done at the gym: gym types, and any other type
+    that overlaps a gym workout. The rest are Out and about's."""
     from agent import health
 
     saved = 0
     for r in records:
         _code, name, place = health.exercise_type(r)
-        if place != health.GYM:
-            continue
         try:
             start, end = health.when(r, "start_time"), health.when(r, "end_time")
         except health.BadRecord:
             continue
         if end <= start:
             continue
+        if place != health.GYM:
+            if during_workout(start, end) is None:
+                continue  # Out and about's
+            name = "indoor " + name if name in ("bike ride", "run", "walk") else name
         avg = health.number(r, "avg_heart_rate_bpm", required=False)
         top = health.number(r, "max_heart_rate_bpm", required=False)
         steps = health.number(r, "steps", required=False)

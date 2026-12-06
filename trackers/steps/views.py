@@ -16,6 +16,7 @@ from dagda import days
 from dagda.days import day_start
 from journal.models import activity_goals
 from trackers.steps import services
+from trackers.steps.models import StepDay
 
 STRIP_SIDE = 3
 ACTIVE_HOUR = 250  # an hour with this many steps counts as on your feet
@@ -128,6 +129,8 @@ def day(request, day: str = ""):
             "goal": goal,
             "goal_k": f"{goal / 1000:g}k",
             "total": total,
+            "from_phone": services.per_day(selected, selected)
+            and StepDay.objects.filter(day=selected, source=StepDay.Source.DEVICE).exists(),
             "pc": round((total or 0) / goal * 100) if goal else 0,
             "chart": chart,
             "busiest": busiest,
