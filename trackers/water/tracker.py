@@ -1,0 +1,253 @@
+from __future__ import annotations
+
+import re
+from datetime import time
+
+from django.urls import reverse
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from agent.amounts import was_typed
+from agent.contract import EntryRecord, QuickAction, Tool, ToolContext, ToolResult, Tracker
+from agent.dates import resolve_date
+from agent.prompts import DATE_WORDS, TIME_WORDS
+from dagda import days
+from trackers.water import services
+from trackers.water.models import Drink
+
+KIND = "water or tea (tea counts towards water; coffee and squash do not count)"
+
+
+def _check_time(value: str | None) -> str | None:
+    if value is not None and not re.fullmatch(r"\d{1,2}:\d{2}", value):
+        raise ValueError("time must look like 14:30")
+    return value
+
+
+class LogDrinkArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Drink.Kind = Field(default=Drink.Kind.WATER, description=KIND)
+    container: str | None = Field(
+        default=None, description="A saved container (glass, bottle, mug, big mug...)"
+    )
+    count: int = Field(default=1, ge=1, le=20, description="How many, e.g. 2 glasses")
+    amount: float | None = Field(
+        default=None, gt=0, le=10000, description="Only when the person gave an amount"
+    )
+    unit: str | None = Field(default=None, description="With amount: ml, l or pint")
+    date: str = Field(default="today", description=DATE_WORDS)
+    time: str | None = Field(
+        default=None, description=f"{TIME_WORDS}. Leave out unless the person says when"
+    )
+
+    @field_validator("time")
+    @classmethod
+    def _time(cls, value: str | None) -> str | None:
+        return _check_time(value)
+
+
+class FindDrinksArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: int = Field(default=2, ge=1, le=60, description="Look back this many days")
+
+
+class DrinkIdArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    drink_id: int = Field(description="The id from find_drinks")
+
+
+def _parse_time(value: str | None) -> time | None:
+    if not value:
+        return None
+    hours, minutes = (int(p) for p in value.split(":"))
+    if hours > 23 or minutes > 59:
+        raise ValueError("time is not a real time of day.")
+    return time(hours, minutes)
+
+
+def _when(ctx: ToolContext, date_word: str, at_text: str | None):
+    day = resolve_date(date_word, ctx.today)
+    at = _parse_time(at_text)
+    if at is not None:
+        return days.at_on(day, at)
+    if day == ctx.today:
+        return ctx.entered_at  # no time: drunk when it was typed
+    return days.at_on(day, time(12, 0))
+
+
+def _amount_ml(ctx: ToolContext, args: LogDrinkArgs) -> tuple[int | None, str]:
+    """The ml for this call, or None and the reason brigit must go back and ask."""
+    if args.amount is not None:
+        unit = (args.unit or "").lower().rstrip("s")
+        if unit not in services.UNITS:
+            return None, "unit must be ml, l or pint."
+        typed = was_typed(ctx, args.amount) or (
+            unit == "pint" and ctx.entry is not None and "pint" in ctx.entry.text.lower()
+        )
+        if not typed:
+            return None, (
+                "The person gave no amount, so that one would be a guess. Use their "
+                "container if they named one, else call ask_user for how much."
+            )
+        return round(args.amount * services.UNITS[unit] * args.count), ""
+    if args.container:
+        container = services.find_container(args.container)
+        if container is None:
+            known = services.containers_line() or "none saved"
+            return None, (
+                f"No saved container called {args.container!r} (saved: {known}). Call "
+                "ask_user for how much they drank, in ml."
+            )
+        if not container.ml:
+            return None, (
+                f"The {container.name} has no measured size yet. Call ask_user for how much "
+                "they drank, in ml."
+            )
+        return container.ml * args.count, ""
+    return None, "Give a container or an amount. If neither is known, call ask_user."
+
+
+def _log(ctx: ToolContext, args: LogDrinkArgs, source: str = Drink.Source.TYPED) -> ToolResult:
+    ml, why = _amount_ml(ctx, args)
+    if ml is None:
+        return ToolResult(False, why)
+    container = services.find_container(args.container) if args.container else None
+    drink = Drink.objects.create(
+        user=ctx.entry.user if ctx.entry else None,
+        drunk_at=_when(ctx, args.date, args.time).replace(second=0, microsecond=0),
+        ml=ml,
+        kind=args.kind,
+        container=container if args.amount is None else None,
+        count=args.count,
+        source=source,
+        source_entry=ctx.entry,
+    )
+    total = services.day_total(drink.day)
+    return ToolResult(
+        True,
+        f"Logged {services.describe(drink)}. {total} ml that day.",
+        {"drink_id": drink.pk},
+    )
+
+
+def _log_drink(ctx: ToolContext, args: LogDrinkArgs) -> ToolResult:
+    return _log(ctx, args)
+
+
+def _find_drinks(ctx: ToolContext, args: FindDrinksArgs) -> ToolResult:
+    found = services.recent(ctx.today, args.days)
+    if not found:
+        return ToolResult(True, f"No drinks in the last {args.days} days.")
+    return ToolResult(
+        True,
+        f"{len(found)} drink{'' if len(found) == 1 else 's'}, newest first.",
+        {"drinks": [f"[id {d.pk}] {services.describe(d)}" for d in found]},
+    )
+
+
+def _delete_drink(ctx: ToolContext, args: DrinkIdArgs) -> ToolResult:
+    drink = Drink.objects.filter(pk=args.drink_id).first()
+    if drink is None:
+        raise ValueError(f"No drink has id {args.drink_id}. Use find_drinks to get the id.")
+    description = services.describe(drink)
+    drink.delete()
+    return ToolResult(True, f"Deleted {description}", {"drink_id": args.drink_id})
+
+
+class QuickDrinkArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    container: str = Field(default="glass", min_length=1, max_length=40)
+    kind: Drink.Kind = Field(default=Drink.Kind.WATER)
+
+
+def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
+    # A button can't answer questions: only measured containers work.
+    log_args = LogDrinkArgs(kind=args.kind, container=args.container)
+    return _log(ctx, log_args, source=Drink.Source.BUTTON)
+
+
+class WaterTracker(Tracker):
+    slug = "water"
+    name = "Water"
+    version = "0.1.0"
+    icon = "drop"
+    dashboard_order = 45
+    description = (
+        "Drinks of water and tea (tea counts as water), including tea mentioned with a "
+        "meal. Not coffee, squash or other drinks."
+    )
+    analyse_hint = (
+        'one task per entry, with every drink in it. Tea drunk with a meal ("toast and a '
+        'cup of tea") gets a water task as well as the meals task.'
+    )
+    guidance = """Water rules:
+- Drinks are found by id: find_drinks shows each one as [id N]."""
+    change_guidance = """- Only water and tea count. Ignore coffee, squash, juice and other drinks.
+- Use a saved container when the person names one ("a glass", "my bottle", "2 big mugs": \
+container big mug, count 2). Its measured size is used.
+- Tea with no container named: container mug.
+- An amount the person typed ("500ml", "1.5 litres", "a pint") goes in amount + unit \
+(ml, l or pint). Never make up an amount.
+- A container with no measured size, or a drink with neither container nor amount: call \
+ask_user for how much they drank, in ml.
+- To remove a drink, call find_drinks first, then delete_drink."""
+
+    def tools(self) -> list[Tool]:
+        return [
+            Tool(
+                name="log_drink",
+                description="Record a drink of water or tea, by container or amount.",
+                args=LogDrinkArgs,
+                handler=_log_drink,
+            ),
+            Tool(
+                name="delete_drink",
+                description="Delete a drink, by id.",
+                args=DrinkIdArgs,
+                handler=_delete_drink,
+            ),
+            Tool(
+                name="find_drinks",
+                description="List recent drinks with their ids, newest first.",
+                args=FindDrinksArgs,
+                handler=_find_drinks,
+                kind="read",
+            ),
+        ]
+
+    def context(self, ctx: ToolContext) -> str:
+        lines = []
+        containers = services.containers_line()
+        if containers:
+            lines.append("Saved containers: " + containers)
+        lines.append(f"Today so far: {services.day_total(ctx.today)} ml")
+        return "\n".join(lines)
+
+    def entry_records(self, entry) -> list[EntryRecord]:
+        url = reverse("meals:today")
+        return [
+            EntryRecord(services.describe(d), url) for d in Drink.objects.filter(source_entry=entry)
+        ]
+
+    def undo_entry(self, entry) -> int:
+        return services.undo_entry(entry)
+
+    def claim_records(self, entry, job) -> None:
+        services.claim_records(entry, job)
+
+    def undo_job(self, job) -> int:
+        return services.undo_job(job)
+
+    def quick_actions(self) -> list[QuickAction]:
+        return [
+            QuickAction(
+                "drink",
+                "Log one of a saved container (glass by default) of water, or tea.",
+                QuickDrinkArgs,
+                _quick_drink,
+                example={"container": "bottle"},
+            )
+        ]

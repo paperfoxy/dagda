@@ -47,13 +47,14 @@ from trackers.meals.models import (
     RecipeRating,
     normalise_name,
 )
+from trackers.water.models import Container, Drink
 from trackers.weight.models import WeighIn
 
 DEMO_USERNAME = "demo"
 DEMO_PASSWORD = "dagda-demo"
 
 # Tables that must be empty before seeding: anything a real Dagda would have in them.
-GUARDED = (Entry, Meal, Food, Workout, ExerciseType, Activity, WeighIn, Alert, Device)
+GUARDED = (Entry, Meal, Food, Workout, ExerciseType, Activity, WeighIn, Drink, Alert, Device)
 
 
 @contextmanager
@@ -412,6 +413,33 @@ class Seeder:
         WeighIn.objects.bulk_create(rows)
         self.bump("weigh-ins", len(rows))
 
+    def drinks(self) -> None:
+        """Measured containers and a day of glasses, bottles and mugs of tea."""
+        sizes = {"glass": 300, "bottle": 750, "mug": 350, "big mug": 450}
+        for name, ml in sizes.items():
+            Container.objects.update_or_create(name=name, defaults={"ml": ml})
+        by_name = {c.name: c for c in Container.objects.all()}
+        rows, day = [], self.start
+        while day <= self.end:
+            for hour in sorted(self.rng.sample(range(8, 22), self.rng.randint(3, 7))):
+                name = self.rng.choice(("glass", "glass", "bottle", "mug", "big mug"))
+                when = self.jitter(day, (hour, 0), 50)
+                if not self.in_past(when):
+                    continue
+                rows.append(
+                    Drink(
+                        user=self.user,
+                        drunk_at=when,
+                        ml=sizes[name],
+                        kind="tea" if "mug" in name else "water",
+                        container=by_name[name],
+                        source=Drink.Source.TYPED,
+                    )
+                )
+            day += timedelta(days=1)
+        Drink.objects.bulk_create(rows)
+        self.bump("drinks", len(rows))
+
     def at(self, day: date, hh: int, mm: int = 0) -> datetime:
         return datetime.combine(day, time(hh % 24, mm), tzinfo=self.tz) + timedelta(days=hh // 24)
 
@@ -482,6 +510,7 @@ class Seeder:
         )
         AlertPrefs.load()
         self.weigh_ins()
+        self.drinks()
         start_at = self.at(self.start, 9)
         self.phone, _ = Device.create_with_token("Phone", actions=[])
         Device.objects.filter(pk=self.phone.pk).update(

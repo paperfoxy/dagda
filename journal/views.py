@@ -382,6 +382,43 @@ def restart_task(request: HttpRequest, pk: int) -> HttpResponse:
     return redirect(job.entry.get_absolute_url())
 
 
+def _containers():
+    from trackers.water.models import Container
+
+    return list(Container.objects.all())
+
+
+def _save_containers(post) -> list[str]:
+    """Settings > Water: each container's measured size, posted as container_<id> (blank
+    = not measured yet). Returns error lines, and saves nothing if there are any."""
+    from trackers.water.models import Container
+
+    changes, errors = [], []
+    for container in Container.objects.all():
+        key = f"container_{container.pk}"
+        if key not in post:
+            continue
+        raw = post[key].strip()
+        if not raw:
+            changes.append((container, None))
+            continue
+        try:
+            ml = int(float(raw))
+        except ValueError:
+            errors.append(f"{container.name.capitalize()}: enter a size in ml.")
+            continue
+        if not 20 <= ml <= 5000:
+            errors.append(f"{container.name.capitalize()}: between 20 and 5000 ml.")
+            continue
+        changes.append((container, ml))
+    if not errors:
+        for container, ml in changes:
+            if container.ml != ml:
+                container.ml = ml
+                container.save(update_fields=["ml"])
+    return errors
+
+
 def _latest_weigh_in(user, profile: Profile) -> dict | None:
     """The newest weigh-in for Settings > You: weight, when, and BMI from the height."""
     from trackers.weight.services import latest
@@ -409,7 +446,8 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
         },
     )
     alert_errors = alert_settings.save(request.POST) if request.method == "POST" else []
-    if request.method == "POST" and form.is_valid() and not alert_errors:
+    container_errors = _save_containers(request.POST) if request.method == "POST" else []
+    if request.method == "POST" and form.is_valid() and not alert_errors and not container_errors:
         profile.height_cm = form.cleaned_data["height_cm"]
         profile.theme = form.cleaned_data["theme"] or profile.theme
         profile.day_starts_late = form.cleaned_data["day_starts_late"]
@@ -433,6 +471,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
                 ("you", "You", "user"),
                 ("targets", "Targets", "target"),
                 ("goals", "Activity goals", "heartbeat"),
+                ("water", "Water", "drop"),
                 ("look", "Look", "palette"),
                 ("alerts", "Alerts", "bell-ringing"),
                 ("devices", "Devices", "plugs-connected"),
@@ -443,6 +482,8 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             "trackers": registry.all(),
             "enabled": registry.enabled(),
             "weigh_in": _latest_weigh_in(request.user, profile),
+            "containers": _containers(),
+            "container_errors": container_errors,
             "alert_errors": alert_errors,
             **alert_settings.context(),
             **device_views.context(request),

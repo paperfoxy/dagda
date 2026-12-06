@@ -1777,6 +1777,11 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .st-goals .ag-kcal .lcd-label, .st-goals .ag-kcal input { color: #ff3b2f; }
 .st-goals .ag-gym .lcd-label, .st-goals .ag-gym input { color: #ff8a3d; }
 .st-goals .st-check { grid-column: 1 / -1; }
+/* Settings > Water (Phase 6): goal plus one box per container, water blue. */
+.st-water { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 760px) { .st-water { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.st-water .wt-goal .lcd-label, .st-water .wt-goal input { color: var(--water, #3fb8ff); }
+.st-water .st-check { grid-column: 1 / -1; }
 
 /* Activity page "This week" panel (Ben picked B, 6 Dec): each gym split and out-and-about kind in its own colour. */
 .tw [class*="cat-"] { --tw: var(--cat); } .tw [class*="fam-"] { --tw: var(--fam); }
@@ -1790,3 +1795,24 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .tw-stats .lc-v { color: var(--lcd-fg); text-shadow: 0 0 5px currentColor, 0 0 2px currentColor; }
 .tw-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .75rem; color: var(--muted); }
 .tw-key li { display: flex; align-items: center; gap: 4px; } .tw-key .sw { background: var(--tw); box-shadow: 0 0 5px var(--tw), 0 0 2px var(--tw); width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+/* Water on the meals day page (Ben, 6 Dec): a flat strip under the gauges; one segment per glass. */
+:root { --water: #3fb8ff; }
+.water-strip { margin-top: 18px; }
+.ws-lcd { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px 14px; --seg-on: var(--water); }
+.ws-label { font-family: var(--mono); font-weight: 700; font-size: 1.05rem; color: var(--water); letter-spacing: .04em; display: flex; align-items: center; gap: 6px; }
+.ws-segs { position: relative; display: flex; gap: 3px; height: 26px; }
+.ws-segs .seg { background: linear-gradient(to right, var(--seg-on) var(--f, 0%), var(--ghost) var(--f, 0%)); }
+.ws-goal { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--lcd-fg); }
+.ws-read { font-family: var(--mono); color: var(--water); white-space: nowrap; }
+.ws-read b { font-size: 1.3rem; } .ws-read small { color: var(--lcd-dim); }
+@media (max-width: 640px) { .ws-lcd { grid-template-columns: minmax(0, 1fr) auto; } .ws-segs { grid-column: 1 / -1; grid-row: 2; height: 20px; } }
+
+/* Dashboard Meals card: the water strip under the gauges, compact; the bars give up
+   its height so the card still matches the Activity card beside it. */
+.meals-widget .water-strip { margin-top: 0; }
+.meals-widget .ws-lcd { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 6px 10px; }
+.meals-widget .ws-label { font-size: .8rem; }
+.meals-widget .ws-segs { grid-column: auto; grid-row: auto; height: 16px; }
+.meals-widget .ws-read b { font-size: .95rem; } .meals-widget .ws-read small { font-size: .7rem; }
+.meals-widget.has-water .meter { height: 190px; }

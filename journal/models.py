@@ -276,6 +276,8 @@ class Profile(models.Model):
     active_min_goal = models.PositiveIntegerField(default=30)
     kcal_burned_goal = models.PositiveIntegerField(default=500)
     gym_visits_goal = models.PositiveSmallIntegerField(default=4)
+    # Water (Phase 6): ml of water and tea a day, for the meals day page gauge.
+    water_goal_ml = models.PositiveIntegerField(default=2500)
     theme = models.CharField(
         max_length=32, blank=True, help_text="How Dagda looks; see dagda/themes.py."
     )
@@ -297,7 +299,13 @@ class Profile(models.Model):
 
 
 TARGET_FIELDS = ("kcal_target", "protein_target_g", "carbs_target_g", "fat_target_g")
-GOAL_FIELDS = ("steps_goal", "active_min_goal", "kcal_burned_goal", "gym_visits_goal")
+GOAL_FIELDS = (
+    "steps_goal",
+    "active_min_goal",
+    "kcal_burned_goal",
+    "gym_visits_goal",
+    "water_goal_ml",
+)
 
 
 def nutrition_targets(user=None) -> dict[str, int]:
@@ -327,6 +335,15 @@ def activity_goals(user=None) -> dict[str, int]:
         "kcal": profile.kcal_burned_goal,
         "gym": profile.gym_visits_goal,
     }
+
+
+def water_goal_ml(user=None) -> int:
+    """Daily water goal in ml: the user's, else the latest profile's, else the default."""
+    profile = None
+    if user is not None and getattr(user, "pk", None):
+        profile = Profile.objects.filter(user=user).first()
+    profile = profile or Profile.objects.order_by("-updated_at").first() or Profile()
+    return profile.water_goal_ml
 
 
 def body_weight_kg(user=None) -> float | None:

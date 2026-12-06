@@ -1,0 +1,10 @@
+{# Water (Ben, 6 Dec, option A): a flat LCD strip under the four gauges. One segment = one of Ben's glasses (or 250 ml until it's measured). #}
+{% if water %}
+<div class="water-strip" role="meter" aria-label="Water: {{ water.ml }} ml of {{ water.goal }} ml" aria-valuemin="0" aria-valuemax="{{ water.goal }}" aria-valuenow="{{ water.ml }}">
+  <div class="lcd ws-lcd{% if water.percent > 100 %} is-over{% endif %}">
+    <span class="lcd-label ws-label" title="One segment = {{ water.per }}"><i class="ph-fill ph-drop" aria-hidden="true"></i> water</span>
+    <div class="ws-segs" aria-hidden="true">{% for s in water.segments %}<i class="seg{% if s.lit %} lit{% endif %}{% if s.over %} over{% endif %}" style="--f: {{ s.fill }}%"></i>{% endfor %}<span class="ws-goal" style="left: {{ water.mark }}%"></span></div>
+    <span class="ws-read"><b>{{ water.ml }}</b><small> / {{ water.goal }} ml</small></span>
+  </div>
+</div>
+{% endif %}
