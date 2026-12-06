@@ -190,8 +190,11 @@ through [HC Webhook](https://github.com/mcnaveen/health-connect-webhook). To set
    custom header `Authorization: Bearer dgd_...`.
 3. Turn on Steps, Sleep, Weight, Body fat, Basal metabolic rate, Hydration and Exercise.
    Set Steps to a **15 min** resolution with **Count overlapping apps once** on, so the
-   phone and the watch aren't added together and each stretch lands on the right Dagda day. Changing the resolution later is fine: new counts replace
-   the old ones for the same time.
+   phone and the watch aren't added together and each stretch lands on the right Dagda day.
+   Changing the resolution later is fine: new counts replace the old ones for the same
+   time. If the app on top of Health Connect's step sources writes one record a day, HC
+   Webhook spreads it evenly over the hours; Dagda spots an even day and keeps it on its
+   calendar date, with no hourly breakdown.
 
 Records are matched by their Health Connect id (step buckets by their start), so
 a resend or an edit updates what was saved before and a deletion removes it. The phone's
