@@ -40,7 +40,7 @@ Side: the day's total against the goal, busiest hour, hours on your feet, and th
             <div class="sh-mini">{% for b in chart.bars %}<div class="sh-col{% if b.future %} is-future{% endif %}" title="{{ b.hour }}: {{ b.n }} steps"><div class="sh-bar"><i style="height: {{ b.pc }}%"></i></div><span class="sh-h">{{ b.label }}</span></div>{% endfor %}</div>
           </div>
       {% elif total %}
-        <div class="lcd sh-empty"><p>{{ total|intcomma }} steps, typed as a day's total, so there's no hourly breakdown.</p></div>
+        <div class="lcd sh-empty"><p>{{ total|intcomma }} steps{% if from_phone %}. Your phone sent this day as one total spread evenly over the hours, so there's no hourly breakdown. Putting your watch or Samsung Health first in Health Connect's steps sources gives real hours.{% else %}, typed as a day's total, so there's no hourly breakdown.{% endif %}</p></div>
       {% else %}
         <div class="lcd sh-empty"><p>No steps for this day yet.</p></div>
       {% endif %}

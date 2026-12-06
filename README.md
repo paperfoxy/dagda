@@ -541,6 +541,7 @@ How the current versions were reached:
 | | Phase 6 | Counts from Health Connect make the day's phone total | 0.2.0 |
 | | Phase 6 | Fix: changing HC Webhook's step resolution no longer counts the same time twice | 0.2.1 |
 | | Phase 6 | Steps page: the day climbing to the goal with hourly bars, opened from the Steps panels | 0.3.0 |
+| | Phase 6 | Fix: a day's total spread evenly over the hours keeps its calendar date instead of losing 00:00-05:00 to the day before | 0.3.1 |
 
 ## Layout
 

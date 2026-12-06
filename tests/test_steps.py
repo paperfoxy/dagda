@@ -126,3 +126,27 @@ def test_hourly_page(client, django_user_model, settings):
     assert "No steps for this day yet" in typed
     overview = client.get(reverse("activity_overview")).content.decode()
     assert reverse("steps:today") in overview
+
+
+def test_resettle_migration(django_user_model, settings):
+    import importlib
+
+    from django.apps import apps
+
+    from trackers.steps.models import StepBucket
+
+    settings.TIME_ZONE = "UTC"
+    mig = importlib.import_module("trackers.steps.migrations.0003_resettle_spread_days")
+    for q in range(24):  # an even day filed the old way: 00-05 on the day before
+        start = timezone.make_aware(datetime(2026, 12, 5, q, 0))
+        StepBucket.objects.create(
+            day=date(2026, 12, 4) if q < 5 else date(2026, 12, 5),
+            start=start,
+            end=start + timedelta(hours=1),
+            count=400,
+            external_key=f"q{q}",
+        )
+    StepDay.objects.create(day=date(2026, 12, 4), count=2000, source="device")
+    StepDay.objects.create(day=date(2026, 12, 5), count=7600, source="device")
+    mig.resettle(apps, None)
+    assert services.on(date(2026, 12, 5)) == 9600 and services.on(date(2026, 12, 4)) is None
