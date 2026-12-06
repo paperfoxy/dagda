@@ -78,8 +78,10 @@ def _retotal(days: set[date], user) -> None:
 
 
 def save_health(records: list[dict], user) -> int:
-    """HC Webhook `steps`: {count, start_time, end_time, metadata?}. Hourly buckets are
+    """HC Webhook `steps`: {count, start_time, end_time, metadata?}. Buckets (15 min, say) are
     keyed by their start (a resent bucket replaces the old one); raw records by id."""
+    from django.db.models import Q
+
     from agent import health
     from trackers.steps.models import StepBucket
 
@@ -94,9 +96,12 @@ def save_health(records: list[dict], user) -> int:
         if count < 0 or end < start:
             continue
         key = health.key(r, f"hc:steps:{start.isoformat()}")
-        old = StepBucket.objects.filter(external_key=key).first()
-        if old:
-            days.add(old.day)
+        # Anything else covering the same time is replaced: the same hour sent again, or
+        # counts saved at another resolution before HC Webhook's setting was changed
+        # (Full, then 15 min, say), which would otherwise be added on top.
+        stale = StepBucket.objects.filter(Q(external_key=key) | Q(start__lt=end, end__gt=start))
+        days.update(stale.values_list("day", flat=True))
+        stale.exclude(external_key=key).delete()
         day = _bucket_day(start, end)
         StepBucket.objects.update_or_create(
             external_key=key, defaults={"day": day, "start": start, "end": end, "count": count}
@@ -116,3 +121,22 @@ def forget_health(ids: list[str]) -> int:
     removed, _ = gone.delete()
     _retotal(days, None)
     return removed
+
+
+def hourly(day: date) -> list[int] | None:
+    """Steps in each hour of a Dagda day (24 values, from the day's start), from the
+    phone's buckets. None when the phone sent nothing for the day."""
+    from dagda.days import bounds
+    from trackers.steps.models import StepBucket
+
+    start, end = bounds(day)
+    buckets = StepBucket.objects.filter(day=day)
+    if not buckets.exists():
+        return None
+    hours = [0] * 24
+    for b in buckets:
+        if b.end - b.start >= LONG:  # a whole-day total: no hours to show
+            return None
+        i = int((b.start - start).total_seconds() // 3600)
+        hours[min(max(i, 0), 23)] += b.count
+    return hours

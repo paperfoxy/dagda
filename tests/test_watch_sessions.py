@@ -1,0 +1,149 @@
+"""Phase 6: watch exercise sessions from Health Connect: walks to Out and about, gym
+sessions joined to the workout logged then, or a bare one brigit asks about."""
+
+import json
+from datetime import datetime, timedelta
+
+import pytest
+from django.utils.dateparse import parse_datetime
+
+from devices.models import Device
+from journal.models import Entry
+from trackers.activity.models import Activity
+from trackers.exercise import services as gym
+from trackers.exercise.models import WatchSession, Workout
+from trackers.exercise.services import SetData
+from trackers.exercise.watch import ask_unexplained
+
+
+@pytest.fixture
+def token(db, user, settings):
+    settings.TIME_ZONE = "UTC"
+    _d, token = Device.create_with_token("Phone", allow_entries=False, allow_health=True)
+    return token
+
+
+def _send(client, token, sessions=None, deleted=None):
+    body = {"timestamp": "2026-12-05T20:00:00Z"}
+    if sessions:
+        body["exercise"] = sessions
+    if deleted:
+        body["deleted"] = deleted
+    return client.post(
+        "/api/health",
+        data=json.dumps(body),
+        content_type="application/json",
+        HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+
+
+def _session(rid, code, start, end, **extra):
+    return {
+        "type": str(code),
+        "start_time": start,
+        "end_time": end,
+        "duration_seconds": int((parse_datetime(end) - parse_datetime(start)).total_seconds()),
+        "metadata": {"id": rid},
+        **extra,
+    }
+
+
+WALK = _session(
+    "walk-1", 79, "2026-12-05T10:00:00Z", "2026-12-05T10:45:00Z", distance_meters=3600.4
+)
+BIKE = _session(
+    "bike-1",
+    9,
+    "2026-12-05T14:00:00Z",
+    "2026-12-05T14:25:00Z",
+    avg_heart_rate_bpm=128,
+    max_heart_rate_bpm=151,
+)
+WEIGHTS = _session("lift-1", 81, "2026-12-05T14:30:00Z", "2026-12-05T15:20:00Z")
+
+
+def test_a_walk_goes_to_out_and_about(client, token):
+    r = _send(client, token, [WALK])
+    assert r.json()["saved"] == {"exercise": 1}
+    a = Activity.objects.get()
+    assert (a.kind, a.minutes, a.distance_m, a.source) == ("walk", 45, 3600, "device")
+    _send(client, token, [WALK])
+    assert Activity.objects.count() == 1 and not WatchSession.objects.exists()
+
+
+def test_the_watch_takes_over_a_typed_walk(client, token):
+    typed = Activity.objects.create(
+        kind="walk",
+        started_at=parse_datetime("2026-12-05T10:20:00Z"),
+        duration_s=1800,
+        distance_m=2500,
+        distance_estimated=True,
+    )
+    _send(client, token, [WALK])
+    typed.refresh_from_db()
+    assert Activity.objects.count() == 1
+    assert (typed.minutes, typed.distance_m, typed.distance_estimated) == (45, 3600, False)
+    assert typed.source == "typed"  # still undone with its entry
+    _send(client, token, deleted=[{"type": "exercise", "id": "walk-1"}])
+    assert Activity.objects.get().external_key is None
+
+
+def test_a_gym_session_joins_the_workout_logged_then(client, token):
+    workout, _ = gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Squat (Barbell)", [SetData(reps=5, weight_kg=100)])],
+        start_time=datetime(2026, 12, 5, 14, 10).time(),
+    )
+    _send(client, token, [BIKE, WEIGHTS])
+    assert Workout.objects.count() == 1
+    assert set(workout.watch_sessions.values_list("kind", flat=True)) == {
+        "stationary bike",
+        "weights",
+    }
+    s = WatchSession.objects.get(kind="stationary bike")
+    assert (s.avg_hr, s.max_hr, s.minutes) == (128, 151, 25)
+    assert not Activity.objects.exists()
+
+
+def test_with_no_workout_a_bare_one_is_made_and_brigit_asks_later(client, token):
+    _send(client, token, [BIKE, WEIGHTS])
+    bare = Workout.objects.get()
+    assert bare.name == "From watch: stationary bike"
+    assert bare.duration_seconds == 80 * 60  # 14:00 to 15:20, both sessions
+    ended = parse_datetime(WEIGHTS["end_time"])
+    assert ask_unexplained(ended + timedelta(hours=1)) == 0  # time to type it first
+    assert ask_unexplained(ended + timedelta(hours=4)) == 1
+    entry = Entry.objects.get()
+    assert entry.source == "watch"
+    assert "stationary bike and weights, from 14:00 to 15:20 (80 min)" in entry.text
+    assert entry.jobs.filter(kind="analyse").exists()
+    assert ask_unexplained(ended + timedelta(hours=5)) == 0  # asked once
+
+
+def test_a_workout_typed_afterwards_fills_the_bare_one(client, token):
+    _send(client, token, [WEIGHTS])
+    gym.log_workout(
+        day=datetime(2026, 12, 5).date(),
+        exercises=[("Leg Press", [SetData(reps=10, weight_kg=120)])],
+        start_time=datetime(2026, 12, 5, 14, 30).time(),
+    )
+    assert Workout.objects.count() == 1
+    ended = parse_datetime(WEIGHTS["end_time"])
+    assert ask_unexplained(ended + timedelta(hours=4)) == 0
+    assert not Entry.objects.exists()
+
+
+def test_a_deleted_session_takes_its_empty_bare_workout(client, token):
+    _send(client, token, [BIKE])
+    _send(client, token, deleted=[{"type": "exercise", "id": "bike-1"}])
+    assert not Workout.objects.exists() and not WatchSession.objects.exists()
+
+
+def test_the_worker_tick_runs_tracker_upkeep(client, token, monkeypatch):
+    from journal import worker
+
+    _send(client, token, [BIKE])
+    later = parse_datetime(BIKE["end_time"]) + timedelta(hours=4)
+    monkeypatch.setattr(worker.timezone, "now", lambda: later)
+    worker.alerts_tick()
+    assert Entry.objects.filter(source="watch").count() == 1

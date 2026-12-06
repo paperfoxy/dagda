@@ -8,7 +8,7 @@ from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agent.amounts import chose_estimate, gave_numbers
-from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
+from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
 from dagda import days
@@ -222,7 +222,7 @@ def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
 class ActivityTracker(Tracker):
     slug = "activity"
     name = "Out and about"
-    version = "0.9.0"
+    version = "0.10.0"
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30
@@ -340,3 +340,7 @@ person names a day), then update_activity or delete_activity."""
                 "stats": [m for m in page.week_stats(week, today) if m["key"] == "streak"],
             },
         )
+
+    def health_types(self) -> list[HealthType]:
+        # Watch sessions away from the gym; the Gym tracker takes the gym ones.
+        return [HealthType("exercise", services.save_health, services.forget_health)]

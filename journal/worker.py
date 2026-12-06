@@ -58,6 +58,13 @@ def alerts_tick() -> None:
         alerts.tick()  # alert checks, then ntfy pushes (quiet hours, daily cap)
     except Exception:
         logger.exception("Alerts tick failed")
+    from agent.registry import registry
+
+    for tracker in registry.enabled():
+        try:
+            tracker.tick(timezone.now())
+        except Exception:
+            logger.exception("%s tick failed", tracker.slug)
     cache.set(ALERTS_SEEN_KEY, time.time(), timeout=None)
 
 

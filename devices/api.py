@@ -225,19 +225,19 @@ def post_health(request: HttpRequest) -> JsonResponse:
     removed = 0
     ignored = []
     with transaction.atomic():
-        for key, (_tracker, kind) in kinds.items():
+        for key, takers in kinds.items():
             records = data.get(key)
             if isinstance(records, list) and records:
                 rows = [r for r in records if isinstance(r, dict)]
-                saved[key] = kind.save(rows, owner)
+                saved[key] = sum(kind.save(rows, owner) for _tracker, kind in takers)
         gone: dict[str, list[str]] = {}
         for d in data.get("deleted") or []:
             if isinstance(d, dict) and isinstance(d.get("id"), str):
                 gone.setdefault(str(d.get("type", "")), []).append(d["id"])
         for key, ids in gone.items():
-            found = kinds.get(key)
-            if found and found[1].forget:
-                removed += found[1].forget(ids)
+            for _tracker, kind in kinds.get(key, []):
+                if kind.forget:
+                    removed += kind.forget(ids)
     for key, value in data.items():
         if isinstance(value, list) and key not in kinds and key != "deleted":
             ignored.append(key)
