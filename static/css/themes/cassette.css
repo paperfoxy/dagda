@@ -6,7 +6,7 @@ body { font-family: var(--font); background: transparent; color: var(--text); }
 /* Printed labels (headings, keys, menu, drum and gauge captions) use the heading face.
    :where() keeps this at zero specificity, so any LCD rule (var(--mono)) still wins. */
 :where(h1, h2, h3, h4, th, button, .btn, .key, .menu a, .menu-button, .status, .qdivider-label, .qcard-head,
-  .dmon, .dnum, .dwk, .gym-title, .since-label, .lc-day, .mv-label, .oa-effort, .alert-count, .lcd-label) { font-family: var(--head); }
+  .dmon, .dnum, .dwk, .gym-title, .lc-day, .mv-label, .oa-effort, .alert-count, .lcd-label) { font-family: var(--head); }
 button, .btn, button.btn, .menu-button { font-family: var(--head); } /* beats dagda.css "font: inherit" on keys */
 button.link { font-family: var(--font); }
 .topbar { background: #2b2420; color: #efe7d2; border: 0; position: relative; padding-bottom: 20px; }
@@ -73,13 +73,10 @@ button { white-space: nowrap; }
 .btn.primary:active { box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #8c2f1b; }
 button.btn { color: var(--text); }
 /* Clickable panels sink into the deck when pressed. */
-.tap, .qcard, .row-link { transition: transform .06s, box-shadow .06s, border-color .15s; }
+.tap, .qcard { transition: transform .06s, box-shadow .06s, border-color .15s; }
 .tap:hover, .qcard:hover { border-color: var(--accent); }
 .tap:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 0 0 #a8997a, 0 2px 6px rgba(60,40,20,.18); }
 .qcard:active { transform: translateY(3px); box-shadow: 0 0 0 #a8997a; }
-.row-link { background: linear-gradient(#f6efdc, #e9dfc6); border: 2px solid #b9ab8c; border-radius: 6px; box-shadow: 0 3px 0 #b9ab8c; }
-.row-link:hover { border-color: #a8997a; color: var(--accent); }
-.row-link:active { transform: translateY(3px); box-shadow: 0 0 0 #b9ab8c; }
 
 /* Meals: LCD readouts in a bezel, glowing LED bars, day keys that stay pressed in. */
 .lcd { border: 3px solid #a8997a; border-radius: 6px; box-shadow: inset 0 3px 10px rgba(0,0,0,.7); }
@@ -108,7 +105,6 @@ button.btn { color: var(--text); }
 .roundkey:active, details[open] > .roundkey { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.3), 0 1px 0 #1a1512; }
 .roundkey.has-alert { color: var(--accent); }
 .alert-count { background: var(--accent); color: #fff8ec; box-shadow: 0 0 8px rgba(217,83,30,.8); border: 1px solid #8c2f1b; }
-.menu-title { color: #a8997a; }
 .menu-button { color: #e8dcc0; text-transform: uppercase; letter-spacing: .14em; font-size: .8rem; font-weight: 700; }
 .menu-button:hover, .menu-button:focus-visible { background: #3d332b; color: var(--mustard); }
 
@@ -167,7 +163,6 @@ button.btn { color: var(--text); }
 .lamp { border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; background: radial-gradient(circle at 40% 35%, #4a5a48, #1d211b 70%); box-shadow: inset 0 2px 6px rgba(0,0,0,.7); }
 .lamp.lit { background: radial-gradient(circle at 40% 35%, #c9fff8, #2ff5e3 35%, #0f8f84 80%); box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 0 14px rgba(47,245,227,.7); }
 .groove { border-top-color: #a3957a; border-bottom-color: #fbf6e9; }
-.since-label::before { box-shadow: 0 0 6px var(--cat), inset 0 -1px 1px rgba(0,0,0,.3); }
 /* Cassette-label cards */
 .lc-band { background: linear-gradient(color-mix(in srgb, var(--kind) 85%, #fff), color-mix(in srgb, var(--kind) 80%, #000)); border-bottom: 2px solid rgba(0,0,0,.3);
   box-shadow: inset 0 -1px 0 rgba(255,255,255,.35), 0 1px 0 rgba(255,255,255,.6); }
@@ -246,23 +241,22 @@ button.btn { color: var(--text); }
 .mealcard .meal-lcd, .mv .mv-ring, .sharelcd, .lcd, .gauge-lcd.lcd, .meals-widget .gauge-lcd.lcd {
   border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 10px;
   background: linear-gradient(160deg, #2a2f28, #141712); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
-.hm-window .heatmap, .b1-window .heatmap { border: 0; background: transparent; box-shadow: none; }
+.hm-window .heatmap { border: 0; background: transparent; box-shadow: none; }
 /* No stamped label under the windows any more (Ben, 5 Dec), so no room kept for one. */
-.hm-window, .b1-window, .rv-dash .rv-b1 { padding-bottom: 10px; }
+.hm-window { padding-bottom: 10px; }
 
 /* Standard neon glow (Ben, 5 Dec): everything lit inside an LCD glows like the meal
    gauge bars: a 5px halo plus a tight 2px core in the element's own colour. */
-.reel .led.on, .rv .reel .led.on, .rv-dash .reel .led.on, .rv-b1 .reel .led.on, .rvw-dish .reel .led.on,
-.wbar, .oa-stack i, .prog-line, .exd-chart .prog-line, .share-bar .this, .oa-scol.is-hit .oa-sbar i, .ring-arc, .av-arc, .av-arc.is-full {
+.reel .led.on, .rv .reel .led.on, .rv-b1 .reel .led.on,
+.wbar, .oa-stack i, .prog-line, .exd-chart .prog-line, .share-bar .this, .oa-scol.is-hit .oa-sbar i, .ring-arc {
   filter: drop-shadow(0 0 5px var(--glow, currentColor)) drop-shadow(0 0 2px var(--glow, currentColor)); }
-.reel .led.on, .rv .reel .led.on, .rv-dash .reel .led.on, .rv-b1 .reel .led.on, .rvw-dish .reel .led.on, .av-arc { --glow: var(--rc); }
-.rv .reel .led.on.lap, .rv-dash .reel .led.on.lap { --glow: var(--rl); filter: drop-shadow(0 0 5px var(--rl)) drop-shadow(0 0 2px var(--rl)); }
+.reel .led.on, .rv .reel .led.on, .rv-b1 .reel .led.on { --glow: var(--rc); }
+.rv .reel .led.on.lap { --glow: var(--rl); filter: drop-shadow(0 0 5px var(--rl)) drop-shadow(0 0 2px var(--rl)); }
 .wbar { --glow: var(--seg-on); } .oa-stack i { --glow: var(--fam); } .prog-line, .exd-chart .prog-line { --glow: var(--cat); }
 .share-bar .this { --glow: var(--seg-on); } .oa-scol.is-hit .oa-sbar i { --glow: var(--steps); }
 .sevenseg polygon.on, .lc-clock polygon.on { filter: drop-shadow(0 0 5px rgba(255,179,64,1)) drop-shadow(0 0 2px rgba(255,179,64,1)); }
 .hm[class*="hm-"], .av-hm-c .hm[class*="hm-"]:not(.av-mix) { box-shadow: 0 0 5px var(--cat), 0 0 2px var(--cat); }
 .oa-hm { box-shadow: 0 0 5px var(--fam), 0 0 2px var(--fam); }
-.av-hm .hm.av-gym, .av-hm .hm.av-out { box-shadow: 0 0 5px var(--av), 0 0 2px var(--av); }
 .av-hm .hm.av-mix { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) 50%, var(--fam)), 0 0 2px color-mix(in srgb, var(--cat) 50%, var(--fam)); }
 .oa-hm.oa-split { box-shadow: 0 0 5px color-mix(in srgb, var(--fam) 50%, var(--fam2)), 0 0 2px color-mix(in srgb, var(--fam) 50%, var(--fam2)); }
 .vol-bar i { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) var(--f, 100%), transparent), 0 0 2px color-mix(in srgb, var(--cat) var(--f, 100%), transparent); }
@@ -278,7 +272,9 @@ button.btn { color: var(--text); }
 .sevenseg { gap: 0; padding: 5px 6px; width: fit-content; margin-inline: auto; border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164;
   border-radius: 10px; background: linear-gradient(160deg, #2a2f28, #141712); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
 .sevenseg .cell { background: transparent; border: 0; box-shadow: none; padding: 2px 3px; }
-.gauges .sevenseg .cell, .mv-digits .sevenseg .cell { flex: 0 0 32px; }
+.gauges .sevenseg .cell, .mv-digits .sevenseg .cell { flex: 0 1 32px; min-width: 0; }
+/* Phones: the window may shrink so its digits fit the box (Protein ran 26 px off a 412 px screen). */
+.gauges .sevenseg, .mv-digits .sevenseg { max-width: 100%; box-sizing: border-box; }
 /* Phone: four 32px cells don't fit a quarter of 412px, so they share the width instead. */
 @media (max-width: 640px) { .gauges .sevenseg { min-width: 0; } .gauges .sevenseg .cell { flex: 1 1 0; min-width: 0; } }
 .meals-widget .sevenseg { padding: 3px 4px; border-width: 2px; border-radius: 6px; }

@@ -182,3 +182,41 @@ def test_settings_toggle(logged_in, user):
     assert days.start_hour() == 0
     logged_in.post(reverse("settings"), {"theme": "cassette", "day_starts_late": "on"})
     assert days.start_hour() == 5
+
+
+# --- dates from hand-edited URLs (review, 6 Dec) --------------------------------------
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/gym/?week=0001-01-01",
+        "/gym/?week=9999-12-31",
+        "/activity/?week=0001-01-01",
+        "/activity/?week=9999-12-31",
+        "/activity/out/?week=0001-01-01",
+        "/activity/out/?week=9999-12-31",
+    ],
+)
+def test_far_off_weeks_fall_back_to_this_week(logged_in, url):
+    assert logged_in.get(url).status_code == 200
+
+
+@pytest.mark.parametrize("day", ["0001-01-01", "9999-12-31", "1899-12-31"])
+def test_far_off_meal_days_are_not_found(logged_in, day):
+    assert logged_in.get(f"/meals/day/{day}/").status_code == 404
+
+
+def test_workout_history_refuses_far_off_dates(logged_in):
+    response = logged_in.get("/gym/workouts/history/?week=0001-01-01&before=0001-01-01T00:00")
+    assert response.status_code == 400
+    response = logged_in.get("/gym/workouts/history/?week=2026-11-30&before=0001-01-01T00:00")
+    assert response.status_code == 400
+
+
+def test_parse_day():
+    assert days.parse_day("2026-12-05") == date(2026, 12, 5)
+    assert days.parse_day("") is None
+    assert days.parse_day(None) is None
+    assert days.parse_day("5 Dec") is None
+    assert days.parse_day("0001-01-01") is None

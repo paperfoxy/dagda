@@ -55,15 +55,3 @@ def undo_job(job) -> int:
 
 def claim_records(entry, job) -> None:
     Activity.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
-
-
-def week_totals(today: date) -> dict:
-    """Minutes, km and count since Monday, plus the latest activity."""
-    monday = day_start(today - timedelta(days=today.weekday()))
-    week = list(Activity.objects.filter(started_at__gte=monday))
-    return {
-        "minutes": round(sum(a.duration_s or 0 for a in week) / 60),
-        "km": round(sum(a.distance_m or 0 for a in week) / 1000, 1),
-        "count": len(week),
-        "last": Activity.objects.first(),
-    }

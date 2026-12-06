@@ -3,7 +3,7 @@ import threading
 
 from django.core.management.base import BaseCommand
 
-from agent.llm import get_client
+from agent.llm import SHUTDOWN, get_client
 from journal.worker import process_one, run_forever
 
 
@@ -25,6 +25,12 @@ class Command(BaseCommand):
             self.stdout.write(f"Processed {count} job(s).")
             return
         stop = threading.Event()
+
+        def shut_down(*_):
+            # Stop the loop and hang up on brigit: the job in hand goes back in the queue.
+            stop.set()
+            SHUTDOWN.set()
+
         for sig in (signal.SIGINT, signal.SIGTERM):
-            signal.signal(sig, lambda *_: stop.set())
+            signal.signal(sig, shut_down)
         run_forever(stop, poll_seconds=poll)

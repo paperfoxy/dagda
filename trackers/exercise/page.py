@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from dagda.days import bounds as day_bounds
-from dagda.days import day_of
+from dagda.days import day_of, week_start
 from dagda.segments import clock, dashes, seven_seg
 from journal.models import activity_goals
 from trackers.exercise import records
@@ -74,10 +74,6 @@ def category_of(workout: Workout, cats: dict) -> dict:
 
 
 # Dates -------------------------------------------------------------------------
-
-
-def week_start(d: date) -> date:
-    return d - timedelta(days=d.weekday())
 
 
 HISTORY_PAGE = 12  # workout cards per page of history
@@ -314,16 +310,6 @@ def recent_records(days: int = RECORD_DAYS, limit: int = 12) -> list[dict]:
                 )
     found.sort(key=lambda r: r["workout"].started_at, reverse=True)
     return found[:limit]
-
-
-def recent_exercises(limit: int = 8):
-    return (
-        ExerciseType.objects.annotate(
-            sessions=Count("uses__workout", distinct=True), last=Max("uses__workout__started_at")
-        )
-        .filter(sessions__gt=0)
-        .order_by("-last")[:limit]
-    )
 
 
 # Muscle groups ---------------------------------------------------------------------

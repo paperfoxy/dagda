@@ -40,6 +40,16 @@ class Cancelled(Exception):
     """The person cancelled the entry while brigit was working on it."""
 
 
+class ShuttingDown(Exception):
+    """The worker is stopping (SIGTERM from systemd, Ctrl+C): the call was dropped and its
+    job goes back in the queue for the next worker."""
+
+
+# Set by the worker when it is told to stop. A call in flight hangs up within a second,
+# so a restart never leaves a job held by a dead worker.
+SHUTDOWN = threading.Event()
+
+
 # How often a call in flight checks whether its entry was cancelled.
 STOP_POLL_S = 1.0
 _watch = threading.local()
@@ -138,19 +148,24 @@ class LlamaCppClient:
             except BaseException as exc:  # handed to the calling thread
                 box["error"] = exc
 
+        if SHUTDOWN.is_set():
+            raise ShuttingDown("The worker is stopping.")
         check = getattr(_watch, "check", None)
         try:
-            if check is None:
-                go()
-            else:
-                thread = threading.Thread(target=go, name="llm-call", daemon=True)
-                thread.start()
-                while thread.is_alive():
-                    thread.join(STOP_POLL_S)
-                    if thread.is_alive() and check():
-                        _hang_up(conn)
-                        thread.join(5)
-                        raise Cancelled("Cancelled while brigit was working.")
+            thread = threading.Thread(target=go, name="llm-call", daemon=True)
+            thread.start()
+            while thread.is_alive():
+                thread.join(STOP_POLL_S)
+                if not thread.is_alive():
+                    break
+                if SHUTDOWN.is_set():
+                    _hang_up(conn)
+                    thread.join(5)
+                    raise ShuttingDown("The worker stopped while brigit was working.")
+                if check is not None and check():
+                    _hang_up(conn)
+                    thread.join(5)
+                    raise Cancelled("Cancelled while brigit was working.")
         finally:
             conn.close()
         if "error" in box:
@@ -163,7 +178,7 @@ class LlamaCppClient:
             payload["model"] = self.model
         try:
             status, raw = self._send(json.dumps(payload).encode())
-        except Cancelled:
+        except (Cancelled, ShuttingDown):
             raise
         except (OSError, HTTPException, Urllib3Error) as exc:  # refused, reset, timed out
             raise LLMUnavailable(f"Could not reach {self.url}: {exc}") from exc
@@ -191,7 +206,6 @@ class LlamaCppClient:
     ) -> AssistantMessage:
         payload: dict[str, Any] = {
             "messages": messages,
-            "temperature": 0.2,
             **_thinking_fields(thinking),
         }
         if tools:
@@ -213,7 +227,6 @@ class LlamaCppClient:
     ) -> str:
         payload = {
             "messages": messages,
-            "temperature": 0.1,
             **_thinking_fields(thinking),
             "response_format": {
                 "type": "json_schema",
@@ -287,6 +300,9 @@ class RecordingClient:
             reply = send()
         except Cancelled:
             log.content = "Cancelled: Dagda hung up on this call."
+            raise
+        except ShuttingDown:
+            log.content = "The worker stopped: Dagda hung up and put the job back in the queue."
             raise
         except Exception as exc:
             log.error = f"{type(exc).__name__}: {exc}"

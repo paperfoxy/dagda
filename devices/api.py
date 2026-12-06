@@ -20,7 +20,6 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_not_required
 from django.db import transaction
 from django.http import HttpRequest, JsonResponse
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -137,7 +136,9 @@ def post_entry(request: HttpRequest) -> JsonResponse:
 @require_GET
 def entry_status(request: HttpRequest, pk: int) -> JsonResponse:
     """How an entry this device sent is getting on, and what it added so far."""
-    entry = get_object_or_404(Entry.objects.prefetch_related("jobs"), pk=pk, device=request.device)
+    entry = Entry.objects.prefetch_related("jobs").filter(pk=pk, device=request.device).first()
+    if entry is None:
+        return _error(404, "No entry with that id from this device.")
     questions = [c.question for c in queue.open_questions().filter(job__entry=entry)]
     records = [r.label for _t, rs in queue.entry_records(entry) for r in rs]
     return JsonResponse(

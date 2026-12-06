@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from django.core.cache import cache
+from django.db.models import Q
 from django.utils import timezone
 
 from agent.contract import AlertEvent, AlertParam, AlertType
@@ -48,8 +49,11 @@ def _stuck(now: datetime, params: dict[str, int]) -> list[AlertEvent]:
     from journal.models import Job
 
     cutoff = now - timedelta(minutes=params.get("minutes", 30))
+    # Waiting since it last went back in the queue (made, unblocked, answered, restarted,
+    # or its retry time came round), not since it was first made.
     waiting = (
-        Job.objects.filter(status=Job.Status.QUEUED, created_at__lte=cutoff)
+        Job.objects.filter(status=Job.Status.QUEUED)
+        .filter(Q(available_at__isnull=True, updated_at__lte=cutoff) | Q(available_at__lte=cutoff))
         .select_related("entry")
         .order_by("id")
     )

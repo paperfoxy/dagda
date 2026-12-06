@@ -39,10 +39,7 @@ class StrongImportForm(forms.Form):
 def workout_list(request):
     """The exercise page: one week at a time (this week unless ?week= names another)."""
     today = days.today()
-    try:
-        selected = page.week_start(date.fromisoformat(request.GET.get("week", "")))
-    except ValueError:
-        selected = page.week_start(today)
+    selected = page.week_start(days.parse_day(request.GET.get("week")) or today)
     weight = body_weight_kg(request.user)
     cats = page.categories()
     workouts = page.week_workouts(selected, weight, cats)
@@ -82,11 +79,14 @@ def _more_url(selected: date, cursor) -> str | None:
 @require_GET
 def workout_history(request):
     """The next page of workout cards below the exercise page's list (htmx)."""
+    week = days.parse_day(request.GET.get("week"))
     try:
-        selected = page.week_start(date.fromisoformat(request.GET["week"]))
         before = datetime.fromisoformat(request.GET["before"])
     except (KeyError, ValueError):
+        before = None
+    if week is None or before is None or not days.EARLIEST <= before.date() <= days.LATEST:
         return HttpResponseBadRequest("week and before are required")
+    selected = page.week_start(week)
     history, more = page.history_page(
         selected, body_weight_kg(request.user), page.categories(), before
     )

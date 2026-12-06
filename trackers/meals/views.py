@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
 from dagda import days
+from dagda.security import safe_next
 from dagda.segments import SEVEN_SEG_DIGITS, SEVEN_SEG_SHAPES, seven_seg  # noqa: F401
 from journal.models import nutrition_targets
 from trackers.meals import services
@@ -33,10 +34,9 @@ def day_view(request, day: str | None = None):
     if day is None:
         the_day = today
     else:
-        try:
-            the_day = date.fromisoformat(day)
-        except ValueError as exc:
-            raise Http404("Not a date.") from exc
+        the_day = days.parse_day(day)
+        if the_day is None:
+            raise Http404("Not a date.")
     totals = services.day_totals(the_day)
     targets = nutrition_targets(request.user)
     for meal in totals.meals:
@@ -1098,7 +1098,7 @@ def recipe_rate(request, pk: int):
             recipe=recipe, stars=stars, notes=request.POST.get("notes", "").strip(), dish=dish
         )
         messages.success(request, f"Rated {recipe.name} {stars}/5.")
-    back = request.POST.get("next", "")
-    if back.startswith("/") and not back.startswith("//"):
+    back = safe_next(request, request.POST.get("next", ""))
+    if back:
         return redirect(back)
     return redirect("meals:food", pk=recipe.pk)

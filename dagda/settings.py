@@ -42,6 +42,11 @@ if PUBLIC_URL:
 BEHIND_PROXY = env_bool("DAGDA_BEHIND_PROXY", default=bool(PUBLIC_URL))
 if BEHIND_PROXY:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# The addresses the proxy connects from (on the live VM: esus, the VM that runs Newt).
+# Forwarded headers from anywhere else are dropped (dagda.security.TrustedProxyMiddleware),
+# so a machine reaching port 8000 directly can't claim HTTPS or another address. Empty
+# trusts every caller, as before.
+PROXY_IPS = env_list("DAGDA_PROXY_IPS")
 
 # Cookies are marked Secure on every HTTPS request (dagda.security.SecureCookiesMiddleware),
 # so the Pangolin address gets secure cookies while plain http on the home network still
@@ -82,6 +87,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "dagda.security.TrustedProxyMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

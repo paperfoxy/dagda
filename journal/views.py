@@ -16,7 +16,7 @@ from agent.runner import ASK_USER
 from alerts import settings as alert_settings
 from dagda import days, themes
 from dagda.context_processors import ALERTS_SHOWN, back_from
-from dagda.security import access_status
+from dagda.security import access_status, safe_next
 from devices import views as device_views
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
@@ -109,8 +109,8 @@ def _back(request: HttpRequest, clarification: Clarification):
         response = render(request, "journal/_qpanel_list.html", {"questions": questions})
         response["HX-Trigger"] = json.dumps({"questions-changed": {"count": len(questions)}})
         return response
-    target = request.POST.get("next") or ""
-    if target.startswith("/") and not target.startswith("//"):
+    target = safe_next(request, request.POST.get("next") or "")
+    if target:
         return redirect(target)
     return redirect(clarification.job.entry)
 
@@ -445,9 +445,13 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             **{name: getattr(profile, name) for name in (*TARGET_FIELDS, *GOAL_FIELDS)},
         },
     )
-    alert_errors = alert_settings.save(request.POST) if request.method == "POST" else []
+    # Both parts are checked before either is saved, so an error saves nothing.
+    alert_errors = (
+        alert_settings.save(request.POST, commit=False) if request.method == "POST" else []
+    )
     container_errors = _save_containers(request.POST) if request.method == "POST" else []
     if request.method == "POST" and form.is_valid() and not alert_errors and not container_errors:
+        alert_settings.save(request.POST)
         profile.height_cm = form.cleaned_data["height_cm"]
         profile.theme = form.cleaned_data["theme"] or profile.theme
         profile.day_starts_late = form.cleaned_data["day_starts_late"]
