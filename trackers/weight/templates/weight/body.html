@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Body · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
+{% block content %}
+{% comment %}
+Body page (Ben picked A, 6 Dec): weight chart with a trend line, the latest weight and its
+change, body-composition readouts; the week's nights on a 20:00-12:00 timeline; water and
+steps side by side under sleep. Side third: last night, then 12-week fat and muscle trends.
+{% endcomment %}
+<div class="split-layout bd-page">
+  <div class="split-main">
+    <section class="card daycard"><div class="panel">
+      <nav class="daystrip weekstrip" aria-label="Choose a week">
+        <a class="daykey arrow" href="{{ strip.2.url }}" aria-label="Previous week"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
+        <div class="drum"><div class="days">
+          {% for w in strip %}
+            <a class="daykey day{% if w.today %} is-today{% endif %}{% if w.filled %} is-filled{% endif %}{% if w.selected %} is-selected{% endif %}" href="{{ w.url }}"{% if w.selected %} aria-current="date"{% endif %}>
+              <span class="dwk">wk</span><span class="dnum">{{ w.num }}</span>{% if w.selected %}<span class="dmon">{{ w.start|date:"j M" }}–{{ w.end|date:"j M" }}</span>{% endif %}
+            </a>
+          {% endfor %}
+        </div></div>
+        <a class="daykey arrow" href="{{ strip.4.url }}" aria-label="Next week"><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+      </nav>
+      <h1 class="day-title">Body <span class="muted small">{{ week|date:"j M" }} – {{ week_end|date:"j M" }}</span></h1>
+
+      {% if show.weight %}
+      <div class="bd-deck">
+        {% if weight.count %}
+          <div class="lcd bd-chart" role="img" aria-label="Weight over 12 weeks with a trend line"><div class="bd-plot">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="bd-svg">
+              {% for s in weight.scale %}<line class="bd-grid" x1="0" x2="100" y1="{{ s.y }}" y2="{{ s.y }}"/>{% endfor %}
+              {% for m in weight.months %}<line class="bd-grid is-month" x1="{{ m.x }}" x2="{{ m.x }}" y1="0" y2="100"/>{% endfor %}
+              <polyline class="bd-raw" points="{{ weight.points }}"/>
+              <polyline class="bd-trend" points="{{ weight.trend }}"/>
+            </svg>
+            {% for d in weight.dots %}<i class="bd-dot" style="left: {{ d.x }}%; top: {{ d.y }}%" title="{{ d.day|date:'j M' }}: {{ d.kg }} kg"></i>{% endfor %}
+            {% for s in weight.scale %}<span class="bd-kg" style="top: {{ s.y }}%">{{ s.kg }}</span>{% endfor %}
+            {% for m in weight.months %}<span class="bd-month" style="left: {{ m.x }}%">{{ m.label }}</span>{% endfor %}
+          </div></div>
+        {% else %}
+          <div class="lcd bd-chart bd-nochart"><p>No weigh-ins in the last 12 weeks. Log one in the box on the dashboard, e.g. "weighed 82.4kg", with any body fat or muscle figures from the scales.</p></div>
+        {% endif %}
+        <div class="bd-read">
+          <div class="lcd bd-now"><span class="bd-big">{% if weight.latest %}{{ weight.latest.weight_kg }}{% else %}–{% endif %}</span><span class="bd-unit">kg</span><span class="bd-when">{% if weight.latest %}{{ weight.latest.day|date:"D j M" }}{% else %}no weigh-in yet{% endif %}</span></div>
+          <div class="oa-stats bd-delta">
+            <div class="lcd lc-meter{% if weight.d4 < 0 %} is-down{% elif weight.d4 > 0 %} is-up{% endif %}"><span class="lc-v">{% if weight.d4 is not None %}{% if weight.d4 > 0 %}+{% endif %}{{ weight.d4 }}{% else %}–{% endif %}</span><span class="lc-l">4 wks</span></div>
+            <div class="lcd lc-meter{% if weight.d12 < 0 %} is-down{% elif weight.d12 > 0 %} is-up{% endif %}"><span class="lc-v">{% if weight.d12 is not None %}{% if weight.d12 > 0 %}+{% endif %}{{ weight.d12 }}{% else %}–{% endif %}</span><span class="lc-l">12 wks</span></div>
+          </div>
+        </div>
+      </div>
+      {% with w=weight.latest %}{% if w %}
+      <div class="oa-stats bd-comp-row">
+        <div class="lcd lc-meter bd-m-fat"><span class="lc-v">{% if w.fat_kg %}{{ w.fat_kg }}{% else %}–{% endif %}</span><span class="lc-l">fat kg{% if w.fat_pct %} · {{ w.fat_pct|floatformat:0 }}%{% endif %}</span></div>
+        <div class="lcd lc-meter bd-m-muscle"><span class="lc-v">{% if w.muscle_kg %}{{ w.muscle_kg }}{% else %}–{% endif %}</span><span class="lc-l">muscle kg</span></div>
+        <div class="lcd lc-meter bd-m-water"><span class="lc-v">{% if w.water_pct %}{{ w.water_pct }}{% else %}–{% endif %}</span><span class="lc-l">water %</span></div>
+        <div class="lcd lc-meter"><span class="lc-v">{% if weight.bmi %}{{ weight.bmi }}{% else %}–{% endif %}</span><span class="lc-l">BMI</span></div>
+        <div class="lcd lc-meter"><span class="lc-v">{% if w.metabolic_age %}{{ w.metabolic_age }}{% else %}–{% endif %}</span><span class="lc-l">metab. age</span></div>
+        <div class="lcd lc-meter"><span class="lc-v">{% if w.metabolic_rate_kcal %}{{ w.metabolic_rate_kcal|intcomma }}{% else %}–{% endif %}</span><span class="lc-l">kcal / day</span></div>
+      </div>
+      {% endif %}{% endwith %}
+      {% endif %}
+    </div></section>
+
+    {% if show.sleep %}<section class="card"><div class="panel">
+      <h2 class="bd-h"><i class="ph ph-moon-stars" aria-hidden="true"></i> Sleep {% if sleep.avg %}<span class="muted small">avg {{ sleep.avg }} h over {{ sleep.count }} night{{ sleep.count|pluralize }}</span>{% endif %}</h2>
+        <div class="lcd bd-sleep" role="img" aria-label="Each night this week, from falling asleep to waking">
+          <div class="bd-saxis"><span></span><div class="bd-sscale">{% for t in sleep.ticks %}<span style="left: {{ t.x }}%">{{ t.label }}</span>{% endfor %}</div><span></span></div>
+          {% for r in sleep.rows %}
+            <div class="bd-srow{% if r.today %} is-today{% endif %}{% if r.future %} is-future{% endif %}{% if r.hit %} is-hit{% endif %}">
+              <span class="bd-sd">{{ r.day|date:"D" }}</span>
+              <div class="bd-strack">{% for t in sleep.ticks %}<i class="bd-stick" style="left: {{ t.x }}%"></i>{% endfor %}{% if r.night %}<i class="bd-sbar" style="left: {{ r.left }}%; width: {{ r.width }}%" title="{{ r.asleep|time:'H:i' }}–{{ r.woke|time:'H:i' }}"></i>{% endif %}</div>
+              <span class="bd-sh">{% if r.night %}{{ r.hours }} h{% elif not r.future %}–{% endif %}</span>
+            </div>
+          {% endfor %}
+        </div>
+      <p class="muted small">Nights count to the day you woke. Sleep as Android sends them through Health Connect; type any you missed (e.g. "slept 11 till 7").</p>
+    </div></section>{% endif %}
+    <div class="bd-pair">
+    {% if show.water %}<section class="card bd-under">
+      <h2>Water{% if water.avg %} <span class="muted small">avg {{ water.avg|intcomma }} ml</span>{% endif %}</h2>
+      <a class="lcd oa-steps bd-water" href="{% url 'meals:today' %}" aria-label="Water each day this week">
+        <i class="oa-sgoal" style="--g: {{ water.goal_pc }}"><span>{{ water.goal|intcomma }}</span></i>
+        {% for d in water.rows %}<span class="oa-scol{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}{% if d.hit %} is-hit{% endif %}"><span class="oa-sk">{% if d.ml %}{{ d.ml }}{% endif %}</span><div class="oa-sbar"><i style="height: {{ d.pc }}%"></i></div><span class="oa-dl">{{ d.day|date:"D"|slice:":2" }}</span></span>{% endfor %}
+      </a>
+      <p class="muted small">{{ water.hit }} of 7 days at your {{ water.goal|intcomma }} ml goal.</p>
+    </section>{% endif %}
+    {% if show.steps %}<section class="card bd-under">
+      <h2>Steps{% if steps.avg %} <span class="muted small">avg {{ steps.avg }} a day</span>{% endif %}</h2>
+      <a class="lcd oa-steps steps-link" href="{% url 'steps:today' %}" aria-label="Steps each day this week; open the hourly breakdown">
+        <i class="oa-sgoal" style="--g: {{ steps.goal_pc }}"><span>{{ steps.goal_label }}</span></i>
+        {% for d in steps.days %}<span class="oa-scol{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}{% if d.hit %} is-hit{% endif %}"><span class="oa-sk">{{ d.k }}</span><div class="oa-sbar"><i style="height: {{ d.pc }}%"></i></div><span class="oa-dl">{{ d.day|date:"D"|slice:":2" }}</span></span>{% endfor %}
+      </a>
+      <p class="muted small">Tap for the hourly breakdown.</p>
+    </section>{% endif %}
+    </div>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="bd-side" aria-expanded="false" aria-label="Last night, fat and muscle"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side" id="bd-side" aria-label="Last night, fat and muscle">
+    {% if show.sleep %}<section class="card sidepanel">
+      <h2>Last night</h2>
+      {% with n=sleep.last %}{% if n %}
+        <div class="lcd bd-last{% if n.hours >= sleep.goal %} is-hit{% endif %}"><span class="bd-big">{{ n.hours }}</span><span class="bd-unit">h</span><span class="bd-when">{{ n.asleep_at|time:"H:i" }} – {{ n.woke_at|time:"H:i" }} · {{ n.day|date:"D j M" }}</span></div>
+      {% else %}<p class="muted small">No nights yet.</p>{% endif %}{% endwith %}
+    </section>{% endif %}
+    {% if show.weight %}{% for key, label, m in comp %}<section class="card sidepanel bd-mini-card bd-mini-{{ key }}">
+      <h2>{{ label }}{% if m %} <span class="muted small">12 wks</span>{% endif %}</h2>
+      {% if m %}
+        <div class="lcd bd-mini">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="bd-svg"><line class="bd-grid" x1="0" x2="100" y1="50" y2="50"/><polyline class="bd-mline" points="{{ m.points }}"/></svg>
+          <span class="bd-mhi">{{ m.hi }}</span><span class="bd-mlo">{{ m.lo }}</span>
+        </div>
+        <div class="oa-stats bd-delta">
+          <div class="lcd lc-meter"><span class="lc-v">{{ m.now }}</span><span class="lc-l">kg now</span></div>
+          <div class="lcd lc-meter{% if m.change < 0 %} is-down{% elif m.change > 0 %} is-up{% endif %}"><span class="lc-v">{% if m.change > 0 %}+{% endif %}{{ m.change }}</span><span class="lc-l">12 wks</span></div>
+        </div>
+      {% else %}<p class="muted small">Needs two weigh-ins with {{ label|lower }} from the scales.</p>{% endif %}
+    </section>{% endfor %}{% endif %}
+  </aside>
+</div>
+{% endblock %}

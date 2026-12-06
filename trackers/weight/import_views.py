@@ -21,7 +21,7 @@ def weigh_in_import(request):
             return redirect("weight:import")
         report = import_weigh_ins(text, user=request.user)
         messages.success(request, f"Imported {report.summary}.")
-        return redirect("settings")
+        return redirect("body")
 
     form = WeighInImportForm(request.POST or None, request.FILES or None)
     report = None

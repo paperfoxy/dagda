@@ -1811,3 +1811,75 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .wd-wsw { width: 9px; height: 9px; border-radius: 2px; background: #ff5b6e; box-shadow: 0 0 5px #ff5b6e; }
 .wd-wsw.is-bike { background: #8fd0ff; box-shadow: 0 0 5px #8fd0ff; }
 .wd-wk { text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Body page (Ben picked A, 6 Dec): weight lime, fat amber, muscle blue, body water teal, sleep lavender, water aqua. */
+.bd-page { --bd-w: #c6ff5a; --bd-fat: #ffb340; --bd-mus: #6f8cff; --bd-rest: #4fd8c8; --bd-sleep: #b19bff; --bd-water: #4fc3ff; }
+.bd-deck { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.bd-chart { height: 210px; padding: 12px 36px 24px 12px; }
+.bd-plot { position: relative; height: 100%; }
+.bd-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.bd-grid { stroke: rgba(255,255,255,.07); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bd-grid.is-month { stroke-dasharray: 2 3; }
+.bd-raw { fill: none; stroke: var(--bd-w); stroke-opacity: .35; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bd-trend { fill: none; stroke: var(--bd-w); stroke-width: 2.5; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px var(--bd-w)); }
+.bd-dot { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--bd-w); box-shadow: 0 0 5px var(--bd-w); }
+.bd-kg { position: absolute; right: -32px; translate: 0 -50%; font: .6rem var(--mono, monospace); color: var(--lcd-fg); opacity: .7; }
+.bd-month { position: absolute; bottom: -18px; font: .6rem var(--mono, monospace); color: var(--lcd-fg); opacity: .7; }
+.bd-read { display: grid; grid-template-rows: 1fr auto; gap: 8px; }
+.bd-now, .bd-last { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 6px; padding: 12px 14px; font-family: var(--mono, monospace); color: var(--lcd-fg); }
+.bd-big { font-size: 2.6rem; line-height: 1; color: var(--bd-w); text-shadow: 0 0 6px var(--bd-w); }
+.bd-unit { font-size: .9rem; }
+.bd-when { grid-column: 1 / -1; font-size: .72rem; opacity: .8; }
+.bd-last .bd-big { color: var(--bd-sleep); text-shadow: 0 0 6px var(--bd-sleep); }
+.bd-delta { grid-template-columns: 1fr 1fr; }
+.bd-delta .is-down .lc-v { color: var(--bd-w); }
+.bd-delta .is-up .lc-v { color: var(--bd-fat); }
+.bd-comp-row { margin-top: 12px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.bd-comp-row .lc-meter { flex-direction: column; align-items: flex-start; gap: 2px; }
+.bd-comp-row .lc-l { white-space: nowrap; }
+.bd-m-fat .lc-v { color: var(--bd-fat); } .bd-m-muscle .lc-v { color: var(--bd-mus); } .bd-m-water .lc-v { color: var(--bd-rest); }
+@media (max-width: 760px) { .bd-deck { grid-template-columns: 1fr; } .bd-comp-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Sleep: the week's nights on a 20:00-12:00 timeline */
+.bd-h { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; }
+.bd-sleep { display: grid; gap: 6px; padding: 10px 12px; font: .74rem var(--mono, monospace); color: var(--lcd-fg); }
+.bd-saxis, .bd-srow { display: grid; grid-template-columns: 34px minmax(0, 1fr) 48px; gap: 10px; align-items: center; }
+.bd-sscale { position: relative; height: 12px; }
+.bd-sscale span { position: absolute; translate: -50% 0; font-size: .62rem; opacity: .7; }
+.bd-strack { position: relative; height: 14px; background: rgba(255,255,255,.04); border-radius: 2px; }
+.bd-stick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.08); }
+.bd-strack .bd-sbar { position: absolute; top: 2px; bottom: 2px; background: repeating-linear-gradient(90deg, var(--bd-sleep) 0 5px, transparent 5px 7px); opacity: .75; }
+.bd-srow.is-hit .bd-sbar { opacity: 1; filter: drop-shadow(0 0 4px var(--bd-sleep)); }
+.bd-srow.is-future { opacity: .35; }
+.bd-srow.is-today .bd-sd { color: var(--bd-sleep); }
+.bd-sh { text-align: right; }
+.bd-water { --steps: var(--bd-water); }
+.bd-water .oa-sk { font-size: .52rem; }
+.bd-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+.bd-pair > .card { margin: 0; }
+.bd-under { padding: 14px 16px; }
+.bd-under h2 { margin: 0 0 10px; }
+@media (max-width: 760px) { .bd-pair { grid-template-columns: 1fr; } }
+.bd-mini { position: relative; height: 110px; padding: 10px 40px 10px 10px; }
+.bd-mline { fill: none; stroke: var(--mc); stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px var(--mc)); }
+.bd-mini-fat { --mc: var(--bd-fat); } .bd-mini-muscle { --mc: var(--bd-mus); }
+.bd-mini-card .lc-meter:first-child .lc-v { color: var(--mc); }
+.bd-mhi, .bd-mlo { position: absolute; right: 6px; font: .6rem var(--mono, monospace); color: var(--lcd-fg); opacity: .7; }
+.bd-mhi { top: 8px; } .bd-mlo { bottom: 8px; }
+.bd-mini + .bd-delta { margin-top: 8px; }
+.bd-nochart { display: grid; place-items: center; padding: 16px; font-size: .85rem; color: var(--lcd-fg); }
+.bd-nochart p { margin: 0; max-width: 40ch; }
+/* Dashboard Body card (Ben picked C, 6 Dec): weight chart, then three readouts. */
+.bdd { --bd-w: #c6ff5a; --bd-sleep: #b19bff; display: grid; grid-template-rows: 226px auto; gap: 8px; color: inherit; text-decoration: none; }
+.bdd .lcd { position: relative; min-width: 0; padding: 10px 12px; font-family: var(--mono, monospace); color: var(--lcd-fg); }
+.bdd-chart { display: flex; flex-direction: column; padding-top: 34px !important; }
+.bdd-chart .bd-svg { flex: 1; min-height: 40px; display: block; width: 100%; }
+.bdd-chart .bd-raw { fill: none; stroke: var(--bd-w); stroke-opacity: .35; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bdd-chart .bd-trend { fill: none; stroke: var(--bd-w); stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px var(--bd-w)); }
+.bdd-cv { position: absolute; top: 8px; left: 12px; font-size: 1.1rem; color: var(--bd-w); text-shadow: 0 0 5px var(--bd-w); }
+.bdd-empty { padding-top: 10px !important; justify-content: center; font-size: .8rem; }
+.bdd-empty p { margin: 0; }
+.bdd-three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.bdd-three .lc-meter { padding: 6px 8px; }
+.bdd-three .lc-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bdd-three .lc-meter { flex-direction: column; align-items: flex-start; gap: 2px; }
+.bdd-m-s .lc-v { color: var(--bd-sleep); } .bdd-m-d .lc-v { color: var(--bd-w); }

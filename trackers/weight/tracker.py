@@ -8,7 +8,15 @@ from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agent.amounts import was_typed
-from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker
+from agent.contract import (
+    EntryRecord,
+    HealthType,
+    Tool,
+    ToolContext,
+    ToolResult,
+    Tracker,
+    Widget,
+)
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE, TIME_WORDS
 from dagda import days
@@ -232,6 +240,29 @@ class WeightTracker(Tracker):
         "lifted at the gym."
     )
     analyse_hint = "one task per weigh-in, with all its numbers."
+
+    def dashboard_widget(self, request, today) -> Widget:
+        """The Body card: the 12-week weight chart, then last night, this week's sleep
+        average and the 4-week weight change."""
+        from trackers.activity.page import week_start
+        from trackers.sleep.models import Night
+        from trackers.weight import body
+
+        profile = body.profile()
+        return Widget(
+            template="weight/_widget.html",
+            url=reverse("body"),
+            period="12 wks",
+            title="Body",
+            icon="person",
+            context={
+                "weight": body.weight(today, profile.height_cm if profile else None),
+                "last": Night.objects.order_by("-woke_at").first(),
+                "url": reverse("body"),
+                "sleep_avg": body.sleep(week_start(today), today, 8)["avg"],
+            },
+        )
+
     fallback_choice = LEAVE_BLANK
     fallback_rule = LEAVE_BLANK_RULE
     guidance = """Weight rules:
