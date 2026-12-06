@@ -382,13 +382,27 @@ def restart_task(request: HttpRequest, pk: int) -> HttpResponse:
     return redirect(job.entry.get_absolute_url())
 
 
+def _latest_weigh_in(user, profile: Profile) -> dict | None:
+    """The newest weigh-in for Settings > You: weight, when, and BMI from the height."""
+    from trackers.weight.services import latest
+
+    weigh_in = latest(user)
+    if weigh_in is None:
+        return None
+    return {
+        "kg": f"{weigh_in.weight_kg:.1f}",
+        "day": weigh_in.day,
+        "bmi": weigh_in.bmi(profile.height_cm),
+    }
+
+
 @require_http_methods(["GET", "POST"])
 def profile_settings(request: HttpRequest) -> HttpResponse:
     profile, _ = Profile.objects.get_or_create(user=request.user)
     form = ProfileForm(
         request.POST or None,
         initial={
-            "body_weight_kg": profile.body_weight_kg,
+            "height_cm": profile.height_cm,
             "theme": themes.get(profile.theme).slug,
             "day_starts_late": profile.day_starts_late,
             **{name: getattr(profile, name) for name in (*TARGET_FIELDS, *GOAL_FIELDS)},
@@ -396,7 +410,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
     )
     alert_errors = alert_settings.save(request.POST) if request.method == "POST" else []
     if request.method == "POST" and form.is_valid() and not alert_errors:
-        profile.body_weight_kg = form.cleaned_data["body_weight_kg"]
+        profile.height_cm = form.cleaned_data["height_cm"]
         profile.theme = form.cleaned_data["theme"] or profile.theme
         profile.day_starts_late = form.cleaned_data["day_starts_late"]
         for name in (*TARGET_FIELDS, *GOAL_FIELDS):
@@ -428,6 +442,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             ],
             "trackers": registry.all(),
             "enabled": registry.enabled(),
+            "weigh_in": _latest_weigh_in(request.user, profile),
             "alert_errors": alert_errors,
             **alert_settings.context(),
             **device_views.context(request),

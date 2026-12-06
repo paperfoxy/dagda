@@ -4,9 +4,10 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from journal.models import Profile, body_weight_kg
+from journal.models import body_weight_kg
 from trackers.exercise import calories, services
 from trackers.exercise.models import ExerciseType, Set, Workout
+from trackers.weight.models import WeighIn
 
 pytestmark = pytest.mark.django_db
 
@@ -63,10 +64,8 @@ def test_settings_page_and_pages_show_kcal(logged_in, user):
         now=_now(),
     )
     html = logged_in.get(reverse("exercise:workout_list") + "?week=2026-12-02").content.decode()
-    assert "Add your body weight" in html
-    response = logged_in.post(reverse("settings"), {"body_weight_kg": "82.5"})
-    assert response.status_code == 302
-    assert Profile.objects.get(user=user).body_weight_kg == 82.5
+    assert "Log a weigh-in" in html
+    WeighIn.objects.create(user=user, measured_at=_now(), weight_kg=82.5)
     assert body_weight_kg() == 82.5
     html = logged_in.get(reverse("exercise:workout_list") + "?week=2026-12-02").content.decode()
     assert "kcal" in html

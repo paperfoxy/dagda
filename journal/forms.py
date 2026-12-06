@@ -19,9 +19,7 @@ class EntryForm(forms.Form):
 
 
 class ProfileForm(forms.Form):
-    body_weight_kg = forms.FloatField(
-        label="Body weight (kg)", min_value=20, max_value=400, required=False
-    )
+    height_cm = forms.FloatField(label="Height (cm)", min_value=50, max_value=260, required=False)
     kcal_target = forms.IntegerField(
         label="Calories (kcal)", min_value=500, max_value=10000, required=False
     )
