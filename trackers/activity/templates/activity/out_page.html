@@ -67,7 +67,7 @@ label per activity. The side third (a drawer below 1200px) has steps, bests and 
         <i class="oa-sgoal" style="--g: {{ steps.goal_pc }}"><span>{{ steps.goal_label }}</span></i>
         {% for d in steps.days %}<div class="oa-scol{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}{% if d.hit %} is-hit{% endif %}"><span class="oa-sk">{{ d.k }}</span><div class="oa-sbar"><i style="height: {{ d.pc }}%"></i></div><span class="oa-dl">{{ d.day|date:"D"|slice:":2" }}</span></div>{% endfor %}
       </div>
-      {% if not steps.avg %}<p class="muted small">Steps from your watch arrive with Health Connect.</p>{% endif %}
+      {% if not steps.avg %}<p class="muted small">No steps this week. Log a day's total (e.g. "8,500 steps today"); your phone will send them once Health Connect is set up.</p>{% endif %}
     </section>
     <section class="card sidepanel">
       <h2>Personal bests</h2>

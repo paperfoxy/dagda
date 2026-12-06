@@ -8,6 +8,7 @@ from journal.models import Clarification, Entry
 from trackers.activity.models import Activity
 from trackers.exercise.models import Workout
 from trackers.meals.models import Food, Meal, RecipeRating
+from trackers.steps.models import StepDay
 
 
 @pytest.fixture
@@ -19,6 +20,7 @@ def test_fills_every_tracker(seeded):
     assert Meal.objects.count() > 50
     assert Workout.objects.count() > 5
     assert Activity.objects.count() > 3
+    assert StepDay.objects.count() >= 28
     assert Food.objects.filter(is_recipe=True).exists()
     assert Clarification.objects.filter(status="open").count() == 2
     statuses = {e.status for e in Entry.objects.prefetch_related("jobs")}

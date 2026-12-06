@@ -48,6 +48,7 @@ from trackers.meals.models import (
     normalise_name,
 )
 from trackers.sleep.models import Night
+from trackers.steps.models import StepDay
 from trackers.water.models import Container, Drink
 from trackers.weight.models import WeighIn
 
@@ -55,7 +56,20 @@ DEMO_USERNAME = "demo"
 DEMO_PASSWORD = "dagda-demo"
 
 # Tables that must be empty before seeding: anything a real Dagda would have in them.
-GUARDED = (Entry, Meal, Food, Workout, ExerciseType, Activity, WeighIn, Drink, Night, Alert, Device)
+GUARDED = (
+    Entry,
+    Meal,
+    Food,
+    Workout,
+    ExerciseType,
+    Activity,
+    WeighIn,
+    Drink,
+    Night,
+    StepDay,
+    Alert,
+    Device,
+)
 
 
 @contextmanager
@@ -429,6 +443,19 @@ class Seeder:
         Night.objects.bulk_create(rows)
         self.bump("nights", len(rows))
 
+    def step_days(self) -> None:
+        """A step total from the phone every day, more on days out and about."""
+        out_days = {a.day for a in Activity.objects.all()}
+        rows, day = [], self.start
+        while day <= self.end:
+            base = self.rng.randint(4500, 9500) + (5000 if day in out_days else 0)
+            if day == self.end:  # today so far
+                base = base * min(max(self.now.hour - 6, 1), 16) // 16
+            rows.append(StepDay(user=self.user, day=day, count=base, source="device"))
+            day += timedelta(days=1)
+        StepDay.objects.bulk_create(rows)
+        self.bump("step days", len(rows))
+
     def drinks(self) -> None:
         """Measured containers and a day of glasses, bottles and mugs of tea."""
         sizes = {"glass": 300, "bottle": 750, "mug": 350, "big mug": 450}
@@ -499,6 +526,7 @@ class Seeder:
             while day <= self.end:
                 self.seed_day(day)
                 day += timedelta(days=1)
+            self.step_days()
             self.recent_questions()
             Alert.objects.bulk_create(self.alerts)
             self.bump("alerts", len(self.alerts))

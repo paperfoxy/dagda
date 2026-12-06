@@ -183,8 +183,12 @@ def _ring(key: str, value: int | None, goal: int) -> dict:
 
 def day_rings(selected: date, today: date, weight: float | None) -> list[dict]:
     """A week of days, each with its steps / active / kcal values and LED rings. Steps
-    stay None until Health Connect sends them. Goals come from Settings (activity_goals)."""
+    are None on days with no total (typed or from the phone). Goals come from Settings
+    (activity_goals)."""
+    from trackers.steps.services import per_day
+
     goals = activity_goals()
+    steps = per_day(selected, selected + timedelta(days=6))
     gyms, outs = _range(selected, selected + timedelta(days=6))
     gyms = list(gyms.prefetch_related("exercises__exercise", "exercises__sets"))
     outs = annotate(list(outs), weight)
@@ -198,7 +202,7 @@ def day_rings(selected: date, today: date, weight: float | None) -> list[dict]:
         gym_min = sum(gym_minutes(w) for w in g)
         out_min = sum(a.minutes or 0 for a in o)
         kcal = round(sum(w.kcal or 0 for w in g) + sum(a.kcal or 0 for a in o)) if weight else None
-        vals = {"steps": None, "active": gym_min + out_min, "kcal": kcal}
+        vals = {"steps": steps.get(d), "active": gym_min + out_min, "kcal": kcal}
         days.append(
             {
                 "day": d,

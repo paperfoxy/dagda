@@ -229,20 +229,22 @@ def _short(n: int) -> str:
 
 
 def week_steps(selected: date, today: date) -> dict:
-    """Steps per day of the selected week. Empty until steps come in from the watch
-    (Health Connect, Phase 6); the panel shows the goal line and dashes until then.
-    The goal is set in Settings (activity_goals)."""
+    """Steps per day of the selected week (the phone's count, else a typed total); days
+    with neither show a dash. The goal is set in Settings (activity_goals)."""
+    from trackers.steps.services import per_day
+
     step_goal = activity_goals()["steps"]
+    counts = per_day(selected, selected + timedelta(days=6))
     days = [
         {
             "day": selected + timedelta(days=i),
-            "n": None,
+            "n": counts.get(selected + timedelta(days=i)),
             "today": selected + timedelta(days=i) == today,
             "future": selected + timedelta(days=i) > today,
         }
         for i in range(7)
     ]
-    peak = step_goal * 1.1
+    peak = max([step_goal * 1.1] + [d["n"] or 0 for d in days])
     for d in days:
         d["pc"] = round((d["n"] or 0) / peak * 100)
         d["hit"] = (d["n"] or 0) >= step_goal

@@ -119,7 +119,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -387,6 +387,14 @@ brigit asks for whichever is missing and never guesses one. The sleep goal (8 ho
 start) is in Settings > Activity goals. Sleep as Android nights, with their stages,
 arrive through Health Connect later in Phase 6 and take precedence over typed ones.
 
+## Steps
+
+"8,500 steps today" sets that day's total (a Dagda day, 5am to 5am); logging again
+replaces it. Steps fill the outer Activity ring and the steps panels on the Activity and
+Out and about pages, against the steps goal in Settings > Activity goals. Once the phone
+sends a day's count through Health Connect, that count wins and typed totals for the day
+are ignored. brigit never works out steps from a walk.
+
 ## Development
 
 ```bash
@@ -489,9 +497,11 @@ How the current versions were reached:
 | | #71 | Activities remember the task that added them, so stopping one task undoes only its activities | 0.4.0 |
 | | #75 | "Use your best estimate" gives a typical length, marked with a ~; sets and reps at home go to Gym | 0.5.0 |
 | | #81 | Fix: a far-off ?week= date no longer crashes the page | 0.8.1 |
+| | Phase 6 | Steps panels and the Activity steps ring show each day's total | 0.9.0 |
 | Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
 | Sleep | Phase 6 | Added: nights (asleep to woke, counted to the wake day), quality word, sleep goal | 0.1.0 |
+| Steps | Phase 6 | Added: a step total per day, typed now; the phone's count wins once it sends one | 0.1.0 |
 
 ## Layout
 
