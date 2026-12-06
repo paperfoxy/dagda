@@ -5,9 +5,10 @@ ran 5k"), and a local LLM (llama.cpp) turns it into updates across your trackers
 exercise, steps, calendar, inventory, meal plans and chores. Everything runs on your own
 network.
 
-> **Status:** Phase 3 of an eleven-phase rebuild. The log box, the job queue and worker, the
-> LLM loop, the exercise tracker (with Strong CSV import), the meals tracker and clarifying
-> questions work. The other trackers come in later phases.
+> **Status:** Phase 5 of a fifteen-phase roadmap is done; Phase 6 (body tracking) is being
+> planned. The log box, the job queue and worker, the LLM loop, clarifying questions, the Gym
+> tracker (with Strong CSV import), Out and about, Meals with recipes, the Activity page,
+> History with undo, outside access through Pangolin, the device API and ntfy alerts work.
 
 ## How it works
 
@@ -98,6 +99,7 @@ git-ignored `.env` file next to `manage.py`.
 | `DAGDA_CSRF_TRUSTED_ORIGINS` | empty | Full origins, e.g. `http://coeus.lan:8000`. |
 | `DAGDA_PUBLIC_URL` | empty | The `https://` address Pangolin serves, e.g. `https://dagda.paperfox.uk`. Adds it to the two lists above and trusts the proxy's HTTPS header. Dagda won't start with it set and `DAGDA_DEBUG` on. |
 | `DAGDA_BEHIND_PROXY` | on with a public URL | Trust `X-Forwarded-Proto` / `X-Forwarded-For` from the proxy. |
+| `DAGDA_PROXY_IPS` | empty | The proxy's address(es), e.g. esus (the VM that runs Newt). Forwarded headers from anywhere else are dropped. Empty trusts every caller. |
 | `DAGDA_SECURE_COOKIES` | `false` | Cookies are already Secure on every HTTPS visit; `true` forces them on plain http too (the LAN address then can't log in). |
 | `DAGDA_SESSION_DAYS` | `30` | How long a login lasts. |
 | `DAGDA_LOGIN_MAX_FAILURES` | `5` | Wrong passwords from one address before it is locked out… |
@@ -138,8 +140,10 @@ uv run gunicorn dagda.wsgi --bind 0.0.0.0:8000 --workers 2
 uv run python manage.py run_worker   # a second long-running service
 ```
 
-Run the worker as its own service (e.g. a second systemd unit). It stops cleanly on
-SIGTERM, and jobs left running by a crashed worker go back to the queue after 5 minutes.
+Run the worker as its own service (e.g. a second systemd unit). On SIGTERM it hangs up on
+brigit within a second and puts its job back in the queue; a worker that was killed has its
+jobs put back as soon as a new one starts on the same machine (otherwise after the 10-minute
+lease).
 `run_worker --once` processes whatever is queued and exits, which is handy for testing.
 
 Static files are served by WhiteNoise, so no separate web server is needed on the LAN.
@@ -152,8 +156,10 @@ Dagda can be reached from outside through Pangolin. HTTPS ends at Pangolin, whos
 sign-in sits in front of Dagda's login, so the site needs both. The device API under
 `/api/` is the only path Pangolin lets through without its sign-in, and it accepts nothing
 without a device token. DEBUG must be off, cookies are Secure on HTTPS visits, and an
-address is locked out for 15 minutes after 5 wrong passwords. **Settings → Outside access**
-shows each safeguard as a lamp.
+address is locked out for 15 minutes after 5 wrong passwords (the admin's login page sends
+you to Dagda's, so it shares the lockout). Set `DAGDA_PROXY_IPS` to the proxy's address so
+nothing else can claim HTTPS or another client address, and firewall port 8000 to that
+address too. **Settings → Outside access** shows each safeguard as a lamp.
 
 ## Device API
 
@@ -183,7 +189,9 @@ These can push too but start off: **A task failed**, **brigit unreachable** (15 
 **Entries stuck in the queue** (30 minutes, e.g. the worker stopped), **No workout lately**
 (4 days, not before 17:00) and **No meals logged** (by 20:00). Trackers declare more with `alert_types()`: a name, on or off
 by default, numbers that can be changed in Settings, and an optional `check(now, params)`
-the worker runs every minute.
+the worker runs every minute on its own thread, so a long brigit call never holds up a push.
+When the worker is down, `manage.py alerts_tick --if-worker-down 5` (the `dagda-alerts`
+systemd timer, every 5 minutes) runs the checks instead, so "Entries stuck" can say so.
 
 ## Importing from Strong
 
@@ -392,6 +400,7 @@ How the current versions were reached:
 | | #63 | The day starts at 5am: workouts after midnight count to the evening before | 0.22.0 |
 | | #71 | Sets remember the task that added them, so stopping one task undoes only its sets | 0.23.0 |
 | | #75 | Never guesses: questions end with "Leave it blank"; strength sets at home are Gym too; anything said to be at the gym goes here | 0.24.0 |
+| | #81 | Fix: a far-off ?week= date no longer crashes the page; unused helpers removed | 0.27.1 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -424,6 +433,7 @@ How the current versions were reached:
 | | #63 | The day starts at 5am: a 1am snack counts to the day before and sits last on its day | 0.24.0 |
 | | #71 | Meal items remember the task that added them, so stopping one task undoes only its food | 0.25.0 |
 | | #75 | Fix: an amount given when asked what you meant counts; shorter rules | 0.26.0 |
+| | #81 | Fix: a far-off day no longer crashes the day page; macro boxes fit a phone in Cassette; the Foods list key gets its spacing back | 0.26.1 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
@@ -431,6 +441,7 @@ How the current versions were reached:
 | | #68 | Fix: label meters no longer push each other off the card (two rows on a narrow card); the activity page uses the two-thirds layout, with pace against your usual, bests for the kind and the Change card | 0.3.1 |
 | | #71 | Activities remember the task that added them, so stopping one task undoes only its activities | 0.4.0 |
 | | #75 | "Use your best estimate" gives a typical length, marked with a ~; sets and reps at home go to Gym | 0.5.0 |
+| | #81 | Fix: a far-off ?week= date no longer crashes the page | 0.8.1 |
 
 ## Layout
 
@@ -441,7 +452,7 @@ journal/    entries, jobs, the queue, the worker, the dashboard and entry pages
 devices/    device tokens and the /api/ endpoints
 alerts/     alert types, settings, ntfy delivery
 deploy/     systemd units and scripts for the live VM
-trackers/   one Django app per tracker (exercise, meals)
+trackers/   one Django app per tracker (exercise = Gym, activity = Out and about, meals)
 templates/  base layout and login page
 static/     CSS, and htmx 2.0.4 (vendored, so pages need nothing from the internet)
 tests/      pytest suite
@@ -455,8 +466,8 @@ tests/      pytest suite
 2. Meals rebuild
 3. Clarifying questions that pause and resume a job
 4. Interface: one dashboard, entry history with undo, recipe ratings
-5. Outside access, a device API and ntfy alerts (this phase)
-6. Body tracking: steps, sleep, weight, water
+5. Outside access, a device API and ntfy alerts
+6. Body tracking: steps, sleep, weight, water (being planned)
 7. Calendar (CalDAV sync)
 8. Household: inventory, shopping, chores
 9. Cooking mode

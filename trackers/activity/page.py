@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from dagda import days
 from dagda.days import bounds as day_bounds
-from dagda.days import day_of
+from dagda.days import day_of, week_start
 from dagda.segments import clock
 from journal.models import activity_goals
 from trackers.activity.calories import annotate
@@ -79,10 +79,6 @@ def family(kind: str) -> str:
 
 def families() -> list[tuple[str, str]]:
     return list(LABELS.items())
-
-
-def week_start(d: date) -> date:
-    return d - timedelta(days=d.weekday())
 
 
 def week_url(start: date) -> str:

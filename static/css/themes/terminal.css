@@ -67,11 +67,7 @@ button.danger:hover { background: var(--error); color: #000; }
 .btn:hover, .btn:focus-visible { background: var(--text); color: #000; text-shadow: none; border-color: var(--text); }
 .btn.danger { border-color: var(--error); color: var(--error); }
 .btn.danger:hover { background: var(--error); color: #000; }
-.btn:active, .tap:active, .row-link:active, .qcard:active { transform: none; filter: brightness(1.6); }
-.row-link { border-radius: 0; background: transparent; }
-.row-link:hover { background: rgba(61,255,122,.08); }
-.row-link .chev::before { content: ">"; }
-.row-link .chev .ph { display: none; }
+.btn:active, .tap:active, .qcard:active { transform: none; filter: brightness(1.6); }
 
 /* Meals */
 .lcd, .gauge, .daykey { border-radius: 0; }

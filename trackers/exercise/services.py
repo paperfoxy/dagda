@@ -304,12 +304,6 @@ def remove_exercise(workout: Workout, exercise_name: str) -> bool:
     return False
 
 
-def best_weight(exercise: str) -> float | None:
-    return Set.objects.filter(
-        workout_exercise__exercise__key=normalise_name(exercise), weight_kg__isnull=False
-    ).aggregate(best=Max("weight_kg"))["best"]
-
-
 def entry_workouts(entry) -> list[tuple[Workout, list[WorkoutExercise]]]:
     """The workouts an entry added sets to, with the exercises it added to."""
     found: dict[int, tuple[Workout, list[WorkoutExercise]]] = {}

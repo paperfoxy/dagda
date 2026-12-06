@@ -55,6 +55,11 @@ def parse_day(value: str | None) -> date | None:
     return day if EARLIEST <= day <= LATEST else None
 
 
+def week_start(day: date) -> date:
+    """The Monday of the week a day is in."""
+    return day - timedelta(days=day.weekday())
+
+
 def start_time() -> time:
     return time(start_hour())
 
@@ -64,11 +69,6 @@ def day_of(moment: datetime) -> date:
     if timezone.is_aware(moment):
         moment = timezone.localtime(moment)
     return (moment - timedelta(hours=start_hour())).date()
-
-
-def day_of_time(day: date, at: time) -> date:
-    """The day a clock time written on a calendar date counts towards."""
-    return day - timedelta(days=1) if at < start_time() else day
 
 
 def today(now: datetime | None = None) -> date:

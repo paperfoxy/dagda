@@ -33,6 +33,7 @@ What it sets up:
 | Database | `/var/lib/dagda/db.sqlite3` |
 | Web | `dagda-web.service`: gunicorn on port 8000, 2 workers |
 | Worker | `dagda-worker.service`: brigit jobs, alert checks, ntfy pushes |
+| Alerts timer | `dagda-alerts.timer`: runs the alert checks every 5 minutes when the worker is down |
 
 To move your data over from coeus, stop Dagda there, copy its database with
 `sqlite3 db.sqlite3 ".backup dagda.sqlite3"`, put the copy at `/var/lib/dagda/db.sqlite3`
@@ -64,6 +65,15 @@ In Pangolin, add a resource:
    That lets devices reach `/api/...` with only their token. Everything else still needs
    Pangolin's sign-in. Keep Pangolin at 1.21.0 or later: older versions could be tricked
    past path rules with encoded slashes.
+
+Newt runs on its own small VM (esus), so Dagda's port 8000 should take connections from
+esus only. Put esus's address in `.env` as `DAGDA_PROXY_IPS=<esus address>` (forwarded
+headers from anywhere else are then ignored), and firewall the port, e.g. with ufw:
+
+```bash
+ufw allow from <esus address> to any port 8000 proto tcp
+ufw deny 8000/tcp
+```
 
 Pangolin ends HTTPS and sends `X-Forwarded-Proto: https`. With `DAGDA_PUBLIC_URL` set, Dagda
 trusts that header, adds the host to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`, and marks

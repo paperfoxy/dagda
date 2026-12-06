@@ -50,8 +50,7 @@ button { white-space: nowrap; }
 .btn.danger { color: #ffb3c4; border-color: rgba(255,122,156,.4); }
 .btn.danger:hover { background: rgba(255,122,156,.2); color: #fff; }
 .btn.primary { background: linear-gradient(135deg, #8b5cf6, #d946ef); border-color: transparent; }
-.btn:active, .tap:active, .row-link:active { transform: scale(.98); }
-.row-link { background: rgba(255,255,255,.05); border-radius: 14px; }
+.btn:active, .tap:active { transform: scale(.98); }
 .tap:hover { box-shadow: 0 0 22px rgba(168,85,247,.25); }
 
 /* Meals */

@@ -49,11 +49,6 @@ class Registry:
                 names.add(name)
         self._trackers[slug] = tracker
 
-    def unregister(self, slug: str) -> None:
-        self._trackers.pop(slug, None)
-
-    # --- lookups --------------------------------------------------------------
-
     def all(self) -> list[Tracker]:
         return list(self._trackers.values())
 
