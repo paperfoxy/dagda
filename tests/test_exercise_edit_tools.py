@@ -134,7 +134,14 @@ def test_analyse_schema_limits_trackers_to_enabled_ones(enqueue, settings):
     drain(client)
     schema = client.calls[0]["schema"]
     task_props = schema["$defs"]["PlannedTask"]["properties"]
-    assert task_props["tracker"]["enum"] == ["activity", "exercise", "meals", "water", "weight"]
+    assert task_props["tracker"]["enum"] == [
+        "activity",
+        "exercise",
+        "meals",
+        "sleep",
+        "water",
+        "weight",
+    ]
     assert task_props["mode"]["enum"] == ["change", "ask"]
     assert "Reply with JSON only" in client.calls[0]["messages"][0]["content"]
 

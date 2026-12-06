@@ -1776,6 +1776,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .st-goals .ag-active .lcd-label, .st-goals .ag-active input { color: #ffb340; }
 .st-goals .ag-kcal .lcd-label, .st-goals .ag-kcal input { color: #ff3b2f; }
 .st-goals .ag-gym .lcd-label, .st-goals .ag-gym input { color: #ff8a3d; }
+.st-goals .ag-sleep .lcd-label, .st-goals .ag-sleep input { color: #b79bff; }
 .st-goals .st-check { grid-column: 1 / -1; }
 /* Settings > Water (Phase 6): goal plus one box per container, water blue. */
 .st-water { grid-template-columns: repeat(5, minmax(0, 1fr)); }

@@ -43,5 +43,8 @@ class ProfileForm(forms.Form):
     water_goal_ml = forms.IntegerField(
         label="Water a day (ml)", min_value=250, max_value=10000, required=False
     )
+    sleep_goal_h = forms.FloatField(
+        label="Sleep a night (hours)", min_value=3, max_value=14, required=False
+    )
     day_starts_late = forms.BooleanField(label="Day starts at 5am", required=False)
     theme = forms.ChoiceField(choices=themes.choices, widget=forms.RadioSelect, required=False)

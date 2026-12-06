@@ -7,7 +7,8 @@
     <label class="lcd fe-box fe-num ag-active"><span class="lcd-label">active a day</span><span class="fe-in"><input type="number" name="active_min_goal" value="{{ form.active_min_goal.value|default_if_none:'' }}" inputmode="numeric"><small>min</small></span></label>
     <label class="lcd fe-box fe-num ag-kcal"><span class="lcd-label">burned a day</span><span class="fe-in"><input type="number" name="kcal_burned_goal" value="{{ form.kcal_burned_goal.value|default_if_none:'' }}" inputmode="numeric"><small>kcal</small></span></label>
     <label class="lcd fe-box fe-num ag-gym"><span class="lcd-label">gym a week</span><span class="fe-in"><input type="number" name="gym_visits_goal" value="{{ form.gym_visits_goal.value|default_if_none:'' }}" inputmode="numeric"><small>visits</small></span></label>
-    <p class="muted small st-check">What the Activity rings and the Gym lamps fill towards.</p>
+    <label class="lcd fe-box fe-num ag-sleep"><span class="lcd-label">sleep a night</span><span class="fe-in"><input type="number" step="0.25" name="sleep_goal_h" value="{{ form.sleep_goal_h.value|default_if_none:'' }}" inputmode="decimal"><small>hours</small></span></label>
+    <p class="muted small st-check">What the Activity rings and the Gym lamps fill towards, and the hours of sleep you aim for.</p>
   </div>
   {% for f in form %}{% if f.name|slice:"-5:" == "_goal" %}{% for error in f.errors %}<p class="message error">{{ f.label }}: {{ error }}</p>{% endfor %}{% endif %}{% endfor %}
 </div></section>
