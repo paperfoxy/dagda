@@ -1,6 +1,6 @@
 """The steps day page (Ben, 6 Dec): an hourly breakdown, opened from the Steps panels.
-Two looks are mocked side by side for Ben to pick: ?v=a hourly LED bars, ?v=b a
-running total climbing to the goal line with small hourly bars underneath."""
+Ben picked the running total climbing to the goal line, with time lines and hourly bars
+underneath."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def _strip(selected: date, today: date) -> list[dict]:
 
 
 def _hours(day: date, hours: list[int], goal: int, now) -> dict:
-    """Bars (variant A) and the climbing line (variant B) for one day."""
+    """The climbing line, its time lines and the hourly bars for one day."""
     start = timezone.localtime(day_start(day))
     peak = max(max(hours), 1)
     bars, climb, running, passed = [], [(0, 0)], 0, None
@@ -69,6 +69,7 @@ def _hours(day: date, hours: list[int], goal: int, now) -> dict:
     points = " ".join(f"{x:.2f},{100 - y:.2f}" for x, y in climb)
     return {
         "bars": bars,
+        "ticks": [{"x": round(i / 24 * 100, 3), "major": i % 3 == 0} for i in range(1, 24)],
         "points": points,
         "area": f"0,100 {points} {climb[-1][0]:.2f},100",
         "goal_y": round(100 - goal / top * 100, 2),
@@ -119,7 +120,6 @@ def day(request, day: str = ""):
         request,
         "steps/day.html",
         {
-            "v": "b" if request.GET.get("v") == "b" else "a",
             "selected": selected,
             "is_today": selected == today,
             "strip": _strip(selected, today),

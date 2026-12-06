@@ -421,6 +421,11 @@ Out and about pages, against the steps goal in Settings > Activity goals. Once t
 sends a day's count through Health Connect, that count wins and typed totals for the day
 are ignored. brigit never works out steps from a walk.
 
+Tapping a Steps panel opens the steps page (`/steps/<day>/`): the day's running total
+climbing to the goal line, with time lines and the hour it passed the goal, hourly bars
+underneath (5am to 5am), and on the side the day against the goal, the busiest hour,
+hours on your feet (250+ steps) and the week.
+
 ## Development
 
 ```bash
@@ -535,6 +540,7 @@ How the current versions were reached:
 | Steps | Phase 6 | Added: a step total per day, typed now; the phone's count wins once it sends one | 0.1.0 |
 | | Phase 6 | Counts from Health Connect make the day's phone total | 0.2.0 |
 | | Phase 6 | Fix: changing HC Webhook's step resolution no longer counts the same time twice | 0.2.1 |
+| | Phase 6 | Steps page: the day climbing to the goal with hourly bars, opened from the Steps panels | 0.3.0 |
 
 ## Layout
 

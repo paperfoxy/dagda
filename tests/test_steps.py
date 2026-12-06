@@ -104,3 +104,25 @@ def test_activity_page_with_steps(client, django_user_model):
     StepDay.objects.create(day=timezone.localdate(), count=8765, source="typed")
     page = client.get(reverse("activity_overview")).content.decode()
     assert "8.8k" in page and "No steps this week" not in page
+
+
+def test_hourly_page(client, django_user_model, settings):
+    from trackers.steps.models import StepBucket
+
+    settings.TIME_ZONE = "UTC"
+    client.force_login(django_user_model.objects.create_user("ben", password="x"))
+    day = date(2026, 12, 4)
+    for hour, n in ((8, 1200), (8, 300), (13, 4000), (23, 5000)):
+        start = timezone.make_aware(datetime(2026, 12, 4, hour, 0 if n != 300 else 15))
+        StepBucket.objects.create(
+            day=day, start=start, end=start + timedelta(minutes=15), count=n, external_key=f"k{n}"
+        )
+    StepDay.objects.create(day=day, count=10500, source="device")
+    assert services.hourly(day)[3] == 1500 and services.hourly(day)[18] == 5000
+    page = client.get(reverse("steps:day", args=["2026-12-04"])).content.decode()
+    assert "10,500" in page and "goal 23:" in page and "13:00" in page
+    assert client.get(reverse("steps:day", args=["nope"])).status_code == 404
+    typed = client.get(reverse("steps:day", args=["2026-12-03"])).content.decode()
+    assert "No steps for this day yet" in typed
+    overview = client.get(reverse("activity_overview")).content.decode()
+    assert reverse("steps:today") in overview

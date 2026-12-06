@@ -6,38 +6,30 @@
 {% block content %}
 {% comment %}
 Steps day page (Ben, 6 Dec: "an hourly breakdown steps screen if I click on the steps card").
-MOCK: two looks, switched with ?v=a / ?v=b, for Ben to pick. A = 24 LED bars from 5am to
-5am. B = the running total climbing to the goal line, with small hourly bars underneath.
+Ben picked B (6 Dec): the running total climbing to the goal line, with time lines every
+hour (stronger every 3 hours) and taller hourly bars underneath, 5am to 5am.
 Side: the day's total against the goal, busiest hour, hours on your feet, and the week.
 {% endcomment %}
 <div class="split-layout st-page">
   <div class="split-main">
-    <div class="mock-switch" role="group" aria-label="Mock look">
-      <a class="btn mv-key{% if v == 'a' %} is-on{% endif %}" href="?v=a">A · hourly bars</a>
-      <a class="btn mv-key{% if v == 'b' %} is-on{% endif %}" href="?v=b">B · climb to goal</a>
-    </div>
     <section class="card daycard"><div class="panel">
       <nav class="daystrip" aria-label="Choose a day">
-        <a class="daykey arrow" href="{{ prev_url }}?v={{ v }}" aria-label="Previous day"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
+        <a class="daykey arrow" href="{{ prev_url }}" aria-label="Previous day"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
         <div class="drum"><div class="days">
           {% for d in strip %}
-            <a class="daykey day{% if d.today %} is-today{% endif %}{% if d.filled %} is-filled{% endif %}{% if d.selected %} is-selected{% endif %}" href="{{ d.url }}?v={{ v }}"{% if d.selected %} aria-current="date"{% endif %}>
+            <a class="daykey day{% if d.today %} is-today{% endif %}{% if d.filled %} is-filled{% endif %}{% if d.selected %} is-selected{% endif %}" href="{{ d.url }}"{% if d.selected %} aria-current="date"{% endif %}>
               <span class="dwk">{{ d.date|date:"D" }}</span><span class="dnum">{{ d.date|date:"j" }}</span><span class="dmon">{{ d.date|date:"M" }}</span>
             </a>
           {% endfor %}
         </div></div>
-        <a class="daykey arrow" href="{{ next_url }}?v={{ v }}" aria-label="Next day"><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+        <a class="daykey arrow" href="{{ next_url }}" aria-label="Next day"><i class="ph ph-caret-right" aria-hidden="true"></i></a>
       </nav>
       <h1 class="day-title">{% if is_today %}Steps today{% else %}Steps{% endif %} <span class="muted small">{{ selected|date:"l j F" }}</span></h1>
 
       {% if chart %}
-        {% if v == "a" %}
-          <div class="lcd sh-bars" role="img" aria-label="Steps each hour, 5am to 5am">
-            {% for b in chart.bars %}<div class="sh-col{% if b.future %} is-future{% endif %}{% if b.busiest %} is-top{% endif %}" title="{{ b.hour }}: {{ b.n }} steps">{% if b.busiest %}<span class="sh-k">{{ b.n|intcomma }}</span>{% endif %}<div class="sh-bar"><i style="height: {{ b.pc }}%"></i></div><span class="sh-h">{{ b.label }}</span></div>{% endfor %}
-          </div>
-        {% else %}
           <div class="lcd sh-climb" role="img" aria-label="Steps so far through the day, against the goal">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="sh-svg">
+              {% for t in chart.ticks %}<line class="sh-tick{% if t.major %} is-major{% endif %}" x1="{{ t.x }}" x2="{{ t.x }}" y1="0" y2="100"/>{% endfor %}
               <polygon class="sh-area" points="{{ chart.area }}"/>
               <line class="sh-goal" x1="0" x2="100" y1="{{ chart.goal_y }}" y2="{{ chart.goal_y }}"/>
               {% if chart.passed_x %}<line class="sh-pass" x1="{{ chart.passed_x }}" x2="{{ chart.passed_x }}" y1="{{ chart.goal_y }}" y2="100"/>{% endif %}
@@ -47,7 +39,6 @@ Side: the day's total against the goal, busiest hour, hours on your feet, and th
             {% if chart.passed %}<span class="sh-pass-l" style="left: {{ chart.passed_x }}%">goal {{ chart.passed|time:"H:i" }}</span>{% endif %}
             <div class="sh-mini">{% for b in chart.bars %}<div class="sh-col{% if b.future %} is-future{% endif %}" title="{{ b.hour }}: {{ b.n }} steps"><div class="sh-bar"><i style="height: {{ b.pc }}%"></i></div><span class="sh-h">{{ b.label }}</span></div>{% endfor %}</div>
           </div>
-        {% endif %}
       {% elif total %}
         <div class="lcd sh-empty"><p>{{ total|intcomma }} steps, typed as a day's total, so there's no hourly breakdown.</p></div>
       {% else %}
@@ -75,7 +66,7 @@ Side: the day's total against the goal, busiest hour, hours on your feet, and th
     <section class="card sidepanel">
       <h2>This week{% if week_avg %} <span class="muted small">avg {{ week_avg|intcomma }} a day</span>{% endif %}</h2>
       <div class="sh-week">
-        {% for d in week %}<a class="lcd sh-wday{% if d.selected %} is-selected{% endif %}{% if d.hit %} is-hit{% endif %}{% if d.future %} is-future{% endif %}" href="{{ d.url }}?v={{ v }}"><span class="sh-wd">{{ d.date|date:"D" }}</span><span class="sh-wbar"><i style="width: {{ d.pc }}%"></i></span><span class="sh-wn">{% if d.n is not None %}{{ d.n|intcomma }}{% else %}–{% endif %}</span></a>{% endfor %}
+        {% for d in week %}<a class="lcd sh-wday{% if d.selected %} is-selected{% endif %}{% if d.hit %} is-hit{% endif %}{% if d.future %} is-future{% endif %}" href="{{ d.url }}"><span class="sh-wd">{{ d.date|date:"D" }}</span><span class="sh-wbar"><i style="width: {{ d.pc }}%"></i></span><span class="sh-wn">{% if d.n is not None %}{{ d.n|intcomma }}{% else %}–{% endif %}</span></a>{% endfor %}
       </div>
     </section>
   </aside>
