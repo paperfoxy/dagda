@@ -5,8 +5,8 @@ ran 5k"), and a local LLM (llama.cpp) turns it into updates across your trackers
 exercise, steps, calendar, inventory, meal plans and chores. Everything runs on your own
 network.
 
-> **Status:** Phase 5 of a fifteen-phase roadmap is done; Phase 6 (body tracking) is being
-> planned. The log box, the job queue and worker, the LLM loop, clarifying questions, the Gym
+> **Status:** Phase 5 of a fifteen-phase roadmap is done; Phase 6 (body tracking) is under
+> way. The log box, the job queue and worker, the LLM loop, clarifying questions, the Gym
 > tracker (with Strong CSV import), Out and about, Meals with recipes, the Activity page,
 > History with undo, outside access through Pangolin, the device API and ntfy alerts work.
 
@@ -119,7 +119,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise,activity,meals` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,activity,meals,weight` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -206,6 +206,24 @@ uv run python manage.py import_strong strong.csv
 Import as often as you like: sets already in Dagda are skipped, sets you edited in Strong
 are updated, and only new ones are added. Use `--weight-unit lb` or `--distance-unit mi`
 if your export uses those units and has no unit columns.
+
+## Demo data
+
+To see every page full without touching your own data, make a separate database and fill
+it with a made-up year (meals, recipes and ratings, Gym sessions with steady progress and
+records, walks, rides and hikes, a history with the odd failed, undone and cancelled
+entry, two questions waiting, and alerts):
+
+```bash
+export DAGDA_DB_PATH=demo.sqlite3
+uv run python manage.py migrate
+uv run python manage.py seed_demo            # --days 365 --end YYYY-MM-DD --seed 7
+uv run python manage.py runserver
+```
+
+Log in as `demo` / `dagda-demo`. The year ends on the day you run it, so make a fresh
+file now and then. `seed_demo` refuses any database that already has entries, foods,
+meals, workouts or activities. Steps stay empty until Phase 6 adds them.
 
 ## Meals
 
@@ -335,11 +353,21 @@ activity** (`/activity/out/all/`) lists them all in one table.
 
 ## Calorie estimates
 
-Add your body weight under **Settings** and the exercise pages show estimated calories per
+Log a weigh-in ("weighed 82.4kg") and the exercise pages show estimated calories per
 set, per exercise and per workout. They use METs from the Compendium of Physical Activities
 (kcal = MET × kg × hours). Runs, walks and rides use their pace (Out and about activities too; other kinds use a MET for the activity, scaled by the effort word). Strength sets count about
 4 seconds per rep, and the workout total adds rest between sets. To override the guess for an
-exercise, set its MET value in the admin.
+exercise, set its MET value in the admin. The latest weigh-in is the body weight used.
+
+## Weight
+
+Weigh-ins are typed into the log box: "weighed 130.2kg, fat 55kg, muscle 37kg, water
+43.2%". Stone and pounds ("13st 2") are converted to kg. Everything a FitQuest gym scale
+prints can be kept: weight, fat (kg or %), muscle, total, intra and extracellular water,
+metabolic age and metabolic rate; only the weight is needed. brigit never guesses any of
+them: a number the person didn't type is refused. Settings > You shows the latest
+weigh-in, with BMI once your height is set. Health Connect weigh-ins come later in
+Phase 6.
 
 ## Development
 
@@ -442,6 +470,7 @@ How the current versions were reached:
 | | #71 | Activities remember the task that added them, so stopping one task undoes only its activities | 0.4.0 |
 | | #75 | "Use your best estimate" gives a typical length, marked with a ~; sets and reps at home go to Gym | 0.5.0 |
 | | #81 | Fix: a far-off ?week= date no longer crashes the page | 0.8.1 |
+| Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
 
 ## Layout
 
@@ -467,7 +496,7 @@ tests/      pytest suite
 3. Clarifying questions that pause and resume a job
 4. Interface: one dashboard, entry history with undo, recipe ratings
 5. Outside access, a device API and ntfy alerts
-6. Body tracking: steps, sleep, weight, water (being planned)
+6. Body tracking: steps, sleep, weight, water (this phase)
 7. Calendar (CalDAV sync)
 8. Household: inventory, shopping, chores
 9. Cooking mode

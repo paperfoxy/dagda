@@ -238,23 +238,23 @@ def _settings_post(**extra):
 def test_a_bad_alert_number_saves_nothing(logged_in, user):
     logged_in.post(
         reverse("settings"),
-        _settings_post(al_dagda__question__minutes="999", body_weight_kg="90"),
+        _settings_post(al_dagda__question__minutes="999", height_cm="180"),
     )
     assert not AlertSetting.objects.exists()
-    assert Profile.objects.get(user=user).body_weight_kg is None
+    assert Profile.objects.get(user=user).height_cm is None
 
 
 def test_a_bad_profile_field_saves_no_alerts(logged_in):
-    logged_in.post(reverse("settings"), _settings_post(al_daily_cap="5", body_weight_kg="abc"))
+    logged_in.post(reverse("settings"), _settings_post(al_daily_cap="5", height_cm="abc"))
     assert AlertPrefs.load().daily_cap is None
     assert not AlertSetting.objects.exists()
 
 
 def test_good_settings_save_both(logged_in, user):
-    logged_in.post(reverse("settings"), _settings_post(al_daily_cap="5", body_weight_kg="90"))
+    logged_in.post(reverse("settings"), _settings_post(al_daily_cap="5", height_cm="180"))
     assert AlertPrefs.load().daily_cap == 5
     assert AlertSetting.objects.filter(key="dagda.question", enabled=True).exists()
-    assert Profile.objects.get(user=user).body_weight_kg == 90
+    assert Profile.objects.get(user=user).height_cm == 180
 
 
 def test_stuck_waits_from_back_in_queue_not_from_made(enqueue, now):

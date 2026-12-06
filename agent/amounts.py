@@ -64,3 +64,26 @@ def chose_estimate(ctx: ToolContext) -> bool:
     if not any(_is(a, ESTIMATE) for a in answers):
         return False
     return not has_amount(_entry_text(ctx)) and not any(has_amount(a) for a in answers)
+
+
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def typed_numbers(ctx: ToolContext) -> list[float] | None:
+    """Every number the person typed: in the entry, what they said they meant, and
+    answers to this task's questions (thousands commas dropped: "8,500" is 8500).
+    None when the call is not from a typed entry (tests, imports): nothing to check."""
+    if ctx.entry is None:
+        return None
+    text = " ".join([_entry_text(ctx), *_answers(ctx)])
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
+    return [float(n.replace(",", ".")) for n in _NUMBER.findall(text)]
+
+
+def was_typed(ctx: ToolContext, value: float) -> bool:
+    """Whether this number is one the person typed (to 0.05), so a tool can refuse
+    numbers the model made up. True when there is nothing to check against."""
+    numbers = typed_numbers(ctx)
+    if numbers is None:
+        return True
+    return any(abs(n - value) < 0.05 for n in numbers)
