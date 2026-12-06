@@ -444,17 +444,46 @@ class Seeder:
         self.bump("nights", len(rows))
 
     def step_days(self) -> None:
-        """A step total from the phone every day, more on days out and about."""
-        out_days = {a.day for a in Activity.objects.all()}
-        rows, day = [], self.start
+        """Steps from the phone in 15-minute buckets, as HC Webhook sends them: a quiet
+        night, a morning and evening bump, and the walk itself on days out and about.
+        Each day's total is the sum of its buckets."""
+        from dagda.days import day_start
+        from trackers.steps.models import StepBucket
+
+        walks: dict = {}
+        for a in Activity.objects.all():
+            walks.setdefault(a.day, []).append(a)
+        shape = [0, 0, 1, 6, 9, 5, 4, 6, 8, 6, 5, 6, 7, 6, 5, 6, 8, 5, 3, 2, 1, 0, 0, 0]
+        buckets, totals, day = [], [], self.start
         while day <= self.end:
-            base = self.rng.randint(4500, 9500) + (5000 if day in out_days else 0)
-            if day == self.end:  # today so far
-                base = base * min(max(self.now.hour - 6, 1), 16) // 16
-            rows.append(StepDay(user=self.user, day=day, count=base, source="device"))
+            first = day_start(day)
+            scale = self.rng.uniform(55, 95)
+            total = 0
+            for q in range(96):
+                at = first + timedelta(minutes=15 * q)
+                if at > self.now:
+                    break
+                n = int(shape[q // 4] * scale * self.rng.uniform(0.3, 1.7) / 4)
+                for a in walks.get(day, []):
+                    if a.started_at <= at < a.started_at + timedelta(seconds=a.duration_s or 0):
+                        n += self.rng.randint(1300, 1700)
+                if n:
+                    buckets.append(
+                        StepBucket(
+                            day=day,
+                            start=at,
+                            end=at + timedelta(minutes=15),
+                            count=n,
+                            external_key=f"hc:steps:{at.isoformat()}",
+                        )
+                    )
+                    total += n
+            if total:
+                totals.append(StepDay(user=self.user, day=day, count=total, source="device"))
             day += timedelta(days=1)
-        StepDay.objects.bulk_create(rows)
-        self.bump("step days", len(rows))
+        StepBucket.objects.bulk_create(buckets, batch_size=2000)
+        StepDay.objects.bulk_create(totals)
+        self.bump("step days", len(totals))
 
     def drinks(self) -> None:
         """Measured containers and a day of glasses, bottles and mugs of tea."""

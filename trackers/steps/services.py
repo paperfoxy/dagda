@@ -121,3 +121,22 @@ def forget_health(ids: list[str]) -> int:
     removed, _ = gone.delete()
     _retotal(days, None)
     return removed
+
+
+def hourly(day: date) -> list[int] | None:
+    """Steps in each hour of a Dagda day (24 values, from the day's start), from the
+    phone's buckets. None when the phone sent nothing for the day."""
+    from dagda.days import bounds
+    from trackers.steps.models import StepBucket
+
+    start, end = bounds(day)
+    buckets = StepBucket.objects.filter(day=day)
+    if not buckets.exists():
+        return None
+    hours = [0] * 24
+    for b in buckets:
+        if b.end - b.start >= LONG:  # a whole-day total: no hours to show
+            return None
+        i = int((b.start - start).total_seconds() // 3600)
+        hours[min(max(i, 0), 23)] += b.count
+    return hours
