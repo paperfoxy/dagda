@@ -2106,7 +2106,7 @@ a.cal-ticket:hover { border-color: var(--kc); }
 .cal-fwhen:has([data-cal-allday]:checked) .cal-timed { display: none !important; }
 .cal-allkey { align-self: center; }
 /* Holidays (Ben, 7 Dec): weekends plus marked weekdays; day names in the holiday colour */
-.cal-page { --hol: #c38bff; }
+.cal-page { --hol: #ff3b4e; }
 .cal-dhform { margin: 0; display: contents; }
 .cal-ghead button.cal-dh { all: unset; box-sizing: border-box; display: block; text-align: center; font-size: .78rem; color: var(--lcd-dim); padding: 2px 0 4px; cursor: pointer; border-radius: 4px; }
 .cal-ghead button.cal-dh:focus-visible { outline: 2px solid var(--lcd-fg); }
@@ -2128,10 +2128,9 @@ a.cal-ticket:hover { border-color: var(--kc); }
 .cal-dr .cal-fwhen .fe-box { flex: 1 1 140px; }
 /* Event view, made clearer (Ben, 7 Dec) */
 .cal-evhead { display: flex; flex-direction: column; gap: 6px; padding-left: 12px; border-left: 6px solid var(--kc); margin-bottom: 14px; }
-.cal-evtitle { margin: 0; font-family: var(--head, inherit); font-size: 1.6rem; line-height: 1.15; letter-spacing: .02em; }
+.cal-evtitle { margin: 0; font-family: var(--head, inherit); font-size: 2.3rem; line-height: 1.15; letter-spacing: .02em; }
 .cal-kindtag { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; background: var(--lcd-bg); color: var(--kc); }
 .cal-kdot { width: 8px; height: 8px; border-radius: 50%; background: var(--kc); box-shadow: 0 0 6px var(--kc); }
-.cal-evwhen { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px 16px; border-left: 4px solid var(--kc); }
 .cal-away { font-family: var(--mono); font-size: 1.5rem; line-height: 1.1; color: var(--kc); text-shadow: 0 0 8px color-mix(in srgb, var(--kc) 50%, transparent); }
 .cal-evdate { font-size: 1.15rem; font-weight: 600; color: var(--lcd-fg); }
 .cal-evtime { font-family: var(--mono); font-size: 2.6rem; line-height: 1.1; color: var(--lcd-fg); margin-top: 4px; text-shadow: 0 0 10px color-mix(in srgb, var(--lcd-fg) 40%, transparent); }
@@ -2148,3 +2147,12 @@ a.cal-ticket:hover { border-color: var(--kc); }
 a.cal-clashlink { color: inherit; text-decoration: none; border-bottom: 2px solid color-mix(in srgb, var(--warn, #d9531e) 50%, transparent); }
 .cal-evtime { white-space: nowrap; }
 @media (max-width: 640px) { .cal-evtime { font-size: clamp(1.6rem, 8.5vw, 2.6rem); } .cal-evfacts > div { grid-template-columns: 6.5em minmax(0, 1fr); } }
+/* Day and clock as separate readouts (Ben, 7 Dec) */
+.cal-evwhen2 { display: flex; flex-direction: column; gap: 10px; }
+.cal-evday, .cal-evclock { display: flex; flex-direction: column; gap: 4px; padding: 12px 18px 14px; border-left: 4px solid var(--kc); }
+.cal-evday .cal-away { font-size: 2rem; }
+.cal-evday .cal-evdate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 1rem; font-weight: 600; color: var(--lcd-dim); text-transform: uppercase; letter-spacing: .1em; }
+.cal-evday .cal-evdate b { font-size: 1.35rem; color: var(--lcd-fg); text-transform: none; letter-spacing: 0; }
+.cal-evto { font-size: .85rem; }
+.cal-evclock .cal-evtime { margin-top: 0; }
+@media (max-width: 640px) { .cal-evtitle { font-size: 1.9rem; } .cal-evday .cal-away { font-size: 1.7rem; } }

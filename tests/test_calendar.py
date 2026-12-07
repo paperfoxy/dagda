@@ -294,7 +294,7 @@ def _dentist():
 def test_the_event_page_shows_it_with_edit_and_delete(logged_in):
     e = _dentist()
     page = logged_in.get(reverse("calendar:event", args=[e.pk])).content.decode()
-    assert "Tuesday 8 December" in page and "15:00<small>–</small>16:00" in page
+    assert "Tuesday<b>8 December</b>" in page and "15:00<small>–</small>16:00" in page
     assert "1 hour" in page and "Smile Dental" in page
     assert "Typed into Dagda" in page
     assert reverse("calendar:event_edit", args=[e.pk]) in page
@@ -433,7 +433,7 @@ def test_a_series_page_shows_the_date_tapped_and_edits_the_whole_series(logged_i
     e = Event.objects.get()
     page = logged_in.get(reverse("calendar:event", args=[e.pk]) + "?on=2027-01-12").content
     page = page.decode()
-    assert "Tuesday 12 January" in page and "Monthly, since" in page
+    assert "Tuesday<b>12 January</b>" in page and "Monthly, since" in page
     assert "Edit series" in page and "on your phone" in page
     logged_in.post(
         reverse("calendar:event_edit", args=[e.pk]),

@@ -515,7 +515,7 @@ across, events in their kind's colour, and a faint dashed overlay of the workout
 logged (the "What I did" key hides it). Phones get the week as day rows. Tap an event and it
 slides in from the left to see, edit or delete (a series is changed as a whole; change one date
 on the phone). Weekends are holidays; tap a weekday's name (or its date box on a phone) to mark
-it as a holiday too. Holiday names show in their own colour, and they stay in Dagda: they
+it as a holiday too. Holiday names show in red, and they stay in Dagda: they
 aren't sent to Radicale.
 
 **Repeats.** "5-a-side every Thursday 7pm", "bins every other Tuesday", "book club first
