@@ -419,16 +419,17 @@ def meal_view(request, pk: int):
                     "food": item.food,
                     "amount": item.amount_label(),
                     "n": nutrition,
-                    "bars": macro_bar(nutrition),
                 }
             )
         diffs = services.dish_differences(group.dish) if group.dish else []
         groups.append({"dish": group.dish, "rows": rows, "n": group.nutrition(), "diffs": diffs})
     share = meal_share(totals, day.total, targets)
+    sources = macro_sources(groups, totals)
     return render(
         request,
         "meals/meal_view.html",
         {
+            "sources": sources,
             "meal": meal,
             "totals": totals,
             "ring": ring(totals),
@@ -441,6 +442,49 @@ def meal_view(request, pk: int):
             "digits": seven_seg(round(totals.kcal), 4),
         },
     )
+
+
+SOURCE_KEYS = (
+    ("kcal", "kcal", ""),
+    ("carbs", "carbs_g", "g"),
+    ("fat", "fat_g", "g"),
+    ("protein", "protein_g", "g"),
+)
+
+
+def macro_sources(groups: list[dict], totals) -> list[dict]:
+    """Which foods gave the meal its kcal and each macro, for the meal view's sources
+    table. Puts a `srcs` list (one cell per macro, in SOURCE_KEYS order: value, percent
+    of the meal's total, and whether it's the biggest source) on every food row and on
+    every dish, and returns the table's columns with the meal's totals."""
+    rows = [r for g in groups for r in g["rows"]]
+    columns = []
+    for key, attr, unit in SOURCE_KEYS:
+        whole = getattr(totals, attr) or 0
+        biggest = max((getattr(r["n"], attr) for r in rows), default=0)
+        crowned = False
+        for r in rows:
+            value = getattr(r["n"], attr)
+            # One food wears the mark per column, even when two tie.
+            top = not crowned and value > 0 and value == biggest
+            crowned = crowned or top
+            r.setdefault("srcs", []).append(source_cell(key, value, whole, top))
+        for g in groups:
+            if g["dish"]:
+                g.setdefault("srcs", []).append(
+                    source_cell(key, getattr(g["n"], attr), whole, False)
+                )
+        columns.append({"key": key, "total": whole, "unit": unit})
+    return columns
+
+
+def source_cell(key: str, value: float, whole: float, top: bool) -> dict:
+    return {
+        "key": key,
+        "value": value,
+        "pct": round(value * 100 / whole) if whole else 0,
+        "top": top,
+    }
 
 
 def macro_bar(nutrition) -> list[dict]:

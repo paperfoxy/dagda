@@ -1981,3 +1981,36 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 .db-stats { margin-bottom: 10px; }
 .db-stats .lc-meter { flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; }
 .db-stats .lc-v { color: var(--lcd-fg); } .db-stats .db-s-steps .lc-v { color: var(--steps); }
+
+/* Meal view sources table (Ben picked B, 7 Dec): a column per macro; each cell's bar is its
+   share of the meal's total, and the biggest source in each column is lit and marked. */
+.srct .c-kcal { --mc: var(--kcal, var(--accent)); } .srct .c-carbs { --mc: var(--carbs); }
+.srct .c-fat { --mc: var(--fat); } .srct .c-protein { --mc: var(--protein); }
+.srct-wrap { padding: 6px 8px; overflow-x: auto; min-width: 0; }
+.srct th[class^="c-"] { color: var(--mc); }
+.srct .th-short { display: none; }
+.srct td:first-child, .srct th:first-child { width: auto; color: var(--lcd-fg); }
+.srct td { vertical-align: top; padding-block: 6px; }
+.srct td[class^="c-"] { width: 16%; color: color-mix(in srgb, var(--mc) 70%, var(--lcd-dim)); }
+.srct td.is-top { color: var(--mc); background: color-mix(in srgb, var(--mc) 10%, transparent); }
+.srct-v { display: block; font-size: .95rem; white-space: nowrap; }
+.srct-crown { font-size: .7em; margin-right: 2px; }
+.srct-bar { display: block; height: 4px; margin: 3px 0 2px; background: color-mix(in srgb, var(--mc) 12%, transparent); }
+.srct-bar i { display: block; height: 100%; background: var(--mc); margin-left: auto; }
+.srct-pct { display: block; font-size: .65rem; color: var(--lcd-dim); }
+.srct-amt { display: block; font-size: .7rem; color: var(--lcd-dim); }
+.srct-group tr:first-child td { border-top-width: 2px; }
+.srct-dish td { font-weight: 700; padding-top: 10px; }
+.srct-dish td[class^="c-"] { color: color-mix(in srgb, var(--mc) 45%, var(--lcd-dim)); font-weight: 400; }
+.srct-dish .dish-chip { font-weight: 400; }
+.srct-extra td { border-top: 0; padding: 0 6px 6px; font-family: var(--font); }
+.srct-extra .rt-quick { margin: 0 0 4px; padding: 0; background: none; }
+.srct-extra .dish-diff { margin: 4px 0; color: var(--lcd-fg); }
+.srct-in td:first-child { padding-left: 16px; }
+.srct tfoot td { border-top: 2px solid color-mix(in srgb, var(--lcd-fg) 30%, transparent); font-weight: 700; color: var(--mc, var(--lcd-fg)); }
+.srct tfoot td:first-child { color: var(--lcd-dim); text-transform: uppercase; font-size: .7rem; letter-spacing: .08em; }
+@media (max-width: 640px) {
+  .srct-wrap { padding: 4px; } .srct td, .srct th { padding-inline: 4px; } .srct-v { font-size: .85rem; }
+  .srct .th-long { display: none; } .srct .th-short { display: inline; }
+}
+.srct-dish .dish-chip { white-space: nowrap; font-size: .55rem; vertical-align: middle; color: var(--lcd-dim); border-color: color-mix(in srgb, var(--lcd-fg) 30%, transparent); }
