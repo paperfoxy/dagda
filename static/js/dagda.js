@@ -836,8 +836,7 @@ document.addEventListener("click", (e) => {
   if (wall && matchMedia("(max-width: 640px)").matches) { location.replace(wall.dataset.weekUrl); return; }
   const number = (root) => root.querySelectorAll("a.cal-sticker").forEach((s, i) => s.style.setProperty("--n", i % 24));
   document.addEventListener("click", (ev) => {
-    const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .monthstrip a[href]")
-      || (ev.target.closest(".vs-plate, .vs-dial") && ev.target.closest(".vs").querySelector("a:not(.is-down)"));
+    const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .monthstrip a[href]");
     if (!a || a.dataset.peeled || a.classList.contains("is-down") || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
     const p = page();
     if (!p || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -845,6 +844,7 @@ document.addEventListener("click", (e) => {
     number(p); p.classList.add("is-peeling");
     a.closest(".vs")?.classList.add("is-flip");
     const swap = !!a.closest(".cal-viewkeys");
+    if (swap && a.href.includes("month=")) p.querySelector(".cal-didslot")?.classList.add("is-closing");
     if (swap) try { sessionStorage.setItem("cal-arrive", "1"); } catch (_) {}
     setTimeout(() => {
       if (swap) { location.href = a.href; return; }
