@@ -2,7 +2,8 @@
 lines up with a Gym workout or an activity already logged is dropped. The rest wait as
 UnknownSession and the question drawer asks what it was as soon as it is found (Ben,
 6 Dec): pick a kind, type one, or "Not a workout". If a Strong import or a typed
-workout covers it before it is answered, the tick dismisses the question. The answer
+workout covers it before it is answered, it joins that workout and the tick dismisses
+the question (Ben, 7 Dec: his weight machines come through as "other workout"). The answer
 is handled here, without brigit, and keeps the watch's times."""
 
 from __future__ import annotations
@@ -34,6 +35,30 @@ def lines_up(start: datetime, end: datetime) -> bool:
         if a.started_at < end and start < end_of(a):
             return True
     return False
+
+
+def to_workout(s: UnknownSession) -> bool:
+    """Put an "other workout" on the Gym workout it fits, if one was logged after it
+    came in (a Strong import, say). Ben, 7 Dec: that is his weight machines."""
+    from trackers.exercise.models import WatchSession
+    from trackers.exercise.watch import OTHER_AT_GYM, during_workout
+
+    workout = during_workout(s.started_at, s.ended_at)
+    if workout is None:
+        return False
+    WatchSession.objects.update_or_create(
+        external_key=s.external_key,
+        defaults={
+            "kind": OTHER_AT_GYM,
+            "started_at": s.started_at,
+            "ended_at": s.ended_at,
+            "distance_m": s.distance_m,
+            "workout": workout,
+        },
+    )
+    s.done = True
+    s.save(update_fields=["done"])
+    return True
 
 
 def save(key: str, start: datetime, end: datetime, metres: float | None, user) -> bool:
@@ -111,6 +136,10 @@ def tick(now: datetime) -> int:
 
     asked = 0
     for s in UnknownSession.objects.filter(done=False).select_related("asked"):
+        if to_workout(s):
+            if s.asked and s.asked.status == "open":
+                queue.dismiss(s.asked, now)
+            continue
         if lines_up(s.started_at, s.ended_at):
             if s.asked and s.asked.status == "open":
                 queue.dismiss(s.asked, now)

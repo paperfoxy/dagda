@@ -296,3 +296,124 @@ def test_a_bug_in_one_tracker_does_not_lose_the_others(client, token, monkeypatc
     assert r.status_code == 200 and r.json()["failed"] == ["sleep"]
     assert StepBucket.objects.exists() and not Night.objects.exists()
     assert Alert.objects.filter(kind="dagda.task_failed").count() == 1
+
+
+def _spread_sync(day, total, upto_minutes, offset="+00:00"):
+    """What HC Webhook sends at 15-min resolution when the top app writes one record for
+    the whole day: the day's total spread evenly, up to the time of the sync, the last
+    bucket cut short at that time."""
+    per_minute = total / (24 * 60)
+    out = []
+    for m in range(0, upto_minutes, 15):
+        covered = min(15, upto_minutes - m)
+        h, mm = divmod(m, 60)
+        eh, em = divmod(m + 15, 60)
+        end = f"{day}T{eh:02d}:{em:02d}:00{offset}" if eh < 24 else None
+        out.append(
+            {
+                "count": int(per_minute * covered),
+                "start_time": f"{day}T{h:02d}:{mm:02d}:00{offset}",
+                "end_time": end or f"{day}T23:59:59{offset}",
+            }
+        )
+    return out
+
+
+def test_a_spread_day_synced_during_the_day_stays_on_its_date(client, token, settings):
+    """Ben, 7 Dec: the last bucket of a sync at 19:10 is cut short, so the even check
+    failed and today's 00:00-05:00 went onto yesterday."""
+    settings.TIME_ZONE = "UTC"
+    _send(client, token, {"steps": _spread_sync("2026-12-06", 14400, 24 * 60)})
+    assert steps.on(date(2026, 12, 6)) == 14400
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 9600, 70)})  # 01:10, 5 buckets
+    assert steps.on(date(2026, 12, 6)) == 14400
+    assert steps.on(date(2026, 12, 7)) == 9600  # the whole record, not 01:10's share
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 4800, 19 * 60 + 10)})
+    assert steps.on(date(2026, 12, 6)) == 14400
+    assert steps.on(date(2026, 12, 7)) == 4800
+    assert steps.hourly(date(2026, 12, 7)) is None and steps.hourly(date(2026, 12, 6)) is None
+    # After midnight the whole of yesterday comes again with its final total.
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 6720, 24 * 60)})
+    assert steps.on(date(2026, 12, 7)) == 6720 and steps.on(date(2026, 12, 6)) == 14400
+
+
+def test_real_hours_still_follow_the_5am_start(client, token, settings):
+    """A sync during a day of real hourly steps is not taken for a spread day."""
+    settings.TIME_ZONE = "UTC"
+    _send(client, token, {"steps": _hours("2026-12-07", [(1, 300), (9, 2000), (13, 50)])})
+    assert steps.on(date(2026, 12, 6)) == 300 and steps.on(date(2026, 12, 7)) == 2050
+
+
+def test_daily_resolution_today_so_far_keeps_its_date(client, token, settings):
+    """HC Webhook's Daily resolution sends today from midnight to the time of the sync.
+    It was read as a bucket starting at 00:00, so the 5am rule put it on yesterday."""
+    settings.TIME_ZONE = "UTC"
+    full = {
+        "count": 12805,
+        "start_time": "2026-12-06T00:00:00Z",
+        "end_time": "2026-12-07T00:00:00Z",
+    }
+    so_far = {
+        "count": 3000,
+        "start_time": "2026-12-07T00:00:00Z",
+        "end_time": "2026-12-07T15:02:11Z",
+    }
+    _send(client, token, {"steps": [full, so_far]})
+    assert steps.on(date(2026, 12, 6)) == 12805 and steps.on(date(2026, 12, 7)) == 3000
+    later = dict(so_far, count=4100, end_time="2026-12-07T19:10:40Z")
+    _send(client, token, {"steps": [later]})
+    assert steps.on(date(2026, 12, 7)) == 4100 and StepBucket.objects.count() == 2
+    assert steps.hourly(date(2026, 12, 7)) is None
+    # The oldest day of the 48-hour window comes cut at the window's start: ignored.
+    cut = {"count": 5000, "start_time": "2026-12-06T19:10:40Z", "end_time": "2026-12-07T00:00:00Z"}
+    _send(client, token, {"steps": [cut]})
+    assert steps.on(date(2026, 12, 6)) == 12805
+
+
+def test_switching_to_daily_replaces_the_buckets(client, token, settings):
+    settings.TIME_ZONE = "UTC"
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 4800, 19 * 60 + 10)})
+    so_far = {
+        "count": 4000,
+        "start_time": "2026-12-07T00:00:00Z",
+        "end_time": "2026-12-07T19:20:00Z",
+    }
+    _send(client, token, {"steps": [so_far]})
+    assert steps.on(date(2026, 12, 7)) == 4000 and steps.on(date(2026, 12, 6)) is None
+    assert StepBucket.objects.count() == 1
+
+
+def test_resettle_steps_repairs_days_filed_the_old_way(client, token, settings):
+    from django.core.management import call_command
+
+    settings.TIME_ZONE = "UTC"
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 4800, 19 * 60 + 10)})
+    # File it as the old check did: the first five hours on the day before.
+    StepBucket.objects.filter(start__hour__lt=5).update(day=date(2026, 12, 6))
+    StepDay.objects.update_or_create(
+        day=date(2026, 12, 6), source="device", defaults={"count": 1000}
+    )
+    call_command("resettle_steps")
+    assert steps.on(date(2026, 12, 6)) is None
+    assert steps.on(date(2026, 12, 7)) == 4800
+
+
+def test_a_bucket_cut_short_mid_day_does_not_break_a_spread_day(client, token, settings):
+    """Ben's 6 Dec on morrigan: 94 buckets of 155 with 128 and 147 at 19:30 and 19:45."""
+    settings.TIME_ZONE = "UTC"
+    day = _spread_sync("2026-12-06", 155 * 96, 24 * 60)
+    day[78]["count"], day[79]["count"] = 128, 147
+    _send(client, token, {"steps": day})
+    assert steps.on(date(2026, 12, 5)) is None
+    assert steps.on(date(2026, 12, 6)) == 155 * 96
+
+
+def test_todays_count_is_the_whole_record_not_the_hours_gone(client, token, settings):
+    """Ben, 7 Dec 19:13: the phone said 5,088; HC Webhook had sent 75 quarters of 53 and
+    one cut short at 46 (4,021), plus nothing after 19:00."""
+    settings.TIME_ZONE = "UTC"
+    today = _spread_sync("2026-12-07", 5088, 19 * 60)
+    today[-1]["count"] = 46
+    _send(client, token, {"steps": today})
+    assert steps.on(date(2026, 12, 7)) == 5088
+    assert steps.on(date(2026, 12, 6)) is None
