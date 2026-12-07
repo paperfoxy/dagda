@@ -291,3 +291,4 @@ button.btn { color: var(--text); }
 [data-frame] .drum .daykey.day.is-selected { box-shadow: none; }
 /* Until the frame lands, the pick keeps the plain teal of the others. */
 .drum .daykey.day.is-today.drum-landing { background: linear-gradient(#3d958d, #2a6f69); color: #fff8ec; }
+.drum-fade { background: linear-gradient(#ee6a2e, #c9471a); }

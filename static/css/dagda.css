@@ -765,6 +765,10 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .drum-frame::before { top: -1px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .drum-frame::after { bottom: -1px; clip-path: polygon(0 100%, 100% 100%, 50% 0); }
 [data-frame] .drum .daykey.day.is-selected { box-shadow: none; }
+/* The colour fading off the one the frame leaves: a layer of the pick's colour under the labels. */
+[data-frame] .drum .daykey.day { position: relative; }
+[data-frame] .drum .daykey.day > span { position: relative; z-index: 1; }
+.drum-fade { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: var(--accent); }
 .drum .daykey.day.is-today.drum-landing { color: var(--accent2); background: color-mix(in srgb, var(--accent2) 14%, var(--card)); }
 .mv-list { display: flex; flex-direction: column; }
 .mvl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 7px 0; }

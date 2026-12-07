@@ -20,7 +20,7 @@ window.dagdaDrum = (() => {
     const days = nav.querySelector(".days"), sel = days.querySelector(".day.is-selected");
     if (!sel) return null;
     const box = days.getBoundingClientRect(), r = sel.getBoundingClientRect(), k = scale(days);
-    return { left: (r.left - box.left) / k, width: r.width / k };
+    return { left: (r.left - box.left) / k, width: r.width / k, key: sel.dataset.key };
   };
   const frameOf = (nav) => {
     if (!nav.hasAttribute("data-frame")) return null;
@@ -41,6 +41,14 @@ window.dagdaDrum = (() => {
     // Follow the selected one as it settles, easing over from where the frame was.
     const start = performance.now(), T = 380, ease = (t) => 1 - Math.pow(1 - t, 3);
     f.dataset.moving = "1";
+    // The one the frame leaves fades its colour off as the frame moves away.
+    const left = from.key && nav.querySelector(`.day[data-key="${from.key}"]:not(.is-selected)`);
+    if (left) {
+      const fade = document.createElement("i");
+      fade.className = "drum-fade"; fade.setAttribute("aria-hidden", "true");
+      left.prepend(fade);
+      fade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" }).finished.then(() => fade.remove());
+    }
     // The pick's colour (meal to meal: orange) only comes on once the frame lands on it.
     const sel = nav.querySelector(".day.is-selected");
     if (sel) sel.classList.add("drum-landing");
