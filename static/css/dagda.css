@@ -1265,8 +1265,14 @@ a.hx-chip:hover { color: var(--accent); }
 .st-ver small { font-size: .7rem; text-transform: uppercase; }
 .st-account { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 .st-account form { margin: 0; }
-.st-save { position: sticky; bottom: 12px; z-index: 2; display: flex; }
-.st-save .btn { flex: 1; border: 0; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+/* Save floats at the foot of the screen while any part of the settings form is in view
+   (sticky inside the form, so it parks under Alerts once you scroll past into Devices,
+   which saves on its own). A drop-shadow filter lifts it without replacing each theme's
+   own key shadow. Below 1200px it stops short of the round side key and sits level with it. */
+.st-save { position: sticky; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30; display: flex; margin-top: 18px; pointer-events: none; }
+.st-save .btn { pointer-events: auto; flex: 1; justify-content: center; border: 0; cursor: pointer; padding: 14px; font-size: 1.05rem;
+  filter: drop-shadow(0 6px 12px rgba(0,0,0,.35)); }
+@media (max-width: 1199px) { .st-save { bottom: calc(24px + env(safe-area-inset-bottom)); margin-right: 76px; } }
 .st-jump { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .st-jump .fl-key { justify-content: flex-start; }
 .st-top .day-title { margin: 0; }
@@ -1274,7 +1280,6 @@ a.hx-chip:hover { color: var(--accent); }
 .st-targets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .st-targets .fe-kcal { grid-column: auto; }
 @media (max-width: 760px) { .st-targets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.st-save { position: static; }
 .st-targets .fe-num input { font-size: 1.7rem; }
 
 /* Strong import: steps, a drop box, then the preview on an LCD with problems as sub-cards. */
