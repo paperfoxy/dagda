@@ -9,7 +9,7 @@ on the left of the top card, daily rings on the right (steps outside, time activ
 burned inside). Below, the week's gym sessions and activities as their own cards. Side third
 (a drawer below 1200px): steps, the week's split, and keys to the Gym and Out and about pages.
 {% endcomment %}
-<div class="split-layout ex-page oa-page av-page">
+<div class="split-layout ex-page oa-page av-page db-side-{{ side_mock }}">
   <div class="split-main" id="av-main">
     <section class="card daycard expanel"><div class="panel">
       {% include "includes/drum.html" with drum="activity-week" unit="week" %}
@@ -44,6 +44,7 @@ burned inside). Below, the week's gym sessions and activities as their own cards
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="av-side" aria-expanded="false" aria-label="Steps and this week's split"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
   <aside class="split-side" id="av-side" aria-label="Steps and this week's split">
+    {% if side_mock == "b" %}{% include "activity/_daybars.html" %}{% else %}
     <section class="card sidepanel">
       <h2>Steps{% if steps.avg %} <span class="muted small">avg {{ steps.avg }} a day</span>{% endif %}</h2>
       <a class="lcd oa-steps steps-link" href="{% url 'steps:today' %}" aria-label="Steps each day this week; open the hourly breakdown">
@@ -76,6 +77,7 @@ burned inside). Below, the week's gym sessions and activities as their own cards
       </div>
       {% if not weight %}<p class="muted small">Log a weigh-in (e.g. "weighed 82.4kg") to fill the calories ring.</p>{% endif %}
     </section>
+    {% include "activity/_daybars.html" %}{% endif %}
   </aside>
 </div>
 {% endblock %}

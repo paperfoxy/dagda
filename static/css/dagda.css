@@ -1932,3 +1932,52 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .bdd-three .lc-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .bdd-three .lc-meter { flex-direction: column; align-items: flex-start; gap: 2px; }
 .bdd-m-s .lc-v { color: var(--bd-sleep); } .bdd-m-d .lc-v { color: var(--bd-w); }
+
+/* Activity side "Each day" card (Ben, 7 Dec): sideways bars, three per day - steps, the
+   activity breakdown in each gym split / out-and-about kind's own colour, kcal burned.
+   One dashed goal line (--g along the track) serves all three; past it a bar carries on in
+   its second-lap colour (--lc), like the rings. */
+.db-card { display: flex; flex-direction: column; min-height: 0; }
+.db { position: relative; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; padding: 12px 12px 10px; --db-l: 34px; --db-r: 40px; }
+.db-day { display: grid; grid-template-columns: var(--db-l) minmax(0, 1fr); align-items: center; }
+.db-day.is-future { opacity: .35; }
+.db-day + .db-day { border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 10%, transparent); padding-top: 8px; }
+.db-dl { font-family: var(--mono); font-size: .8rem; color: var(--lcd-fg); line-height: 1.15; display: grid; text-transform: uppercase; }
+.db-dl small { font-size: .62rem; opacity: .6; }
+.db-day.is-today .db-dl { color: var(--steps); }
+.db-bars { display: grid; gap: 3px; }
+.db-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--db-r); align-items: center; gap: 6px; }
+.db-track { position: relative; height: 9px; display: flex; background: rgba(255,255,255,.04); border-radius: 1px; }
+.db-track i { display: block; height: 100%; --c: var(--steps);
+  background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 7px); }
+.db-kcal .db-track i { --c: var(--kcal-burn, #ff3b2f); }
+.db-active .db-track i[class*="cat-"] { --c: var(--cat); } .db-active .db-track i[class*="fam-"] { --c: var(--fam); }
+/* Past the goal: steps and kcal switch to their lap colour from the goal line on. */
+.db-steps.is-over .db-track i, .db-kcal.is-over .db-track i {
+  background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 7px) 0 0 / calc(var(--gn) * 10000% / var(--w, 100)) 100% no-repeat,
+              repeating-linear-gradient(90deg, var(--lc) 0 5px, transparent 5px 7px); }
+.db-v { font-family: var(--mono); font-size: .68rem; color: var(--lcd-fg); text-align: right; white-space: nowrap; }
+.db-steps .db-v { color: var(--steps); } .db-active .db-v { color: #ffb340; } .db-kcal .db-v { color: #ff3b2f; }
+.db-goal { position: absolute; top: 6px; bottom: 6px; left: calc(12px + var(--db-l) + (100% - 24px - var(--db-l) - var(--db-r) - 6px) * var(--gn));
+  border-left: 1px dashed var(--lcd-fg); opacity: .7; pointer-events: none; z-index: 1; }
+.db-goal span { display: none; }
+.db-key { list-style: none; margin: 8px 0 0; padding: 0; display: flex; gap: 12px; font-size: .72rem; color: var(--muted); }
+.db-key li::before { content: ""; display: inline-block; width: 12px; height: 4px; margin-right: 5px; vertical-align: middle; background: var(--k); }
+.db-k-steps { --k: var(--steps); } .db-k-active { --k: linear-gradient(90deg, var(--fam-walk, #fff23a) 0 33%, var(--cat-pull) 33% 66%, var(--fam-ride, #2f8bff) 66%); } .db-k-kcal { --k: #ff3b2f; }
+.av-page { --steps: #8fd0ff; }
+.db-track i { --gc: color-mix(in srgb, var(--c) var(--glow-k, 75%), transparent); filter: drop-shadow(0 0 5px var(--gc)) drop-shadow(0 0 2px var(--gc)); }
+.db-row.is-over .db-track i { --glow-k: 100%; }
+@media (min-width: 1200px) {
+  /* A: under Steps and This week, running down to the bottom of the main column. */
+  .av-page.db-side-a { align-items: stretch; }
+  .av-page.db-side-a .split-side { position: static; height: auto; }
+  .av-page.db-side-a .db-card { flex: 1; }
+  /* B: the only card in the side third, the screen's height, staying put while the week scrolls. */
+  .av-page.db-side-b .split-side { position: sticky; top: 16px; height: calc(100dvh - var(--topbar-h, 70px) - 40px); min-height: 620px; }
+  .av-page.db-side-b .db-card { flex: 1; }
+  .db-card .db { flex: 1; }
+  /* Days share the height; each bar thickens with its row, up to 18px. */
+  .db-card .db-day { flex: 1; min-height: 0; max-height: 120px; }
+  .db-card .db-bars { height: 100%; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .db-card .db-track { height: clamp(9px, 80%, 18px); }
+}

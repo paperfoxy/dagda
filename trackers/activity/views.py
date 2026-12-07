@@ -102,6 +102,7 @@ def overview(request):
     weight = body_weight_kg(request.user)
     rings = ov.day_rings(selected, today, weight)
     focus = next((d for d in rings if d["today"]), rings[-1])
+    split = ov.week_split(rings, selected)
     return render(
         request,
         "activity/overview.html",
@@ -114,7 +115,9 @@ def overview(request):
             "heatmap": ov.heatmap(today, selected),
             "rings": rings,
             "focus": focus,
-            "split": ov.week_split(rings, selected),
+            "split": split,
+            "bars": ov.day_bars(rings, split),
+            "side_mock": request.GET.get("side", "a"),
             "items": ov.week_items(selected, weight),
             "steps": page.week_steps(selected, today),
         },

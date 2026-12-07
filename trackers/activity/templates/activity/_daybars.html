@@ -1,0 +1,24 @@
+{% comment %} Daily bars (Ben, 7 Dec): one group per day, three sideways bars - steps (sky), the
+activity breakdown (a segment per gym split / out-and-about kind, same colours as the cards
+beside it, so no key) and calories burned (red). Each bar runs against its own goal; all three
+goals sit on the one dashed line. Past the goal a bar carries on in its second-lap colour. {% endcomment %}
+<section class="card sidepanel db-card">
+  <h2>Each day</h2>
+  <div class="lcd db" style="--gn: {{ bars.goal_frac }}">
+    <i class="db-goal" aria-hidden="true"><span>goal</span></i>
+    {% for d in bars.days %}
+      <div class="db-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">
+        <span class="db-dl">{{ d.day|date:"D"|slice:":2" }}<small>{{ d.day|date:"j" }}</small></span>
+        <div class="db-bars">
+          {% for b in d.bars %}
+            <div class="db-row db-{{ b.key }}{% if b.over %} is-over{% endif %}" style="--lc: {{ b.lc }}">
+              <div class="db-track">{% if b.key == "active" %}{% for p in b.parts %}<i class="{{ p.cls }}" style="width: {{ p.pc }}%"></i>{% endfor %}{% else %}<i style="width: {{ b.pc }}%; --w: {{ b.pc }}"></i>{% endif %}</div>
+              <span class="db-v">{% if b.value %}{{ b.label }}{% else %}–{% endif %}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  <ul class="db-key"><li class="db-k-steps">steps</li><li class="db-k-active">active min</li><li class="db-k-kcal">kcal</li></ul>
+</section>
