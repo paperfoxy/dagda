@@ -1,14 +1,14 @@
 {% url 'dashboard' as dashboard_url %}<div id="dashboard-live"{% if working %} hx-get="{% url 'dashboard_live' %}" hx-trigger="every 3s [!document.querySelector('#dashboard-live :focus')]" hx-swap="outerHTML"{% endif %}>
 
 {% if widgets %}
-<div class="widgets">
+<div class="widgets"><div class="widgets-row" data-fit="1408" data-fit-wrap>
   {% for tracker, widget in widgets %}
     <section class="card widget widget-{{ tracker.slug }}{% if widget.wide %} widget-wide{% endif %} tap has-stretch">
       <h2><a class="stretch" href="{{ widget.url }}"><i class="ph ph-{{ widget.icon|default:tracker.icon }}" aria-hidden="true"></i>{{ widget.title|default:tracker.name }}</a>{% if widget.period %} <span class="muted small">{{ widget.period }}</span>{% endif %}</h2>
       {% include widget.template with w=widget.context inner=widget.inner %}
     </section>
   {% endfor %}
-</div>
+</div></div>
 {% endif %}
 
 </div>
