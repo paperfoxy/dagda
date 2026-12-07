@@ -115,10 +115,7 @@ def overview(request):
             "heatmap": ov.heatmap(today, selected),
             "rings": rings,
             "focus": focus,
-            "split": split,
             "bars": ov.day_bars(rings, split),
-            "side_mock": request.GET.get("side", "a"),
             "items": ov.week_items(selected, weight),
-            "steps": page.week_steps(selected, today),
         },
     )

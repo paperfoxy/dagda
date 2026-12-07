@@ -1935,8 +1935,9 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 
 /* Activity side "Each day" card (Ben, 7 Dec): sideways bars, three per day - steps, the
    activity breakdown in each gym split / out-and-about kind's own colour, kcal burned.
-   One dashed goal line (--g along the track) serves all three; past it a bar carries on in
-   its second-lap colour (--lc), like the rings. */
+   Ben picked B (7 Dec): the whole side third, no key, no goal line. Each track runs to 1.5x
+   its goal (--gn = where the goal falls); past it a bar carries on in its second-lap colour
+   (--lc), like the rings. */
 .db-card { display: flex; flex-direction: column; min-height: 0; }
 .db { position: relative; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; padding: 12px 12px 10px; --db-l: 34px; --db-r: 40px; }
 .db-day { display: grid; grid-template-columns: var(--db-l) minmax(0, 1fr); align-items: center; }
@@ -1958,23 +1959,13 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
               repeating-linear-gradient(90deg, var(--lc) 0 5px, transparent 5px 7px); }
 .db-v { font-family: var(--mono); font-size: .68rem; color: var(--lcd-fg); text-align: right; white-space: nowrap; }
 .db-steps .db-v { color: var(--steps); } .db-active .db-v { color: #ffb340; } .db-kcal .db-v { color: #ff3b2f; }
-.db-goal { position: absolute; top: 6px; bottom: 6px; left: calc(12px + var(--db-l) + (100% - 24px - var(--db-l) - var(--db-r) - 6px) * var(--gn));
-  border-left: 1px dashed var(--lcd-fg); opacity: .7; pointer-events: none; z-index: 1; }
-.db-goal span { display: none; }
-.db-key { list-style: none; margin: 8px 0 0; padding: 0; display: flex; gap: 12px; font-size: .72rem; color: var(--muted); }
-.db-key li::before { content: ""; display: inline-block; width: 12px; height: 4px; margin-right: 5px; vertical-align: middle; background: var(--k); }
-.db-k-steps { --k: var(--steps); } .db-k-active { --k: linear-gradient(90deg, var(--fam-walk, #fff23a) 0 33%, var(--cat-pull) 33% 66%, var(--fam-ride, #2f8bff) 66%); } .db-k-kcal { --k: #ff3b2f; }
 .av-page { --steps: #8fd0ff; }
 .db-track i { --gc: color-mix(in srgb, var(--c) var(--glow-k, 75%), transparent); filter: drop-shadow(0 0 5px var(--gc)) drop-shadow(0 0 2px var(--gc)); }
 .db-row.is-over .db-track i { --glow-k: 100%; }
 @media (min-width: 1200px) {
-  /* A: under Steps and This week, running down to the bottom of the main column. */
-  .av-page.db-side-a { align-items: stretch; }
-  .av-page.db-side-a .split-side { position: static; height: auto; }
-  .av-page.db-side-a .db-card { flex: 1; }
-  /* B: the only card in the side third, the screen's height, staying put while the week scrolls. */
-  .av-page.db-side-b .split-side { position: sticky; top: 16px; height: calc(100dvh - var(--topbar-h, 70px) - 40px); min-height: 620px; }
-  .av-page.db-side-b .db-card { flex: 1; }
+  /* The only card in the side third in the side third, the screen's height, staying put while the week scrolls. */
+  .av-page .split-side { position: sticky; top: 16px; height: calc(100dvh - var(--topbar-h, 70px) - 40px); min-height: 620px; }
+  .av-page .db-card { flex: 1; }
   .db-card .db { flex: 1; }
   /* Days share the height; each bar thickens with its row, up to 18px. */
   .db-card .db-day { flex: 1; min-height: 0; max-height: 120px; }

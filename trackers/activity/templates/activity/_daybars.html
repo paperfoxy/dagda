@@ -5,7 +5,6 @@ goals sit on the one dashed line. Past the goal a bar carries on in its second-l
 <section class="card sidepanel db-card">
   <h2>Each day</h2>
   <div class="lcd db" style="--gn: {{ bars.goal_frac }}">
-    <i class="db-goal" aria-hidden="true"><span>goal</span></i>
     {% for d in bars.days %}
       <div class="db-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">
         <span class="db-dl">{{ d.day|date:"D"|slice:":2" }}<small>{{ d.day|date:"j" }}</small></span>
@@ -20,5 +19,5 @@ goals sit on the one dashed line. Past the goal a bar carries on in its second-l
       </div>
     {% endfor %}
   </div>
-  <ul class="db-key"><li class="db-k-steps">steps</li><li class="db-k-active">active min</li><li class="db-k-kcal">kcal</li></ul>
+  {% if not weight %}<p class="muted small">Log a weigh-in (e.g. "weighed 82.4kg") to fill the calories bars.</p>{% endif %}
 </section>
