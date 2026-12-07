@@ -271,3 +271,167 @@ def test_the_agenda_page(logged_in):
     )
     page = logged_in.get(reverse("calendar:agenda") + "?d=2026-12-07").content.decode()
     assert "Dentist" in page and "Smile Dental" in page and "15:00" in page
+
+
+# -- repeats (0.7.4) ----------------------------------------------------------------------
+
+
+def test_brigit_makes_a_weekly_repeat_only_when_said():
+    refused = _run(
+        "add_event",
+        _ctx("5-a-side thursday 7pm"),
+        title="5-a-side",
+        date="thursday",
+        start_time="19:00",
+        repeat="weekly",
+    )
+    assert not refused.ok and "repeat none" in refused.message
+    ok = _run(
+        "add_event",
+        _ctx("5-a-side every thursday 7pm"),
+        title="5-a-side",
+        date="thursday",
+        start_time="19:00",
+        repeat="weekly",
+        kind="social",
+    )
+    assert ok.ok and "repeats weekly" in ok.message
+    found = services.between(MON, date(2027, 1, 3))
+    assert [e.first_day.day for e in found] == [10, 17, 24, 31]
+    assert len({e.pk for e in found}) == 1
+
+
+def test_monthly_on_the_weekday_and_until():
+    ctx = _ctx("book club first monday of every month 8pm until march")
+    ok = _run(
+        "add_event",
+        ctx,
+        title="Book club",
+        date="2027-01-04",
+        start_time="20:00",
+        repeat="monthly on the weekday",
+        repeat_until="2027-03-31",
+    )
+    assert ok.ok, ok.message
+    days = [e.first_day for e in services.between(date(2027, 1, 1), date(2027, 6, 30))]
+    assert days == [date(2027, 1, 4), date(2027, 2, 1), date(2027, 3, 1)]
+
+
+def test_a_series_moves_and_cancels_as_a_whole():
+    _run(
+        "add_event",
+        _ctx("bins every other tuesday 7am"),
+        title="Bins",
+        date="tuesday",
+        start_time="07:00",
+        repeat="every 2 weeks",
+    )
+    e = Event.objects.get()
+    moved = _run("update_event", _ctx("bins are at 8 now"), event_id=e.pk, start_time="08:00")
+    assert moved.ok and "Every date in the series" in moved.message
+    times = {_local(x.start)[-5:] for x in services.between(MON, date(2027, 1, 31))}
+    assert times == {"08:00"}
+    cancel = _ctx("cancel the bins")
+    assert "whole series" in _run("cancel_event", cancel, event_id=e.pk).message
+    assert not services.between(MON, date(2027, 1, 31))
+
+
+def test_a_repeat_clashes_on_its_later_dates():
+    _run(
+        "add_event",
+        _ctx("5-a-side every thursday 7pm"),
+        title="5-a-side",
+        date="thursday",
+        start_time="19:00",
+        repeat="weekly",
+    )
+    result = _run(
+        "add_event",
+        _ctx("dinner on the 17th at 7.30"),
+        title="Dinner",
+        date="the 17th",
+        start_time="19:30",
+    )
+    assert result.ok and "Clashes with 5-a-side" in result.message
+
+
+def test_phone_repeats_keep_their_skipped_and_moved_dates():
+    from trackers.calendar import sync
+    from trackers.calendar.models import Calendar
+
+    text = (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//phone//EN\r\n"
+        "BEGIN:VEVENT\r\nUID:yoga\r\nDTSTART:20261208T180000Z\r\nDTEND:20261208T190000Z\r\n"
+        "RRULE:FREQ=WEEKLY\r\nEXDATE:20261215T180000Z\r\nSUMMARY:Yoga\r\nEND:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nUID:yoga\r\nRECURRENCE-ID:20261222T180000Z\r\n"
+        "DTSTART:20261223T180000Z\r\nDTEND:20261223T190000Z\r\nSUMMARY:Yoga\r\nEND:VEVENT\r\n"
+        "END:VCALENDAR\r\n"
+    )
+    fields = sync.from_ical(text)
+    fields.pop("uid")
+    Event.objects.create(
+        calendar=Calendar.default(), uid="yoga", ical=text, dirty=False, source="phone", **fields
+    )
+    days = [e.first_day.day for e in services.between(MON, date(2026, 12, 31))]
+    assert days == [8, 23, 29]
+
+
+# -- read-only calendars (0.7.4) -----------------------------------------------------------
+
+FEED = (
+    "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//work//EN\r\n"
+    "BEGIN:VEVENT\r\nUID:w1\r\nDTSTART:20261208T090000Z\r\nDTEND:20261208T170000Z\r\n"
+    "SUMMARY:Office day\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\nEND:VEVENT\r\n"
+    "BEGIN:VEVENT\r\nUID:w2\r\nDTSTART:20261210T140000Z\r\nDTEND:20261210T150000Z\r\n"
+    "SUMMARY:Review\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+)
+
+
+def test_a_read_only_calendar_from_a_link(monkeypatch, logged_in):
+    from trackers.calendar import feeds
+    from trackers.calendar.models import Calendar
+
+    monkeypatch.setattr(feeds, "fetch", lambda url: FEED)
+    response = logged_in.post(
+        reverse("calendar:feed_add"), {"name": "Work", "url": "https://example.org/w.ics"}
+    )
+    assert response.status_code == 302
+    work = Calendar.objects.get(name="Work")
+    assert not work.writable and work.events.count() == 2
+    titles = [e.title for e in services.between(MON, date(2026, 12, 31))]
+    assert titles.count("Office day") == 3 and "Review" in titles
+
+    review = Event.objects.get(title="Review")
+    refused = _run(
+        "update_event", _ctx("move review to 4pm"), event_id=review.pk, start_time="16:00"
+    )
+    assert not refused.ok and "can't change" in refused.message
+    clash = _run(
+        "add_event",
+        _ctx("dentist tuesday 3pm"),
+        title="Dentist",
+        date="tuesday",
+        start_time="15:00",
+    )
+    assert "Clashes with Office day" in clash.message
+
+    page = logged_in.get(reverse("settings")).content.decode()
+    assert "Work" in page and "2 events" in page
+    logged_in.post(reverse("calendar:feed_toggle", args=[work.pk]))
+    assert "Office day" not in [e.title for e in services.between(MON, date(2026, 12, 31))]
+    logged_in.post(reverse("calendar:feed_delete", args=[work.pk]))
+    assert not Calendar.objects.filter(name="Work").exists()
+
+
+def test_a_link_that_fails_is_shown(monkeypatch):
+    from trackers.calendar import feeds
+    from trackers.calendar.models import Calendar
+
+    def boom(url):
+        raise OSError("no route to host")
+
+    monkeypatch.setattr(feeds, "fetch", boom)
+    cal = Calendar.objects.create(name="Gone", feed_url="https://x.invalid/a.ics", writable=False)
+    assert feeds.refresh(cal) == 0
+    cal.refresh_from_db()
+    assert "no route" in cal.last_error

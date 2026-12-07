@@ -27,6 +27,9 @@ class Calendar(models.Model):
     writable = models.BooleanField(default=True)
     shown = models.BooleanField(default=True)
     is_default = models.BooleanField(default=False, help_text="Where typed events go")
+    # A read-only calendar's .ics link (a Google secret address, another Radicale
+    # calendar's address...). Fetched every half hour; its events are replaced each time.
+    feed_url = models.CharField(max_length=500, blank=True)
     # CalDAV (0.7.2). The default calendar's collection comes from CALDAV_URL.
     sync_token = models.TextField(blank=True)
     last_synced_at = models.DateTimeField(null=True, blank=True)
@@ -66,6 +69,7 @@ class Event(models.Model):
         TYPED = "typed", "Typed"
         PHONE = "phone", "From your phone"
         EMAIL = "email", "From email"  # Phase 15
+        FEED = "feed", "From another calendar"
 
     calendar = models.ForeignKey(Calendar, on_delete=models.CASCADE, related_name="events")
     user = models.ForeignKey(

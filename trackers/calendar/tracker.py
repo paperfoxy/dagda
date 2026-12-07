@@ -30,11 +30,23 @@ from agent.contract import (
 )
 from agent.dates import FUTURE_DATE_WORDS, WEEKDAYS, AmbiguousDate, resolve_event_date
 from agent.prompts import ALL_DAY, ALL_DAY_RULE
-from trackers.calendar import services, sync
+from trackers.calendar import feeds, repeats, services, sync
 from trackers.calendar.models import Calendar, Event
 
 CLOCK = "HH:MM, 24-hour (3pm = 15:00)"
 Kind = Literal["appointment", "social", "work", "gym", "travel", "other"]
+Repeat = Literal[
+    "none",
+    "weekly",
+    "every 2 weeks",
+    "every 3 weeks",
+    "every 4 weeks",
+    "monthly on the date",
+    "monthly on the weekday",
+]
+_REPEAT_WORDS = re.compile(
+    r"\b(every|each|weekly|fortnightly|monthly|a week|a month)\b", re.IGNORECASE
+)
 SMALL_HOURS_END = 5  # 00:00 to 04:59 on "Saturday" could be either night (Ben, 7 Dec)
 _ALL_DAY_WORDS = re.compile(r"\ball[- ]day\b|\bwhole day\b", re.IGNORECASE)
 _WORD_TIMES = {"noon": 12, "midday": 12, "midnight": 0}
@@ -64,6 +76,14 @@ class AddEventArgs(BaseModel):
     location: str = Field(default="", description="Where, if they said")
     notes: str = Field(default="", description="Anything else they said about it")
     kind: Kind = Field(default="other", description="What sort of event it is")
+    repeat: Repeat = Field(
+        default="none",
+        description='Only if they said it repeats ("every Thursday", "fortnightly", '
+        '"first Monday of the month" = monthly on the weekday)',
+    )
+    repeat_until: str | None = Field(
+        default=None, description=f"Last date it repeats, if they said: {FUTURE_DATE_WORDS}"
+    )
 
     @field_validator("start_time", "end_time")
     @classmethod
@@ -244,6 +264,19 @@ def _span(day: date, start_text: str, end_text: str | None, minutes: int | None,
     return start, end
 
 
+def _repeat_rule(ctx: ToolContext, args, day: date) -> tuple[str, ToolResult | None]:
+    if args.repeat == "none":
+        return "", None
+    if ctx.entry is not None and not _REPEAT_WORDS.search(_said(ctx)):
+        return "", ToolResult(False, "They didn't say it repeats. Add it once, with repeat none.")
+    until = None
+    if args.repeat_until:
+        until, problem = _day(ctx, args.repeat_until)
+        if problem:
+            return "", problem
+    return repeats.rule_for(args.repeat, day, until), None
+
+
 def _clash_text(e: Event) -> str:
     found = services.clashes(e.start, e.end, exclude=e.pk)
     if not found:
@@ -272,6 +305,9 @@ def _add_event(ctx: ToolContext, args: AddEventArgs) -> ToolResult:
     missing = _untyped(ctx, args)
     if missing:
         return ToolResult(False, missing)
+    rrule, problem = _repeat_rule(ctx, args, day)
+    if problem:
+        return problem
     all_day = args.all_day or (args.start_time is None and last > day)
     if all_day:
         if args.start_time is None and last == day and not _chose_all_day(ctx):
@@ -300,6 +336,7 @@ def _add_event(ctx: ToolContext, args: AddEventArgs) -> ToolResult:
         location=args.location.strip(),
         notes=args.notes.strip(),
         kind=args.kind,
+        rrule=rrule,
         source_entry=ctx.entry,
     )
     sync.push_quietly(event)
@@ -371,6 +408,11 @@ def _update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
         length = args.minutes or (None if event.all_day else event.minutes)
         event.start, event.end = _span(day, start_text, args.end_time, length, event.title)
     event.all_day = all_day
+    if args.date and event.rrule.startswith("FREQ=MONTHLY"):  # keep it on the new date
+        kind = "monthly on the weekday" if "BYDAY" in event.rrule else "monthly on the date"
+        until = re.search(r"UNTIL=(\d{8})", event.rrule)
+        last = date(int(until[1][:4]), int(until[1][4:6]), int(until[1][6:])) if until else None
+        event.rrule = repeats.rule_for(kind, day, last)
     if args.title is not None and args.title.strip():
         event.title = args.title.strip()
     for name in ("location", "notes", "kind"):
@@ -380,9 +422,10 @@ def _update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
     event.dirty = True
     event.save()
     sync.push_quietly(event)
+    series = " Every date in the series moved with it." if event.rrule else ""
     return ToolResult(
         True,
-        f"Updated [id {event.pk}] {services.describe(event)}.{_clash_text(event)}",
+        f"Updated [id {event.pk}] {services.describe(event)}.{series}{_clash_text(event)}",
         {"event_id": event.pk},
     )
 
@@ -394,13 +437,14 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
     event.dirty = True
     event.save(update_fields=["cancelled_at", "cancelled_by_entry", "dirty", "updated_at"])
     sync.push_quietly(event)
-    return ToolResult(True, f"Cancelled {services.describe(event)}", {"event_id": event.pk})
+    series = " (the whole series)" if event.rrule else ""
+    return ToolResult(True, f"Cancelled {services.describe(event)}{series}", {"event_id": event.pk})
 
 
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.2.0"
+    version = "0.3.0"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 60
@@ -429,6 +473,11 @@ length is filled in for you.
 parties, dinners out), work, gym (a planned gym session), travel (flights, trains, \
 trips), else other.
 - Put extras in notes ("bring passport"). Put a place in location only if they named one.
+- repeat only when they said it repeats ("every Thursday", "fortnightly"). For several \
+weekdays ("Mon, Wed and Fri") add one weekly event per day. Changing or cancelling a \
+repeating event changes the whole series; to change one date of a series, tell them \
+to do it on their phone.
+- Events marked read-only are from another calendar: you can't change them.
 - If a tool result says it clashes with something, say so in your last sentence.
 - To move, change or cancel an event, call find_events first, then update_event or \
 cancel_event with its id. If two events could be the one they mean, call ask_user \
@@ -491,10 +540,13 @@ find something by name. Give times as they are listed."""
         return services.undo_job(job)
 
     def tick(self, now: datetime) -> None:
-        """Sync with the CalDAV server every CALDAV_SYNC_MINUTES."""
+        """Refresh read-only calendars every half hour, and sync with the CalDAV server
+        every CALDAV_SYNC_MINUTES."""
         from django.conf import settings
         from django.core.cache import cache
 
+        if cache.add(FEED_LOCK, now.isoformat(), timeout=feeds.FEED_MINUTES * 60):
+            feeds.refresh_all()
         if not sync.enabled():
             return
         if not cache.add(SYNC_LOCK, now.isoformat(), timeout=settings.CALDAV_SYNC_MINUTES * 60):
@@ -523,6 +575,7 @@ find something by name. Give times as they are listed."""
 
 
 SYNC_LOCK = "calendar-sync-due"
+FEED_LOCK = "calendar-feeds-due"
 
 
 def _sync_failing(now: datetime, params: dict[str, int]) -> list[AlertEvent]:

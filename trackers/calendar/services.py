@@ -36,23 +36,31 @@ def describe(e: Event) -> str:
         text += f" ({e.kind})"
     if e.location:
         text += f" at {e.location}"
+    if e.rrule:
+        from trackers.calendar.repeats import describe_rule
+
+        text += f", {describe_rule(e.rrule)}"
+    if not e.calendar.writable:
+        text += f" [{e.calendar.name}, read-only]"
     if e.cancelled_at:
         text += " [cancelled]"
     return text
 
 
 def between(first: date, last: date) -> list[Event]:
-    """Live events that touch any day from first to last."""
+    """Live events that touch any day from first to last, a repeating event once for
+    each of its dates there (copies of its row, same id)."""
+    from trackers.calendar import repeats
+
     start, end = midnight(first), midnight(last + timedelta(days=1))
-    return list(
-        Event.objects.live().filter(start__lt=end, end__gt=start).select_related("calendar")
-    )
+    plain = Event.objects.live().filter(rrule="", start__lt=end, end__gt=start)
+    return repeats.expand(start, end, plain.select_related("calendar"))
 
 
 def search(text: str, around: date, days: int = 365) -> list[Event]:
     """Live events whose title, place or notes hold the text, within a year either side."""
     start, end = midnight(around - timedelta(days=days)), midnight(around + timedelta(days=days))
-    found = Event.objects.live().filter(start__lt=end, end__gt=start)
+    found = Event.objects.live().filter(Q(start__lt=end, end__gt=start) | ~Q(rrule=""))
     for word in text.split():
         found = found.filter(
             Q(title__icontains=word) | Q(location__icontains=word) | Q(notes__icontains=word)
@@ -79,11 +87,13 @@ def past_times(title: str, limit: int = 3) -> list[str]:
 
 
 def clashes(start: datetime, end: datetime, exclude: int | None = None) -> list[Event]:
-    """Timed events that overlap this time (all-day ones don't count as a clash)."""
-    found = Event.objects.live().filter(start__lt=end, end__gt=start, all_day=False)
-    if exclude:
-        found = found.exclude(pk=exclude)
-    return list(found)
+    """Timed events that overlap this time (all-day ones don't count as a clash),
+    including a repeat's date."""
+    from trackers.calendar import repeats
+
+    plain = Event.objects.live().filter(rrule="", start__lt=end, end__gt=start)
+    found = repeats.expand(start, end, plain)
+    return [e for e in found if not e.all_day and e.pk != exclude]
 
 
 def _undo(added, cancelled) -> int:

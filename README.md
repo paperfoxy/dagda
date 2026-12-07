@@ -512,6 +512,18 @@ answered from it. Undoing a cancel on the History page brings the event back.
 
 The Calendar page (`/calendar/`, in the Dagda menu) is a plain four-week agenda for now.
 
+**Repeats.** "5-a-side every Thursday 7pm", "bins every other Tuesday", "book club first
+Monday of the month" make repeating events (weekly, every 2 to 4 weeks, monthly on the
+date or the weekday, optionally until a date). Every repeat made on the phone shows too,
+with the dates the phone skipped or moved. Moving or cancelling a repeating event in Dagda
+changes the whole series; change one date of a series on the phone.
+
+**Other calendars.** Settings → Calendar sync → Other calendars takes a calendar's .ics
+link (a Google calendar's "secret address in iCal format", or another Radicale calendar's
+address, which uses the Radicale login). Dagda reads it every half hour, shows its events
+with the calendar's name, counts them for clashes, and never changes them. Hide or remove
+one there. A link on the internet is an outbound call; only the link is sent.
+
 ### Calendar sync
 
 Dagda's events sync both ways with one calendar on a Radicale CalDAV server, and DAVx⁵
@@ -529,7 +541,7 @@ Setting it up:
    (bcrypt) and start it:
    ```
    cd radicale
-   docker run --rm httpd:alpine htpasswd -nbB ben 'a-long-password' > config/users
+   docker compose run --rm htpasswd -bBc /config/users ben 'a-long-password'
    docker compose up -d
    ```
    The calendars live in `radicale/data/`: back that folder up.
@@ -678,6 +690,7 @@ How the current versions were reached:
 | | Phase 6 | Fix: a day's total spread evenly over the hours keeps its calendar date instead of losing 00:00-05:00 to the day before | 0.3.1 |
 | Calendar | Phase 7 | Added: events typed in plain words ("dentist Tuesday 3pm"), moved, cancelled and asked about; a plain agenda page | 0.1.0 |
 | | Phase 7 | Two-way CalDAV sync with Radicale (phone via DAVx⁵): push on save, 5-minute pull, phone wins clashes; Settings → Calendar sync, `calendar_check`, sync-failing alert | 0.2.0 |
+| | Phase 7 | Repeating events (the phone's, with skipped and moved dates; brigit makes weekly, every N weeks, monthly); read-only calendars from .ics links | 0.3.0 |
 
 ## Layout
 
