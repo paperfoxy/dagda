@@ -433,7 +433,7 @@ def test_a_series_page_shows_the_date_tapped_and_edits_the_whole_series(logged_i
     e = Event.objects.get()
     page = logged_in.get(reverse("calendar:event", args=[e.pk]) + "?on=2027-01-12").content
     page = page.decode()
-    assert "Tuesday 12 January" in page and "Repeats monthly" in page
+    assert "Tuesday 12 January" in page and "Monthly, since" in page
     assert "Edit series" in page and "on your phone" in page
     logged_in.post(
         reverse("calendar:event_edit", args=[e.pk]),

@@ -18,7 +18,7 @@ in a warning strip. Shared by the left drawer on the Calendar page and the event
 {% if clashes %}<div class="cal-clash"><i class="ph ph-warning" aria-hidden="true"></i><span>Clashes with {% for c in clashes %}<a class="cal-clashlink" data-cal-open href="{% url 'calendar:event' c.pk %}{% if c.rrule %}?on={{ c.first_day|date:'Y-m-d' }}{% endif %}">{{ c.title }} at {{ c.start|time:"H:i" }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span></div>{% endif %}
 <dl class="lcd cal-evfacts k-{{ e.kind }}">
   {% if e.location %}<div><dt><i class="ph ph-map-pin" aria-hidden="true"></i> Where</dt><dd>{{ e.location }}</dd></div>{% endif %}
-  {% if repeat %}<div><dt><i class="ph ph-repeat" aria-hidden="true"></i> Repeats</dt><dd>{{ repeat|capfirst }}, since {{ e.first_day|date:"D j M Y" }}</dd></div>{% endif %}
+  {% if repeat %}<div><dt><i class="ph ph-repeat" aria-hidden="true"></i> Repeats</dt><dd>{{ repeat|cut:"repeats "|capfirst }}, since {{ e.first_day|date:"D j M Y" }}</dd></div>{% endif %}
   {% if e.notes %}<div><dt><i class="ph ph-note" aria-hidden="true"></i> Notes</dt><dd class="cal-evnotes">{{ e.notes|linebreaksbr }}</dd></div>{% endif %}
   <div><dt><i class="ph ph-{% if e.source == 'phone' %}device-mobile{% elif e.source == 'feed' %}link{% else %}pen-nib{% endif %}" aria-hidden="true"></i> From</dt><dd>{% if e.source == "typed" %}Typed into Dagda{% else %}{{ e.get_source_display }}{% endif %}{% if not e.calendar.is_default %} ({{ e.calendar.name }}, read-only){% endif %}</dd></div>
 </dl>
