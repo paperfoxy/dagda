@@ -59,6 +59,7 @@ burned inside). Below, the week's gym sessions and activities as their own cards
          meters for the totals and a colour key. {% endcomment %}
       <div class="tw">
         <div class="lcd oa-week tw-week">
+          {% if split.goal_pc %}<i class="oa-sgoal tw-goal" style="--g: {{ split.goal_pc }}"><span>{{ split.goal }} min</span></i>{% endif %}
           {% for d in split.days %}
             <div class="oa-col{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">
               <div class="oa-stack">{% for p in d.stack %}<i class="{{ p.cls }}" style="height: {{ p.pc }}%"></i>{% endfor %}</div>
