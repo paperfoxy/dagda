@@ -36,6 +36,7 @@ from journal.models import (
     ToolCallLog,
 )
 from trackers.activity.models import Activity
+from trackers.calendar.models import Calendar, Event
 from trackers.exercise.models import ExerciseType, Set, Source, Workout, WorkoutExercise
 from trackers.exercise.models import normalise_name as exercise_key
 from trackers.meals.models import (
@@ -69,6 +70,7 @@ GUARDED = (
     StepDay,
     Alert,
     Device,
+    Event,
 )
 
 
@@ -547,6 +549,52 @@ class Seeder:
         Drink.objects.bulk_create(rows)
         self.bump("drinks", len(rows))
 
+    def events(self) -> None:
+        """A calendar, from the start of the year to a month ahead: a haircut every five
+        weeks, the dentist twice a year, Friday dinners now and then, a work trip, and
+        Christmas. Typed in Dagda except a few made on the phone."""
+        cal = Calendar.default()
+        rows, day = [], self.start
+        last = self.end + timedelta(days=30)
+
+        def add(title, start, minutes, kind, location="", all_day=False, source="typed"):
+            end = start + timedelta(minutes=minutes)
+            rows.append(
+                Event(
+                    calendar=cal,
+                    user=self.user,
+                    title=title,
+                    start=start,
+                    end=end,
+                    all_day=all_day,
+                    kind=kind,
+                    location=location,
+                    source=source,
+                )
+            )
+
+        haircut = self.start + timedelta(days=self.rng.randint(0, 34))
+        dentist = self.start + timedelta(days=self.rng.randint(20, 120))
+        while day <= last:
+            if day == haircut:
+                add("Haircut", self.at(day, 10, 30), 30, "appointment", "Barber on the corner")
+                haircut += timedelta(days=35)
+            if day == dentist:
+                add("Dentist", self.at(day, 15, 0), 30, "appointment", "Smile Dental")
+                dentist += timedelta(days=182)
+            if day.weekday() == 4 and self.chance(0.3):
+                place = self.rng.choice(["Sam's", "the Crown", "Mum and Dad's", "Dishoom"])
+                add(f"Dinner at {place}", self.at(day, 19, 0), 150, "social", source="phone")
+            if day.weekday() == 1 and self.chance(0.15):
+                add("Team meeting", self.at(day, 14, 0), 60, "work")
+            if (day.month, day.day) == (12, 25):
+                add("Christmas Day", self.at(day, 0, 0), 24 * 60, "social", all_day=True)
+            day += timedelta(days=1)
+        trip = self.end + timedelta(days=12)
+        add("Leeds work trip", self.at(trip, 0, 0), 3 * 24 * 60, "travel", all_day=True)
+        Event.objects.bulk_create(rows)
+        self.bump("events", len(rows))
+
     def at(self, day: date, hh: int, mm: int = 0) -> datetime:
         return datetime.combine(day, time(hh % 24, mm), tzinfo=self.tz) + timedelta(days=hh // 24)
 
@@ -592,6 +640,7 @@ class Seeder:
                 day += timedelta(days=1)
             self.step_days()
             self.watch_sessions()
+            self.events()
             self.recent_questions()
             Alert.objects.bulk_create(self.alerts)
             self.bump("alerts", len(self.alerts))
