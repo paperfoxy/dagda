@@ -6,7 +6,7 @@
 <div class="split-layout">
   <div class="split-main" id="meals-main">
     <section class="card daycard"><div class="panel">
-      {% include "meals/_day_strip.html" %}
+      {% include "includes/drum.html" with drum="meals-day" unit="day" hx="meals" %}
       <h1 class="day-title">{% if is_today %}Today{% else %}{{ day|date:"l j F" }}{% endif %}{% if is_today %} <span class="muted small">{{ day|date:"l j F" }}</span>{% endif %}</h1>
       {% include "meals/_gauges.html" %}
       {% include "meals/_water.html" %}
