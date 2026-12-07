@@ -2,33 +2,101 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
 
 from django.utils import timezone
 
-from dagda.days import bounds, day_of, day_start
-from trackers.sleep.models import Night, stage_name
+from dagda.days import day_start
+from trackers.sleep.models import NIGHT_FROM_H, Night, stage_name
 
 
 def describe(n: Night) -> str:
     """ "Night to Sat 05 Dec: 23:10 to 07:05, 7 h 55 min (rough)" """
     asleep, woke = timezone.localtime(n.asleep_at), timezone.localtime(n.woke_at)
-    text = f"Night to {day_of(woke):%a %d %b}: {asleep:%H:%M} to {woke:%H:%M}, {n.length}"
+    what = f"Nap on {n.day:%a %d %b}" if n.is_nap else f"Night to {n.day:%a %d %b}"
+    text = f"{what}: {asleep:%H:%M} to {woke:%H:%M}, {n.length}"
     return f"{text} ({n.quality})" if n.quality else text
 
 
-def on(day: date) -> Night | None:
-    """The night that ended on this day: the longest, if more than one (a nap). A night
-    from the phone wins over a typed one (Ben: synced data takes precedence)."""
-    start, end = bounds(day)
-    return pick(list(Night.objects.filter(woke_at__gte=start, woke_at__lt=end)))
+def _length(minutes: int) -> str:
+    h, m = divmod(minutes, 60)
+    return f"{h} h {m:02d} min" if m else f"{h} h"
 
 
-def pick(nights: list[Night]) -> Night | None:
-    """Of one day's nights: the phone's first, then the longest."""
+@dataclass
+class SleepDay:
+    """One day's sleep (Ben, 7 Dec): the night's pieces (everything that ended from 18:00
+    the evening before to 14:00), added up, and the afternoon's naps apart."""
+
+    day: date
+    pieces: list[Night] = field(default_factory=list)
+    naps: list[Night] = field(default_factory=list)
+
+    @property
+    def minutes(self) -> int:
+        return sum(n.minutes for n in self.pieces)
+
+    @property
+    def hours(self) -> float:
+        return round(self.minutes / 60, 1)
+
+    @property
+    def length(self) -> str:
+        return _length(self.minutes)
+
+    @property
+    def nap_minutes(self) -> int:
+        return sum(n.minutes for n in self.naps)
+
+    @property
+    def nap_length(self) -> str:
+        return _length(self.nap_minutes)
+
+    @property
+    def asleep_at(self):
+        return self.pieces[0].asleep_at if self.pieces else None
+
+    @property
+    def woke_at(self):
+        return self.pieces[-1].woke_at if self.pieces else None
+
+
+def _prefer_phone(nights: list[Night]) -> list[Night]:
+    """The phone's sleep wins over typed sleep (Ben: synced data takes precedence)."""
     synced = [n for n in nights if n.source == Night.Source.DEVICE]
-    nights = synced or nights
-    return max(nights, key=lambda n: n.in_bed_minutes, default=None)
+    return sorted(synced or nights, key=lambda n: n.asleep_at)
+
+
+def group(nights) -> dict[date, SleepDay]:
+    """Sleeps by the day they count to, as SleepDays."""
+    by_day: dict[date, list[Night]] = {}
+    for n in nights:
+        by_day.setdefault(n.day, []).append(n)
+    out = {}
+    for d, ns in by_day.items():
+        out[d] = SleepDay(
+            d,
+            pieces=_prefer_phone([n for n in ns if not n.is_nap]),
+            naps=_prefer_phone([n for n in ns if n.is_nap]),
+        )
+    return out
+
+
+def between(first: date, last: date) -> dict[date, SleepDay]:
+    """Each day's sleep from first to last, inclusive (days with none left out)."""
+    lo = datetime.combine(
+        first - timedelta(days=1), time(NIGHT_FROM_H), timezone.get_current_timezone()
+    )
+    hi = datetime.combine(last, time(NIGHT_FROM_H), timezone.get_current_timezone())
+    return group(Night.objects.filter(woke_at__gte=lo, woke_at__lt=hi))
+
+
+def on(day: date) -> SleepDay | None:
+    """The night that ended on this morning, every piece of it added up; None if no
+    night (naps alone don't make one)."""
+    found = between(day, day).get(day)
+    return found if found and found.pieces else None
 
 
 def recent(today: date, days: int = 14) -> list[Night]:

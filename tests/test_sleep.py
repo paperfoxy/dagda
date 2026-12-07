@@ -38,7 +38,28 @@ def test_slept_11_till_7_counts_to_the_wake_day():
     assert _local(n.asleep_at) == "05 23:00" and _local(n.woke_at) == "06 07:00"
     assert n.minutes == 480 and n.length == "8 h"
     assert n.day == NOW.date()
-    assert services.on(NOW.date()) == n
+    assert services.on(NOW.date()).pieces == [n]
+
+
+def test_naps_and_evening_sleep():
+    """Ben (7 Dec): sleep ending 18:00 to 14:00 is part of the next morning's night;
+    ending 14:00 to 18:00 it is a nap on its own day. "2030" counts as a typed 20:30."""
+    result = _run(
+        "log_night",
+        _ctx("napped 2030 to 2330 yesterday"),
+        asleep_time="20:30",
+        woke_time="23:30",
+        date="yesterday",
+    )
+    assert result.ok, result.message
+    evening = Night.objects.get()
+    assert evening.day == NOW.date() and not evening.is_nap
+    assert "Night to" in services.describe(evening)
+    afternoon = Night.objects.create(
+        asleep_at=evening.asleep_at.replace(hour=14), woke_at=evening.asleep_at.replace(hour=15)
+    )
+    assert afternoon.is_nap and "Nap on" in services.describe(afternoon)
+    assert services.on(NOW.date()).hours == 3.0
 
 
 def test_hours_with_a_wake_time():

@@ -466,6 +466,11 @@ call the `water.drink` quick action with `{"container": "bottle"}`.
 ## Sleep
 
 "Slept 11 till 7" logs a night from 23:00 to 07:00. A night counts to the day you woke.
+Every sleep that ends between 18:00 and 14:00 the next day adds up into that morning's
+night, so "napped 2030 to 2330" before bed is part of the night after it (two pieces on
+the Body page timeline, one total). Sleep ending between 14:00 and 18:00 is a nap: it
+shows shaded at the end of its day's row and doesn't count towards the night. Times can
+be typed without a colon ("2030").
 A wake time plus either the time you fell asleep or how long you slept is needed;
 brigit asks for whichever is missing and never guesses one. The sleep goal (8 hours to
 start) is in Settings > Activity goals. Sleep as Android nights, with their stages,
@@ -601,11 +606,13 @@ How the current versions were reached:
 | | Phase 6 | Weigh-ins from Health Connect, with body fat and metabolic rate | 0.2.0 |
 | | Phase 6 | Body page: weight chart and trend, body composition, sleep timeline, water and steps for the week; dashboard Body card | 0.3.0 |
 | | Phase 6 | Weigh-in CSV import (Settings → Import, `import_weigh_ins`) for scale history | 0.4.0 |
+| | Notes | Body page sleep: a night drawn as all its pieces, naps shaded at the end of their day | 0.6.0 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
 | | Phase 6 | Hydration from Health Connect | 0.2.0 |
 | | Notes | A container's size brigit learns from an answer is saved to Settings; "my water bottle" is the bottle | 0.4.0 |
 | Sleep | Phase 6 | Added: nights (asleep to woke, counted to the wake day), quality word, sleep goal | 0.1.0 |
 | | Phase 6 | Nights with their stages from Health Connect; the phone's night wins | 0.2.0 |
+| | Notes | Naps: evening sleep joins the night after it, afternoon naps sit apart on their day; the Body timeline runs 18:00 to 18:00; "2030" is a typed 20:30 | 0.4.0 |
 | Steps | Phase 6 | Added: a step total per day, typed now; the phone's count wins once it sends one | 0.1.0 |
 | | Phase 6 | Counts from Health Connect make the day's phone total | 0.2.0 |
 | | Phase 6 | Fix: changing HC Webhook's step resolution no longer counts the same time twice | 0.2.1 |
