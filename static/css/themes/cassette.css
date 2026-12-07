@@ -247,7 +247,7 @@ button.btn { color: var(--text); }
    gauge bars: a 5px halo plus a tight 2px core in the element's own colour.
    Strength (Ben, 7 Dec): ordinary glow runs at --glow-k of full strength; anything past
    its goal (steps hit, ring laps, closed active days) keeps full strength (--glow-k: 100%). */
-:root { --glow-k: 75%; }
+:root { --glow-k: 80%; }
 .seg.lit, .reel .led.on, .rv .reel .led.on, .rv-b1 .reel .led.on,
 .wbar, .oa-stack i, .prog-line, .exd-chart .prog-line, .share-bar .this, .oa-sbar i, .sh-wbar i, .ring-arc,
 .hm[class*="hm-"], .oa-hm, .sevenseg polygon.on, .lc-clock polygon.on {
