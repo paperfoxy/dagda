@@ -15,7 +15,7 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
       {% if prev %}<a class="daykey arrow" href="{% url 'meals:meal' prev.pk %}" aria-label="Previous meal"><i class="ph ph-caret-left" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-left" aria-hidden="true"></i></span>{% endif %}
       <div class="drum"><div class="days">
         {% for m in siblings %}
-          <a class="daykey day is-filled{% if m.pk == meal.pk %} is-selected{% endif %}" data-key="{{ m.pk }}" href="{% url 'meals:meal' m.pk %}">
+          <a class="daykey day is-filled{% if m.pk == meal.pk %} is-selected is-today{% endif %}" data-key="{{ m.pk }}" href="{% url 'meals:meal' m.pk %}">
             <span class="dwk">{{ m.get_meal_type_display }}</span>{% if m.time %}<span class="dmon mtime">{{ m.time|time:"H:i" }}</span>{% endif %}
           </a>
         {% endfor %}

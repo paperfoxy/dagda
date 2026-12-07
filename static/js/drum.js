@@ -41,10 +41,17 @@ window.dagdaDrum = (() => {
     // Follow the selected one as it settles, easing over from where the frame was.
     const start = performance.now(), T = 380, ease = (t) => 1 - Math.pow(1 - t, 3);
     f.dataset.moving = "1";
+    // The pick's colour (meal to meal: orange) only comes on once the frame lands on it.
+    const sel = nav.querySelector(".day.is-selected");
+    if (sel) sel.classList.add("drum-landing");
     const step = (now) => {
       const t = Math.min(1, (now - start) / T), e = ease(t), to = spot(nav);
       if (to) put(f, { left: from.left + (to.left - from.left) * e, width: from.width + (to.width - from.width) * e });
-      if (t < 1) requestAnimationFrame(step); else { delete f.dataset.moving; put(f, spot(nav)); }
+      if (t < 1) requestAnimationFrame(step);
+      else {
+        delete f.dataset.moving; put(f, spot(nav));
+        if (sel) { sel.classList.remove("drum-landing"); sel.animate([{ filter: "brightness(1.35)" }, { filter: "none" }], { duration: 260, easing: "ease-out" }); }
+      }
     };
     requestAnimationFrame(step);
   };
