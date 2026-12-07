@@ -515,7 +515,8 @@ across, events in their kind's colour, and a faint dashed overlay of the workout
 logged (the "What I did" key hides it). Phones get the week as day rows. Tap an event and it
 slides in from the left to see, edit or delete (a series is changed as a whole; change one date
 on the phone). Weekends are holidays; tap a weekday's name (or its date box on a phone) to mark
-it as a holiday too. Holiday names show in red, and they stay in Dagda: they
+it as a holiday too, or tell brigit ("booked Friday off", "holiday 22nd to 24th",
+"back at work Thursday"); undoing that entry puts the days back. Holiday names show in red, and they stay in Dagda: they
 aren't sent to Radicale. The side column shows what's next (a countdown and the time) and the
 week at a glance: each day's events as coloured dots, how many hours are booked, and a gym
 icon that is dim when planned, lit once a workout is logged, and red if the day passed without one.
@@ -700,6 +701,7 @@ How the current versions were reached:
 | | Phase 7 | Two-way CalDAV sync with Radicale (phone via DAVx⁵): push on save, 5-minute pull, phone wins clashes; Settings → Calendar sync, `calendar_check`, sync-failing alert | 0.2.0 |
 | | Phase 7 | Repeating events (the phone's, with skipped and moved dates; brigit makes weekly, every N weeks, monthly); read-only calendars from .ics links | 0.3.0 |
 | | Phase 7 | The Calendar page: week grid with a logged-workout overlay, event drawer to view, edit and delete, holidays (weekends plus marked days, kept in Dagda) | 0.4.0 |
+| | Phase 7 | brigit marks and unmarks days off (set_holiday), undone with the entry | 0.5.0 |
 
 ## Layout
 

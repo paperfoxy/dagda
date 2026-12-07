@@ -31,7 +31,7 @@ from agent.contract import (
 from agent.dates import FUTURE_DATE_WORDS, WEEKDAYS, AmbiguousDate, resolve_event_date
 from agent.prompts import ALL_DAY, ALL_DAY_RULE
 from trackers.calendar import feeds, repeats, services, sync
-from trackers.calendar.models import Calendar, Event
+from trackers.calendar.models import Calendar, Event, Holiday
 
 CLOCK = "HH:MM, 24-hour (3pm = 15:00)"
 Kind = Literal["appointment", "social", "work", "gym", "travel", "other"]
@@ -97,6 +97,16 @@ class FindEventsArgs(BaseModel):
     date: str | None = Field(default=None, description=f"First day to list: {FUTURE_DATE_WORDS}")
     days: int = Field(default=7, ge=1, le=90, description="How many days to list from it")
     text: str = Field(default="", description="Words to look for in the title or place (any date)")
+
+
+class HolidayArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date: str = Field(description=f"First day off: {FUTURE_DATE_WORDS}")
+    last_date: str | None = Field(
+        default=None, description="Last day off, for a run of days (same words); blank = one day"
+    )
+    off: bool = Field(default=True, description="false to make them working days again")
 
 
 class EventIdArgs(BaseModel):
@@ -356,6 +366,31 @@ def _get(event_id: int) -> Event:
     return event
 
 
+def _set_holiday(ctx: ToolContext, args: HolidayArgs) -> ToolResult:
+    first, problem = _day(ctx, args.date)
+    if problem:
+        return problem
+    last = first
+    if args.last_date:
+        last, problem = _day(ctx, args.last_date)
+        if problem:
+            return problem
+    if last < first:
+        return ToolResult(False, f"The last day ({last:%a %d %b}) is before the first.")
+    if (last - first).days > 60:
+        return ToolResult(False, "That's more than 60 days: check the dates.")
+    span = f"{first:%a %d %b}" + (f" to {last:%a %d %b}" if last != first else "")
+    weekdays = [first + timedelta(days=i) for i in range((last - first).days + 1)]
+    if not any(d.weekday() < 5 for d in weekdays):
+        return ToolResult(True, f"{span} is a weekend, and weekends always count as days off.")
+    changed = services.set_holidays(first, last, args.off, ctx.entry, ctx.job)
+    word = "days off" if args.off else "working days again"
+    if not changed:
+        return ToolResult(True, f"{span}: already {word}.")
+    days_text = ", ".join(f"{d:%a %d %b}" for d in changed)
+    return ToolResult(True, f"Marked as {word}: {days_text}.")
+
+
 def _find_events(ctx: ToolContext, args: FindEventsArgs) -> ToolResult:
     if args.text.strip() and not args.date:
         found = services.search(args.text.strip(), ctx.today)
@@ -441,14 +476,15 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.4.0"
+    version = "0.5.0"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 60
     description = (
         "Calendar: appointments and plans at a date and time, usually still to come "
         '("dentist Tuesday 3pm", "dinner at Sam\'s Friday", "gym tomorrow 6pm"), moving '
-        "or cancelling them, and questions about what's on. Not things already done: a "
+        'or cancelling them, days off work ("booked Friday off", "holiday 22nd to 24th"), '
+        "and questions about what's on. Not things already done: a "
         "workout, walk or meal that happened goes to its own tracker."
     )
     analyse_hint = (
@@ -474,6 +510,9 @@ trips), else other.
 weekdays ("Mon, Wed and Fri") add one weekly event per day. Changing or cancelling a \
 repeating event changes the whole series; to change one date of a series, tell them \
 to do it on their phone.
+- Days off (a holiday, booked off, annual leave, a bank holiday) go in set_holiday, not \
+add_event; for a run of days give date and last_date. "Back at work Thursday" or "not \
+off after all" is set_holiday with off false.
 - Events marked read-only are from another calendar: you can't change them.
 - If a tool result says it clashes with something, say so in your last sentence.
 - To move, change or cancel an event, call find_events first, then update_event or \
@@ -503,6 +542,13 @@ find something by name. Give times as they are listed."""
                 handler=_cancel_event,
             ),
             Tool(
+                name="set_holiday",
+                description="Mark days as days off (a holiday, booked off work, annual leave), "
+                "or with off false make them working days again. Weekends always count.",
+                args=HolidayArgs,
+                handler=_set_holiday,
+            ),
+            Tool(
                 name="find_events",
                 description="List events with their ids: from a day for a number of days, "
                 "or by words in the title or place.",
@@ -528,6 +574,10 @@ find something by name. Give times as they are listed."""
             records.append(EntryRecord(services.describe(e), _url(e)))
         for e in Event.objects.filter(cancelled_by_entry=entry):
             records.append(EntryRecord(f"Cancelled: {services.describe(e)}", _url(e)))
+        for h in Holiday.objects.filter(source_entry=entry):
+            records.append(EntryRecord(f"Day off: {h.day:%a %d %b}", _week(h.day)))
+        for h in Holiday.objects.filter(cleared_by_entry=entry):
+            records.append(EntryRecord(f"Working day again: {h.day:%a %d %b}", _week(h.day)))
         return records
 
     def undo_entry(self, entry) -> int:
@@ -593,6 +643,10 @@ def _sync_failing(now: datetime, params: dict[str, int]) -> list[AlertEvent]:
             error=True,
         )
     ]
+
+
+def _week(day: date) -> str:
+    return f"{reverse('calendar:agenda')}?week={day.isoformat()}"
 
 
 def _url(e: Event) -> str:

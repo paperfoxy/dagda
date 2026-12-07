@@ -200,9 +200,13 @@ def holiday_toggle(request, day: str):
     except ValueError as exc:
         raise Http404("Not a date") from exc
     if d.weekday() < 5:
-        found = Holiday.objects.filter(day=d)
-        if found.exists():
+        found = Holiday.objects.filter(day=d).first()
+        if found and not found.cleared_at:
             found.delete()
+        elif found:  # brigit unmarked it: mark it again
+            found.cleared_at = None
+            found.cleared_by_entry = found.cleared_by_job = None
+            found.save()
         else:
             Holiday.objects.create(day=d)
     url = week_url(d)
