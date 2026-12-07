@@ -1981,3 +1981,14 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 .db-stats { margin-bottom: 10px; }
 .db-stats .lc-meter { flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; }
 .db-stats .lc-v { color: var(--lcd-fg); } .db-stats .db-s-steps .lc-v { color: var(--steps); }
+/* Calendar agenda (Phase 7, 0.7.1): plain until the designed page in 0.7.4. */
+.cal-keys { display: flex; gap: 8px; margin: 4px 0 12px; }
+.cal-days, .cal-events { list-style: none; margin: 0; padding: 0; }
+.cal-day { padding: 8px 0; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.cal-day.is-today .cal-date { color: var(--accent); }
+.cal-date { font-size: .95rem; margin: 0 0 4px; }
+.cal-event { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 3px 0; }
+.cal-event:target { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.cal-time { font-family: var(--mono); min-width: 7.5em; }
+.cal-title { font-weight: 600; }
+.cal-kind { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }

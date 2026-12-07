@@ -136,6 +136,7 @@ def test_analyse_schema_limits_trackers_to_enabled_ones(enqueue, settings):
     task_props = schema["$defs"]["PlannedTask"]["properties"]
     assert task_props["tracker"]["enum"] == [
         "activity",
+        "calendar",
         "exercise",
         "meals",
         "sleep",

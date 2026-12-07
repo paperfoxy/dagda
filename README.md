@@ -119,7 +119,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps,calendar` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -471,6 +471,27 @@ climbing to the goal line, with time lines and the hour it passed the goal, hour
 underneath (5am to 5am), and on the side the day against the goal, the busiest hour,
 hours on your feet (250+ steps) and the week.
 
+## Calendar
+
+Type an appointment or plan in plain words: "dentist Tuesday 3pm", "dinner at Sam's
+Friday 7", "away 14th to 18th". brigit adds it to the calendar; "move the dentist to
+Thursday" and "cancel Friday's dinner" change it, and "what have I got Thursday?" is
+answered from it. Undoing a cancel on the History page brings the event back.
+
+- Dates are worked out in Python from your words, never by brigit: a weekday is the
+  coming one (today counts), "the 14th" is the next 14th, "in 2 weeks" and "14 Jan"
+  work. "Next Tuesday" is asked about, with both dates as buttons.
+- No time given: brigit asks "What time?", with earlier times of the same event as
+  buttons and "Make it all-day" last. A time you never typed is refused.
+- No length given: the same as the last event with that name, else an hour.
+- A time between midnight and 5am on a day word ("flight Saturday 1am") is asked about
+  once: Saturday's 1am, or the night of Saturday into Sunday?
+- An event that clashes with another is still added; brigit names the clash.
+- Dates here are calendar dates, not Dagda days.
+
+The Calendar page (`/calendar/`, in the Dagda menu) is a plain four-week agenda for now.
+CalDAV sync with your phone (Radicale + DAVx⁵) comes next in Phase 7.
+
 ## Development
 
 ```bash
@@ -596,6 +617,7 @@ How the current versions were reached:
 | | Phase 6 | Fix: changing HC Webhook's step resolution no longer counts the same time twice | 0.2.1 |
 | | Phase 6 | Steps page: the day climbing to the goal with hourly bars, opened from the Steps panels | 0.3.0 |
 | | Phase 6 | Fix: a day's total spread evenly over the hours keeps its calendar date instead of losing 00:00-05:00 to the day before | 0.3.1 |
+| Calendar | Phase 7 | Added: events typed in plain words ("dentist Tuesday 3pm"), moved, cancelled and asked about; a plain agenda page | 0.1.0 |
 
 ## Layout
 
@@ -621,8 +643,8 @@ tests/      pytest suite
 3. Clarifying questions that pause and resume a job
 4. Interface: one dashboard, entry history with undo, recipe ratings
 5. Outside access, a device API and ntfy alerts
-6. Body tracking: steps, sleep, weight, water (this phase)
-7. Calendar (CalDAV sync)
+6. Body tracking: steps, sleep, weight, water
+7. Calendar (CalDAV sync) (this phase)
 8. Household: inventory, shopping, chores
 9. Cooking mode
 10. Analysis and goals
