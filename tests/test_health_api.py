@@ -327,10 +327,10 @@ def test_a_spread_day_synced_during_the_day_stays_on_its_date(client, token, set
     assert steps.on(date(2026, 12, 6)) == 14400
     _send(client, token, {"steps": _spread_sync("2026-12-07", 9600, 70)})  # 01:10, 5 buckets
     assert steps.on(date(2026, 12, 6)) == 14400
-    assert steps.on(date(2026, 12, 7)) == 4 * 100 + 66
+    assert steps.on(date(2026, 12, 7)) == 9600  # the whole record, not 01:10's share
     _send(client, token, {"steps": _spread_sync("2026-12-07", 4800, 19 * 60 + 10)})
     assert steps.on(date(2026, 12, 6)) == 14400
-    assert steps.on(date(2026, 12, 7)) == 76 * 50 + 33
+    assert steps.on(date(2026, 12, 7)) == 4800
     assert steps.hourly(date(2026, 12, 7)) is None and steps.hourly(date(2026, 12, 6)) is None
     # After midnight the whole of yesterday comes again with its final total.
     _send(client, token, {"steps": _spread_sync("2026-12-07", 6720, 24 * 60)})
@@ -395,7 +395,7 @@ def test_resettle_steps_repairs_days_filed_the_old_way(client, token, settings):
     )
     call_command("resettle_steps")
     assert steps.on(date(2026, 12, 6)) is None
-    assert steps.on(date(2026, 12, 7)) == 76 * 50 + 33
+    assert steps.on(date(2026, 12, 7)) == 4800
 
 
 def test_a_bucket_cut_short_mid_day_does_not_break_a_spread_day(client, token, settings):
@@ -405,4 +405,15 @@ def test_a_bucket_cut_short_mid_day_does_not_break_a_spread_day(client, token, s
     day[78]["count"], day[79]["count"] = 128, 147
     _send(client, token, {"steps": day})
     assert steps.on(date(2026, 12, 5)) is None
-    assert steps.on(date(2026, 12, 6)) == 155 * 94 + 128 + 147
+    assert steps.on(date(2026, 12, 6)) == 155 * 96
+
+
+def test_todays_count_is_the_whole_record_not_the_hours_gone(client, token, settings):
+    """Ben, 7 Dec 19:13: the phone said 5,088; HC Webhook had sent 75 quarters of 53 and
+    one cut short at 46 (4,021), plus nothing after 19:00."""
+    settings.TIME_ZONE = "UTC"
+    today = _spread_sync("2026-12-07", 5088, 19 * 60)
+    today[-1]["count"] = 46
+    _send(client, token, {"steps": today})
+    assert steps.on(date(2026, 12, 7)) == 5088
+    assert steps.on(date(2026, 12, 6)) is None

@@ -133,6 +133,31 @@ def _settle(dates: set[date], bucket_model=None) -> set[date]:
     return touched
 
 
+def _whole_record(day: date, rows) -> int | None:
+    """The full count of a day spread evenly, or None for any other day.
+
+    The app on top in Health Connect (Samsung Health, for Ben) writes one record per
+    day running from midnight to midnight, and keeps raising its count. HC Webhook
+    spreads it evenly over all 24 hours but only sends the buckets up to the time of
+    the sync, so the buckets added up to the count times the share of the day gone by
+    (Ben, 7 Dec: 4,020 at 19:00 while the phone said 5,088; 53 a quarter-hour x 96 =
+    5,088). So the count is one bucket's share times the buckets in the whole day.
+    Each bucket is rounded to a whole step, so this can be out by up to one step per
+    bucket (about 1%)."""
+    if not rows or any(_whole_day(b.start, b.end) for b in rows):
+        return None
+    if any(timezone.localtime(b.start).date() != day for b in rows):
+        return None
+    if not _even_date(rows):
+        return None
+    common = Counter(b.count for b in rows).most_common(1)[0][0]
+    level = [b for b in rows if abs(b.count - common) <= 1]
+    per_second = sum(b.count for b in level) / sum((b.end - b.start).total_seconds() for b in level)
+    first = timezone.make_aware(datetime.combine(day, time.min))
+    after = timezone.make_aware(datetime.combine(day + timedelta(days=1), time.min))
+    return round(per_second * (after - first).total_seconds())
+
+
 def _retotal(days: set[date], user, bucket_model=None, day_model=None) -> None:
     from django.db.models import Sum
 
@@ -142,6 +167,8 @@ def _retotal(days: set[date], user, bucket_model=None, day_model=None) -> None:
     totals = day_model or StepDay
     for day in days:
         total = buckets.objects.filter(day=day).aggregate(n=Sum("count"))["n"]
+        if total is not None:
+            total = _whole_record(day, list(buckets.objects.filter(day=day))) or total
         if total is None:
             totals.objects.filter(day=day, source="device").delete()
         else:
