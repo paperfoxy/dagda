@@ -109,7 +109,7 @@ button.btn { color: var(--text); }
 .menu-button:hover, .menu-button:focus-visible { background: #3d332b; color: var(--mustard); }
 
 /* Day drum: flat printed days, no key travel; the end arrows stay as plastic keys. */
-.drum { border-width: 6px; border-style: solid; border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark); background: #e8dec4; }
+.drum { background: #e8dec4; }
 .drum .daykey.day { background: linear-gradient(#efe6cf, #ddd1b3); color: #8a7a62; box-shadow: none; transform: none; }
 .drum .daykey.day.is-filled { background: linear-gradient(#3d958d, #2a6f69); color: #fff8ec; }
 .drum .daykey.day.is-today { background: linear-gradient(#ee6a2e, #c9471a); color: #fff8ec; }
@@ -148,7 +148,7 @@ button.btn { color: var(--text); }
 .quickkey .key:active { transform: translateY(3px); box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #a8997a; }
 .week-key { color: var(--muted); }
 
-@media (max-width: 640px) { .drum, .gauge-lcd.lcd { border-width: 4px; } }
+@media (max-width: 640px) { .gauge-lcd.lcd { border-width: 4px; } }
 
 /* Dashboard Meals card: shallower bevels to suit the shrunk gauges. */
 .meals-widget .gauge-lcd.lcd { border-width: 4px; }
@@ -281,3 +281,14 @@ button.btn { color: var(--text); }
 .meals-widget .sevenseg .cell { flex: 0 0 15px; padding: 1px; }
 .sevenseg.re-seg { padding: 4px 5px; border-width: 2px; border-radius: 6px; }
 .ws-label, .ws-read b { text-shadow: 0 0 5px var(--water), 0 0 2px var(--water); }
+/* Date drum bezel (Ben, 7 Dec): the LCD windows' 3px bevel and deep inset shadow, but
+   with square corners. The shadow sits over the printed days so it reads as sunk. */
+.drum { border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 0; }
+.drum::after { box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
+/* Selector frame on meal and portion strips: a dark square bezel with a light inner lip. */
+.drum-frame { border-color: #2b2420; box-shadow: inset 0 0 0 1px rgba(255,248,236,.55), 0 0 6px rgba(0,0,0,.45); }
+.drum-frame::before, .drum-frame::after { background: #2b2420; }
+[data-frame] .drum .daykey.day.is-selected { box-shadow: none; }
+/* Until the frame lands, the pick keeps the plain teal of the others. */
+.drum .daykey.day.is-today.drum-landing { background: linear-gradient(#3d958d, #2a6f69); color: #fff8ec; }
+.drum-fade { background: linear-gradient(#ee6a2e, #c9471a); }

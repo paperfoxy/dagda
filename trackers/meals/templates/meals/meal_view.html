@@ -11,17 +11,18 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
 <div class="split-layout mv mv-c">
   <div class="split-main">
   <section class="card mealcard-full"><div class="panel">
-    <nav class="daystrip mealstrip" aria-label="Meals on {{ meal.date|date:'l j F' }}">
+    <nav class="daystrip mealstrip" data-drum="meal-{{ meal.date.isoformat }}" data-frame aria-label="Meals on {{ meal.date|date:'l j F' }}">
       {% if prev %}<a class="daykey arrow" href="{% url 'meals:meal' prev.pk %}" aria-label="Previous meal"><i class="ph ph-caret-left" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-left" aria-hidden="true"></i></span>{% endif %}
       <div class="drum"><div class="days">
         {% for m in siblings %}
-          <a class="daykey day is-filled{% if m.pk == meal.pk %} is-selected is-today{% endif %}" href="{% url 'meals:meal' m.pk %}">
+          <a class="daykey day is-filled{% if m.pk == meal.pk %} is-selected is-today{% endif %}" data-key="{{ m.pk }}" href="{% url 'meals:meal' m.pk %}">
             <span class="dwk">{{ m.get_meal_type_display }}</span>{% if m.time %}<span class="dmon mtime">{{ m.time|time:"H:i" }}</span>{% endif %}
           </a>
         {% endfor %}
       </div></div>
       {% if next %}<a class="daykey arrow" href="{% url 'meals:meal' next.pk %}" aria-label="Next meal"><i class="ph ph-caret-right" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-right" aria-hidden="true"></i></span>{% endif %}
     </nav>
+    <script>dagdaDrum.arrive(document.currentScript.previousElementSibling)</script>
     <h1 class="day-title">{{ meal.get_meal_type_display }} <span class="muted small">{{ meal.date|date:"l j F" }}</span></h1>
     <div class="mv-body">
       <div class="mv-list">

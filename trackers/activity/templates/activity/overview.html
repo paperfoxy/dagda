@@ -12,17 +12,7 @@ burned inside). Below, the week's gym sessions and activities as their own cards
 <div class="split-layout ex-page oa-page av-page">
   <div class="split-main" id="av-main">
     <section class="card daycard expanel"><div class="panel">
-      <nav class="daystrip weekstrip" aria-label="Choose a week">
-        <a class="daykey arrow" href="{{ strip.2.url }}" aria-label="Previous week"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
-        <div class="drum"><div class="days">
-          {% for w in strip %}
-            <a class="daykey day{% if w.today %} is-today{% endif %}{% if w.filled %} is-filled{% endif %}{% if w.selected %} is-selected{% endif %}" href="{{ w.url }}"{% if w.selected %} aria-current="date"{% endif %}>
-              <span class="dwk">wk</span><span class="dnum">{{ w.num }}</span>{% if w.selected %}<span class="dmon">{{ w.start|date:"j M" }}–{{ w.end|date:"j M" }}</span>{% endif %}
-            </a>
-          {% endfor %}
-        </div></div>
-        <a class="daykey arrow" href="{{ strip.4.url }}" aria-label="Next week"><i class="ph ph-caret-right" aria-hidden="true"></i></a>
-      </nav>
+      {% include "includes/drum.html" with drum="activity-week" unit="week" %}
       <h1 class="day-title">{% if is_this_week %}This week{% else %}Week {{ strip.3.num }}{% endif %} <span class="muted small">{{ week|date:"j M" }} – {{ week_end|date:"j M" }}</span></h1>
 
       <div class="ex-deck ex-deck-b">

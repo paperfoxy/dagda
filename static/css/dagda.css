@@ -251,7 +251,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .day-title { margin: 14px 0 10px; }
 /* The days sit on a drum behind a sunk window: days towards the ends narrow as
    they turn away, and shading darkens the curve. Turning keeps the slide animation. */
-.drum { position: relative; flex: 1; min-width: 0; overflow: hidden; border-width: 3px; border-radius: 3px; background: var(--card); }
+.drum { position: relative; flex: 1; min-width: 0; overflow: hidden; border-width: 3px; border-radius: 0; background: var(--card); }
 .drum .days { gap: 0; height: 100%; }
 .drum::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(to right, rgba(0,0,0,.22), rgba(0,0,0,0) 28%, rgba(0,0,0,0) 72%, rgba(0,0,0,.22)),
@@ -264,6 +264,14 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .drum .days > .day:nth-child(1), .drum .days > .day:nth-child(7) { flex-grow: .55; }
 .drum .days > .day:nth-child(2), .drum .days > .day:nth-child(6) { flex-grow: .8; }
 .drum .daykey.is-selected { box-shadow: inset 0 0 0 2px var(--text); }
+/* Numbers shrink towards the ends as the boxes do (Ben, 7 Dec); the drum's turn eases them. */
+.drum .days > .day { --ds: 1; }
+.drum .days > .day:nth-child(1), .drum .days > .day:nth-child(7) { --ds: .62; }
+.drum .days > .day:nth-child(2), .drum .days > .day:nth-child(6) { --ds: .8; }
+.drum .days > .day:nth-child(3), .drum .days > .day:nth-child(5) { --ds: .92; }
+.drum .days > .day.is-selected { --ds: 1; }
+.drum .daykey .dnum, .drum .daykey.is-selected .dnum { font-size: calc(1.7rem * var(--ds)); }
+.drum .daykey .dhead { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Gauges: four LCDs, sunk into the day panel, each a bar of segments running
    top to bottom with a scale from the target down, and a big title in the spare
@@ -389,13 +397,16 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
   .sevenseg .cell { flex-basis: calc((100% - 6px) / 4); padding: 2px 1px; }
 }
 @media (max-width: 520px) {
-  .daystrip, .daystrip .days { gap: 4px; }
+  .daystrip { gap: 4px; }
   .daykey.arrow { width: 30px; }
   .daykey.day:not(.is-selected) .dwk { display: none; }
   .daykey.is-selected .dwk { font-size: .6rem; }
   .drum .daykey.day { gap: 3px; }
-  .drum .daykey .dnum, .drum .daykey.is-selected .dnum { font-size: 1.35rem; }
+  .drum .daykey .dnum, .drum .daykey.is-selected .dnum { font-size: calc(1.35rem * var(--ds)); }
   .drum .daykey .dwk, .drum .daykey .dmon { font-size: .58rem; letter-spacing: .02em; }
+  /* Phone (Ben, 7 Dec): the selected week stacks its number over its dates. */
+  .weekstrip .drum .daykey.is-selected { flex-direction: column; gap: 3px; }
+  .weekstrip .drum .daykey.is-selected .dhead { gap: 3px; }
 }
 
 /* Meals side third: the week at a glance on top, what's left and quick add below. */
@@ -743,10 +754,24 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .share-val small { font-size: .7em; }
 .share-note { margin: 0; font-size: .7rem; color: var(--lcd-dim); }
 .mealstrip .daykey.is-off { opacity: .4; cursor: default; }
-.mealstrip .drum .days > .day { flex-grow: 1 !important; }
-.mealstrip .drum .daykey.is-selected { flex-grow: 1.6 !important; }
+/* Even widths, the pick wider. No !important, so the drum's turn can ease them (Ben, 7 Dec). */
+.mealstrip .drum .days > .day:nth-child(n) { flex-grow: 1; }
+.mealstrip .drum .days > .day.is-selected:nth-child(n) { flex-grow: 1.6; }
 .mealstrip .daykey .dwk { font-size: .85rem; }
 .mealstrip .daykey .mtime { display: block; font-family: var(--mono, ui-monospace, monospace); font-size: .75rem; }
+/* Selector frame (Ben, 7 Dec): on meal and portion strips a frame sits over the selected
+   one and slides to the next (static/js/drum.js); it replaces the selected outline. */
+.drum-frame { position: absolute; top: 0; bottom: 0; left: 0; z-index: 2; pointer-events: none; box-sizing: border-box;
+  border: 3px solid var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 55%, transparent), 0 0 0 1px rgba(0,0,0,.35); }
+.drum-frame::before, .drum-frame::after { content: ""; position: absolute; left: 50%; width: 10px; height: 5px; margin-left: -5px; background: var(--text); }
+.drum-frame::before { top: -1px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.drum-frame::after { bottom: -1px; clip-path: polygon(0 100%, 100% 100%, 50% 0); }
+[data-frame] .drum .daykey.day.is-selected { box-shadow: none; }
+/* The colour fading off the one the frame leaves: a layer of the pick's colour under the labels. */
+[data-frame] .drum .daykey.day { position: relative; }
+[data-frame] .drum .daykey.day > span { position: relative; z-index: 1; }
+.drum-fade { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: var(--accent); }
+.drum .daykey.day.is-today.drum-landing { color: var(--accent2); background: color-mix(in srgb, var(--accent2) 14%, var(--card)); }
 .mv-list { display: flex; flex-direction: column; }
 .mvl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 7px 0; }
 .mvl-dish { font-weight: 700; }
