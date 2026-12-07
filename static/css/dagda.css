@@ -2178,26 +2178,36 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 .cal-viewbar { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
 .cal-viewkeys { display: inline-flex; }
 /* "What I did" under a sliding cover (Ben, 7 Dec): shut on the month, open on the week. */
-/* "What I did" (Ben, 7 Dec): a tape-deck key like Week/Month, in its own hole in the panel.
+/* "What I did" (Ben, 7 Dec): a tape-deck key in its own hole cut in the panel, no housing.
    On the month two plain doors meet over the hole on a stepped seam; for the week they slide
-   apart into the hole's sides and the key rises up, ready to press. */
-.cal-didslot { position: relative; overflow: hidden; }
-.cal-didslot .vs-deck { width: 84px; }
-.cal-didslot .vs-cap { width: 78px; }
-.cal-door { position: absolute; inset: 4px 4px 0; z-index: 4; pointer-events: none; transition: transform .34s cubic-bezier(.55, 0, .6, 1);
+   apart under the panel and the key springs up, filling the hole. */
+.cal-didslot { position: relative; overflow: hidden; display: inline-block; width: 150px; height: 46px; border-radius: 6px;
+  background: #8f8164; box-shadow: inset 0 3px 6px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.55); }
+.cal-didkey { position: absolute; inset: 2px; display: block; text-decoration: none; }
+.did-cap { display: flex; align-items: center; justify-content: center; gap: 6px; height: 100%; border-radius: 4px; box-sizing: border-box;
+  font-family: var(--head); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; color: #3a332c;
+  background: linear-gradient(#f4ecd6, #d4c8aa 80%, #b8aa88); box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 rgba(0,0,0,.18); position: relative; }
+.did-cap i { font-size: 1.1rem; }
+.did-cap::after { content: ""; position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: #4a3a2a; }
+.cal-didkey.is-down .did-cap { transform: translateY(2px); background: linear-gradient(#e2d6b8, #c9bc9b); box-shadow: inset 0 2px 5px rgba(0,0,0,.35); }
+.cal-didkey.is-down .did-cap::after { background: var(--lcd-fg); box-shadow: 0 0 5px var(--lcd-fg), 0 0 2px var(--lcd-fg); }
+.cal-door { position: absolute; inset: 0; z-index: 4; pointer-events: none; transition: transform .34s cubic-bezier(.55, 0, .6, 1);
   background: linear-gradient(#c9bd9f, #b1a383); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(0,0,0,.25); }
 .cal-door-l { clip-path: polygon(0 0, calc(50% + 5px) 0, calc(50% + 5px) 24%, calc(50% - 6px) 40%, calc(50% - 6px) 60%, calc(50% + 6px) 76%, calc(50% + 6px) 100%, 0 100%);
   transform: translateX(calc(-50% - 14px)); }
 .cal-door-r { clip-path: polygon(calc(50% + 6.5px) 0, 100% 0, 100% 100%, calc(50% + 7.5px) 100%, calc(50% + 7.5px) 76%, calc(50% - 4.5px) 60%, calc(50% - 4.5px) 40%, calc(50% + 6.5px) 24%);
   transform: translateX(calc(50% + 14px)); }
 .cal-didslot.is-covered .cal-door, .cal-didslot.is-closing .cal-door { transform: none; }
-.cal-didslot.is-covered .vs-cap, .cal-didslot.is-closing .vs-cap { transform: translateY(8px); box-shadow: none; filter: brightness(.6); transition: transform .15s, filter .15s; }
+.cal-didslot.is-covered .did-cap, .cal-didslot.is-closing .did-cap { transform: translateY(12px) scale(.94); filter: brightness(.55); transition: transform .15s, filter .15s; }
 .cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-door-l { animation: cal-door-l .36s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
 .cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-door-r { animation: cal-door-r .36s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
-.cal-page.is-arriving .cal-didslot:not(.is-covered) .vs-cap { animation: cal-key-rise .34s .5s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.cal-page.is-arriving .cal-didslot:not(.is-covered) .did-cap { animation: cal-key-spring .62s .46s linear backwards; }
 @keyframes cal-door-l { from { transform: none; } to { transform: translateX(calc(-50% - 14px)); } }
 @keyframes cal-door-r { from { transform: none; } to { transform: translateX(calc(50% + 14px)); } }
-@keyframes cal-key-rise { from { transform: translateY(8px); box-shadow: none; filter: brightness(.6); } }
+/* spring loaded: shoots up past flush, bounces and settles */
+@keyframes cal-key-spring { 0% { transform: translateY(12px) scale(.94); filter: brightness(.55); }
+  28% { transform: translateY(-5px) scale(1.03); filter: none; } 46% { transform: translateY(3px) scale(.99); }
+  62% { transform: translateY(-2px); } 78% { transform: translateY(1px); } 100% { transform: none; } }
 
 .monthstrip .dwk { font-size: .7rem; } .monthstrip .dnum { text-transform: uppercase; }
 
