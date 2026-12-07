@@ -1,0 +1,16 @@
+{% comment %}Calendar sync (Phase 7, 0.7.2): read-only lamps from .env, the last round, and a Sync now key. Outside the settings form: the key posts on its own.{% endcomment %}
+<section class="card st-sec" id="st-calendar"><div class="panel">
+  <h2 class="st-h"><i class="ph ph-calendar-dots" aria-hidden="true"></i> Calendar sync</h2>
+  <div class="lcd st-versions ac-list">
+    <div class="st-ver ac-row{% if not cal.enabled %} is-amber{% endif %}"><span><i class="st-led" aria-hidden="true"></i>Server</span><b>{% if cal.enabled %}{{ cal.url }}{% else %}not set{% endif %}</b></div>
+    {% if cal.enabled %}
+      <div class="st-ver ac-row{% if cal.error %} is-bad{% elif not cal.synced %} is-amber{% endif %}"><span><i class="st-led" aria-hidden="true"></i>Last sync</span><b>{% if cal.synced %}{{ cal.synced|date:"D j M H:i" }}{% else %}not yet{% endif %}</b></div>
+      {% if cal.error %}<div class="st-ver ac-row is-bad"><span><i class="st-led" aria-hidden="true"></i>Failing since {{ cal.failing_since|date:"H:i" }}</span><b>{{ cal.error|truncatechars:60 }}</b></div>{% endif %}
+      <div class="st-ver ac-row{% if cal.waiting %} is-amber{% endif %}"><span><i class="st-led" aria-hidden="true"></i>Waiting to send</span><b>{{ cal.waiting }}</b></div>
+    {% endif %}
+  </div>
+  {% if cal.enabled %}
+    <form method="post" action="{% url 'calendar:sync_now' %}">{% csrf_token %}<button type="submit" class="btn mv-key"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Sync now</button></form>
+  {% endif %}
+  <p class="muted small">Set CALDAV_URL, CALDAV_USERNAME and CALDAV_PASSWORD in .env. See the README's “Calendar sync” section for Radicale, Pangolin and DAVx⁵.</p>
+</div></section>

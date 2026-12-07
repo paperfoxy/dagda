@@ -1,0 +1,23 @@
+# Radicale settings for Dagda (Phase 7). Logins come from ./users (bcrypt htpasswd).
+[server]
+hosts = 0.0.0.0:5232
+
+[auth]
+type = htpasswd
+htpasswd_filename = /config/users
+htpasswd_encryption = bcrypt
+# Slow down password guessing from outside (seconds after a failed login)
+delay = 2
+
+[rights]
+# Each user sees only their own calendars
+type = owner_only
+
+[storage]
+filesystem_folder = /data/collections
+
+[web]
+type = internal
+
+[logging]
+level = warning

@@ -30,6 +30,7 @@ from journal.models import (
     Note,
     Profile,
 )
+from trackers.calendar import views as calendar_views
 
 logger = logging.getLogger(__name__)
 
@@ -491,6 +492,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
                 ("brigit", "What brigit knows", "brain"),
                 ("devices", "Devices", "plugs-connected"),
                 ("access", "Outside access", "globe-hemisphere-west"),
+                ("calendar", "Calendar sync", "calendar-dots"),
                 ("import", "Import", "upload-simple"),
                 ("about", "About", "cpu"),
             ],
@@ -504,6 +506,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             **alert_settings.context(),
             **device_views.context(request),
             "access": access_status(request),
+            "cal": calendar_views.settings_context(),
         },
     )
 

@@ -119,6 +119,9 @@ git-ignored `.env` file next to `manage.py`.
 | `DAGDA_LOGIN_LOCK_MINUTES` | `15` | …for this long. |
 | `DAGDA_API_RATE_PER_MINUTE` | `30` | Requests per minute per device token. |
 | `NTFY_URL` | empty | ntfy server for phone alerts, e.g. `https://ntfy.paperfox.uk`. |
+| `CALDAV_URL` | empty | Dagda's calendar on the CalDAV server, e.g. `http://docker.lan:5232/ben/dagda/`. Empty: nothing syncs. |
+| `CALDAV_USERNAME` / `CALDAV_PASSWORD` | empty | Radicale login for it. |
+| `CALDAV_SYNC_MINUTES` | `5` | How often the worker syncs the calendar. |
 | `NTFY_TOPIC` | empty | e.g. `dagda`. Both must be set for pushes. |
 | `NTFY_TOKEN` | empty | Access token, if the server needs one (or `NTFY_USER` and `NTFY_PASSWORD`). |
 | `DAGDA_DB_PATH` | `./db.sqlite3` | Keep it outside the checkout in production. |
@@ -508,7 +511,41 @@ answered from it. Undoing a cancel on the History page brings the event back.
 - Dates here are calendar dates, not Dagda days.
 
 The Calendar page (`/calendar/`, in the Dagda menu) is a plain four-week agenda for now.
-CalDAV sync with your phone (Radicale + DAVx⁵) comes next in Phase 7.
+
+### Calendar sync
+
+Dagda's events sync both ways with one calendar on a Radicale CalDAV server, and DAVx⁵
+puts that calendar in your phone's calendar app. Dagda keeps its own copy: a change here
+is sent straight away (or on the next round if the server is down), and every 5 minutes
+the worker takes in what changed on the phone. If an event was changed on both sides in
+between, the phone's version is kept and the bell says what was lost. Alarms and anything
+else the phone adds to an event are kept when Dagda edits it. Settings → Calendar sync
+shows the last round and has a Sync now key; an alert fires if syncing fails for 30
+minutes.
+
+Setting it up:
+
+1. **Radicale on the docker server.** Copy `deploy/radicale/` there, then make the login
+   (bcrypt) and start it:
+   ```
+   cd radicale
+   docker run --rm httpd:alpine htpasswd -nbB ben 'a-long-password' > config/users
+   docker compose up -d
+   ```
+   The calendars live in `radicale/data/`: back that folder up.
+2. **Dagda.** In `.env` set `CALDAV_URL=http://<docker server>:5232/ben/dagda/`,
+   `CALDAV_USERNAME=ben` and `CALDAV_PASSWORD`, restart Dagda and the worker, then run
+   `uv run python manage.py calendar_check --create --sync`. It makes the calendar
+   (named "Dagda"), writes and deletes a test event, and sends every event so far.
+3. **Pangolin.** Add an HTTP resource, e.g. `cal.paperfox.uk`, pointing at
+   `<docker server>:5232`, and turn Pangolin's own sign-in off for it (or add a Bypass
+   Auth rule on path `*`): DAVx⁵ can't get past Pangolin's login page. Radicale's login
+   (bcrypt, with a delay after a wrong password) protects it instead.
+4. **The phone.** Install DAVx⁵ (free on F-Droid, small fee on Google Play). Add an
+   account, "Login with URL and user name": `https://cal.paperfox.uk/`, `ben` and the
+   password. Tick the Dagda calendar under CalDAV. It then shows in your phone's calendar
+   app beside your other calendars. For a reminder on every event, set a default alarm in
+   DAVx⁵'s account settings.
 
 ## Development
 
@@ -640,6 +677,7 @@ How the current versions were reached:
 | | Phase 6 | Steps page: the day climbing to the goal with hourly bars, opened from the Steps panels | 0.3.0 |
 | | Phase 6 | Fix: a day's total spread evenly over the hours keeps its calendar date instead of losing 00:00-05:00 to the day before | 0.3.1 |
 | Calendar | Phase 7 | Added: events typed in plain words ("dentist Tuesday 3pm"), moved, cancelled and asked about; a plain agenda page | 0.1.0 |
+| | Phase 7 | Two-way CalDAV sync with Radicale (phone via DAVx⁵): push on save, 5-minute pull, phone wins clashes; Settings → Calendar sync, `calendar_check`, sync-failing alert | 0.2.0 |
 
 ## Layout
 
