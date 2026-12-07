@@ -2156,32 +2156,10 @@ a.cal-clashlink { color: inherit; text-decoration: none; border-bottom: 2px soli
 .cal-evto { font-size: .85rem; }
 .cal-evclock .cal-evtime { margin-top: 0; }
 @media (max-width: 640px) { .cal-evtitle { font-size: 1.9rem; } .cal-evday .cal-away { font-size: 1.7rem; } }
-/* Calendar side third MOCK (7 Dec): A readouts | B week at a glance */
-.cal-mockkeys { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+/* Calendar side third (Ben, 7 Dec): next up readouts, week at a glance */
 a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 .cal-sn-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-left: 10px; border-left: 5px solid var(--kc); margin-bottom: 10px; }
 .cal-sn-title b { font-family: var(--head, inherit); font-size: 1.5rem; line-height: 1.1; }
-.cal-tlist { display: flex; flex-direction: column; padding: 6px 14px; }
-.cal-titem { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 0; text-decoration: none; color: var(--lcd-fg); }
-.cal-titem + .cal-titem { border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 18%, transparent); }
-.cal-ttime { font-family: var(--mono); font-size: 1.3rem; color: var(--kc, var(--lcd-fg)); }
-.cal-tname { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
-.cal-titem.is-hol .cal-ttime, .cal-titem.is-hol .cal-tname { color: var(--hol); }
-.cal-tfree { margin: 8px 0; color: var(--lcd-dim); }
-.cal-lamps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 12px 10px; text-align: center; }
-.cal-lamp { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--lcd-dim); }
-.cal-lamp i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--lcd-fg) 20%, transparent); font-style: normal; color: #10140c; font-size: 1rem; }
-.cal-lamp.is-planned i { border-color: var(--k-gym); box-shadow: 0 0 6px color-mix(in srgb, var(--k-gym) 50%, transparent); }
-.cal-lamp.is-done i { background: var(--k-gym); box-shadow: 0 0 12px var(--k-gym); }
-.cal-lamp.is-missed i { border-color: var(--over, #ff2b3d); box-shadow: none; }
-.cal-lamp.is-today span { color: var(--lcd-fg); font-weight: 700; }
-.cal-lamp.is-holiday span { color: var(--hol); }
-.cal-lampkey { margin: 8px 2px 0; }
-.cal-nrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; border-left: 4px solid var(--kc); }
-.cal-nrow .cal-away { font-size: 1.4rem; }
-.cal-nmain { display: flex; flex-direction: column; gap: 2px; }
-.cal-nmain b { font-size: 1.15rem; color: var(--lcd-fg); }
-.cal-nmain span { color: var(--lcd-dim); font-size: .85rem; }
 .cal-glance { display: flex; flex-direction: column; padding: 6px 12px; }
 .cal-grow { display: grid; grid-template-columns: 4.2em 4em minmax(40px, 1fr) 3em 1.4em; gap: 8px; align-items: center; padding: 7px 0; }
 .cal-grow + .cal-grow { border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 14%, transparent); }
@@ -2193,4 +2171,7 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 .cal-gbar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--lcd-fg) 12%, transparent); overflow: hidden; }
 .cal-gbar i { display: block; height: 100%; background: var(--lcd-fg); box-shadow: 0 0 6px var(--lcd-fg); }
 .cal-gh { font-family: var(--mono); color: var(--lcd-dim); text-align: right; font-size: .9rem; }
-.cal-ggym { color: var(--k-gym); }
+.cal-ggym { display: grid; place-items: center; font-size: 1.1rem; }
+.cal-ggym.is-planned { color: color-mix(in srgb, var(--k-gym) 45%, transparent); }
+.cal-ggym.is-done { color: var(--k-gym); filter: drop-shadow(0 0 6px var(--k-gym)); font-size: 1.25rem; }
+.cal-ggym.is-missed { color: var(--over, #ff2b3d); opacity: .85; }

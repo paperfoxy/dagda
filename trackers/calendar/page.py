@@ -136,29 +136,26 @@ def _away(day: date, today: date) -> str:
     return {0: "today", 1: "tomorrow"}.get(n, f"in {n} days")
 
 
+def _gym_state(planned: bool, done: bool, day: date, today: date) -> str:
+    """ "done" (a workout was logged), "planned" (still to come), "missed" (planned, the day
+    has gone with no workout), or "" (no gym that day)."""
+    if done:
+        return "done"
+    if not planned:
+        return ""
+    return "missed" if day < today else "planned"
+
+
 def _side(today: date, now: datetime, week: date, off: set[date], did: dict) -> dict:
-    """MOCK (7 Dec): the side third two ways, ?side=a readouts | ?side=b week at a glance."""
+    """The side third (Ben, 7 Dec): next up as the drawer's two readouts, then the week at a
+    glance (kind dots, busy hours, a gym icon that is planned, done or missed), then sync."""
     last = week + timedelta(days=6)
-    todays = services.between(today, today)
     coming = [e for e in services.between(today, today + timedelta(days=60)) if e.start > now]
     nxt = next((e for e in coming if e.kind != "gym"), None)
     week_events = services.between(week, last)
     gym_planned = [e for e in week_events if e.kind == "gym"]
     gym_days = {e.first_day for e in gym_planned}
     done_days = {d for d, items in did.items() if any(g["icon"] == "barbell" for g in items)}
-    lamps = []
-    for i in range(7):
-        d = week + timedelta(days=i)
-        lamps.append(
-            {
-                "day": d,
-                "planned": d in gym_days,
-                "done": d in done_days,
-                "past": d < today,
-                "today": d == today,
-                "holiday": d in off,
-            }
-        )
     glance = []
     for i in range(7):
         d = week + timedelta(days=i)
@@ -172,26 +169,15 @@ def _side(today: date, now: datetime, week: date, off: set[date], did: dict) -> 
                 "busy_pct": min(100, round(busy / (16 * 60) * 100)),
                 "holiday": d in off,
                 "today": d == today,
-                "gym": d in gym_days,
+                "gym": _gym_state(d in gym_days, d in done_days, d, today),
             }
         )
-    from trackers.calendar.models import Holiday
-
-    marked = list(Holiday.objects.filter(day__gte=today).order_by("day")[:4])
-    later_today = [e for e in todays if e.all_day or e.end > now]
     home = Calendar.objects.filter(is_default=True).first()
     return {
-        "today_events": todays,
-        "later_today": later_today,
         "next": nxt,
         "next_in": (nxt.first_day - today).days if nxt else None,
         "next_away": _away(nxt.first_day, today) if nxt else "",
-        "gym": gym_planned,
-        "lamps": lamps,
-        "gym_planned_n": len(gym_days),
-        "gym_done_n": len(gym_days & done_days),
         "glance": glance,
-        "marked": marked,
         "sync_on": sync.enabled(),
         "synced": home.last_synced_at if home else None,
         "sync_error": home.last_error if home else "",
@@ -218,7 +204,6 @@ def context(request) -> dict:
         "did_toggle": f"{reverse('calendar:agenda')}?week={week.isoformat()}"
         f"&did={'0' if show_did else '1'}",
         "side": _side(today, now, week, off, did),
-        "side_v": "b" if request.GET.get("side") == "b" else "a",
         "grid": _grid(week, events, did, today, now, show_did, off),
         "phone_rows": _rows(week, last, events, did, today, show_did, off),
         "open_event": request.GET.get("event", "")

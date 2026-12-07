@@ -608,3 +608,14 @@ def test_the_event_and_its_form_come_as_a_drawer(logged_in):
     assert saved.status_code == 302 and saved.url.endswith("?week=2026-12-10")
     page = logged_in.get(reverse("calendar:agenda") + f"?week=2026-12-07&event={e.pk}")
     assert f'data-open-url="/calendar/event/{e.pk}/"' in page.content.decode()
+
+
+def test_the_week_rows_show_gym_planned_done_or_missed():
+    from trackers.calendar.page import _gym_state
+
+    today = date(2026, 12, 9)
+    assert _gym_state(True, True, date(2026, 12, 7), today) == "done"
+    assert _gym_state(True, False, date(2026, 12, 7), today) == "missed"
+    assert _gym_state(True, False, today, today) == "planned"
+    assert _gym_state(False, True, date(2026, 12, 8), today) == "done"
+    assert _gym_state(False, False, date(2026, 12, 8), today) == ""

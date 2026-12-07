@@ -44,12 +44,9 @@ Side third: today, next up, gym days this week, sync and other calendars.
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="cal-side" aria-expanded="false" aria-label="Today and next up"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
   <aside class="split-side mv-side" id="cal-side" aria-label="Today and next up">
-    {% comment %}MOCK (7 Dec): ?side=a readouts like the event drawer | ?side=b the week at a glance{% endcomment %}
-    <div class="cal-mockkeys"><span class="muted small">Side mock:</span> <a class="key fl-key{% if side_v == 'a' %} is-down{% endif %}" href="?week={{ week|date:'Y-m-d' }}&side=a">A readouts</a> <a class="key fl-key{% if side_v == 'b' %} is-down{% endif %}" href="?week={{ week|date:'Y-m-d' }}&side=b">B week at a glance</a></div>
     {% if side.next %}<section class="card sidepanel">
       <h2>Next up</h2>
       {% with n=side.next %}
-      {% if side_v == "a" %}
         <a class="cal-sidelink" data-cal-open href="{% url 'calendar:event' n.pk %}{% if n.rrule %}?on={{ n.first_day|date:'Y-m-d' }}{% endif %}">
           <div class="cal-sn-title k-{{ n.kind }}"><b>{{ n.title }}</b><span class="cal-kindtag"><i class="cal-kdot" aria-hidden="true"></i>{{ n.get_kind_display }}</span></div>
           <div class="cal-evwhen2">
@@ -57,28 +54,9 @@ Side third: today, next up, gym days this week, sync and other calendars.
             <div class="lcd cal-evclock k-{{ n.kind }}">{% if n.all_day %}<span class="cal-evtime">All day</span>{% else %}<span class="cal-evtime">{{ n.start|time:"H:i" }}<small>–</small>{{ n.end|time:"H:i" }}</span>{% endif %}{% if n.location %}<span class="cal-evlen"><i class="ph ph-map-pin" aria-hidden="true"></i> {{ n.location }}</span>{% endif %}</div>
           </div>
         </a>
-      {% else %}
-        <a class="lcd cal-sidelink cal-nrow k-{{ n.kind }}" data-cal-open href="{% url 'calendar:event' n.pk %}{% if n.rrule %}?on={{ n.first_day|date:'Y-m-d' }}{% endif %}"><span class="cal-away">{{ side.next_away }}</span><span class="cal-nmain"><b>{{ n.title }}</b><span>{{ n.start|date:"D j M" }}{% if not n.all_day %} · {{ n.start|time:"H:i" }}{% endif %}{% if n.location %} · {{ n.location }}{% endif %}</span></span></a>
-      {% endif %}
       {% endwith %}
     </section>{% endif %}
 
-    {% if side_v == "a" %}
-    <section class="card sidepanel">
-      <h2>Rest of today <span class="muted small">{{ today|date:"D j M" }}</span></h2>
-      <div class="lcd cal-tlist">
-        {% for e in side.later_today %}<a class="cal-titem k-{{ e.kind }}" data-cal-open href="{% url 'calendar:event' e.pk %}{% if e.rrule %}?on={{ today|date:'Y-m-d' }}{% endif %}"><span class="cal-ttime">{% if e.all_day %}all day{% else %}{{ e.start|time:"H:i" }}{% endif %}</span><span class="cal-tname"><i class="cal-kdot" aria-hidden="true"></i>{{ e.title }}</span></a>
-        {% empty %}<p class="cal-tfree">Nothing else on today.</p>{% endfor %}
-      </div>
-    </section>
-    <section class="card sidepanel">
-      <h2>Gym this week <span class="muted small">{{ side.gym_done_n }} of {{ side.gym_planned_n }} done</span></h2>
-      <div class="lcd cal-lamps">
-        {% for l in side.lamps %}<div class="cal-lamp{% if l.planned %} is-planned{% endif %}{% if l.done %} is-done{% endif %}{% if l.past and l.planned and not l.done %} is-missed{% endif %}{% if l.today %} is-today{% endif %}{% if l.holiday %} is-holiday{% endif %}"><i aria-hidden="true">{% if l.done %}<span class="ph ph-check-fat"></span>{% endif %}</i><span>{{ l.day|date:"D"|slice:":2" }}</span></div>{% endfor %}
-      </div>
-      <p class="muted small cal-lampkey">Lit: gym planned. Ticked: a workout was logged that day.</p>
-    </section>
-    {% else %}
     <section class="card sidepanel">
       <h2>This week</h2>
       <div class="lcd cal-glance">
@@ -87,15 +65,10 @@ Side third: today, next up, gym days this week, sync and other calendars.
           <span class="cal-gdots">{% for e in g.events|slice:":6" %}<i class="cal-kdot k-{{ e.kind }}" title="{{ e.title }}"></i>{% endfor %}</span>
           <span class="cal-gbar"><i style="width: {{ g.busy_pct }}%"></i></span>
           <span class="cal-gh">{% if g.busy_h %}{{ g.busy_h|floatformat:"-1" }}h{% else %}free{% endif %}</span>
-          <span class="cal-ggym">{% if g.gym %}<span class="ph ph-barbell" title="Gym planned"></span>{% endif %}</span>
+          <span class="cal-ggym{% if g.gym %} is-{{ g.gym }}{% endif %}">{% if g.gym == "done" %}<span class="ph-fill ph-barbell" title="Gym done"></span>{% elif g.gym == "missed" %}<span class="ph ph-barbell" title="Gym planned, no workout logged"></span>{% elif g.gym == "planned" %}<span class="ph ph-barbell" title="Gym planned"></span>{% endif %}</span>
         </div>{% endfor %}
       </div>
     </section>
-    <section class="card sidepanel">
-      <h2>Days off coming</h2>
-      <div class="lcd cal-tlist">{% for h in side.marked %}<div class="cal-titem is-hol"><span class="cal-ttime">{{ h.day|date:"D" }}</span><span class="cal-tname">{{ h.day|date:"j F" }}</span></div>{% empty %}<p class="cal-tfree">No weekdays marked off. Tap a day name to mark one.</p>{% endfor %}</div>
-    </section>
-    {% endif %}
 
     <section class="card sidepanel">
       <h2>Sync</h2>
