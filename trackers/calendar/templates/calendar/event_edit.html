@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ e.title }} · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'calendar:event' e.pk as u %}{% include "includes/back.html" with url=u label=e.title %}{% endblock %}
+{% block content %}
+{% comment %}
+Edit an event (a series as a whole): kind as keys, the title, then when in sunk LCD boxes
+(an all-day key swaps the times for a last day), where and notes. Saving sends it to the
+phone straight away.
+{% endcomment %}
+<div class="split-layout mv fe cal-ev">
+  <div class="split-main">
+  <form method="post" class="card daycard" data-cal-edit><div class="panel">
+    {% include "calendar/_event_form.html" %}
+  </div></form>
+  </div>
+</div>
+{% endblock %}

@@ -165,3 +165,17 @@ class PendingDelete(models.Model):
 
     def __str__(self) -> str:
         return self.title or self.href
+
+
+class Holiday(models.Model):
+    """A weekday off, marked in Dagda (Ben, 7 Dec). Weekends always count as holidays and
+    aren't stored. Kept here only, never sent to the calendar server."""
+
+    day = models.DateField(unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["day"]
+
+    def __str__(self) -> str:
+        return f"Holiday {self.day:%Y-%m-%d}"

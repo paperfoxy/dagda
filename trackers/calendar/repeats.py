@@ -7,6 +7,7 @@ is changed on the phone."""
 from __future__ import annotations
 
 import copy
+import re
 from datetime import date, datetime, timedelta
 
 import recurring_ical_events
@@ -43,6 +44,17 @@ def rule_for(repeat: str, first: date, until: date | None) -> str:
     if until:
         rule += f";UNTIL={until:%Y%m%d}T235959Z"
     return rule
+
+
+def moved_rule(rule: str, day: date) -> str:
+    """A monthly rule names its date or weekday, so it follows the series to a new first
+    date (keeping any end). Other rules don't name a date and stay as they are."""
+    if not rule.startswith("FREQ=MONTHLY"):
+        return rule
+    kind = "monthly on the weekday" if "BYDAY" in rule else "monthly on the date"
+    until = re.search(r"UNTIL=(\d{8})", rule)
+    last = date(int(until[1][:4]), int(until[1][4:6]), int(until[1][6:])) if until else None
+    return rule_for(kind, day, last)
 
 
 def describe_rule(rule: str) -> str:

@@ -130,3 +130,16 @@ def claim_records(entry, job) -> None:
     Event.objects.filter(cancelled_by_entry=entry, cancelled_by_job__isnull=True).update(
         cancelled_by_job=job
     )
+
+
+def holidays(first: date, last: date) -> set[date]:
+    """Days off from first to last: every weekend, plus weekdays marked in Dagda."""
+    from trackers.calendar.models import Holiday
+
+    out = set(Holiday.objects.filter(day__gte=first, day__lte=last).values_list("day", flat=True))
+    d = first
+    while d <= last:
+        if d.weekday() >= 5:
+            out.add(d)
+        d += timedelta(days=1)
+    return out

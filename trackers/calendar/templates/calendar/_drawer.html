@@ -1,0 +1,25 @@
+{% comment %}
+The Calendar page's left drawer (Ben, 7 Dec): tapping an event slides its view in from the
+left; Edit swaps the form into the same drawer, and saving reloads the week. No close key:
+a tap outside or Escape shuts it (static/js/dagda.js, [data-cal-open]).
+{% endcomment %}
+{% if editing %}
+<form method="post" action="{% url 'calendar:event_edit' e.pk %}?drawer=1" class="cal-ev cal-drform" data-cal-form>
+  {% include "calendar/_event_form.html" %}
+</form>
+{% else %}
+<div class="cal-ev">
+  {% include "calendar/_event_body.html" %}
+  <div class="cal-drkeys">
+    {% if read_only %}
+      <p class="mv-note"><i class="ph ph-lock-simple" aria-hidden="true"></i> {{ e.calendar.name }} is a read-only calendar, so change it where it comes from.</p>
+    {% else %}
+      <div class="mv-bigkeys">
+        <a class="btn primary mv-key big" href="{% url 'calendar:event_edit' e.pk %}" data-cal-open><i class="ph ph-pencil-simple" aria-hidden="true"></i><span class="mv-label"> {% if e.rrule %}Edit series{% else %}Edit{% endif %}</span></a>
+        {% url 'calendar:event_delete' e.pk as del_u %}{% if e.rrule %}{% include "includes/delete_key.html" with url=del_u label="Delete series" %}{% else %}{% include "includes/delete_key.html" with url=del_u label="Delete" %}{% endif %}
+      </div>
+      {% if e.rrule %}<p class="muted small cal-evhint">Edits here change every date. To change or skip just one date, do it on your phone.</p>{% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endif %}

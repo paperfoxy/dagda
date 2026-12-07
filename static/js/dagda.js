@@ -745,3 +745,38 @@ document.addEventListener("click", (e) => {
   else scan();
   document.addEventListener("htmx:afterSwap", scan);
 })();
+
+/* Calendar: an event's view and edit slide in from the left in a drawer (Ben, 7 Dec).
+   [data-cal-open] links load into it; the edit form posts from it and a save reloads the
+   week. No close key: a tap outside it or Escape shuts it. Without the drawer (an event's
+   own page) the links just go to their pages. */
+(() => {
+  const drawer = () => document.getElementById("cal-drawer");
+  const shut = (d) => { d.classList.remove("is-in"); d.classList.add("is-out"); setTimeout(() => { d.close(); d.classList.remove("is-out"); }, 180); };
+  const fill = (d, html) => {
+    const body = d.querySelector("[data-cal-body]");
+    body.innerHTML = html; body.scrollTop = 0;
+    if (window.htmx) htmx.process(body);
+    if (!d.open) { d.showModal(); d.classList.add("is-in"); }
+  };
+  const load = async (d, href) => {
+    const url = new URL(href, location.href); url.searchParams.set("drawer", "1");
+    const r = await fetch(url, { headers: { "X-Requested-With": "fetch" } });
+    if (r.ok) fill(d, await r.text()); else location.href = href;
+  };
+  document.addEventListener("click", (e) => {
+    const d = drawer(); if (!d) return;
+    const link = e.target.closest("[data-cal-open]");
+    if (link) { e.preventDefault(); load(d, link.href); return; }
+    if (e.target === d) shut(d);
+  });
+  document.addEventListener("submit", async (e) => {
+    const form = e.target.closest("[data-cal-form]"), d = drawer();
+    if (!form || !d) return;
+    e.preventDefault();
+    const r = await fetch(form.action, { method: "POST", body: new FormData(form) });
+    if (r.redirected) location.href = r.url; else fill(d, await r.text());
+  });
+  document.addEventListener("keydown", (e) => { const d = drawer(); if (e.key === "Escape" && d?.open) { e.preventDefault(); shut(d); } });
+  document.addEventListener("DOMContentLoaded", () => { const d = drawer(); if (d?.dataset.openUrl) load(d, d.dataset.openUrl); });
+})();
