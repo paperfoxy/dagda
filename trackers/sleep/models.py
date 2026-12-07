@@ -1,7 +1,8 @@
-"""Sleep (Phase 6): one row per night, from falling asleep to waking. A night counts to
-the day Ben wakes on (Ben, 6 Dec), so Saturday's sleep is Friday night into Saturday
-morning. Typed for now; Sleep as Android nights arrive through Health Connect later,
-with their stages, and take precedence over typed ones."""
+"""Sleep (Phase 6): one row per sleep, from falling asleep to waking. A night counts to
+the morning Ben wakes on (Ben, 6 Dec), so Saturday's sleep is Friday night into Saturday
+morning. Every sleep from 18:00 the evening before to 14:00 adds up to that night, so an
+evening nap before bed is part of it; one ending in the afternoon is a nap (Ben, 7 Dec).
+Typed, or Sleep as Android's through Health Connect, which take precedence."""
 
 from __future__ import annotations
 
@@ -21,6 +22,11 @@ STAGE_NAMES = {
     "7": "awake in bed",
 }
 AWAKE_STAGES = {"awake", "out of bed", "awake in bed"}
+
+# A night is sleep that ends between 18:00 and 14:00 the next day (Ben, 7 Dec): all of it
+# adds up to that morning's night. Sleep ending between 14:00 and 18:00 is a nap.
+NIGHT_FROM_H = 18
+NIGHT_TO_H = 14
 
 
 def stage_name(raw) -> str:
@@ -70,10 +76,22 @@ class Night(models.Model):
 
     @property
     def day(self):
-        """The day it counts to: the Dagda day Ben woke on."""
-        from dagda.days import day_of
+        """The day it counts to (Ben, 7 Dec): sleep ending from 18:00 to 14:00 is part of
+        the next morning's night, so an evening nap before bed joins the night after it.
+        Sleep ending from 14:00 to 18:00 is a daytime nap on its own day."""
+        from datetime import timedelta
 
-        return day_of(self.woke_at)
+        from django.utils import timezone
+
+        woke = timezone.localtime(self.woke_at)
+        return woke.date() + timedelta(days=1) if woke.hour >= NIGHT_FROM_H else woke.date()
+
+    @property
+    def is_nap(self) -> bool:
+        """Woke in the afternoon (14:00 to 18:00): a nap, not part of a night."""
+        from django.utils import timezone
+
+        return NIGHT_TO_H <= timezone.localtime(self.woke_at).hour < NIGHT_FROM_H
 
     @property
     def in_bed_minutes(self) -> int:
