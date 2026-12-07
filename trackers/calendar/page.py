@@ -248,8 +248,8 @@ def _month(first: date, today: date) -> dict:
                     "gym_dx": (d.toordinal() * 37) % 41,
                     "gym_dy": (d.toordinal() * 23) % 31,
                     # the lit LCD behind it lines up a few px off (Ben, 7 Dec)
-                    "gym_mx": (d.toordinal() * 13) % 9 - 4,
-                    "gym_my": (d.toordinal() * 17) % 9 - 4,
+                    "gym_mx": ((d.toordinal() * 13) % 5 - 2) / 2,
+                    "gym_my": ((d.toordinal() * 17) % 5 - 2) / 2,
                     "busy_pct": min(100, round(busy / (12 * 60) * 100)),
                     "week_url": f"{reverse('calendar:agenda')}?week={d.isoformat()}",
                 }
@@ -298,7 +298,6 @@ def context(request) -> dict:
             month_strip=_month_strip(first, today),
         )
     ctx["week_url"] = f"{reverse('calendar:agenda')}?week={week.isoformat()}"
-    ctx["gl"] = request.GET.get("gl") if request.GET.get("gl") in ("a", "b", "c") else "a"  # MOCK
     ctx["month_url"] = f"{reverse('calendar:agenda')}?month={week:%Y-%m}"
     return ctx
 

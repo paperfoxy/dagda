@@ -20,7 +20,7 @@ Side third: today, next up, gym days this week, sync and other calendars.
         {% include "includes/drum.html" with drum="cal-month" unit="month" strip=month_strip %}
         <h1 class="day-title">Calendar <span class="muted small">{{ month.first|date:"F Y" }}</span>
           {% include "calendar/_viewswitch.html" %}</h1>
-        <div class="cal-wall gl-{{ gl }}" data-week-url="{{ week_url }}">
+        <div class="cal-wall" data-week-url="{{ week_url }}">
           <div class="cal-wgrid lcd" style="--weeks: {{ month.weeks|length }}">
             {% for row in month.rows %}
               <div class="cal-wday{% if row.0.weekend %} is-holiday{% endif %}">{{ row.0.day|date:"D"|upper }}</div>
