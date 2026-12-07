@@ -419,19 +419,16 @@ def meal_view(request, pk: int):
                     "food": item.food,
                     "amount": item.amount_label(),
                     "n": nutrition,
-                    "bars": macro_bar(nutrition),
                 }
             )
         diffs = services.dish_differences(group.dish) if group.dish else []
         groups.append({"dish": group.dish, "rows": rows, "n": group.nutrition(), "diffs": diffs})
     share = meal_share(totals, day.total, targets)
     sources = macro_sources(groups, totals)
-    variant = request.GET.get("v", "a") if request.GET.get("v") in ("a", "b", "c") else "a"
     return render(
         request,
         "meals/meal_view.html",
         {
-            "v": variant,
             "sources": sources,
             "meal": meal,
             "totals": totals,
@@ -447,47 +444,47 @@ def meal_view(request, pk: int):
     )
 
 
-SOURCE_KEYS = (("kcal", "kcal", ""), ("carbs", "carbs_g", "g"), ("fat", "fat_g", "g"), ("protein", "protein_g", "g"))
-SOURCE_SHADES = (100, 72, 52, 38, 28, 22)  # brightness of each source on a stacked strip, biggest first
+SOURCE_KEYS = (
+    ("kcal", "kcal", ""),
+    ("carbs", "carbs_g", "g"),
+    ("fat", "fat_g", "g"),
+    ("protein", "protein_g", "g"),
+)
 
 
 def macro_sources(groups: list[dict], totals) -> list[dict]:
-    """Which foods gave the meal its kcal and each macro. Puts a `srcs` list (one per macro, in SOURCE_KEYS order) on every row
-    (value, percent of the meal's total, bar width against the biggest source, rank) and
-    returns one entry per macro with its foods biggest first, for the stacked strips."""
+    """Which foods gave the meal its kcal and each macro, for the meal view's sources
+    table. Puts a `srcs` list (one cell per macro, in SOURCE_KEYS order: value, percent
+    of the meal's total, and whether it's the biggest source) on every food row and on
+    every dish, and returns the table's columns with the meal's totals."""
     rows = [r for g in groups for r in g["rows"]]
-    out = []
+    columns = []
     for key, attr, unit in SOURCE_KEYS:
         whole = getattr(totals, attr) or 0
-        ranked = sorted(rows, key=lambda r: getattr(r["n"], attr), reverse=True)
-        biggest = getattr(ranked[0]["n"], attr) if ranked else 0
-        parts = []
-        for rank, r in enumerate(ranked, 1):
+        biggest = max((getattr(r["n"], attr) for r in rows), default=0)
+        crowned = False
+        for r in rows:
             value = getattr(r["n"], attr)
-            pct = value * 100 / whole if whole else 0
-            src = {
-                "key": key,
-                "value": value,
-                "unit": unit,
-                "pct": round(pct),
-                "w": round(value * 100 / biggest, 1) if biggest else 0,
-                "rank": rank if value > 0 else None,
-                "top": rank == 1 and value > 0,
-            }
-            r.setdefault("srcs", []).append(src)
-            if value > 0:
-                parts.append(
-                    {"name": r["name"], "pct": round(pct), "w": round(pct, 2), "value": value,
-                     "shade": SOURCE_SHADES[min(rank, len(SOURCE_SHADES)) - 1]}
-                )
+            # One food wears the mark per column, even when two tie.
+            top = not crowned and value > 0 and value == biggest
+            crowned = crowned or top
+            r.setdefault("srcs", []).append(source_cell(key, value, whole, top))
         for g in groups:
             if g["dish"]:
-                value = getattr(g["n"], attr)
                 g.setdefault("srcs", []).append(
-                    {"key": key, "value": value, "unit": unit, "pct": round(value * 100 / whole) if whole else 0}
+                    source_cell(key, getattr(g["n"], attr), whole, False)
                 )
-        out.append({"key": key, "total": whole, "unit": unit, "parts": parts, "top": parts[:3]})
-    return out
+        columns.append({"key": key, "total": whole, "unit": unit})
+    return columns
+
+
+def source_cell(key: str, value: float, whole: float, top: bool) -> dict:
+    return {
+        "key": key,
+        "value": value,
+        "pct": round(value * 100 / whole) if whole else 0,
+        "top": top,
+    }
 
 
 def macro_bar(nutrition) -> list[dict]:
