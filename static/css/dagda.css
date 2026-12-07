@@ -2175,3 +2175,62 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 .cal-ggym.is-planned { color: color-mix(in srgb, var(--k-gym) 45%, transparent); }
 .cal-ggym.is-done { color: var(--k-gym); filter: drop-shadow(0 0 6px var(--k-gym)); font-size: 1.25rem; }
 .cal-ggym.is-missed { color: var(--over, #ff2b3d); opacity: .85; }
+/* Week / Month keys, month drum */
+.cal-viewkeys { display: inline-flex; gap: 4px; margin-left: auto; }
+.cal-viewkeys + .cal-didkey { margin-left: 0; }
+.cal-viewkeys .fl-key { font-size: .8rem; }
+.monthstrip .dwk { font-size: .7rem; } .monthstrip .dnum { text-transform: uppercase; }
+
+/* Stickers (Ben, 7 Dec, from his wall calendar): events are pastel sticky notes with a
+   faint grid, a marker hand and a small slant (--tilt, tenths of a degree, from page.py). */
+.cal-page { --st-appointment: #ffcf96; --st-social: #ffb8cb; --st-work: #b4c2ff; --st-gym: #c9f19b; --st-travel: #a5e9e1; --st-other: #fff0a8; --marker: "Permanent Marker", "Comic Sans MS", cursive; }
+.cal-page .k-appointment { --st: var(--st-appointment); } .cal-page .k-social { --st: var(--st-social); } .cal-page .k-work { --st: var(--st-work); }
+.cal-page .k-gym { --st: var(--st-gym); } .cal-page .k-travel { --st: var(--st-travel); } .cal-page .k-other { --st: var(--st-other); }
+a.cal-sticker { display: block; box-sizing: border-box; text-decoration: none; color: #2a2522; font-family: var(--marker); font-weight: 400; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase;
+  background-color: var(--st);
+  background-image: linear-gradient(color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px);
+  background-size: 7px 7px; border: 0; border-radius: 7px; box-shadow: 0 2px 4px rgba(0,0,0,.35), inset 0 -10px 14px -12px rgba(0,0,0,.25);
+  transform: rotate(calc(var(--tilt, 0) * .1deg)); transition: transform .12s ease; text-shadow: none; filter: none; }
+a.cal-sticker:hover { transform: rotate(0deg) scale(1.05); z-index: 5; filter: none; }
+a.cal-sticker small { display: block; font-family: var(--font); font-weight: 700; font-size: .78em; letter-spacing: .04em; opacity: .7; text-transform: none; }
+a.cal-sticker b { color: inherit; font-weight: 400; }
+/* on the week grid: same paper, sized by time */
+.cal-block.cal-sticker { left: 4px; right: 4px; padding: 3px 6px; font-size: .78rem; overflow: hidden; z-index: 2; }
+.cal-block.cal-sticker .cal-bt { font-family: var(--font); font-weight: 700; font-size: .85em; color: inherit; opacity: .65; display: block; }
+.cal-block.cal-sticker .cal-bl { color: inherit; opacity: .7; font-family: var(--font); text-transform: none; font-size: .85em; }
+.cal-block.cal-sticker .ph { opacity: .6; }
+.cal-chip.cal-sticker { font-size: .72rem; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* phone rows: tickets become stickers too */
+a.cal-ticket.cal-sticker { display: flex; text-transform: none; }
+/* The month: a printed wall calendar, cream paper, red rules, red weekends */
+.cal-wall { --rule: #d9534a; --ink: #2a2522; background: #f7f1e6; color: var(--ink); border-radius: 6px; padding: 14px 16px 18px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.18); }
+.cal-wtitle { margin: 0 0 12px; text-align: center; font-family: "Arial Black", var(--head, sans-serif); font-weight: 900; font-size: 2.1rem; letter-spacing: .02em; color: var(--rule); }
+.cal-wgrid { display: grid; grid-template-columns: 4.2em repeat(var(--weeks), minmax(0, 1fr)); border-top: 1.5px solid var(--rule); border-left: 1.5px solid var(--rule); }
+.cal-wday, .cal-wcell { border-right: 1.5px solid var(--rule); border-bottom: 1.5px solid var(--rule); }
+.cal-wday { display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; font-family: "Arial Black", var(--head, sans-serif); font-weight: 900; font-size: .95rem; color: var(--ink); }
+.cal-wday.is-holiday { color: var(--rule); }
+.cal-wcell { position: relative; min-height: 104px; padding: 6px 6px 6px 8px; }
+.cal-wcell.is-today { background: color-mix(in srgb, #ffd84a 22%, transparent); }
+.cal-wnum { display: inline-block; font-family: "Arial Black", var(--head, sans-serif); font-weight: 900; font-size: 1.7rem; line-height: 1; color: var(--ink); text-decoration: none; }
+.cal-wcell.is-holiday .cal-wnum { color: var(--rule); }
+.cal-wgym { position: absolute; top: 6px; right: 6px; }
+.cal-wall .cal-ggym.is-planned { color: #4f8a1d; opacity: .55; filter: none; }
+.cal-wall .cal-ggym.is-done { color: #3c8a00; filter: drop-shadow(0 0 3px #9dff3b); }
+.cal-wall .cal-ggym.is-missed { color: var(--rule); }
+.cal-wstick { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.cal-wstick a.cal-sticker { min-width: 70px; max-width: 100%; min-height: 56px; padding: 6px 7px; font-size: .78rem; overflow: hidden; overflow-wrap: break-word; }
+.cal-wstick a.cal-sticker:first-child { margin-top: -26px; margin-left: 34px; }
+.cal-wmore { align-self: flex-end; font-family: var(--marker); color: var(--rule); text-decoration: none; }
+@media (max-width: 640px) {
+  .cal-wall { padding: 8px 6px 10px; } .cal-wtitle { font-size: 1.4rem; }
+  .cal-wgrid { grid-template-columns: 2.6em repeat(var(--weeks), minmax(0, 1fr)); }
+  .cal-wday { font-size: .7rem; } .cal-wcell { min-height: 78px; padding: 3px; } .cal-wnum { font-size: 1.1rem; }
+  .cal-wstick a.cal-sticker { width: 100%; min-width: 0; min-height: 0; font-size: .55rem; padding: 3px; }
+  .cal-wstick a.cal-sticker small { display: none; }
+  .cal-wstick a.cal-sticker:first-child { margin: 2px 0 0; }
+  .cal-wgym { top: 3px; right: 3px; font-size: .8rem; }
+}
+a.cal-ticket.cal-sticker { border: 0; padding: 8px 12px; font-size: .95rem; text-transform: uppercase; }
+a.cal-ticket.cal-sticker .cal-bt { font-family: var(--font); font-weight: 700; color: inherit; opacity: .65; text-transform: none; }
+a.cal-ticket.cal-sticker b { color: inherit; }
+a.cal-ticket.cal-sticker .cal-bl, a.cal-ticket.cal-sticker .cal-tag { color: inherit; opacity: .65; font-family: var(--font); text-transform: none; }

@@ -647,3 +647,9 @@ def test_brigit_marks_days_off_and_undo_puts_them_back():
 def test_a_weekend_day_off_is_already_one():
     result = _run("set_holiday", _ctx("saturday off"), date="saturday")
     assert result.ok and "weekends always count" in result.message
+
+
+def test_the_month_view_puts_events_on_as_stickers(logged_in):
+    _dentist()
+    page = logged_in.get(reverse("calendar:agenda") + "?month=2026-12").content.decode()
+    assert "DECEMBER 2026" in page and "cal-sticker k-appointment" in page and "Dentist" in page

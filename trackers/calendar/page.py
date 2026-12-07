@@ -91,13 +91,14 @@ def _grid(
             if s.date() != d:
                 continue
             top = ((s.hour - lo) * 60 + s.minute) / span * 100
-            height = max(e.minutes, 20) / span * 100
+            height = max(e.minutes, 55) / span * 100  # a sticker needs room for its words
             blocks.append(
                 {
                     "e": e,
                     "top": round(top, 2),
                     "height": round(height, 2),
                     "time": f"{s:%H:%M}",
+                    "tilt": _tilt(e.pk, d) // 3,
                     "end": f"{f:%H:%M}",
                 }
             )
@@ -185,6 +186,71 @@ def _side(today: date, now: datetime, week: date, off: set[date], did: dict) -> 
     }
 
 
+def _month_strip(first: date, today: date) -> list[dict]:
+    out = []
+    for i in range(-3, 4):
+        y, m = divmod(first.month - 1 + i, 12)
+        start = date(first.year + y, m + 1, 1)
+        out.append(
+            {
+                "date": start,
+                "selected": i == 0,
+                "today": (start.year, start.month) == (today.year, today.month),
+                "filled": True,
+                "url": f"{reverse('calendar:agenda')}?month={start:%Y-%m}",
+            }
+        )
+    return out
+
+
+def _tilt(pk: int, day: date) -> int:
+    """A sticker's slant in tenths of a degree, the same every time it's drawn."""
+    return ((pk * 37 + day.toordinal() * 11) % 61) - 30
+
+
+def _month(first: date, today: date) -> dict:
+    """The month view (Ben, 7 Dec: like his wall calendar): a row per weekday, Monday first,
+    a column per week; events go on as sticky notes."""
+    start = first - timedelta(days=first.weekday())
+    y, m = divmod(first.month, 12)
+    next_first = date(first.year + y, m + 1, 1)
+    end = next_first + timedelta(days=(6 - (next_first - timedelta(days=1)).weekday()) - 1)
+    events = services.between(start, end)
+    off = services.holidays(start, end)
+    did = _did(start, end)
+    done_days = {d for d, items in did.items() if any(g["icon"] == "barbell" for g in items)}
+    weeks, d = [], start
+    while d <= end:
+        row = []
+        for _ in range(7):
+            es = sorted(
+                (e for e in events if e.first_day <= d <= e.last_day),
+                key=lambda e: (not e.all_day, e.start),
+            )
+            gym = any(e.kind == "gym" for e in es)
+            notes = [e for e in es if e.kind != "gym"]  # gym shows as the barbell instead
+            busy = sum(e.minutes for e in es if not e.all_day)
+            row.append(
+                {
+                    "day": d,
+                    "in": d.month == first.month,
+                    "today": d == today,
+                    "holiday": d in off,
+                    "weekend": d.weekday() >= 5,
+                    "events": es,
+                    "shown": [{"e": e, "tilt": _tilt(e.pk, d)} for e in notes[:3]],
+                    "more": max(0, len(notes) - 3),
+                    "gym": _gym_state(gym, d in done_days, d, today),
+                    "busy_pct": min(100, round(busy / (12 * 60) * 100)),
+                    "week_url": f"{reverse('calendar:agenda')}?week={d.isoformat()}",
+                }
+            )
+            d += timedelta(days=1)
+        weeks.append(row)
+    rows = [[week[i] for week in weeks] for i in range(7)]
+    return {"first": first, "weeks": weeks, "rows": rows}
+
+
 def context(request) -> dict:
     show_did = request.GET.get("did", "1") != "0"
     today = days.today()
@@ -195,7 +261,7 @@ def context(request) -> dict:
     events = services.between(week, last)
     did = _did(week, last)
     off = services.holidays(week, last)
-    return {
+    ctx = {
         "show_did": show_did,
         "today": today,
         "week": week,
@@ -209,7 +275,22 @@ def context(request) -> dict:
         "open_event": request.GET.get("event", "")
         if request.GET.get("event", "").isdigit()
         else "",
+        "view": "week",
     }
+    month = request.GET.get("month", "")
+    if month:
+        try:
+            first = date.fromisoformat(f"{month}-01")
+        except ValueError:
+            first = today.replace(day=1)
+        ctx.update(
+            view="month",
+            month=_month(first, today),
+            month_strip=_month_strip(first, today),
+        )
+    ctx["week_url"] = f"{reverse('calendar:agenda')}?week={week.isoformat()}"
+    ctx["month_url"] = f"{reverse('calendar:agenda')}?month={week:%Y-%m}"
+    return ctx
 
 
 def _rows(first, last, events, did, today, show_did, off) -> list[dict]:
