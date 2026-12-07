@@ -1,3 +1,4 @@
+import re
 from datetime import date, timedelta
 
 import pytest
@@ -234,7 +235,9 @@ def test_meal_view_page(logged_in):
     assert reverse("meals:meal_delete", args=[breakfast.pk]) in page
     # The drum shows both of the day's meals and turns on to lunch.
     assert page.count('class="daykey day') == 2
-    assert f'href="{reverse("meals:meal", args=[lunch.pk])}" aria-label="Next meal"' in page
+    # ...swapping the page in place (htmx) rather than loading it again.
+    lunch_url = reverse("meals:meal", args=[lunch.pk])
+    assert re.search(rf'href="{lunch_url}" hx-get="{lunch_url}" hx-target="#page"[^>]*aria-label="Next meal"', page)
     # Breakfast is 380 of the 2000 kcal default target.
     assert "19% of the day" in page
     lunch_page = logged_in.get(reverse("meals:meal", args=[lunch.pk])).content.decode()

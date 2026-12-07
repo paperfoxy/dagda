@@ -633,11 +633,13 @@ document.addEventListener("change", (e) => {
     const next = keys[(keys.indexOf(key) + (e.key === "ArrowRight" ? 1 : keys.length - 1)) % keys.length];
     next.focus(); next.click(); e.preventDefault();
   });
-  document.addEventListener("DOMContentLoaded", () => {
+  const restore = () => {
     let saved = null;
     try { saved = localStorage.getItem(STORE); } catch (_) {}
     if (saved) document.querySelectorAll("[data-statpanel]").forEach((p) => pick(p, saved));
-  });
+  };
+  document.addEventListener("DOMContentLoaded", restore);
+  document.addEventListener("htmx:afterSwap", restore); // the Gym page swaps in place when the drum turns
 })();
 
 /* LCD names too long for their window (Lift progress) slide to show the rest.
