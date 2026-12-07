@@ -796,16 +796,15 @@ document.addEventListener("click", (e) => {
     while (over(el) && size > 8) { size -= 0.5; el.style.fontSize = size + "px"; }
   };
   const all = () => document.querySelectorAll(SEL).forEach(fit);
-  if (!document.querySelector(SEL)) return;
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(all);
+  document.addEventListener("htmx:afterSettle", all);
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(all, 120); });
 })();
 
 /* Month wall (Ben, 7 Dec): the grid fills the window below its top edge, never taller, and
    each day's stickers overlap just enough to stay inside their box. */
 (() => {
-  const grid = document.querySelector(".cal-wgrid");
-  if (!grid) return;
+  let grid;
   const lap = () => grid.querySelectorAll(".cal-wstick").forEach((box) => {
     const notes = [...box.querySelectorAll("a.cal-sticker")];
     notes.forEach((n) => n.style.removeProperty("--lap"));
@@ -815,11 +814,44 @@ document.addEventListener("click", (e) => {
     notes.forEach((n) => n.style.setProperty("--lap", gap + "px"));
   });
   const size = () => {
+    grid = document.querySelector(".cal-wgrid");
+    if (!grid) return;
     const top = grid.getBoundingClientRect().top + scrollY;
-    const pad = parseFloat(getComputedStyle(grid).paddingTop) || 0;
-    grid.style.height = Math.max(innerWidth <= 640 ? 560 : 460, innerHeight - top - 28) + "px";
+    grid.style.height = Math.max(460, innerHeight - top - 28) + "px";
     lap();
   };
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(size);
+  document.addEventListener("htmx:afterSettle", size);
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(size, 120); });
+})();
+
+/* Calendar changes (Ben, 7 Dec): turning the month, or switching week and month, peels every
+   sticker off first. The month drum then swaps the page and the new month's stickers stick
+   down; a switch also has the LCD flicker back on before the stickers come in. The closed
+   phone (640px and under) has no month view: it goes to the week. */
+(() => {
+  const PEEL = 450;
+  const page = () => document.querySelector(".cal-page");
+  const wall = document.querySelector(".cal-wall[data-week-url]");
+  if (wall && matchMedia("(max-width: 640px)").matches) { location.replace(wall.dataset.weekUrl); return; }
+  const number = (root) => root.querySelectorAll("a.cal-sticker").forEach((s, i) => s.style.setProperty("--n", i % 24));
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .monthstrip a[href]")
+      || (ev.target.closest(".vs-plate, .vs-dial") && ev.target.closest(".vs").querySelector("a:not(.is-down)"));
+    if (!a || a.dataset.peeled || a.classList.contains("is-down") || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    const p = page();
+    if (!p || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    number(p); p.classList.add("is-peeling");
+    a.closest(".vs")?.classList.add("is-flip");
+    const swap = !!a.closest(".cal-viewkeys");
+    if (swap) try { sessionStorage.setItem("cal-arrive", "1"); } catch (_) {}
+    setTimeout(() => {
+      if (swap) { location.href = a.href; return; }
+      a.dataset.peeled = "1"; a.click(); delete a.dataset.peeled;
+    }, PEEL);
+  }, true);
+  let flag = null; try { flag = sessionStorage.getItem("cal-arrive"); sessionStorage.removeItem("cal-arrive"); } catch (_) {}
+  const p = page();
+  if (flag && p) { number(p); p.classList.add("is-arriving"); }
 })();

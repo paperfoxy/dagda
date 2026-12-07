@@ -243,7 +243,7 @@ def _month(first: date, today: date) -> dict:
                     "more": max(0, len(notes) - 4),
                     "gym": _gym_state(gym, d in done_days, d, today),
                     "gym_e": gym_e,
-                    "gym_tilt": _tilt(gym_e.pk if gym_e else 7, d) * 2,
+                    "gym_tilt": _tilt(gym_e.pk if gym_e else 7, d),
                     "busy_pct": min(100, round(busy / (12 * 60) * 100)),
                     "week_url": f"{reverse('calendar:agenda')}?week={d.isoformat()}",
                 }
@@ -288,12 +288,15 @@ def context(request) -> dict:
             first = today.replace(day=1)
         ctx.update(
             view="month",
-            wall=request.GET.get("wall", "a") if request.GET.get("wall") in ("a", "b", "c") else "a",  # MOCK
             month=_month(first, today),
             month_strip=_month_strip(first, today),
         )
     ctx["week_url"] = f"{reverse('calendar:agenda')}?week={week.isoformat()}"
+    ctx["sw"] = request.GET.get("sw") if request.GET.get("sw") in ("a", "b", "c", "d") else "a"  # MOCK
     ctx["month_url"] = f"{reverse('calendar:agenda')}?month={week:%Y-%m}"
+    if request.GET.get("sw"):  # MOCK: keep the switch choice while trying it
+        ctx["week_url"] += f"&sw={ctx['sw']}"
+        ctx["month_url"] += f"&sw={ctx['sw']}"
     return ctx
 
 

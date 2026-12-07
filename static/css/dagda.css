@@ -2204,102 +2204,99 @@ a.cal-sticker b { color: inherit; font-weight: 400; }
 :is(.cal-block, .cal-chip, .cal-wstick a).cal-sticker { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 /* phone rows: tickets become stickers too */
 a.cal-ticket.cal-sticker { display: flex; text-transform: none; }
-/* The month: a printed wall calendar, cream paper, red rules, red weekends */
-.cal-wall { --rule: #d9534a; --ink: #2a2522; background: #f7f1e6; color: var(--ink); border-radius: 6px; padding: 14px 16px 18px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.18); }
-.cal-wtitle { margin: 0 0 12px; text-align: center; font-family: "Arial Black", var(--head, sans-serif); font-weight: 900; font-size: 2.1rem; letter-spacing: .02em; color: var(--rule); }
-.cal-wgrid { display: grid; grid-template-columns: 4.2em repeat(var(--weeks), minmax(0, 1fr)); border-top: 1.5px solid var(--rule); border-left: 1.5px solid var(--rule); }
-.cal-wday, .cal-wcell { border-right: 1.5px solid var(--rule); border-bottom: 1.5px solid var(--rule); }
-.cal-wday { display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; font-family: "Arial Black", var(--head, sans-serif); font-weight: 900; font-size: .95rem; color: var(--ink); }
-.cal-wday.is-holiday { color: var(--rule); }
-.cal-wcell { position: relative; min-height: 104px; padding: 6px 6px 6px 8px; }
-.cal-wcell.is-today { background: color-mix(in srgb, #ffd84a 22%, transparent); }
-.cal-wnum { display: inline-block; font-family: "Arial Black", var(--head, sans-serif); font-weight: 900; font-size: 1.7rem; line-height: 1; color: var(--ink); text-decoration: none; }
-.cal-wcell.is-holiday .cal-wnum { color: var(--rule); }
-.cal-wgym { position: absolute; top: 6px; right: 6px; }
-.cal-wall .cal-ggym.is-planned { color: #4f8a1d; opacity: .55; filter: none; }
-.cal-wall .cal-ggym.is-done { color: #3c8a00; filter: drop-shadow(0 0 3px #9dff3b); }
-.cal-wall .cal-ggym.is-missed { color: var(--rule); }
-.cal-wstick { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.cal-wstick a.cal-sticker { min-width: 70px; max-width: 100%; min-height: 56px; padding: 6px 7px; font-size: .78rem; overflow: hidden; }
-.cal-wstick a.cal-sticker:first-child { margin-top: -26px; margin-left: 34px; }
-.cal-wmore { align-self: flex-end; font-family: var(--marker); color: var(--rule); text-decoration: none; }
-@media (max-width: 640px) {
-  .cal-wall { padding: 8px 6px 10px; } .cal-wtitle { font-size: 1.4rem; }
-  .cal-wgrid { grid-template-columns: 2.6em repeat(var(--weeks), minmax(0, 1fr)); }
-  .cal-wday { font-size: .7rem; } .cal-wcell { min-height: 78px; padding: 3px; } .cal-wnum { font-size: 1.1rem; }
-  .cal-wstick a.cal-sticker { width: 100%; min-width: 0; min-height: 0; font-size: .55rem; padding: 3px; }
-  .cal-wstick a.cal-sticker small { display: none; }
-  .cal-wstick a.cal-sticker:first-child { margin: 2px 0 0; }
-  .cal-wgym { top: 3px; right: 3px; font-size: .8rem; }
-}
 a.cal-ticket.cal-sticker { border: 0; padding: 8px 12px; font-size: .95rem; text-transform: uppercase; }
 a.cal-ticket.cal-sticker .cal-bt { font-family: var(--font); font-weight: 700; color: inherit; opacity: .65; text-transform: none; }
 a.cal-ticket.cal-sticker b { color: inherit; }
 a.cal-ticket.cal-sticker .cal-bl, a.cal-ticket.cal-sticker .cal-tag { color: inherit; opacity: .65; font-family: var(--font); text-transform: none; }
-/* MOCK (Ben, 7 Dec: "month should still be cassette futurism style"). ?wall=a LCD wall | b cassette label | c day tiles.
-   All three keep the wall layout (weekday rows, week columns) and the paper stickers. */
-.cal-wall.wall-a, .cal-wall.wall-b, .cal-wall.wall-c { --rule: var(--hol, #ff3b4e); --ink: var(--lcd-fg); background: none; box-shadow: none; padding: 0; color: var(--lcd-fg); }
-.wall-a .cal-wtitle, .wall-c .cal-wtitle { font-family: var(--head); font-weight: 700; font-size: 1.5rem; letter-spacing: .18em; color: var(--text); text-align: left; margin: 0 0 10px; }
-/* A + B: one LCD window, glowing grid lines */
-:is(.wall-a, .wall-b) .cal-wgrid.lcd { padding: 8px 10px 10px; border-top: 3px solid; border-left: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164;
-  background-image: linear-gradient(160deg, #2a2f28, #141712); }
-:is(.wall-a, .wall-b) .cal-wgrid { gap: 0; }
-:is(.wall-a, .wall-b) :is(.cal-wday, .cal-wcell) { border: 0; border-right: 1px solid color-mix(in srgb, var(--lcd-fg) 22%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--lcd-fg) 22%, transparent); }
-:is(.wall-a, .wall-b) .cal-wgrid > :nth-last-child(-n + calc(1)) { border-bottom: 0; }
-:is(.wall-a, .wall-b, .wall-c) .cal-wday { font-family: var(--head); font-weight: 700; letter-spacing: .12em; font-size: .85rem; color: var(--lcd-fg);
-  text-shadow: 0 0 5px color-mix(in srgb, currentColor 80%, transparent), 0 0 2px color-mix(in srgb, currentColor 80%, transparent); }
-:is(.wall-a, .wall-b, .wall-c) .cal-wday.is-holiday, :is(.wall-a, .wall-b, .wall-c) .cal-wcell.is-holiday .cal-wnum { color: var(--hol, #ff3b4e); }
-:is(.wall-a, .wall-b, .wall-c) .cal-wnum { font-family: var(--mono); font-weight: 700; font-size: 1.6rem; color: var(--lcd-fg);
-  text-shadow: 0 0 5px color-mix(in srgb, currentColor 80%, transparent), 0 0 2px color-mix(in srgb, currentColor 80%, transparent); }
-:is(.wall-a, .wall-b) .cal-wcell.is-holiday { background: color-mix(in srgb, var(--hol, #ff3b4e) 6%, transparent); }
-:is(.wall-a, .wall-b, .wall-c) .cal-wcell.is-today { background: color-mix(in srgb, var(--lcd-fg) 14%, transparent); box-shadow: inset 0 0 0 2px var(--lcd-fg), inset 0 0 12px color-mix(in srgb, var(--lcd-fg) 45%, transparent); }
-:is(.wall-a, .wall-b, .wall-c) .cal-wcell.is-out { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--lcd-fg) 5%, transparent) 6px 7px); }
-:is(.wall-a, .wall-b, .wall-c) .cal-ggym.is-planned { color: var(--k-gym, #9dff3b); opacity: .4; }
-:is(.wall-a, .wall-b, .wall-c) .cal-ggym.is-done { color: var(--k-gym, #9dff3b); filter: drop-shadow(0 0 5px #9dff3b) drop-shadow(0 0 2px #9dff3b); opacity: 1; }
-:is(.wall-a, .wall-b, .wall-c) .cal-ggym.is-missed { color: var(--hol, #ff3b4e); }
-:is(.wall-a, .wall-b, .wall-c) .cal-wmore { font-family: var(--mono); color: var(--lcd-fg); }
-.wall-a .cal-wtitle, .wall-c .cal-wtitle { display: none; }
-/* B: a cassette label band carries the month, the LCD window sits under it like the tape window */
-.wall-b { background: var(--card); border-radius: 10px; padding: 0 14px 14px !important; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border), 0 2px 6px rgba(0,0,0,.15) !important; }
-.wall-b .cal-wtitle { display: flex; align-items: baseline; justify-content: space-between; margin: 0 -14px 12px; padding: 10px 16px 8px; text-align: left; color: #1d211b;
-  font-family: var(--head); font-size: 1.6rem; letter-spacing: .2em;
-  background: linear-gradient(to bottom, var(--accent) 0 70%, var(--mustard) 70% 80%, var(--teal) 80% 90%, var(--hol, #ff3b4e) 90%); padding-bottom: 22px; }
-.wall-b .cal-wyear { font-size: 1rem; letter-spacing: .14em; }
-/* C: each day its own small LCD window on the cassette shell */
-.wall-c .cal-wgrid { gap: 6px; border: 0; }
-.wall-c :is(.cal-wday, .cal-wcell) { border: 0; }
-.wall-c .cal-wday { color: var(--text); text-shadow: none; align-items: center; }
-.wall-c .cal-wday.is-holiday { color: var(--hol, #ff3b4e); }
-.wall-c .cal-wcell { border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 8px; background: linear-gradient(160deg, #2a2f28, #141712); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
-.wall-c .cal-wcell.is-out, .wall-c .cal-wcell.is-out.is-holiday { background: transparent; border-style: dashed; border-color: var(--border); box-shadow: none; }
-.wall-c .cal-wcell.is-today { background: linear-gradient(color-mix(in srgb, var(--lcd-fg) 14%, transparent), color-mix(in srgb, var(--lcd-fg) 14%, transparent)), linear-gradient(160deg, #2a2f28, #141712); box-shadow: inset 0 0 0 2px var(--lcd-fg), inset 0 0 12px color-mix(in srgb, var(--lcd-fg) 45%, transparent), inset 0 2px 8px rgba(0,0,0,.8); }
-.wall-c .cal-wcell.is-holiday { background: linear-gradient(160deg, #3a2a2a, #1a1212); }
-/* Gym on the month (Ben, 7 Dec): its own little sticker in the flow, not pinned to the corner.
-   Planned = pale, done = solid with a tick, missed = red paper with a cross. */
-a.cal-sticker.cal-gymst { position: relative; flex: none; min-width: 0; min-height: 0; width: 34px; height: 30px; padding: 0; display: grid; place-items: center; font-size: 1.05rem; }
-.cal-wstick a.cal-gymst:first-child { margin-top: -26px; margin-left: 34px; }
-.cal-wstick a.cal-gymst:first-child + a.cal-sticker { margin-top: 0; margin-left: 0; }
-.cal-gymst.is-planned { opacity: .6; }
-.cal-gymst.is-missed { --st: #ffb3b3; }
-.cal-gymst i { position: absolute; right: -4px; bottom: -4px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-size: .62rem; font-weight: 700; color: #fff; background: #3c8a00; }
-.cal-gymst.is-missed i { background: var(--hol, #ff3b4e); }
-@media (max-width: 640px) { a.cal-sticker.cal-gymst { width: 100%; height: 20px; font-size: .8rem; } .cal-wstick a.cal-gymst:first-child { margin: 2px 0 0; } .cal-gymst i { width: 11px; height: 11px; font-size: .5rem; right: -2px; bottom: -2px; } }
-/* Month fits the screen (Ben, 7 Dec): seven equal rows sized by dagda.js to the window
-   height; each day's stickers stack and overlap to stay inside the box. */
-.cal-wgrid { grid-template-rows: repeat(7, minmax(0, 1fr)); }
-.cal-wcell { min-height: 0 !important; display: flex; flex-direction: column; overflow: visible; }
-.cal-wtop { display: flex; align-items: flex-start; gap: 8px; flex: none; }
-.cal-wtop .cal-wgym { position: static; }
-.cal-wstick a.cal-gymst:first-child, .cal-wtop a.cal-gymst { margin: 2px 0 0 !important; }
-.cal-wstick { flex: 1 1 auto; min-height: 0; flex-direction: column; flex-wrap: nowrap; gap: 0; margin-top: 3px; }
-.cal-wstick a.cal-sticker, .cal-wstick a.cal-sticker:first-child { flex: none; width: 86%; min-width: 0; min-height: 0; margin: 0; position: relative; }
+/* The month (Ben, 7 Dec): laid out like his paper wall calendar (a row per weekday, a column
+   per week, red weekends) but in the cassette style: one LCD window with faint glowing rules
+   and LCD digits. It fills the screen height (dagda.js sizes it) and each day's stickers
+   overlap to stay in their box. Fold open and desktop only: the closed phone keeps the week. */
+.cal-wall { --rule: color-mix(in srgb, var(--lcd-fg) 22%, transparent); }
+.cal-wgrid { display: grid; grid-template-columns: 4.2em repeat(var(--weeks), minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr)); padding: 8px 10px 10px; }
+.cal-wday, .cal-wcell { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.cal-wday { display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; font-family: var(--head); font-weight: 700; letter-spacing: .12em; font-size: .85rem; color: var(--lcd-fg); }
+.cal-wday, .cal-wnum, .cal-wmore { --gc: color-mix(in srgb, currentColor var(--glow-k, 80%), transparent); text-shadow: 0 0 5px var(--gc), 0 0 2px var(--gc); }
+.cal-wday.is-holiday, .cal-wcell.is-holiday .cal-wnum { color: var(--hol, #ff3b4e); }
+.cal-wcell { position: relative; min-height: 0; padding: 6px 6px 6px 8px; display: flex; flex-direction: column; }
+.cal-wcell.is-holiday { background: color-mix(in srgb, var(--hol, #ff3b4e) 6%, transparent); }
+.cal-wcell.is-today { background: color-mix(in srgb, var(--lcd-fg) 14%, transparent); box-shadow: inset 0 0 0 2px var(--lcd-fg), inset 0 0 12px color-mix(in srgb, var(--lcd-fg) 45%, transparent); }
+.cal-wcell.is-out { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--lcd-fg) 5%, transparent) 6px 7px); }
+.cal-wtop { display: flex; align-items: center; gap: 8px; flex: none; }
+.cal-wnum { font-family: var(--mono); font-weight: 700; font-size: 1.6rem; line-height: 1; color: var(--lcd-fg); text-decoration: none; }
+.cal-wstick { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 3px; }
+.cal-wstick a.cal-sticker { flex: none; width: 86%; padding: 6px 7px; font-size: .78rem; overflow: hidden; position: relative; }
 .cal-wstick a.cal-sticker:nth-child(even) { align-self: flex-end; }
 .cal-wstick a.cal-sticker + a.cal-sticker { margin-top: var(--lap, 3px); }
 .cal-wstick a.cal-sticker:hover { z-index: 6; }
-.cal-wmore { position: absolute; right: 4px; bottom: 2px; z-index: 7; }
-.cal-wcell { position: relative; }
-@media (max-width: 640px) {
-  .cal-wtop { gap: 2px; flex-wrap: wrap; }
-  .cal-wtop a.cal-sticker.cal-gymst { width: 22px; height: 18px; font-size: .75rem; }
-  .cal-wstick a.cal-sticker, .cal-wstick a.cal-sticker:first-child { width: 100%; margin: 0; }
-}
+.cal-wmore { position: absolute; right: 4px; bottom: 2px; z-index: 7; font-family: var(--mono); color: var(--lcd-fg); text-decoration: none; }
+/* Gym (Ben, 7 Dec): a clear round sticker with the dumbbell. Planned, it just sits on the
+   glass; once done (green) or missed (red) the LCD lights it up from behind. */
+a.cal-sticker.cal-gymst { width: 30px; height: 30px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 1.05rem; flex: none;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.35), rgba(255,255,255,.06) 45%, rgba(255,255,255,.02) 70%);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.28), inset 0 -2px 4px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.4);
+  color: color-mix(in srgb, var(--lcd-fg) 55%, transparent); }
+a.cal-gymst.is-done, a.cal-gymst.is-missed { --lit: var(--k-gym, #9dff3b); color: #10140e;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.45), transparent 50%), radial-gradient(circle, var(--lit) 0 45%, color-mix(in srgb, var(--lit) 55%, transparent) 75%);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35), 0 0 10px color-mix(in srgb, var(--lit) 80%, transparent), 0 0 22px color-mix(in srgb, var(--lit) 45%, transparent); }
+a.cal-gymst.is-missed { --lit: var(--hol, #ff3b4e); }
+/* Month change (Ben, 7 Dec): the stickers peel off and vanish (dagda.js holds the turn while
+   they go), then the new month's stickers pop in and stick down, one after another. */
+@keyframes cal-stick { 0% { opacity: 0; transform: translateY(-16px) scale(1.25) rotate(calc(var(--tilt, 0) * .1deg + 9deg)); box-shadow: 0 14px 18px rgba(0,0,0,.35); }
+  70% { opacity: 1; transform: translateY(1px) scale(.97) rotate(calc(var(--tilt, 0) * .1deg - 1deg)); } 100% { opacity: 1; transform: rotate(calc(var(--tilt, 0) * .1deg)); } }
+@keyframes cal-peel { 0% { transform: rotate(calc(var(--tilt, 0) * .1deg)); opacity: 1; }
+  45% { transform: rotate(calc(var(--tilt, 0) * .1deg - 14deg)) translate(4px, -8px) skewX(-8deg) scale(1.04); opacity: 1; box-shadow: 0 10px 14px rgba(0,0,0,.4); }
+  100% { transform: rotate(calc(var(--tilt, 0) * .1deg - 30deg)) translate(28px, -34px) skewX(-14deg) scale(.85); opacity: 0; } }
+/* Switching week and month (Ben, 7 Dec): stickers peel, the LCD flickers back on, then the
+   other view's stickers stick down. */
+@keyframes cal-lcd-on { 0% { filter: brightness(.15); } 20% { filter: brightness(1.5); } 32% { filter: brightness(.35); } 55% { filter: brightness(1.15); } 100% { filter: none; } }
+.cal-page a.cal-sticker { transform-origin: 85% 90%; }
+.cal-wall a.cal-sticker, .cal-page.is-arriving a.cal-sticker { animation: cal-stick .34s cubic-bezier(.3, 1.4, .5, 1) backwards; animation-delay: calc(var(--n, 0) * 22ms); }
+.cal-page.is-arriving :is(.cal-grid, .cal-wgrid, .cal-phone) { animation: cal-lcd-on .3s linear backwards; }
+.cal-page.is-arriving a.cal-sticker { animation-delay: calc(300ms + var(--n, 0) * 22ms); }
+.cal-page.is-peeling a.cal-sticker { animation: cal-peel .32s ease-in forwards; animation-delay: calc(var(--n, 0) * 5ms); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .cal-page a.cal-sticker, .cal-page.is-peeling a.cal-sticker, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid) { animation: none; } }
+@media (max-width: 640px) { .cal-viewkeys { display: none; } }
+/* MOCK Week/Month switch (Ben, 7 Dec: a toggle switch). ?sw=a slider | b tape-deck keys | c toggle lever | d rotary. */
+.vs { align-items: center; gap: 8px; font-family: var(--head); text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; }
+.vs a { text-decoration: none; color: var(--muted); }
+.vs a.is-down { color: var(--text); }
+/* a: slider in a sunk track; the knob slides over to the side you tap */
+.vs-track { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; width: 176px; height: 36px; border-radius: 18px; padding: 3px;
+  background: linear-gradient(160deg, #2a2f28, #141712); border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; box-shadow: inset 0 2px 8px rgba(0,0,0,.8); box-sizing: content-box; }
+.vs-track .vs-opt { position: relative; z-index: 2; display: grid; place-items: center; color: color-mix(in srgb, var(--lcd-fg) 55%, transparent); font-weight: 700; }
+.vs-track .vs-opt.is-down { color: #2b2420; }
+.vs-knob { position: absolute; z-index: 1; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 15px;
+  background: linear-gradient(#f6efdc, #d8cdb0); box-shadow: 0 2px 3px rgba(0,0,0,.5), inset 0 1px 0 #fff, inset 0 -2px 0 rgba(0,0,0,.12); transition: transform .28s cubic-bezier(.4, 1.5, .5, 1); }
+.vs-track .vs-knob::after { content: ""; position: absolute; inset: 9px auto 9px 50%; width: 10px; transform: translateX(-50%); background: repeating-linear-gradient(90deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); opacity: 0; }
+.vs-a.is-month .vs-knob { transform: translateX(100%); }
+.vs-a.is-flip.is-week .vs-knob { transform: translateX(100%); } .vs-a.is-flip.is-month .vs-knob { transform: none; }
+.vs-a.is-week .vs-opt.vs-week, .vs-a.is-month .vs-opt.vs-month { color: #2b2420; }
+.vs-a.is-flip .vs-opt { color: color-mix(in srgb, var(--lcd-fg) 55%, transparent); }
+/* b: tape-deck piano keys; the latched one sits down with its lamp lit, the other pops up */
+.vs-b { gap: 0; padding: 4px 4px 0; background: #1d211b; border-radius: 6px 6px 3px 3px; box-shadow: inset 0 2px 6px rgba(0,0,0,.8); }
+.vs-deck { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 70px; }
+.vs-cap { position: relative; display: grid; place-items: center; width: 64px; height: 34px; border-radius: 3px 3px 5px 5px; font-size: 1.15rem; color: #3a332c;
+  background: linear-gradient(#f4ecd6, #d4c8aa 80%, #b8aa88); box-shadow: 0 6px 0 #8f8164, 0 8px 6px rgba(0,0,0,.6), inset 0 1px 0 #fff; transform: translateY(-4px); transition: transform .12s, box-shadow .12s; }
+.vs-deck.is-down .vs-cap, .vs-b.is-flip .vs-deck:not(.is-down) .vs-cap { transform: translateY(2px); box-shadow: 0 0 0 #8f8164, 0 1px 2px rgba(0,0,0,.6), inset 0 2px 5px rgba(0,0,0,.35); background: linear-gradient(#e2d6b8, #c9bc9b); }
+.vs-b.is-flip .vs-deck.is-down .vs-cap { transform: translateY(-4px); box-shadow: 0 6px 0 #8f8164, 0 8px 6px rgba(0,0,0,.6), inset 0 1px 0 #fff; }
+.vs-cap::after { content: ""; position: absolute; top: 4px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: #4a3a2a; }
+.vs-deck.is-down .vs-cap::after { background: var(--lcd-fg); box-shadow: 0 0 5px var(--lcd-fg), 0 0 2px var(--lcd-fg); }
+.vs-b .vs-lbl { color: color-mix(in srgb, var(--lcd-fg) 70%, transparent); font-size: .6rem; padding: 6px 0 4px; }
+/* c: a chrome bat toggle on a plate; the lever leans to the view you're on and snaps over */
+.vs-plate { position: relative; width: 46px; height: 46px; border-radius: 6px; background: linear-gradient(145deg, #f4ecd6, #b9ab8c); box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgba(0,0,0,.35); }
+.vs-nut { position: absolute; inset: 11px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f3f3f3, #8a8a8a 60%, #555); box-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.vs-bat { position: absolute; left: 50%; top: 50%; width: 9px; height: 30px; margin-left: -4.5px; border-radius: 5px 5px 3px 3px; transform-origin: 50% 100%; translate: 0 -100%;
+  background: linear-gradient(90deg, #6d6d6d, #f6f6f6 45%, #9a9a9a); box-shadow: 0 3px 4px rgba(0,0,0,.45); transform: rotate(-35deg); transition: transform .16s cubic-bezier(.5, 1.8, .5, 1); }
+.vs-c.is-month .vs-bat, .vs-c.is-flip.is-week .vs-bat { transform: rotate(35deg); } .vs-c.is-flip.is-month .vs-bat { transform: rotate(-35deg); }
+.vs-side { font-weight: 700; }
+.vs-side.is-down { color: var(--text); }
+.vs-side.is-down::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; background: var(--accent); box-shadow: 0 0 5px var(--accent); }
+.vs-side.vs-r.is-down::before { display: none; } .vs-side.vs-r.is-down::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; vertical-align: 1px; background: var(--accent); box-shadow: 0 0 5px var(--accent); }
+/* d: a ribbed rotary selector knob, pointer clicks round to the view */
+.vs-dial { position: relative; width: 42px; height: 42px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #4a4540, #1d1a17 70%), repeating-conic-gradient(#2b2420 0 6deg, #4b433a 6deg 12deg);
+  box-shadow: 0 0 0 4px #2b2420, 0 0 0 5px #8f8164, 0 3px 6px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.15); transform: rotate(-50deg); transition: transform .22s cubic-bezier(.5, 1.6, .5, 1); }
+.vs-pointer { position: absolute; left: 50%; top: 4px; width: 4px; height: 14px; margin-left: -2px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 5px var(--accent); }
+.vs-d.is-month .vs-dial, .vs-d.is-flip.is-week .vs-dial { transform: rotate(50deg); } .vs-d.is-flip.is-month .vs-dial { transform: rotate(-50deg); }
+.vs-plate, .vs-dial { cursor: pointer; }

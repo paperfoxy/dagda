@@ -1,0 +1,16 @@
+{% comment %}
+Week / Month switch (Ben, 7 Dec: a toggle switch, not two keys). MOCK: ?sw=a slider |
+b tape-deck keys | c toggle lever | d rotary selector. Both views stay plain links, so the
+peel animation (dagda.js) still runs; the switch moves first, then the page changes.
+{% endcomment %}
+<span class="cal-viewkeys vs vs-{{ sw }} is-{{ view }}" role="group" aria-label="Week or month">
+  {% if sw == "a" %}
+    <span class="vs-track"><a class="vs-opt vs-week{% if view == 'week' %} is-down{% endif %}" href="{{ week_url }}">Week</a><a class="vs-opt vs-month{% if view == 'month' %} is-down{% endif %}" href="{{ month_url }}">Month</a><i class="vs-knob" aria-hidden="true"></i></span>
+  {% elif sw == "b" %}
+    <a class="vs-deck{% if view == 'week' %} is-down{% endif %}" href="{{ week_url }}"><span class="vs-cap"><i class="ph ph-columns" aria-hidden="true"></i></span><span class="vs-lbl">Week</span></a><a class="vs-deck{% if view == 'month' %} is-down{% endif %}" href="{{ month_url }}"><span class="vs-cap"><i class="ph ph-grid-nine" aria-hidden="true"></i></span><span class="vs-lbl">Month</span></a>
+  {% elif sw == "c" %}
+    <a class="vs-side vs-l{% if view == 'week' %} is-down{% endif %}" href="{{ week_url }}">Week</a><span class="vs-plate" aria-hidden="true"><i class="vs-nut"></i><i class="vs-bat"></i></span><a class="vs-side vs-r{% if view == 'month' %} is-down{% endif %}" href="{{ month_url }}">Month</a>
+  {% else %}
+    <a class="vs-side vs-l{% if view == 'week' %} is-down{% endif %}" href="{{ week_url }}">Week</a><span class="vs-dial" aria-hidden="true"><i class="vs-pointer"></i></span><a class="vs-side vs-r{% if view == 'month' %} is-down{% endif %}" href="{{ month_url }}">Month</a>
+  {% endif %}
+</span>
