@@ -265,6 +265,8 @@ button.btn { color: var(--text); }
 .oa-hm, .av-hm .oa-hm { --glow: var(--fam); box-shadow: none; }
 .av-hm .hm.av-mix { --glow: color-mix(in srgb, var(--cat) 50%, var(--fam)); box-shadow: none; }
 .oa-hm.oa-split { --glow: color-mix(in srgb, var(--fam) 50%, var(--fam2)); box-shadow: none; }
+/* The rings' glow runs past their SVG box; let it fade out instead of stopping at a hard square edge (Ben, 7 Dec). */
+svg.ring, svg.reel { overflow: visible; }
 /* Small lit blocks keep a box-shadow glow, scaled the same way. */
 .vol-bar i, .wd-mbar i, .oa-mbar i, .fv-week i, .rvw-bar i.on, .b1-read .sw, .lc-pips i:not(.warm), .tw-lamp.on {
   --gc: color-mix(in srgb, var(--glow) var(--glow-k), transparent); box-shadow: 0 0 5px var(--gc), 0 0 2px var(--gc); }
