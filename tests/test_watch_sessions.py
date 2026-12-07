@@ -1,6 +1,7 @@
 """Watch exercise sessions from Health Connect (Ben, 6 Dec): the watch never makes a Gym
 workout. Every session lands in Out and about, and moves onto a Gym workout (typed or
-from Strong) when its time fits one. "Other workout" sessions are never imported."""
+from Strong) when its time fits one. An "other workout" joins a Gym workout it fits (Ben, 7 Dec:
+his weight machines), else Out and about asks what it was."""
 
 import json
 from datetime import UTC, datetime
@@ -333,14 +334,15 @@ def test_a_ride_before_the_weights_is_the_gyms_once_a_workout_is_logged(client, 
     assert Workout.objects.count() == 1 and not Activity.objects.exists()
 
 
-def test_an_other_workout_is_never_imported(client, token):
+def test_an_other_workout_during_a_gym_workout_joins_it(client, token):
+    """Ben, 7 Dec (was: never imported): his weight machines come through this way."""
     gym.log_workout(
         day=datetime(2026, 12, 5).date(),
         exercises=[("Leg Press", [SetData(reps=10, weight_kg=120)])],
         start_time=datetime(2026, 12, 5, 10, 0).time(),
     )
     _send(client, token, [_session("o1", 0, "2026-12-05T10:00:00Z", "2026-12-05T10:40:00Z")])
-    assert not Activity.objects.exists() and not WatchSession.objects.exists()
+    assert not Activity.objects.exists() and WatchSession.objects.get().kind == "weights"
 
 
 def test_migration_undoes_bare_watch_workouts(client, token):
@@ -504,7 +506,8 @@ def test_a_strong_import_after_the_question_dismisses_it(client, token):
     assert unknown.tick(MORNING) == 0
     assert UnknownSession.objects.get().done
     assert Clarification.objects.get().status == "dismissed"
-    assert not WatchSession.objects.exists()  # never joins the workout either
+    # Ben, 7 Dec: it joins the workout (his weight machines are "other workouts").
+    assert WatchSession.objects.get().kind == "weights"
 
 
 def test_the_periodic_pass_claims_and_asks(client, token, monkeypatch):
@@ -523,3 +526,28 @@ def test_the_periodic_pass_claims_and_asks(client, token, monkeypatch):
     from journal.models import Clarification
 
     assert Clarification.objects.filter(status="open").count() == 1
+
+
+def test_weight_machines_filed_as_other_join_the_gym_workout(client, token):
+    """Ben, 7 Dec: Pull Day from Strong at 16:18 for 23 min; the watch had a bike ride
+    before it (joined) and weight machines during it, which Samsung Health files as an
+    "other workout". That one was dropped as lining up with the workout."""
+    from trackers.activity.models import UnknownSession
+
+    Workout.objects.create(
+        name="Pull Day",
+        started_at=parse_datetime("2026-12-05T16:18:57Z"),
+        duration_seconds=1377,
+        source="strong",
+    )
+    bike = _session("b7", 8, "2026-12-05T15:58:26Z", "2026-12-05T16:18:36Z")
+    lift = _session("w7", 0, "2026-12-05T16:19:30Z", "2026-12-05T16:42:10Z")
+    _send(client, token, [bike, lift])
+    kinds = sorted(WatchSession.objects.values_list("kind", flat=True))
+    assert kinds == ["indoor bike ride", "weights"]
+    assert not Activity.objects.exists() and not UnknownSession.objects.exists()
+    _send(client, token, [lift])  # sent again: still one
+    assert WatchSession.objects.count() == 2
+    titled = _session("w8", 0, "2026-12-05T16:30:00Z", "2026-12-05T16:40:00Z", title="Lat pulldown")
+    _send(client, token, [titled])
+    assert WatchSession.objects.filter(kind="lat pulldown").exists()
