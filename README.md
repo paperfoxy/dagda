@@ -127,7 +127,8 @@ worker can share the database.
 ## Running in production
 
 The live VM setup (systemd units, install and update scripts, the Pangolin resource and
-its `/api` bypass rule) is in [deploy/README.md](deploy/README.md). The short version:
+its `/api` bypass rule, and the webhook that deploys every push to the `live` branch) is in
+[deploy/README.md](deploy/README.md). The short version:
 
 On the server (e.g. coeus):
 
