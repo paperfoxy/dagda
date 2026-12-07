@@ -752,8 +752,9 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .share-val small { font-size: .7em; }
 .share-note { margin: 0; font-size: .7rem; color: var(--lcd-dim); }
 .mealstrip .daykey.is-off { opacity: .4; cursor: default; }
-.mealstrip .drum .days > .day { flex-grow: 1 !important; }
-.mealstrip .drum .daykey.is-selected { flex-grow: 1.6 !important; }
+/* Even widths, the pick wider. No !important, so the drum's turn can ease them (Ben, 7 Dec). */
+.mealstrip .drum .days > .day:nth-child(n) { flex-grow: 1; }
+.mealstrip .drum .days > .day.is-selected:nth-child(n) { flex-grow: 1.6; }
 .mealstrip .daykey .dwk { font-size: .85rem; }
 .mealstrip .daykey .mtime { display: block; font-family: var(--mono, ui-monospace, monospace); font-size: .75rem; }
 /* Selector frame (Ben, 7 Dec): on meal and portion strips a frame sits over the selected
