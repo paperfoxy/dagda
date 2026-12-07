@@ -15,7 +15,7 @@ from math import cos, radians, sin
 from django.urls import reverse
 
 from dagda.days import bounds as day_bounds
-from dagda.days import day_of
+from dagda.days import day_of, heatmap_first
 from journal.models import activity_goals
 from trackers.activity import page as out_page
 from trackers.activity.calories import annotate
@@ -73,12 +73,12 @@ def week_strip(selected: date, today: date) -> list[dict]:
     return out
 
 
-def heatmap(today: date, selected: date) -> list[dict]:
+def heatmap(today: date, selected: date, keep: date | None = None) -> list[dict]:
     """12 weeks, a column per week, Monday at the top. Each day carries what the
     cells need: gym/out flags, minutes, and the first gym category and
     out-and-about family (a day with both splits on the diagonal)."""
-    first = out_page.week_start(today) - timedelta(weeks=HEATMAP_WEEKS - 1)
-    gyms, outs = _range(first, out_page.week_start(today) + timedelta(days=6))
+    first = heatmap_first(today, selected, HEATMAP_WEEKS, keep)
+    gyms, outs = _range(first, first + timedelta(weeks=HEATMAP_WEEKS, days=-1))
     cats = gym_page.categories()
     info: dict[date, dict] = {}
     for w in gyms.order_by("started_at"):
