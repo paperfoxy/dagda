@@ -345,7 +345,6 @@ def test_this_week_panel_draws_the_active_minutes_goal_line(client, django_user_
     )
 
 
-
 def test_each_day_card_has_three_bars_per_day_and_no_goal_line(client, django_user_model):
     from trackers.activity import overview
 

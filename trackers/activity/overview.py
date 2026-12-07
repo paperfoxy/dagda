@@ -319,7 +319,7 @@ def day_bars(rings: list[dict], split: dict) -> dict:
     goals = activity_goals()
     track = {k: goals[k] * BAR_SPAN for k in ("steps", "active", "kcal")}
     days = []
-    for ring_day, split_day in zip(rings, split["days"]):
+    for ring_day, split_day in zip(rings, split["days"], strict=True):
         v = ring_day["vals"]
         active = _bar("active", v["active"], goals["active"])
         active["parts"] = [

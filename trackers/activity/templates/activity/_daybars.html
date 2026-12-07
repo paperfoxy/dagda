@@ -3,18 +3,18 @@ activity breakdown (a segment per gym split / out-and-about kind, same colours a
 beside it, so no key) and calories burned (red). Ben picked B: the whole side third, no key, no goal line.
 Each bar runs against its own goal (the goal at 2/3 of the track); past it a bar carries on
 in its second-lap colour, like the rings. {% endcomment %}
-<section class="card sidepanel db-card db-o{{ dbv }}">
+<section class="card sidepanel db-card">
   <h2>Each day</h2>
-  <div class="{% if dbv != "2" %}lcd {% endif %}db" style="--gn: {{ bars.goal_frac }}">
+  <div class="lcd db" style="--gn: {{ bars.goal_frac }}">
     {% for d in bars.days %}
-      <div class="{% if dbv == "2" %}lcd {% endif %}db-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">
+      <div class="db-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">
         <span class="db-dl">{{ d.day|date:"D"|slice:":2" }}<small>{{ d.day|date:"j" }}</small></span>
         <div class="db-bars">
           {% for b in d.bars %}
-            <div class="db-row db-{{ b.key }}{% if b.over %} is-over{% endif %}" style="--lc: {{ b.lc }}">
+            {% if b.key == "steps" %}<a class="db-row db-steps{% if b.over %} is-over{% endif %}" style="--lc: {{ b.lc }}" href="{% url 'steps:day' d.day|date:'Y-m-d' %}" aria-label="Steps on {{ d.day|date:'D j M' }}: open the hourly breakdown">{% else %}<div class="db-row db-{{ b.key }}{% if b.over %} is-over{% endif %}" style="--lc: {{ b.lc }}">{% endif %}
               <div class="db-track">{% if b.key == "active" %}{% for p in b.parts %}<i class="{{ p.cls }}" style="width: {{ p.pc }}%"></i>{% endfor %}{% else %}<i style="width: {{ b.pc }}%; --w: {{ b.pc }}"></i>{% endif %}</div>
               <span class="db-v">{% if b.value %}{{ b.label }}{% else %}–{% endif %}</span>
-            </div>
+            {% if b.key == "steps" %}</a>{% else %}</div>{% endif %}
           {% endfor %}
         </div>
       </div>
