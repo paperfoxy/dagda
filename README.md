@@ -511,8 +511,10 @@ answered from it. Undoing a cancel on the History page brings the event back.
 - Dates here are calendar dates, not Dagda days.
 
 The Calendar page (`/calendar/`, in the Dagda menu) shows a week at a time (or a month, with
-the Month key: a printed wall calendar, a row per weekday and a column per week, events stuck
-on as handwritten sticky notes; gym days show as a barbell instead): hours down, days
+the tape-deck Week/Month switch: laid out like a wall calendar in an LCD window, a row per
+weekday and a column per week, events stuck on as handwritten sticky notes that peel off and
+stick down as the month changes; gym days are a clear round sticker the LCD lights green when
+done or red when missed; no month on a closed phone): hours down, days
 across, events in their kind's colour, and a faint dashed overlay of the workouts and walks you
 logged (the "What I did" key hides it). Phones get the week as day rows. Tap an event and it
 slides in from the left to see, edit or delete (a series is changed as a whole; change one date
@@ -704,7 +706,7 @@ How the current versions were reached:
 | | Phase 7 | Repeating events (the phone's, with skipped and moved dates; brigit makes weekly, every N weeks, monthly); read-only calendars from .ics links | 0.3.0 |
 | | Phase 7 | The Calendar page: week grid with a logged-workout overlay, event drawer to view, edit and delete, holidays (weekends plus marked days, kept in Dagda) | 0.4.0 |
 | | Phase 7 | brigit marks and unmarks days off (set_holiday), undone with the entry | 0.5.0 |
-| | Phase 7 | Month view as a wall calendar; events are sticky notes on the week and month | 0.6.0 |
+| | Phase 7 | Month view as an LCD wall calendar; events are sticky notes on the week and month; tape-deck Week/Month switch | 0.6.0 |
 
 ## Layout
 
