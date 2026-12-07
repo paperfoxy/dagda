@@ -298,6 +298,7 @@ def context(request) -> dict:
             month_strip=_month_strip(first, today),
         )
     ctx["week_url"] = f"{reverse('calendar:agenda')}?week={week.isoformat()}"
+    ctx["gl"] = request.GET.get("gl") if request.GET.get("gl") in ("a", "b", "c") else "a"  # MOCK
     ctx["month_url"] = f"{reverse('calendar:agenda')}?month={week:%Y-%m}"
     return ctx
 

@@ -2259,14 +2259,24 @@ a.cal-sticker.cal-gymst { width: 28px; height: 28px; padding: 0; border-radius: 
   position: absolute; z-index: 2; left: calc(38% + var(--gx, 20) * .9%); top: calc(100% - 38px + var(--gy, 10) * .1px);
   background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 1px 1px rgba(0,0,0,.3);
   color: color-mix(in srgb, var(--lcd-fg) 55%, transparent); }
-/* Done or missed (Ben, 7 Dec): the LCD lights up behind the clear sticker the old way, a
-   ring of radar-like lit lines rather than a soft glow, and a few px off the sticker. */
+/* Done or missed (Ben, 7 Dec): the LCD lights up behind the clear sticker with an old LCD
+   backlight glow, a few px off the sticker. MOCK ?gl=a EL backlight | b uneven bleed | c lit dot matrix. */
 a.cal-gymst.is-done, a.cal-gymst.is-missed { --lit: var(--k-gym, #9dff3b); color: #0b0d0a; background: rgba(255,255,255,.06); }
-a.cal-gymst.is-done::before, a.cal-gymst.is-missed::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
-  transform: translate(calc(-50% + var(--mx, 2px)), calc(-50% + var(--my, -2px)));
-  background: repeating-radial-gradient(circle, var(--lit) 0 1.6px, transparent 1.6px 3.4px), repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px);
-  -webkit-mask-image: radial-gradient(circle, #000 0 42%, rgba(0,0,0,.55) 60%, transparent 72%); mask-image: radial-gradient(circle, #000 0 42%, rgba(0,0,0,.55) 60%, transparent 72%);
-  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--lit) 70%, transparent)); opacity: .9; }
+a.cal-gymst.is-done::before, a.cal-gymst.is-missed::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; border-radius: 50%;
+  transform: translate(calc(-50% + var(--mx, 2px)), calc(-50% + var(--my, -2px))); }
+/* a: electroluminescent backlight, a flat even panel of light with a soft edge */
+.gl-a a.cal-gymst:is(.is-done, .is-missed)::before { width: 34px; height: 34px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--lit) 85%, #fff) 0 30%, var(--lit) 55%, color-mix(in srgb, var(--lit) 70%, transparent) 70%, transparent 74%);
+  box-shadow: 0 0 8px 2px color-mix(in srgb, var(--lit) 45%, transparent); }
+/* b: a cheap old backlight, a hot spot off to one side fading unevenly, light bleeding out */
+.gl-b a.cal-gymst:is(.is-done, .is-missed)::before { width: 44px; height: 40px; border-radius: 46% 54% 50% 50%;
+  background: radial-gradient(ellipse at 38% 36%, color-mix(in srgb, var(--lit) 60%, #fff) 0 10%, var(--lit) 32%, color-mix(in srgb, var(--lit) 55%, transparent) 52%, color-mix(in srgb, var(--lit) 18%, transparent) 64%, transparent 72%);
+  filter: blur(.6px); }
+/* c: the LCD's own dots lit, a fine dot matrix in the colour with a glow halo */
+.gl-c a.cal-gymst:is(.is-done, .is-missed)::before { width: 38px; height: 38px;
+  background: radial-gradient(circle, var(--lit) 0 .9px, transparent 1.2px) 0 0 / 3px 3px, radial-gradient(circle, color-mix(in srgb, var(--lit) 55%, transparent) 0 50%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle, #000 0 55%, transparent 72%); mask-image: radial-gradient(circle, #000 0 55%, transparent 72%);
+  filter: drop-shadow(0 0 3px var(--lit)); }
 a.cal-gymst.is-missed { --lit: var(--hol, #ff3b4e); }
 /* Gym sticker anywhere in the box (Ben, 7 Dec): down in the free space under the notes on a
    busy day, nearer the middle when it's the only thing that day. */
