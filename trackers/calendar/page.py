@@ -227,8 +227,9 @@ def _month(first: date, today: date) -> dict:
                 (e for e in events if e.first_day <= d <= e.last_day),
                 key=lambda e: (not e.all_day, e.start),
             )
-            gym = any(e.kind == "gym" for e in es)
-            notes = [e for e in es if e.kind != "gym"]  # gym shows as the barbell instead
+            gym_e = next((e for e in es if e.kind == "gym"), None)
+            gym = gym_e is not None
+            notes = [e for e in es if e.kind != "gym"]  # gym is its own small barbell sticker
             busy = sum(e.minutes for e in es if not e.all_day)
             row.append(
                 {
@@ -238,9 +239,11 @@ def _month(first: date, today: date) -> dict:
                     "holiday": d in off,
                     "weekend": d.weekday() >= 5,
                     "events": es,
-                    "shown": [{"e": e, "tilt": _tilt(e.pk, d)} for e in notes[:3]],
-                    "more": max(0, len(notes) - 3),
+                    "shown": [{"e": e, "tilt": _tilt(e.pk, d)} for e in notes[:4]],
+                    "more": max(0, len(notes) - 4),
                     "gym": _gym_state(gym, d in done_days, d, today),
+                    "gym_e": gym_e,
+                    "gym_tilt": _tilt(gym_e.pk if gym_e else 7, d) * 2,
                     "busy_pct": min(100, round(busy / (12 * 60) * 100)),
                     "week_url": f"{reverse('calendar:agenda')}?week={d.isoformat()}",
                 }
@@ -285,6 +288,7 @@ def context(request) -> dict:
             first = today.replace(day=1)
         ctx.update(
             view="month",
+            wall=request.GET.get("wall", "a") if request.GET.get("wall") in ("a", "b", "c") else "a",  # MOCK
             month=_month(first, today),
             month_strip=_month_strip(first, today),
         )

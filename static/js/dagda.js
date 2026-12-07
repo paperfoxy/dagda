@@ -780,3 +780,46 @@ document.addEventListener("click", (e) => {
   document.addEventListener("keydown", (e) => { const d = drawer(); if (e.key === "Escape" && d?.open) { e.preventDefault(); shut(d); } });
   document.addEventListener("DOMContentLoaded", () => { const d = drawer(); if (d?.dataset.openUrl) load(d, d.dataset.openUrl); });
 })();
+
+/* Calendar stickers (Ben, 7 Dec): a title shrinks until it fits its sticky note, whole words
+   kept. A block too short for its place line drops the place first. Floor 8px. */
+(() => {
+  const SEL = ".cal-block.cal-sticker, .cal-chip.cal-sticker, .cal-wstick a.cal-sticker:not(.cal-gymst)";
+  const over = (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+  const fit = (el) => {
+    el.style.fontSize = "";
+    const place = el.querySelector(".cal-bl");
+    if (place) place.hidden = false;
+    if (!over(el)) return;
+    if (place) { place.hidden = true; if (!over(el)) return; }
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (over(el) && size > 8) { size -= 0.5; el.style.fontSize = size + "px"; }
+  };
+  const all = () => document.querySelectorAll(SEL).forEach(fit);
+  if (!document.querySelector(SEL)) return;
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(all);
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(all, 120); });
+})();
+
+/* Month wall (Ben, 7 Dec): the grid fills the window below its top edge, never taller, and
+   each day's stickers overlap just enough to stay inside their box. */
+(() => {
+  const grid = document.querySelector(".cal-wgrid");
+  if (!grid) return;
+  const lap = () => grid.querySelectorAll(".cal-wstick").forEach((box) => {
+    const notes = [...box.querySelectorAll("a.cal-sticker")];
+    notes.forEach((n) => n.style.removeProperty("--lap"));
+    if (notes.length < 2) return;
+    const room = box.clientHeight, used = notes.reduce((t, n) => t + n.offsetHeight, 0);
+    const gap = used + 3 * (notes.length - 1) > room ? (room - used) / (notes.length - 1) : 3;
+    notes.forEach((n) => n.style.setProperty("--lap", gap + "px"));
+  });
+  const size = () => {
+    const top = grid.getBoundingClientRect().top + scrollY;
+    const pad = parseFloat(getComputedStyle(grid).paddingTop) || 0;
+    grid.style.height = Math.max(innerWidth <= 640 ? 560 : 460, innerHeight - top - 28) + "px";
+    lap();
+  };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(size);
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(size, 120); });
+})();

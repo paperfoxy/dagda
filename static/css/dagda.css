@@ -2199,7 +2199,9 @@ a.cal-sticker b { color: inherit; font-weight: 400; }
 .cal-block.cal-sticker .cal-bt { font-family: var(--font); font-weight: 700; font-size: .85em; color: inherit; opacity: .65; display: block; }
 .cal-block.cal-sticker .cal-bl { color: inherit; opacity: .7; font-family: var(--font); text-transform: none; font-size: .85em; }
 .cal-block.cal-sticker .ph { opacity: .6; }
-.cal-chip.cal-sticker { font-size: .72rem; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-chip.cal-sticker { font-size: .72rem; padding: 2px 6px; white-space: nowrap; overflow: hidden; }
+/* Titles keep whole words; dagda.js shrinks the text until it fits the note (Ben, 7 Dec). */
+:is(.cal-block, .cal-chip, .cal-wstick a).cal-sticker { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 /* phone rows: tickets become stickers too */
 a.cal-ticket.cal-sticker { display: flex; text-transform: none; }
 /* The month: a printed wall calendar, cream paper, red rules, red weekends */
@@ -2218,7 +2220,7 @@ a.cal-ticket.cal-sticker { display: flex; text-transform: none; }
 .cal-wall .cal-ggym.is-done { color: #3c8a00; filter: drop-shadow(0 0 3px #9dff3b); }
 .cal-wall .cal-ggym.is-missed { color: var(--rule); }
 .cal-wstick { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.cal-wstick a.cal-sticker { min-width: 70px; max-width: 100%; min-height: 56px; padding: 6px 7px; font-size: .78rem; overflow: hidden; overflow-wrap: break-word; }
+.cal-wstick a.cal-sticker { min-width: 70px; max-width: 100%; min-height: 56px; padding: 6px 7px; font-size: .78rem; overflow: hidden; }
 .cal-wstick a.cal-sticker:first-child { margin-top: -26px; margin-left: 34px; }
 .cal-wmore { align-self: flex-end; font-family: var(--marker); color: var(--rule); text-decoration: none; }
 @media (max-width: 640px) {
@@ -2234,3 +2236,70 @@ a.cal-ticket.cal-sticker { border: 0; padding: 8px 12px; font-size: .95rem; text
 a.cal-ticket.cal-sticker .cal-bt { font-family: var(--font); font-weight: 700; color: inherit; opacity: .65; text-transform: none; }
 a.cal-ticket.cal-sticker b { color: inherit; }
 a.cal-ticket.cal-sticker .cal-bl, a.cal-ticket.cal-sticker .cal-tag { color: inherit; opacity: .65; font-family: var(--font); text-transform: none; }
+/* MOCK (Ben, 7 Dec: "month should still be cassette futurism style"). ?wall=a LCD wall | b cassette label | c day tiles.
+   All three keep the wall layout (weekday rows, week columns) and the paper stickers. */
+.cal-wall.wall-a, .cal-wall.wall-b, .cal-wall.wall-c { --rule: var(--hol, #ff3b4e); --ink: var(--lcd-fg); background: none; box-shadow: none; padding: 0; color: var(--lcd-fg); }
+.wall-a .cal-wtitle, .wall-c .cal-wtitle { font-family: var(--head); font-weight: 700; font-size: 1.5rem; letter-spacing: .18em; color: var(--text); text-align: left; margin: 0 0 10px; }
+/* A + B: one LCD window, glowing grid lines */
+:is(.wall-a, .wall-b) .cal-wgrid.lcd { padding: 8px 10px 10px; border-top: 3px solid; border-left: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164;
+  background-image: linear-gradient(160deg, #2a2f28, #141712); }
+:is(.wall-a, .wall-b) .cal-wgrid { gap: 0; }
+:is(.wall-a, .wall-b) :is(.cal-wday, .cal-wcell) { border: 0; border-right: 1px solid color-mix(in srgb, var(--lcd-fg) 22%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--lcd-fg) 22%, transparent); }
+:is(.wall-a, .wall-b) .cal-wgrid > :nth-last-child(-n + calc(1)) { border-bottom: 0; }
+:is(.wall-a, .wall-b, .wall-c) .cal-wday { font-family: var(--head); font-weight: 700; letter-spacing: .12em; font-size: .85rem; color: var(--lcd-fg);
+  text-shadow: 0 0 5px color-mix(in srgb, currentColor 80%, transparent), 0 0 2px color-mix(in srgb, currentColor 80%, transparent); }
+:is(.wall-a, .wall-b, .wall-c) .cal-wday.is-holiday, :is(.wall-a, .wall-b, .wall-c) .cal-wcell.is-holiday .cal-wnum { color: var(--hol, #ff3b4e); }
+:is(.wall-a, .wall-b, .wall-c) .cal-wnum { font-family: var(--mono); font-weight: 700; font-size: 1.6rem; color: var(--lcd-fg);
+  text-shadow: 0 0 5px color-mix(in srgb, currentColor 80%, transparent), 0 0 2px color-mix(in srgb, currentColor 80%, transparent); }
+:is(.wall-a, .wall-b) .cal-wcell.is-holiday { background: color-mix(in srgb, var(--hol, #ff3b4e) 6%, transparent); }
+:is(.wall-a, .wall-b, .wall-c) .cal-wcell.is-today { background: color-mix(in srgb, var(--lcd-fg) 14%, transparent); box-shadow: inset 0 0 0 2px var(--lcd-fg), inset 0 0 12px color-mix(in srgb, var(--lcd-fg) 45%, transparent); }
+:is(.wall-a, .wall-b, .wall-c) .cal-wcell.is-out { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--lcd-fg) 5%, transparent) 6px 7px); }
+:is(.wall-a, .wall-b, .wall-c) .cal-ggym.is-planned { color: var(--k-gym, #9dff3b); opacity: .4; }
+:is(.wall-a, .wall-b, .wall-c) .cal-ggym.is-done { color: var(--k-gym, #9dff3b); filter: drop-shadow(0 0 5px #9dff3b) drop-shadow(0 0 2px #9dff3b); opacity: 1; }
+:is(.wall-a, .wall-b, .wall-c) .cal-ggym.is-missed { color: var(--hol, #ff3b4e); }
+:is(.wall-a, .wall-b, .wall-c) .cal-wmore { font-family: var(--mono); color: var(--lcd-fg); }
+.wall-a .cal-wtitle, .wall-c .cal-wtitle { display: none; }
+/* B: a cassette label band carries the month, the LCD window sits under it like the tape window */
+.wall-b { background: var(--card); border-radius: 10px; padding: 0 14px 14px !important; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border), 0 2px 6px rgba(0,0,0,.15) !important; }
+.wall-b .cal-wtitle { display: flex; align-items: baseline; justify-content: space-between; margin: 0 -14px 12px; padding: 10px 16px 8px; text-align: left; color: #1d211b;
+  font-family: var(--head); font-size: 1.6rem; letter-spacing: .2em;
+  background: linear-gradient(to bottom, var(--accent) 0 70%, var(--mustard) 70% 80%, var(--teal) 80% 90%, var(--hol, #ff3b4e) 90%); padding-bottom: 22px; }
+.wall-b .cal-wyear { font-size: 1rem; letter-spacing: .14em; }
+/* C: each day its own small LCD window on the cassette shell */
+.wall-c .cal-wgrid { gap: 6px; border: 0; }
+.wall-c :is(.cal-wday, .cal-wcell) { border: 0; }
+.wall-c .cal-wday { color: var(--text); text-shadow: none; align-items: center; }
+.wall-c .cal-wday.is-holiday { color: var(--hol, #ff3b4e); }
+.wall-c .cal-wcell { border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 8px; background: linear-gradient(160deg, #2a2f28, #141712); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
+.wall-c .cal-wcell.is-out, .wall-c .cal-wcell.is-out.is-holiday { background: transparent; border-style: dashed; border-color: var(--border); box-shadow: none; }
+.wall-c .cal-wcell.is-today { background: linear-gradient(color-mix(in srgb, var(--lcd-fg) 14%, transparent), color-mix(in srgb, var(--lcd-fg) 14%, transparent)), linear-gradient(160deg, #2a2f28, #141712); box-shadow: inset 0 0 0 2px var(--lcd-fg), inset 0 0 12px color-mix(in srgb, var(--lcd-fg) 45%, transparent), inset 0 2px 8px rgba(0,0,0,.8); }
+.wall-c .cal-wcell.is-holiday { background: linear-gradient(160deg, #3a2a2a, #1a1212); }
+/* Gym on the month (Ben, 7 Dec): its own little sticker in the flow, not pinned to the corner.
+   Planned = pale, done = solid with a tick, missed = red paper with a cross. */
+a.cal-sticker.cal-gymst { position: relative; flex: none; min-width: 0; min-height: 0; width: 34px; height: 30px; padding: 0; display: grid; place-items: center; font-size: 1.05rem; }
+.cal-wstick a.cal-gymst:first-child { margin-top: -26px; margin-left: 34px; }
+.cal-wstick a.cal-gymst:first-child + a.cal-sticker { margin-top: 0; margin-left: 0; }
+.cal-gymst.is-planned { opacity: .6; }
+.cal-gymst.is-missed { --st: #ffb3b3; }
+.cal-gymst i { position: absolute; right: -4px; bottom: -4px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-size: .62rem; font-weight: 700; color: #fff; background: #3c8a00; }
+.cal-gymst.is-missed i { background: var(--hol, #ff3b4e); }
+@media (max-width: 640px) { a.cal-sticker.cal-gymst { width: 100%; height: 20px; font-size: .8rem; } .cal-wstick a.cal-gymst:first-child { margin: 2px 0 0; } .cal-gymst i { width: 11px; height: 11px; font-size: .5rem; right: -2px; bottom: -2px; } }
+/* Month fits the screen (Ben, 7 Dec): seven equal rows sized by dagda.js to the window
+   height; each day's stickers stack and overlap to stay inside the box. */
+.cal-wgrid { grid-template-rows: repeat(7, minmax(0, 1fr)); }
+.cal-wcell { min-height: 0 !important; display: flex; flex-direction: column; overflow: visible; }
+.cal-wtop { display: flex; align-items: flex-start; gap: 8px; flex: none; }
+.cal-wtop .cal-wgym { position: static; }
+.cal-wstick a.cal-gymst:first-child, .cal-wtop a.cal-gymst { margin: 2px 0 0 !important; }
+.cal-wstick { flex: 1 1 auto; min-height: 0; flex-direction: column; flex-wrap: nowrap; gap: 0; margin-top: 3px; }
+.cal-wstick a.cal-sticker, .cal-wstick a.cal-sticker:first-child { flex: none; width: 86%; min-width: 0; min-height: 0; margin: 0; position: relative; }
+.cal-wstick a.cal-sticker:nth-child(even) { align-self: flex-end; }
+.cal-wstick a.cal-sticker + a.cal-sticker { margin-top: var(--lap, 3px); }
+.cal-wstick a.cal-sticker:hover { z-index: 6; }
+.cal-wmore { position: absolute; right: 4px; bottom: 2px; z-index: 7; }
+.cal-wcell { position: relative; }
+@media (max-width: 640px) {
+  .cal-wtop { gap: 2px; flex-wrap: wrap; }
+  .cal-wtop a.cal-sticker.cal-gymst { width: 22px; height: 18px; font-size: .75rem; }
+  .cal-wstick a.cal-sticker, .cal-wstick a.cal-sticker:first-child { width: 100%; margin: 0; }
+}

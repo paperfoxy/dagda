@@ -20,16 +20,18 @@ Side third: today, next up, gym days this week, sync and other calendars.
         {% include "includes/drum.html" with drum="cal-month" unit="month" strip=month_strip %}
         <h1 class="day-title">Calendar <span class="muted small">{{ month.first|date:"F Y" }}</span>
           <span class="cal-viewkeys"><a class="key fl-key" href="{{ week_url }}">Week</a><a class="key fl-key is-down" href="{{ month_url }}">Month</a></span></h1>
-        <div class="cal-wall">
-          <h2 class="cal-wtitle">{{ month.first|date:"F Y"|upper }}</h2>
-          <div class="cal-wgrid" style="--weeks: {{ month.weeks|length }}">
+        <div class="cal-wall wall-{{ wall }}">
+          <h2 class="cal-wtitle">{% if wall == "b" %}<span>{{ month.first|date:"F"|upper }}</span><span class="cal-wyear">{{ month.first|date:"Y" }}</span>{% else %}{{ month.first|date:"F Y"|upper }}{% endif %}</h2>
+          <div class="cal-wgrid{% if wall != 'c' %} lcd{% endif %}" style="--weeks: {{ month.weeks|length }}">
             {% for row in month.rows %}
               <div class="cal-wday{% if row.0.weekend %} is-holiday{% endif %}">{{ row.0.day|date:"D"|upper }}</div>
               {% for c in row %}
                 <div class="cal-wcell{% if not c.in %} is-out{% endif %}{% if c.today %} is-today{% endif %}{% if c.holiday %} is-holiday{% endif %}">
                   {% if c.in %}
-                    <a class="cal-wnum" href="{{ c.week_url }}" title="Open the week of {{ c.day|date:'j F' }}">{{ c.day.day }}</a>
-                    {% if c.gym %}<span class="cal-wgym cal-ggym is-{{ c.gym }}" title="Gym {{ c.gym }}">{% if c.gym == "done" %}<span class="ph-fill ph-barbell"></span>{% else %}<span class="ph ph-barbell"></span>{% endif %}</span>{% endif %}
+                    <div class="cal-wtop">
+                      <a class="cal-wnum" href="{{ c.week_url }}" title="Open the week of {{ c.day|date:'j F' }}">{{ c.day.day }}</a>
+                      {% if c.gym %}{% if c.gym_e %}<a data-cal-open href="{% url 'calendar:event' c.gym_e.pk %}{% if c.gym_e.rrule %}?on={{ c.day|date:'Y-m-d' }}{% endif %}"{% else %}<a href="{{ c.week_url }}"{% endif %} class="cal-sticker cal-gymst is-{{ c.gym }} k-gym" style="--tilt: {{ c.gym_tilt }}" title="Gym {{ c.gym }}"><span class="{% if c.gym == 'done' %}ph-fill{% else %}ph{% endif %} ph-barbell" aria-hidden="true"></span>{% if c.gym == "done" %}<i class="ph ph-check"></i>{% elif c.gym == "missed" %}<i class="ph ph-x"></i>{% endif %}</a>{% endif %}
+                    </div>
                     <div class="cal-wstick">
                       {% for s in c.shown %}<a data-cal-open class="cal-sticker k-{{ s.e.kind }}" style="--tilt: {{ s.tilt }}" href="{% url 'calendar:event' s.e.pk %}{% if s.e.rrule %}?on={{ c.day|date:'Y-m-d' }}{% endif %}" title="{{ s.e.title }}{% if not s.e.all_day %} {{ s.e.start|time:'H:i' }}{% endif %}">{% if not s.e.all_day %}<small>{{ s.e.start|time:"H:i" }}</small>{% endif %}{{ s.e.title }}</a>{% endfor %}
                       {% if c.more %}<a class="cal-wmore" href="{{ c.week_url }}">+{{ c.more }}</a>{% endif %}
