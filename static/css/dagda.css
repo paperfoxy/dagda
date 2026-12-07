@@ -672,120 +672,29 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 
 /* Past the weekly gym goal the lamps catch fire in order, one per extra visit. The fire burns inside
    the lens (clipped to it), so a burning lamp never grows or moves its neighbours. Its halo is the
-   lit lamp's own glow at the full "achieved" strength, in fire colours.
-   MOCK: ?fire=a|b|c|d picks the fire style (a = flames in the lens, the default). */
+   lit lamp's own glow at the full "achieved" strength, in fire colours. Slow, lazy flames (Ben, 7 Dec). */
 .lamps .lamp.fire { position: relative; overflow: hidden; isolation: isolate;
   background: radial-gradient(circle at 50% 85%, #ff7a1a, #b3200b 55%, #3a0a04 100%);
-  box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 0 14px rgba(255, 110, 20, .85); animation: lamp-glow 1.3s ease-in-out infinite alternate; }
+  box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 0 14px rgba(255, 110, 20, .85); animation: lamp-glow 2.6s ease-in-out infinite alternate; }
 .lamps .lamp.fire::before, .lamps .lamp.fire::after { content: ""; position: absolute; pointer-events: none; }
 @keyframes lamp-glow { to { box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 0 14px rgba(255, 170, 40, 1); } }
 
-/* A: flames in the lens. Two flame tongues rise from the bottom of the lens and flicker; the rim cuts them off. */
+/* Two flame tongues rise from the bottom of the lens and flicker; the rim cuts them off. */
 .lamps .lamp.fire::before { left: 14%; bottom: -12%; width: 72%; height: 92%;
   border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%;
   background: radial-gradient(ellipse at 50% 85%, #fff6c2 0 14%, #ffc23d 32%, #ff6a1a 60%, rgba(200, 30, 8, 0) 78%);
-  transform-origin: 50% 100%; animation: fire-lick .8s ease-in-out infinite alternate; }
+  transform-origin: 50% 100%; animation: fire-lick 1.6s ease-in-out infinite alternate; }
 .lamps .lamp.fire::after { left: 30%; bottom: -6%; width: 40%; height: 60%;
   border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%;
   background: radial-gradient(ellipse at 50% 85%, #fffbe0 0 30%, #ffd04a 60%, rgba(255, 160, 30, 0) 80%);
-  transform-origin: 50% 100%; animation: fire-lick .55s ease-in-out infinite alternate-reverse; }
-.lamps .lamp.fire:nth-child(2n)::before { animation-delay: -.4s; }
-.lamps .lamp.fire:nth-child(3n)::before { animation-delay: -.2s; }
+  transform-origin: 50% 100%; animation: fire-lick 1.1s ease-in-out infinite alternate-reverse; }
+.lamps .lamp.fire:nth-child(2n)::before { animation-delay: -.8s; }
+.lamps .lamp.fire:nth-child(3n)::before { animation-delay: -.4s; }
 @keyframes fire-lick {
   0% { transform: scale(1, .9) skewX(-4deg); }
   40% { transform: translateX(-5%) scale(.92, 1.12) skewX(5deg); }
   100% { transform: translateX(4%) scale(1.04, 1) skewX(-2deg); }
 }
-
-/* B: fireball. A swirl of fire colours turns inside the lens around a white-hot core that pulses. */
-[data-fire="b"] .lamps .lamp.fire { background: #b3200b; }
-[data-fire="b"] .lamps .lamp.fire::before { top: -50%; left: -50%; bottom: auto; width: 200%; height: 200%; border-radius: 50%;
-  background: conic-gradient(from 0deg, #ff6a1a, #ffd04a, #e2340f, #ffb02e, #b3200b, #ff8a1f, #ffd04a, #ff6a1a);
-  filter: blur(2px); transform-origin: 50% 50%; animation: fire-spin 2.4s linear infinite; }
-[data-fire="b"] .lamps .lamp.fire::after { top: 18%; left: 18%; bottom: auto; width: 64%; height: 64%; border-radius: 50%;
-  background: radial-gradient(circle, #fffbe0 0 25%, rgba(255, 208, 74, .85) 55%, rgba(255, 106, 26, 0) 100%);
-  transform-origin: 50% 50%; animation: fire-core .7s ease-in-out infinite alternate; }
-@keyframes fire-spin { to { transform: rotate(360deg); } }
-@keyframes fire-core { from { transform: scale(.85); opacity: .85; } to { transform: scale(1.15); opacity: 1; } }
-
-/* C: hot coal. No moving shapes: the lens glows white-hot at the heart to deep red at the rim,
-   with hot spots drifting slowly across it and an uneven flicker in brightness. The calmest of the four. */
-[data-fire="c"] .lamps .lamp.fire { background: radial-gradient(circle at 48% 45%, #fffbe0, #ffd04a 20%, #ff6a1a 48%, #c22a0c 72%, #5a0f05 100%); }
-[data-fire="c"] .lamps .lamp.fire::before { top: -40%; left: -40%; bottom: auto; width: 180%; height: 180%; border-radius: 0;
-  background: radial-gradient(circle at 36% 40%, rgba(255, 251, 224, .75), transparent 14%),
-              radial-gradient(circle at 62% 60%, rgba(255, 208, 74, .7), transparent 16%),
-              radial-gradient(circle at 58% 34%, rgba(90, 8, 0, .6), transparent 12%),
-              radial-gradient(circle at 40% 64%, rgba(90, 8, 0, .5), transparent 11%);
-  animation: fire-drift 3.2s ease-in-out infinite alternate; }
-[data-fire="c"] .lamps .lamp.fire::after { inset: 0; width: auto; height: auto; left: 0; bottom: 0; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 240, 180, .55), transparent 60%); animation: fire-flicker 2.2s steps(1) infinite; }
-@keyframes fire-drift { to { transform: translate(8%, -6%) rotate(50deg); } }
-@keyframes fire-flicker { 0% { opacity: .5; } 13% { opacity: 1; } 21% { opacity: .2; } 37% { opacity: .8; } 52% { opacity: .35; } 68% { opacity: 1; } 80% { opacity: .25; } }
-
-/* D: rising embers. The lens is lit orange from below and sparks float up through it, dimming
-   into the dark top of the lens. */
-[data-fire="d"] .lamps .lamp.fire { background: radial-gradient(circle at 50% 95%, #ffd04a, #ff6a1a 38%, #b3200b 70%, #4a0d05 100%); }
-[data-fire="d"] .lamps .lamp.fire::before { top: 0; left: 0; bottom: auto; width: 100%; height: 200%; border-radius: 0; transform: none;
-  background-image: radial-gradient(circle, #fffbe0 0 6%, transparent 9%), radial-gradient(circle, #ffd04a 0 5%, transparent 8%),
-                    radial-gradient(circle, #fff6c2 0 4%, transparent 7%), radial-gradient(circle, #ffe27a 0 6%, transparent 9%);
-  background-size: 50% 23%, 37% 17%, 61% 29%, 43% 37%; background-position: 13% 7%, 71% 41%, 38% 77%, 88% 19%;
-  animation: fire-rise 1.8s linear infinite; }
-[data-fire="d"] .lamps .lamp.fire:nth-child(2n)::before { animation-delay: -.9s; }
-[data-fire="d"] .lamps .lamp.fire::after { inset: 0; width: auto; height: auto; left: 0; bottom: 0; border-radius: 50%; transform: none; animation: none;
-  background: linear-gradient(to top, transparent 35%, rgba(74, 13, 5, .85) 95%); }
-@keyframes fire-rise { from { transform: translateY(0); } to { transform: translateY(-50%); } }
-
-/* E: breathing ember. A dark, rough crust over a hot core; the core breathes brighter and dimmer
-   slowly, like a coal being blown on. */
-[data-fire="e"] .lamps .lamp.fire { background: radial-gradient(circle at 50% 50%, #ffd04a, #ff6a1a 35%, #a81d08 70%, #2a0703 100%); }
-[data-fire="e"] .lamps .lamp.fire::before { top: 0; left: 0; bottom: auto; width: 100%; height: 100%; border-radius: 50%; transform: none; animation: none; 
-  background: radial-gradient(circle at 50% 50%, rgba(255, 251, 224, .95), rgba(255, 208, 74, .6) 30%, transparent 62%);
-  animation: fire-breathe 2.6s ease-in-out infinite; }
-[data-fire="e"] .lamps .lamp.fire::after { top: 0; left: 0; bottom: auto; width: 100%; height: 100%; border-radius: 50%; transform: none; animation: none; 
-  background: radial-gradient(circle at 22% 28%, rgba(26, 8, 4, .85), transparent 22%), radial-gradient(circle at 78% 24%, rgba(26, 8, 4, .8), transparent 20%),
-              radial-gradient(circle at 70% 78%, rgba(26, 8, 4, .85), transparent 24%), radial-gradient(circle at 24% 76%, rgba(26, 8, 4, .7), transparent 18%),
-              radial-gradient(circle at 52% 12%, rgba(26, 8, 4, .7), transparent 16%); }
-@keyframes fire-breathe { 0%, 100% { opacity: .35; transform: scale(.85); } 45% { opacity: 1; transform: scale(1.1); } 60% { opacity: .9; transform: scale(1.05); } }
-
-/* F: cracked coal. A black lump with glowing seams; the seams pulse unevenly. */
-[data-fire="f"] .lamps .lamp.fire { background: radial-gradient(circle at 45% 40%, #3a1a10, #1a0906 70%, #0c0403 100%); }
-[data-fire="f"] .lamps .lamp.fire::before { top: 0; left: 0; bottom: auto; width: 100%; height: 100%; border-radius: 50%; transform: none;
-  background: linear-gradient(28deg, transparent 44%, #ff6a1a 46.5%, #fff0a0 49%, #ffd04a 51%, #ff6a1a 53.5%, transparent 56%),
-              linear-gradient(118deg, transparent 27%, #ff6a1a 30%, #ffd04a 32%, #ff6a1a 34%, transparent 37%),
-              linear-gradient(-62deg, transparent 60%, #ff6a1a 63%, #ffe27a 65%, #ff6a1a 67%, transparent 70%),
-              linear-gradient(170deg, transparent 52%, #ff6a1a 55%, #ffc23d 57%, #ff6a1a 59%, transparent 62%),
-              radial-gradient(circle at 48% 52%, rgba(255, 106, 26, .6), transparent 60%);
-  filter: drop-shadow(0 0 3px #ff6a1a); animation: fire-seam 2.4s steps(1) infinite; }
-@keyframes fire-seam { 0% { opacity: .8; } 13% { opacity: 1; } 21% { opacity: .65; } 37% { opacity: .95; } 52% { opacity: .7; } 68% { opacity: 1; } 80% { opacity: .75; } }
-[data-fire="f"] .lamps .lamp.fire::after { display: none; }
-
-/* G: magma flow. Molten bands of orange and yellow roll slowly across the lens under a few dark
-   crust plates drifting the other way. */
-[data-fire="g"] .lamps .lamp.fire { background: #c22a0c; }
-[data-fire="g"] .lamps .lamp.fire::before { top: -50%; left: -50%; bottom: auto; width: 200%; height: 200%; border-radius: 0; transform: none;
-  background: repeating-linear-gradient(115deg, #ff6a1a 0, #ffd04a 6%, #fff2b0 8%, #ffb02e 11%, #e2340f 17%, #9e1a08 22%, #ff6a1a 28%);
-  filter: blur(1.5px); animation: fire-flow 4s linear infinite; }
-[data-fire="g"] .lamps .lamp.fire::after { top: -50%; left: -50%; bottom: auto; width: 200%; height: 200%; border-radius: 0; transform: none;
-  background: radial-gradient(ellipse 10% 6% at 32% 40%, rgba(40, 10, 4, .92) 80%, transparent), radial-gradient(ellipse 7% 5% at 62% 58%, rgba(40, 10, 4, .9) 80%, transparent),
-              radial-gradient(ellipse 6% 8% at 45% 70%, rgba(40, 10, 4, .88) 80%, transparent), radial-gradient(ellipse 8% 5% at 68% 34%, rgba(40, 10, 4, .9) 80%, transparent),
-              radial-gradient(ellipse 5% 4% at 52% 46%, rgba(40, 10, 4, .85) 80%, transparent);
-  filter: drop-shadow(0 0 1px #ff8a1f);
-  animation: fire-crust 6s ease-in-out infinite alternate; }
-@keyframes fire-flow { to { transform: translate(-14%, 14%); } }
-@keyframes fire-crust { from { transform: translate(6%, -4%) rotate(-6deg); } to { transform: translate(-6%, 5%) rotate(8deg); } }
-
-/* H: magma crust. A cooled black crust broken into plates, with bright lava showing in the gaps;
-   the plates shift slowly and the lava underneath glows brighter and dimmer. */
-[data-fire="h"] .lamps .lamp.fire { background: radial-gradient(circle at 50% 50%, #fff2b0, #ffc23d 25%, #ff6a1a 55%, #c22a0c 90%); }
-[data-fire="h"] .lamps .lamp.fire::before { top: 0; left: 0; bottom: auto; width: 100%; height: 100%; border-radius: 50%; transform: none; animation: none;  background: radial-gradient(circle, rgba(255, 251, 224, .7), transparent 60%);
-  animation: fire-breathe 3s ease-in-out infinite; }
-[data-fire="h"] .lamps .lamp.fire::after { top: -20%; left: -20%; bottom: auto; width: 140%; height: 140%; border-radius: 0; transform: none;
-  background: radial-gradient(ellipse 17% 12% at 28% 26%, #1e0805 92%, transparent 100%), radial-gradient(ellipse 11% 15% at 60% 22%, #220905 92%, transparent 100%),
-              radial-gradient(ellipse 12% 17% at 82% 46%, #1e0805 92%, transparent 100%), radial-gradient(ellipse 14% 9% at 46% 47%, #1a0704 92%, transparent 100%),
-              radial-gradient(ellipse 9% 16% at 22% 60%, #220905 92%, transparent 100%), radial-gradient(ellipse 16% 10% at 55% 74%, #1e0805 92%, transparent 100%),
-              radial-gradient(ellipse 10% 12% at 84% 80%, #1a0704 92%, transparent 100%), radial-gradient(ellipse 9% 8% at 32% 86%, #1e0805 92%, transparent 100%),
-              radial-gradient(ellipse 7% 6% at 70% 60%, #220905 92%, transparent 100%), radial-gradient(ellipse 6% 8% at 40% 10%, #1a0704 92%, transparent 100%);
-  filter: drop-shadow(0 0 1.5px #ff8a1f); animation: fire-crust 7s ease-in-out infinite alternate; }
 
 @media (prefers-reduced-motion: reduce) { .lamps .lamp.fire, .lamps .lamp.fire::before, .lamps .lamp.fire::after { animation: none; } }
 
