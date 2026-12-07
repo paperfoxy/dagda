@@ -27,3 +27,13 @@ services:
     volumes:
       - ./data:/data              # the calendars: back this folder up
       - ./config:/config:ro       # config and users (htpasswd)
+
+  # One-off: make or change the login. Not started by "up":
+  #   docker compose run --rm htpasswd -bBc /config/users ben 'a-long-password'
+  htpasswd:
+    image: httpd:alpine
+    profiles: ["tools"]
+    entrypoint: ["htpasswd"]
+    network_mode: none
+    volumes:
+      - ./config:/config

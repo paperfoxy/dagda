@@ -25,9 +25,10 @@ designed Calendar page replaces it in 0.7.4.
             {% for e in row.events %}
               <li class="cal-event kind-{{ e.kind }}" id="event-{{ e.pk }}">
                 <span class="cal-time">{% if e.all_day %}all day{% else %}{{ e.start|time:"H:i" }}–{{ e.end|time:"H:i" }}{% endif %}</span>
-                <span class="cal-title">{{ e.title }}</span>
+                <span class="cal-title">{{ e.title }}{% if e.rrule %} <i class="ph ph-repeat" title="Repeats" aria-label="repeats"></i>{% endif %}</span>
                 {% if e.location %}<span class="muted small cal-where">{{ e.location }}</span>{% endif %}
                 {% if e.kind != "other" %}<span class="cal-kind">{{ e.get_kind_display }}</span>{% endif %}
+                {% if not e.calendar.is_default %}<span class="cal-kind">{{ e.calendar.name }}</span>{% endif %}
               </li>
             {% endfor %}
           </ul>

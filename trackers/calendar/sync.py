@@ -24,6 +24,7 @@ from django.db import transaction
 from django.utils import timezone
 from icalendar import Calendar as ICal
 from icalendar import Event as IEvent
+from icalendar import vRecur
 
 from trackers.calendar.models import Calendar, Event, PendingDelete
 
@@ -106,6 +107,7 @@ def to_ical(e: Event) -> str:
     _set(vevent, "location", e.location)
     _set(vevent, "description", e.notes)
     _set(vevent, "categories", [e.kind] if e.kind in _KINDS else None)
+    _set(vevent, "rrule", vRecur.from_ical(e.rrule) if e.rrule else None)
     return cal.to_ical().decode()
 
 
