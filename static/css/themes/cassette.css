@@ -85,7 +85,6 @@ button.btn { color: var(--text); }
 .gauge-lcd, .sevenseg .cell, .drum { --bevel-dark: #8f8164; --bevel-light: #f4ecd6; box-shadow: inset 0 4px 12px rgba(0,0,0,.8); }
 .gauge-lcd.lcd { border-width: 7px; border-style: solid; border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark); border-radius: 3px; }
 @media (max-width: 640px) { .gauge-lcd.lcd { border-width: 4px; } }
-.seg.lit { filter: drop-shadow(0 0 5px var(--seg-on)) drop-shadow(0 0 2px var(--seg-on)); }
 .meter-scale, .gauge-lcd .lcd-label { font-family: var(--mono); text-shadow: 0 0 6px rgba(255,179,64,.55); }
 .sevenseg polygon.on { filter: drop-shadow(0 0 3px rgba(255,179,64,.9)); }
 .daykey { background: linear-gradient(#efe7d2, #d9ceb1); border: 2px solid #a8997a; border-radius: 6px; color: #8a7a62;
@@ -245,31 +244,40 @@ button.btn { color: var(--text); }
 .hm-window { padding-bottom: 10px; }
 
 /* Standard neon glow (Ben, 5 Dec): everything lit inside an LCD glows like the meal
-   gauge bars: a 5px halo plus a tight 2px core in the element's own colour. */
-.reel .led.on, .rv .reel .led.on, .rv-b1 .reel .led.on,
+   gauge bars: a 5px halo plus a tight 2px core in the element's own colour.
+   Strength (Ben, 7 Dec): ordinary glow runs at --glow-k of full strength; anything past
+   its goal (steps hit, ring laps, closed active days) keeps full strength (--glow-k: 100%). */
+:root { --glow-k: 75%; }
+.seg.lit, .reel .led.on, .rv .reel .led.on, .rv-b1 .reel .led.on,
 .wbar, .oa-stack i, .prog-line, .exd-chart .prog-line, .share-bar .this, .oa-sbar i, .sh-wbar i, .ring-arc,
-.hm[class*="hm-"], .oa-hm {
-  filter: drop-shadow(0 0 5px var(--glow, currentColor)) drop-shadow(0 0 2px var(--glow, currentColor)); }
+.hm[class*="hm-"], .oa-hm, .sevenseg polygon.on, .lc-clock polygon.on {
+  --gc: color-mix(in srgb, var(--glow, currentColor) var(--glow-k), transparent);
+  filter: drop-shadow(0 0 5px var(--gc)) drop-shadow(0 0 2px var(--gc)); }
+.seg.lit { --glow: var(--seg-on); }
 .reel .led.on, .rv .reel .led.on, .rv-b1 .reel .led.on { --glow: var(--rc); }
-.rv .reel .led.on.lap { --glow: var(--rl); filter: drop-shadow(0 0 5px var(--rl)) drop-shadow(0 0 2px var(--rl)); }
+.rv .reel .led.on.lap { --glow: var(--rl); --glow-k: 100%; }
 .wbar { --glow: var(--seg-on); } .oa-stack i { --glow: var(--fam); } .prog-line, .exd-chart .prog-line { --glow: var(--cat); }
 .share-bar .this { --glow: var(--seg-on); } .oa-sbar i, .sh-wbar i { --glow: var(--steps); box-shadow: none; }
-.sevenseg polygon.on, .lc-clock polygon.on { filter: drop-shadow(0 0 5px rgba(255,179,64,1)) drop-shadow(0 0 2px rgba(255,179,64,1)); }
+.sevenseg polygon.on, .lc-clock polygon.on { --glow: rgb(255,179,64); }
 /* Heatmap cells (Ben, 7 Dec): the same drop-shadow glow as the gauge bars. They used a
    box-shadow with the same numbers, which Chrome draws about half as wide and bright. */
 .hm[class*="hm-"], .av-hm-c .hm[class*="hm-"]:not(.av-mix) { --glow: var(--cat); box-shadow: none; }
 .oa-hm, .av-hm .oa-hm { --glow: var(--fam); box-shadow: none; }
 .av-hm .hm.av-mix { --glow: color-mix(in srgb, var(--cat) 50%, var(--fam)); box-shadow: none; }
 .oa-hm.oa-split { --glow: color-mix(in srgb, var(--fam) 50%, var(--fam2)); box-shadow: none; }
-.vol-bar i { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) var(--f, 100%), transparent), 0 0 2px color-mix(in srgb, var(--cat) var(--f, 100%), transparent); }
-.wd-mbar i { box-shadow: 0 0 5px var(--cat), 0 0 2px var(--cat); } .oa-mbar i { box-shadow: 0 0 5px var(--fam), 0 0 2px var(--fam); }
-.fv-week i { box-shadow: 0 0 5px var(--kcal, var(--accent)), 0 0 2px var(--kcal, var(--accent)); }
-.rvw-bar i.on, .b1-read .sw { box-shadow: 0 0 5px var(--rc), 0 0 2px var(--rc); }
-.rvw-bar i.over.on { box-shadow: 0 0 5px var(--rl, var(--rc)), 0 0 2px var(--rl, var(--rc)); }
-.lc-pips i:not(.warm) { box-shadow: 0 0 5px var(--kind), 0 0 2px var(--kind); }
+/* Small lit blocks keep a box-shadow glow, scaled the same way. */
+.vol-bar i, .wd-mbar i, .oa-mbar i, .fv-week i, .rvw-bar i.on, .b1-read .sw, .lc-pips i:not(.warm), .tw-lamp.on {
+  --gc: color-mix(in srgb, var(--glow) var(--glow-k), transparent); box-shadow: 0 0 5px var(--gc), 0 0 2px var(--gc); }
+.vol-bar i { --glow: color-mix(in srgb, var(--cat) var(--f, 100%), transparent); }
+.wd-mbar i { --glow: var(--cat); } .oa-mbar i { --glow: var(--fam); } .fv-week i { --glow: var(--kcal, var(--accent)); }
+.rvw-bar i.on, .b1-read .sw { --glow: var(--rc); } .lc-pips i:not(.warm) { --glow: var(--kind); }
+.rvw-bar i.over.on { --glow: var(--rl, var(--rc)); --glow-k: 100%; }
+.oa-scol.is-hit .oa-sbar i, .sh-wday.is-hit .sh-wbar i { --glow-k: 100%; }
+.tw-lamp.on { --glow: var(--lcd-fg); --glow-k: 100%; }
 /* LCD text glows at the same level, in its own colour. */
 .lcd strong, .meter-scale, .gauge-lcd .lcd-label, .meal-clock, .left-value, .left-label, .lc-v, .lc-l, .rec-val, .prog-now,
-.vol-row, .sharelcd, .b1-v, .oa-stat.is-up .lc-v, .pr { text-shadow: 0 0 5px currentColor, 0 0 2px currentColor; }
+.vol-row, .sharelcd, .b1-v, .oa-stat.is-up .lc-v, .pr {
+  --gc: color-mix(in srgb, currentColor var(--glow-k), transparent); text-shadow: 0 0 5px var(--gc), 0 0 2px var(--gc); }
 /* Seven-seg readouts (Ben picked A, 5 Dec): every digit of a number sits in one LCD window. */
 .sevenseg { gap: 0; padding: 5px 6px; width: fit-content; margin-inline: auto; border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164;
   border-radius: 10px; background: linear-gradient(160deg, #2a2f28, #141712); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
