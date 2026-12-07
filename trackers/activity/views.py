@@ -116,6 +116,7 @@ def overview(request):
             "rings": rings,
             "focus": focus,
             "bars": ov.day_bars(rings, split),
+            "dbv": request.GET.get("dbv", "1"),
             "items": ov.week_items(selected, weight),
         },
     )

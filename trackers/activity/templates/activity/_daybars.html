@@ -1,12 +1,13 @@
 {% comment %} Daily bars (Ben, 7 Dec): one group per day, three sideways bars - steps (sky), the
 activity breakdown (a segment per gym split / out-and-about kind, same colours as the cards
-beside it, so no key) and calories burned (red). Each bar runs against its own goal; all three
-goals sit on the one dashed line. Past the goal a bar carries on in its second-lap colour. {% endcomment %}
-<section class="card sidepanel db-card">
+beside it, so no key) and calories burned (red). Ben picked B: the whole side third, no key, no goal line.
+Each bar runs against its own goal (the goal at 2/3 of the track); past it a bar carries on
+in its second-lap colour, like the rings. {% endcomment %}
+<section class="card sidepanel db-card db-o{{ dbv }}">
   <h2>Each day</h2>
-  <div class="lcd db" style="--gn: {{ bars.goal_frac }}">
+  <div class="{% if dbv != "2" %}lcd {% endif %}db" style="--gn: {{ bars.goal_frac }}">
     {% for d in bars.days %}
-      <div class="db-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">
+      <div class="{% if dbv == "2" %}lcd {% endif %}db-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">
         <span class="db-dl">{{ d.day|date:"D"|slice:":2" }}<small>{{ d.day|date:"j" }}</small></span>
         <div class="db-bars">
           {% for b in d.bars %}

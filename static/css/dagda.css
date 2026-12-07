@@ -1972,3 +1972,19 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
   .db-card .db-bars { height: 100%; grid-template-rows: repeat(3, minmax(0, 1fr)); }
   .db-card .db-track { height: clamp(9px, 80%, 18px); }
 }
+/* MOCK design options (?dbv=): 1 LED bars in one window; 2 solid neon tubes, each day in its
+   own small window; 3 one window of tubes, Monday at the bottom up to Sunday on top. */
+.db-o2 .db-track i, .db-o3 .db-track i { background: var(--c); border-radius: 0; }
+.db-o2 .db-track, .db-o3 .db-track { border-radius: 9px; overflow: visible; }
+.db-o2 .db-track i:first-child, .db-o3 .db-track i:first-child { border-top-left-radius: 9px; border-bottom-left-radius: 9px; }
+.db-o2 .db-track i:last-child, .db-o3 .db-track i:last-child { border-top-right-radius: 9px; border-bottom-right-radius: 9px; }
+.db-o2 .db-steps.is-over .db-track i, .db-o2 .db-kcal.is-over .db-track i,
+.db-o3 .db-steps.is-over .db-track i, .db-o3 .db-kcal.is-over .db-track i {
+  background: linear-gradient(90deg, var(--c) calc(var(--gn) * 10000% / var(--w, 100)), var(--lc) 0); }
+.db-o2 .db { padding: 0; background: none; border: 0; box-shadow: none; gap: 8px; }
+.db-o2 .db-day { padding: 8px 10px; border-top: 0; }
+.db-o2 .db-day + .db-day { padding-top: 8px; }
+.db-card.db-o2 .db-dl, .db-card.db-o3 .db-dl { font-size: 1.05rem; }
+.db-o3 .db { flex-direction: column-reverse; }
+.db-o3 .db-day + .db-day { border-top: 0; padding-top: 0; border-bottom: 1px solid color-mix(in srgb, var(--lcd-fg) 10%, transparent); padding-bottom: 8px; }
+.db-o3 .db-bars { gap: 4px; }
