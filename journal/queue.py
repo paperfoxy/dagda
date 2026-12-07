@@ -14,6 +14,7 @@ from django.db.models import F, Q
 from django.db.models.functions import Greatest
 from django.utils import timezone
 
+from agent.prompts import FALLBACKS, REMEMBER_HINT
 from journal.models import Clarification, Entry, Job
 
 # Longer than one LLM call can take (LLM_TIMEOUT_S, 5 minutes), so a slow call never
@@ -146,12 +147,17 @@ def answer(clarification: Clarification, text: str, now=None) -> None:
             # (agent.runner.entry_text), so nothing goes on the old conversation.
             job.messages = []
         else:
+            reply = {"ok": True, "message": f"The person answered: {text}"}
+            # Something to learn from: brigit gets the remember tool (agent.runner).
+            fallback = text.casefold() in {f.casefold() for f in FALLBACKS}
+            if job.mode == Job.Mode.CHANGE and not fallback:
+                reply["note"] = REMEMBER_HINT
             job.messages = [
                 *job.messages,
                 {
                     "role": "tool",
                     "tool_call_id": clarification.tool_call_id,
-                    "content": json.dumps({"ok": True, "message": f"The person answered: {text}"}),
+                    "content": json.dumps(reply),
                 },
             ]
         job.status = Job.Status.QUEUED
@@ -172,7 +178,7 @@ def dismiss(clarification: Clarification, now=None) -> None:
         clarification.answered_at = now
         clarification.save()
         job = clarification.job
-        done = list(job.tool_calls.filter(ok=True).exclude(tool="ask_user"))
+        done = list(job.tool_calls.filter(ok=True).exclude(tool__in=("ask_user", "remember")))
         result = "; ".join(c.message for c in done) or "Nothing recorded."
         complete(job, f"Question dismissed. {result}", now)
 

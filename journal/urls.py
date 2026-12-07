@@ -2,7 +2,7 @@ from django.urls import path
 
 from alerts import views as alert_views
 from devices import views as device_views
-from journal import views
+from journal import notes_views, views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
@@ -19,6 +19,9 @@ urlpatterns = [
     path("bell/", views.bell_state, name="bell_state"),
     path("alerts/read/", views.alerts_read, name="alerts_read"),
     path("settings/", views.profile_settings, name="settings"),
+    path("brigit/notes/", notes_views.note_list, name="notes"),
+    path("brigit/notes/<int:pk>/", notes_views.note_edit, name="note_edit"),
+    path("brigit/notes/<int:pk>/forget/", notes_views.note_forget, name="note_forget"),
     path("settings/devices/new/", device_views.create, name="device_create"),
     path("settings/devices/<int:pk>/revoke/", device_views.revoke, name="device_revoke"),
     path("settings/alerts/test/", alert_views.send_test, name="alerts_test"),

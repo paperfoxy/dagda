@@ -180,7 +180,8 @@ def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
 class WaterTracker(Tracker):
     slug = "water"
     name = "Water"
-    version = "0.3.0"
+    version = "0.4.0"
+    note_amounts = True
     icon = "drop"
     dashboard_order = 45
     description = (
@@ -210,6 +211,21 @@ ask_user for how much they drank, in ml.
 - To remove a drink, call find_drinks first, then delete_drink.
 - To correct a drink ("that was the bottle, not a glass"), call find_drinks, then \
 delete_drink, then log_drink with the right one. That is how drinks are corrected."""
+
+    def learn(self, phrase: str, meaning: str) -> str | None:
+        """'My water bottle' = 750 ml fills in the bottle's size in Settings, rather than
+        a note: then "a bottle" and the water button use it too."""
+        container = services.find_container(phrase)
+        sizes = re.findall(r"(\d+(?:\.\d+)?)\s*(ml|l|litres?|liters?)\b", meaning.lower())
+        if container is None or container.ml or len(sizes) != 1:
+            return None
+        amount, unit = sizes[0]
+        ml = round(float(amount) * (1 if unit == "ml" else 1000))
+        if not 0 < ml <= 5000:
+            return None
+        container.ml = ml
+        container.save(update_fields=["ml"])
+        return f"Saved the {container.name}'s size: {ml} ml."
 
     def tools(self) -> list[Tool]:
         return [
