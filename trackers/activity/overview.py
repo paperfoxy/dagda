@@ -254,7 +254,9 @@ def week_split(rings: list[dict], selected: date | None = None) -> dict:
     order = sorted(parts.values(), key=lambda p: (p["side"] != "gym", -p["min"]))
     for p in order:
         p["pc"] = round(p["min"] / total * 100) if total else 0
-    peak = max([sum(d.values()) for d in per_day] + [60])
+    # The active-minutes goal gets a dashed line (Ben, 7 Dec), so the scale always has room for it.
+    goal = activity_goals()["active"]
+    peak = max([sum(d.values()) for d in per_day] + [60, round(goal * 1.15)])
     days = []
     for i, d in enumerate(rings):
         stack = [
@@ -277,6 +279,8 @@ def week_split(rings: list[dict], selected: date | None = None) -> dict:
         "gym_parts": [p for p in order if p["side"] == "gym"],
         "out_parts": [p for p in order if p["side"] == "out"],
         "days": days,
+        "goal": goal,
+        "goal_pc": round(goal / peak * 100) if goal else None,
         "gym": gym,
         "out": out,
         "total": total,

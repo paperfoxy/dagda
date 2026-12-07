@@ -323,3 +323,24 @@ def test_this_week_panel_splits_by_gym_split_and_out_kind(client, django_user_mo
     assert day["min"] == 40 and day["stack"][0]["cls"] == "fam-walk"
     page = client.get(reverse("activity_overview")).content.decode()
     assert 'class="tw"' in page and "tw-lamp" in page and "tw=" not in page
+
+
+def test_this_week_panel_draws_the_active_minutes_goal_line(client, django_user_model):
+    from trackers.activity import overview
+
+    user = django_user_model.objects.create_user("ben", password="pw")
+    client.force_login(user)
+    today = days.today()
+    monday = today - timedelta(days=today.weekday())
+    Activity.objects.create(
+        kind="walk", started_at=days.at_on(today, time(10, 0)), duration_s=40 * 60
+    )
+    split = overview.week_split(overview.day_rings(monday, today, None), monday)
+    goal = split["goal"]
+    # The scale leaves room above the goal, so its line never sits on the window's top edge.
+    assert 0 < split["goal_pc"] < 100
+    assert split["days"][today.weekday()]["stack"][0]["pc"] == round(
+        40 / max(60, round(goal * 1.15)) * 100
+    )
+    page = client.get(reverse("activity_overview")).content.decode()
+    assert "tw-goal" in page and f"{goal} min" in page

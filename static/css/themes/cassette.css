@@ -158,7 +158,6 @@ button.btn { color: var(--text); }
   background: repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px), linear-gradient(#faf5e8, #ece3cc); }
 .heatmap, .reclcd, .vollcd, .prog, .lc-meter { border: 6px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 3px; box-shadow: inset 0 3px 10px rgba(0,0,0,.75); }
 .prog, .lc-meter { border-width: 4px; }
-.hm[class*="hm-"] { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) 70%, transparent); }
 /* Gym lamps: indicator lenses sunk into the panel that glow teal when lit. */
 .lamp { border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; background: radial-gradient(circle at 40% 35%, #4a5a48, #1d211b 70%); box-shadow: inset 0 2px 6px rgba(0,0,0,.7); }
 .lamp.lit { background: radial-gradient(circle at 40% 35%, #c9fff8, #2ff5e3 35%, #0f8f84 80%); box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 0 14px rgba(47,245,227,.7); }
@@ -248,17 +247,20 @@ button.btn { color: var(--text); }
 /* Standard neon glow (Ben, 5 Dec): everything lit inside an LCD glows like the meal
    gauge bars: a 5px halo plus a tight 2px core in the element's own colour. */
 .reel .led.on, .rv .reel .led.on, .rv-b1 .reel .led.on,
-.wbar, .oa-stack i, .prog-line, .exd-chart .prog-line, .share-bar .this, .oa-scol.is-hit .oa-sbar i, .ring-arc {
+.wbar, .oa-stack i, .prog-line, .exd-chart .prog-line, .share-bar .this, .oa-sbar i, .sh-wbar i, .ring-arc,
+.hm[class*="hm-"], .oa-hm {
   filter: drop-shadow(0 0 5px var(--glow, currentColor)) drop-shadow(0 0 2px var(--glow, currentColor)); }
 .reel .led.on, .rv .reel .led.on, .rv-b1 .reel .led.on { --glow: var(--rc); }
 .rv .reel .led.on.lap { --glow: var(--rl); filter: drop-shadow(0 0 5px var(--rl)) drop-shadow(0 0 2px var(--rl)); }
 .wbar { --glow: var(--seg-on); } .oa-stack i { --glow: var(--fam); } .prog-line, .exd-chart .prog-line { --glow: var(--cat); }
-.share-bar .this { --glow: var(--seg-on); } .oa-scol.is-hit .oa-sbar i { --glow: var(--steps); }
+.share-bar .this { --glow: var(--seg-on); } .oa-sbar i, .sh-wbar i { --glow: var(--steps); box-shadow: none; }
 .sevenseg polygon.on, .lc-clock polygon.on { filter: drop-shadow(0 0 5px rgba(255,179,64,1)) drop-shadow(0 0 2px rgba(255,179,64,1)); }
-.hm[class*="hm-"], .av-hm-c .hm[class*="hm-"]:not(.av-mix) { box-shadow: 0 0 5px var(--cat), 0 0 2px var(--cat); }
-.oa-hm { box-shadow: 0 0 5px var(--fam), 0 0 2px var(--fam); }
-.av-hm .hm.av-mix { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) 50%, var(--fam)), 0 0 2px color-mix(in srgb, var(--cat) 50%, var(--fam)); }
-.oa-hm.oa-split { box-shadow: 0 0 5px color-mix(in srgb, var(--fam) 50%, var(--fam2)), 0 0 2px color-mix(in srgb, var(--fam) 50%, var(--fam2)); }
+/* Heatmap cells (Ben, 7 Dec): the same drop-shadow glow as the gauge bars. They used a
+   box-shadow with the same numbers, which Chrome draws about half as wide and bright. */
+.hm[class*="hm-"], .av-hm-c .hm[class*="hm-"]:not(.av-mix) { --glow: var(--cat); box-shadow: none; }
+.oa-hm, .av-hm .oa-hm { --glow: var(--fam); box-shadow: none; }
+.av-hm .hm.av-mix { --glow: color-mix(in srgb, var(--cat) 50%, var(--fam)); box-shadow: none; }
+.oa-hm.oa-split { --glow: color-mix(in srgb, var(--fam) 50%, var(--fam2)); box-shadow: none; }
 .vol-bar i { box-shadow: 0 0 5px color-mix(in srgb, var(--cat) var(--f, 100%), transparent), 0 0 2px color-mix(in srgb, var(--cat) var(--f, 100%), transparent); }
 .wd-mbar i { box-shadow: 0 0 5px var(--cat), 0 0 2px var(--cat); } .oa-mbar i { box-shadow: 0 0 5px var(--fam), 0 0 2px var(--fam); }
 .fv-week i { box-shadow: 0 0 5px var(--kcal, var(--accent)), 0 0 2px var(--kcal, var(--accent)); }
