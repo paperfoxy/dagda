@@ -1,0 +1,378 @@
+"""Two-way CalDAV sync with one calendar on a CalDAV server (Radicale), Phase 7 0.7.2.
+
+Dagda keeps its own copy of every event, so pages and brigit never wait on the network.
+- A change made here is pushed straight away (PUT with If-Match on the ETag, so it never
+  overwrites something changed on the phone a moment before). If the server can't be
+  reached the event stays `dirty` and the next round pushes it.
+- Every few minutes the worker asks for what changed since last time (a sync token):
+  new, moved and deleted phone events come back cheaply.
+- If both sides changed an event between rounds, the phone's version wins and an alert
+  names what was lost (Ben, 7 Dec).
+
+Set CALDAV_URL to the calendar's own address (e.g. http://docker.lan:5232/ben/dagda/)
+with CALDAV_USERNAME and CALDAV_PASSWORD. With no CALDAV_URL nothing syncs.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import UTC, date, datetime, timedelta
+from urllib.parse import quote, urljoin
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+from icalendar import Calendar as ICal
+from icalendar import Event as IEvent
+
+from trackers.calendar.models import Calendar, Event, PendingDelete
+
+logger = logging.getLogger(__name__)
+
+PRODID = "-//Dagda//Calendar//EN"
+TIMEOUT_S = 20
+_KINDS = {k for k, _ in Event.Kind.choices if k != Event.Kind.OTHER}
+
+
+class SyncError(Exception):
+    pass
+
+
+def enabled() -> bool:
+    return bool(settings.CALDAV_URL)
+
+
+def collection_url() -> str:
+    url = settings.CALDAV_URL
+    return url if url.endswith("/") else url + "/"
+
+
+def client():
+    import caldav
+
+    return caldav.DAVClient(
+        url=collection_url(),
+        username=settings.CALDAV_USERNAME or None,
+        password=settings.CALDAV_PASSWORD or None,
+        timeout=TIMEOUT_S,
+        require_tls=collection_url().startswith("https:"),
+    )
+
+
+# -- iCalendar ------------------------------------------------------------------------------
+
+
+def _vevent(cal: ICal) -> IEvent | None:
+    """The main VEVENT: the one without a RECURRENCE-ID (a repeat's changed date)."""
+    events = [c for c in cal.walk("VEVENT")]
+    plain = [c for c in events if "RECURRENCE-ID" not in c]
+    return (plain or events or [None])[0]
+
+
+def _set(component, name: str, value) -> None:
+    component.pop(name, None)
+    if value not in (None, "", []):
+        component.add(name, value)
+
+
+def to_ical(e: Event) -> str:
+    """The event as iCalendar text: the server's copy with Dagda's fields written over
+    it, so alarms and anything else Dagda doesn't use are kept."""
+    cal, vevent = None, None
+    if e.ical:
+        try:
+            cal = ICal.from_ical(e.ical)
+            vevent = _vevent(cal)
+        except ValueError:
+            cal = None
+    if cal is None or vevent is None:
+        cal = ICal()
+        cal.add("prodid", PRODID)
+        cal.add("version", "2.0")
+        vevent = IEvent()
+        cal.add_component(vevent)
+    now = timezone.now()
+    _set(vevent, "uid", e.uid)
+    _set(vevent, "dtstamp", now)
+    _set(vevent, "last-modified", now)
+    _set(vevent, "summary", e.title)
+    if e.all_day:
+        _set(vevent, "dtstart", e.first_day)
+        _set(vevent, "dtend", e.last_day + timedelta(days=1))
+    else:
+        _set(vevent, "dtstart", e.start.astimezone(UTC))
+        _set(vevent, "dtend", e.end.astimezone(UTC))
+    vevent.pop("DURATION", None)
+    _set(vevent, "location", e.location)
+    _set(vevent, "description", e.notes)
+    _set(vevent, "categories", [e.kind] if e.kind in _KINDS else None)
+    return cal.to_ical().decode()
+
+
+def _aware(value) -> datetime:
+    if isinstance(value, datetime):
+        if value.tzinfo is None:  # "floating" time: the phone's local time
+            return timezone.make_aware(value)
+        return value
+    return datetime.combine(value, datetime.min.time(), timezone.get_current_timezone())
+
+
+def from_ical(text: str) -> dict | None:
+    """Dagda's fields from a server copy, or None if it holds no event (a to-do)."""
+    try:
+        vevent = _vevent(ICal.from_ical(text))
+    except ValueError:
+        return None
+    if vevent is None or "DTSTART" not in vevent:
+        return None
+    start_raw = vevent.decoded("DTSTART")
+    all_day = isinstance(start_raw, date) and not isinstance(start_raw, datetime)
+    start = _aware(start_raw)
+    if "DTEND" in vevent:
+        end = _aware(vevent.decoded("DTEND"))
+    elif "DURATION" in vevent:
+        end = start + vevent.decoded("DURATION")
+    else:
+        end = start + (timedelta(days=1) if all_day else timedelta(0))
+    groups = vevent.get("CATEGORIES") or []
+    groups = groups if isinstance(groups, list) else [groups]
+    categories = [str(c).lower() for g in groups for c in getattr(g, "cats", [g])]
+    kind = next((c for c in categories if c in _KINDS), Event.Kind.OTHER)
+    rrule = vevent.get("RRULE")
+    return {
+        "uid": str(vevent.get("UID", "")),
+        "title": str(vevent.get("SUMMARY", "")).strip()[:200] or "(no title)",
+        "start": start,
+        "end": max(end, start),
+        "all_day": all_day,
+        "location": str(vevent.get("LOCATION", "")).strip()[:200],
+        "notes": str(vevent.get("DESCRIPTION", "")).strip(),
+        "kind": kind,
+        "rrule": rrule.to_ical().decode()[:300] if rrule else "",
+    }
+
+
+def _differs(e: Event, fields: dict) -> list[str]:
+    return [k for k, v in fields.items() if k != "uid" and getattr(e, k) != v]
+
+
+# -- push -----------------------------------------------------------------------------------
+
+
+def _etag(response) -> str:
+    return response.headers.get("ETag") or response.headers.get("etag") or ""
+
+
+def _href_for(e: Event) -> str:
+    return urljoin(collection_url(), quote(e.uid.replace("/", "_"), safe="") + ".ics")
+
+
+def _fetch(dav, href: str) -> tuple[str, str] | None:
+    r = dav.request(href, "GET")
+    if r.status == 404:
+        return None
+    if r.status >= 300:
+        raise SyncError(f"GET {href}: {r.status}")
+    return r.raw if isinstance(r.raw, str) else r.raw.decode(), _etag(r)
+
+
+def _lost(e: Event, what: str) -> None:
+    from agent.contract import AlertEvent
+    from alerts.service import notify
+
+    notify(
+        "calendar.conflict",
+        AlertEvent(
+            f"{e.title}: {what}",
+            url=f"/calendar/?d={e.first_day.isoformat()}#event-{e.pk}",
+            dedupe=f"conflict{e.pk}-{timezone.now():%Y%m%d%H%M}",
+        ),
+    )
+
+
+def _take_remote(e: Event, text: str, etag: str, href: str) -> None:
+    fields = from_ical(text)
+    if fields is None:
+        return
+    fields.pop("uid")
+    for k, v in fields.items():
+        setattr(e, k, v)
+    e.ical, e.etag, e.href, e.dirty = text, etag, href, False
+    e.save()
+
+
+def push(e: Event, dav=None) -> None:
+    """Send one changed event to the server: write it, or delete it if cancelled."""
+    if not enabled() or not e.calendar.is_default:
+        return
+    dav = dav or client()
+    if e.cancelled_at:
+        if e.href:
+            r = dav.request(e.href, "DELETE", headers={"If-Match": e.etag} if e.etag else {})
+            if r.status == 412:  # changed on the phone since: theirs wins, so un-cancel
+                got = _fetch(dav, e.href)
+                if got:
+                    e.cancelled_at, e.cancelled_by_entry, e.cancelled_by_job = None, None, None
+                    _take_remote(e, got[0], got[1], e.href)
+                    _lost(e, "it was changed on your phone, so it wasn't cancelled.")
+                    return
+            elif r.status >= 300 and r.status != 404:
+                raise SyncError(f"DELETE {e.title}: {r.status}")
+        Event.objects.filter(pk=e.pk).update(href="", etag="", dirty=False)
+        return
+    href = e.href or _href_for(e)
+    headers = {"Content-Type": "text/calendar; charset=utf-8"}
+    headers.update({"If-Match": e.etag} if e.href and e.etag else {"If-None-Match": "*"})
+    body = to_ical(e)
+    r = dav.put(href, body, headers)
+    if r.status == 412:
+        got = _fetch(dav, href)
+        if got is None:  # deleted on the phone: put it back as new
+            r = dav.put(href, body, {"Content-Type": headers["Content-Type"]})
+        else:
+            _take_remote(e, got[0], got[1], href)
+            _lost(e, "changed here and on your phone; the phone's version was kept.")
+            return
+    if r.status >= 300:
+        raise SyncError(f"PUT {e.title}: {r.status} {r.reason}")
+    etag = _etag(r)
+    if not etag:
+        got = _fetch(dav, href)
+        etag = got[1] if got else ""
+    Event.objects.filter(pk=e.pk).update(href=href, etag=etag, ical=body, dirty=False)
+
+
+def flush(dav=None) -> int:
+    """Push every event changed here, and delete what was removed. Returns how many."""
+    if not enabled():
+        return 0
+    dav = dav or client()
+    done = 0
+    for gone in PendingDelete.objects.all():
+        r = dav.request(gone.href, "DELETE", headers={"If-Match": gone.etag} if gone.etag else {})
+        if r.status >= 300 and r.status not in (404, 412):
+            raise SyncError(f"DELETE {gone.title}: {r.status}")
+        gone.delete()  # 412: changed on the phone since, so leave it there
+        done += 1
+    for e in Event.objects.filter(dirty=True, calendar__is_default=True).select_related("calendar"):
+        push(e, dav)
+        done += 1
+    return done
+
+
+def push_quietly(e: Event) -> None:
+    """Try to push now; if the server can't be reached, the next round will."""
+    if not enabled():
+        return
+    try:
+        push(e)
+    except Exception as exc:  # noqa: BLE001 - network, auth, server: all retried later
+        logger.warning("CalDAV push of event %s failed: %s", e.pk, exc)
+
+
+def flush_quietly() -> None:
+    if not enabled():
+        return
+    try:
+        flush()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("CalDAV flush failed: %s", exc)
+
+
+# -- pull -----------------------------------------------------------------------------------
+
+
+def _changes(dav, token: str):
+    import caldav
+
+    cal = caldav.Calendar(client=dav, url=collection_url())
+    try:
+        return cal.objects_by_sync_token(sync_token=token or None, load_objects=True), False
+    except Exception:  # noqa: BLE001 - the server forgot the token: start again
+        if not token:
+            raise
+        return cal.objects_by_sync_token(sync_token=None, load_objects=True), True
+
+
+def pull(dav=None) -> int:
+    """Take in what changed on the server since the last round. Returns how many."""
+    if not enabled():
+        return 0
+    dav = dav or client()
+    home = Calendar.default()
+    changes, full = _changes(dav, home.sync_token)
+    seen: set[str] = set()
+    count = 0
+    for obj in changes:
+        href = str(obj.url)
+        seen.add(href)
+        e = Event.objects.filter(href=href).first()
+        if obj.data is None:  # deleted on the server
+            if e and not e.cancelled_at:
+                e.cancelled_at, e.href, e.etag, e.dirty = timezone.now(), "", "", False
+                e.save()
+                count += 1
+            continue
+        text = obj.data if isinstance(obj.data, str) else obj.data.decode()
+        etag = str(obj.props.get("{DAV:}getetag", "")) if getattr(obj, "props", None) else ""
+        fields = from_ical(text)
+        if fields is None:
+            continue
+        if e is None and fields["uid"]:
+            e = Event.objects.filter(uid=fields["uid"]).first()
+        if e is None:
+            uid = fields.pop("uid") or href
+            Event.objects.create(
+                calendar=home,
+                uid=uid,
+                source=Event.Source.PHONE,
+                href=href,
+                etag=etag,
+                ical=text,
+                dirty=False,
+                **fields,
+            )
+            count += 1
+            continue
+        if e.etag and etag and e.etag == etag:
+            continue  # our own push coming back
+        if e.dirty and _differs(e, {k: v for k, v in fields.items() if k != "uid"}):
+            _lost(e, "changed here and on your phone; the phone's version was kept.")
+        if e.cancelled_at:  # cancelled here, but the phone still has it and changed it
+            e.cancelled_at, e.cancelled_by_entry, e.cancelled_by_job = None, None, None
+        _take_remote(e, text, etag, href)
+        count += 1
+    if full:  # a fresh start: anything we hold that the server no longer has went
+        gone = Event.objects.filter(calendar=home, cancelled_at__isnull=True, dirty=False)
+        gone = gone.exclude(href="").exclude(href__in=seen)
+        count += gone.update(cancelled_at=timezone.now(), href="", etag="")
+    Calendar.objects.filter(pk=home.pk).update(sync_token=str(changes.sync_token or ""))
+    return count
+
+
+# -- a round --------------------------------------------------------------------------------
+
+
+def run(now: datetime | None = None) -> dict:
+    """One sync round: push what changed here, then pull what changed there. Records the
+    result on the calendar for Settings and the sync-failing alert."""
+    now = now or timezone.now()
+    if not enabled():
+        return {"ok": False, "error": "CALDAV_URL is not set."}
+    home = Calendar.default()
+    try:
+        dav = client()
+        with transaction.atomic():
+            pushed = flush(dav)
+            pulled = pull(dav)
+    except Exception as exc:  # noqa: BLE001 - shown in Settings and alerted on
+        message = str(exc) or type(exc).__name__
+        Calendar.objects.filter(pk=home.pk).update(
+            last_error=message[:500], failing_since=home.failing_since or now
+        )
+        logger.warning("CalDAV sync failed: %s", message)
+        return {"ok": False, "error": message}
+    Calendar.objects.filter(pk=home.pk).update(
+        last_synced_at=now, last_error="", failing_since=None
+    )
+    return {"ok": True, "pushed": pushed, "pulled": pulled}

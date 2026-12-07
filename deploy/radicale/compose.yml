@@ -1,0 +1,29 @@
+# Radicale, the CalDAV server Dagda's calendar syncs through (Phase 7).
+# On the docker server: see "Calendar sync" in Dagda's README for the steps.
+services:
+  radicale:
+    image: tomsquest/docker-radicale:latest
+    container_name: radicale
+    restart: unless-stopped
+    ports:
+      - "5232:5232"   # Dagda on the LAN and Pangolin's Newt reach it here
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - KILL
+    pids_limit: 50
+    mem_limit: 256m
+    healthcheck:
+      test: curl --fail http://localhost:5232 || exit 1
+      interval: 30s
+      retries: 3
+    volumes:
+      - ./data:/data              # the calendars: back this folder up
+      - ./config:/config:ro       # config and users (htpasswd)

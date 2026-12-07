@@ -262,3 +262,10 @@ NTFY_TOKEN = env_str("NTFY_TOKEN", "")  # access token (tk_...), if the server n
 NTFY_USER = env_str("NTFY_USER", "")  # or a username and password
 NTFY_PASSWORD = env_str("NTFY_PASSWORD", "")
 NTFY_TIMEOUT_S = env_int("NTFY_TIMEOUT_S", 10)
+
+# Calendar sync (Phase 7): the address of Dagda's own calendar on a CalDAV server
+# (Radicale), e.g. http://docker.lan:5232/ben/dagda/. Unset: nothing syncs.
+CALDAV_URL = env_str("CALDAV_URL", "")
+CALDAV_USERNAME = env_str("CALDAV_USERNAME", "")
+CALDAV_PASSWORD = env_str("CALDAV_PASSWORD", "")
+CALDAV_SYNC_MINUTES = env_int("CALDAV_SYNC_MINUTES", 5)

@@ -5,12 +5,15 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from django.shortcuts import render
+from django.conf import settings
+from django.contrib import messages
+from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
 from dagda import days
-from trackers.calendar import services
+from trackers.calendar import services, sync
+from trackers.calendar.models import Calendar, Event
 
 SPAN = 28
 
@@ -50,3 +53,31 @@ def agenda(request):
             "now_url": url if first != today else "",
         },
     )
+
+
+@require_POST
+def sync_now(request):
+    result = sync.run()
+    if result["ok"]:
+        messages.success(
+            request,
+            f"Calendar synced: sent {result['pushed']}, took in {result['pulled']}.",
+        )
+    else:
+        messages.error(request, f"Calendar sync failed: {result['error']}")
+    return redirect(reverse("settings") + "#st-calendar")
+
+
+def settings_context() -> dict:
+    """Settings > Calendar sync."""
+    home = Calendar.objects.filter(is_default=True).first()
+    return {
+        "enabled": sync.enabled(),
+        "url": settings.CALDAV_URL,
+        "synced": home.last_synced_at if home else None,
+        "error": home.last_error if home else "",
+        "failing_since": home.failing_since if home else None,
+        "waiting": Event.objects.filter(dirty=True, calendar__is_default=True).count()
+        if sync.enabled()
+        else 0,
+    }

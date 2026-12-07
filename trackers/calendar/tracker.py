@@ -18,10 +18,19 @@ from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agent.amounts import _answers, _entry_text, typed_numbers, was_typed
-from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker
+from agent.contract import (
+    AlertEvent,
+    AlertParam,
+    AlertType,
+    EntryRecord,
+    Tool,
+    ToolContext,
+    ToolResult,
+    Tracker,
+)
 from agent.dates import FUTURE_DATE_WORDS, WEEKDAYS, AmbiguousDate, resolve_event_date
 from agent.prompts import ALL_DAY, ALL_DAY_RULE
-from trackers.calendar import services
+from trackers.calendar import services, sync
 from trackers.calendar.models import Calendar, Event
 
 CLOCK = "HH:MM, 24-hour (3pm = 15:00)"
@@ -293,6 +302,7 @@ def _add_event(ctx: ToolContext, args: AddEventArgs) -> ToolResult:
         kind=args.kind,
         source_entry=ctx.entry,
     )
+    sync.push_quietly(event)
     return ToolResult(
         True,
         f"Added [id {event.pk}] {services.describe(event)}.{_clash_text(event)}",
@@ -367,7 +377,9 @@ def _update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
         value = getattr(args, name)
         if value is not None:
             setattr(event, name, value.strip() if isinstance(value, str) else value)
+    event.dirty = True
     event.save()
+    sync.push_quietly(event)
     return ToolResult(
         True,
         f"Updated [id {event.pk}] {services.describe(event)}.{_clash_text(event)}",
@@ -379,14 +391,16 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
     event = _get(args.event_id)
     event.cancelled_at = timezone.now()
     event.cancelled_by_entry = ctx.entry
-    event.save(update_fields=["cancelled_at", "cancelled_by_entry", "updated_at"])
+    event.dirty = True
+    event.save(update_fields=["cancelled_at", "cancelled_by_entry", "dirty", "updated_at"])
+    sync.push_quietly(event)
     return ToolResult(True, f"Cancelled {services.describe(event)}", {"event_id": event.pk})
 
 
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.1.0"
+    version = "0.2.0"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 60
@@ -475,6 +489,57 @@ find something by name. Give times as they are listed."""
 
     def undo_job(self, job) -> int:
         return services.undo_job(job)
+
+    def tick(self, now: datetime) -> None:
+        """Sync with the CalDAV server every CALDAV_SYNC_MINUTES."""
+        from django.conf import settings
+        from django.core.cache import cache
+
+        if not sync.enabled():
+            return
+        if not cache.add(SYNC_LOCK, now.isoformat(), timeout=settings.CALDAV_SYNC_MINUTES * 60):
+            return
+        sync.run(now)
+
+    def alert_types(self) -> list[AlertType]:
+        return [
+            AlertType(
+                key="sync_failing",
+                name="Calendar sync failing",
+                description="The calendar server couldn't be reached or refused Dagda, so "
+                "events aren't reaching your phone.",
+                default_on=True,
+                params=[AlertParam("minutes", "After", 30, "min", 5, 1440)],
+                check=_sync_failing,
+            ),
+            AlertType(
+                key="conflict",
+                name="Calendar change lost",
+                description="An event was changed here and on your phone at once; the "
+                "phone's version was kept.",
+                default_on=False,
+            ),
+        ]
+
+
+SYNC_LOCK = "calendar-sync-due"
+
+
+def _sync_failing(now: datetime, params: dict[str, int]) -> list[AlertEvent]:
+    home = Calendar.objects.filter(is_default=True).first()
+    if home is None or home.failing_since is None:
+        return []
+    if now - home.failing_since < timedelta(minutes=params.get("minutes", 30)):
+        return []
+    return [
+        AlertEvent(
+            f"Calendar sync has failed since {timezone.localtime(home.failing_since):%H:%M}: "
+            f"{home.last_error[:120]}",
+            url=reverse("settings") + "#st-calendar",
+            dedupe=f"calsync{home.failing_since.isoformat()}",
+            error=True,
+        )
+    ]
 
 
 def _url(e: Event) -> str:

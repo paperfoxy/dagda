@@ -86,21 +86,33 @@ def clashes(start: datetime, end: datetime, exclude: int | None = None) -> list[
     return list(found)
 
 
+def _undo(added, cancelled) -> int:
+    """Remove events (telling the server later) and bring back cancelled ones (they are
+    pushed again as new, since cancelling deleted them from the server)."""
+    from trackers.calendar import sync
+    from trackers.calendar.models import PendingDelete
+
+    PendingDelete.objects.bulk_create(
+        PendingDelete(href=e.href, etag=e.etag, title=e.title)
+        for e in added.exclude(href="").exclude(cancelled_at__isnull=False)
+    )
+    removed, _ = added.delete()
+    restored = cancelled.update(
+        cancelled_at=None, cancelled_by_entry=None, cancelled_by_job=None, dirty=True
+    )
+    sync.flush_quietly()
+    return removed + restored
+
+
 def undo_entry(entry) -> int:
     """Remove the events an entry added and bring back the ones it cancelled."""
-    removed, _ = Event.objects.filter(source_entry=entry).delete()
-    restored = Event.objects.filter(cancelled_by_entry=entry).update(
-        cancelled_at=None, cancelled_by_entry=None, cancelled_by_job=None
+    return _undo(
+        Event.objects.filter(source_entry=entry), Event.objects.filter(cancelled_by_entry=entry)
     )
-    return removed + restored
 
 
 def undo_job(job) -> int:
-    removed, _ = Event.objects.filter(source_job=job).delete()
-    restored = Event.objects.filter(cancelled_by_job=job).update(
-        cancelled_at=None, cancelled_by_entry=None, cancelled_by_job=None
-    )
-    return removed + restored
+    return _undo(Event.objects.filter(source_job=job), Event.objects.filter(cancelled_by_job=job))
 
 
 def claim_records(entry, job) -> None:

@@ -27,6 +27,11 @@ class Calendar(models.Model):
     writable = models.BooleanField(default=True)
     shown = models.BooleanField(default=True)
     is_default = models.BooleanField(default=False, help_text="Where typed events go")
+    # CalDAV (0.7.2). The default calendar's collection comes from CALDAV_URL.
+    sync_token = models.TextField(blank=True)
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.TextField(blank=True)
+    failing_since = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-is_default", "name"]
@@ -76,6 +81,13 @@ class Event(models.Model):
     kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.OTHER)
     source = models.CharField(max_length=16, choices=Source.choices, default=Source.TYPED)
     uid = models.CharField(max_length=255, unique=True, default=new_uid)
+    # CalDAV (0.7.2): where it lives on the server, its version there, and the event as
+    # the server last had it (so properties Dagda doesn't use, such as alarms, survive).
+    href = models.CharField(max_length=500, blank=True)
+    etag = models.CharField(max_length=200, blank=True)
+    ical = models.TextField(blank=True)
+    rrule = models.CharField(max_length=300, blank=True, help_text="Repeat rule (shown in 0.7.3)")
+    dirty = models.BooleanField(default=True, help_text="Changed here, not yet on the server")
     source_entry = models.ForeignKey(
         "journal.Entry",
         null=True,
@@ -137,3 +149,15 @@ class Event(models.Model):
         if self.all_day or (end.hour, end.minute) == (0, 0) and self.end > self.start:
             end -= timedelta(minutes=1)
         return max(end.date(), self.first_day)
+
+
+class PendingDelete(models.Model):
+    """An event removed here (an undone entry) that the server still has."""
+
+    href = models.CharField(max_length=500)
+    etag = models.CharField(max_length=200, blank=True)
+    title = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return self.title or self.href
