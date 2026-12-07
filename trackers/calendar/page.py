@@ -261,7 +261,7 @@ def _month(first: date, today: date) -> dict:
 
 
 def context(request) -> dict:
-    show_did = request.GET.get("did", "1") != "0"
+    show_did = request.GET.get("did") == "1"  # off unless asked for (Ben, 7 Dec)
     today = days.today()
     now = timezone.localtime()
     this_week = out_page.week_start(today)

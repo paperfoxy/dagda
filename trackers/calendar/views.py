@@ -210,8 +210,8 @@ def holiday_toggle(request, day: str):
         else:
             Holiday.objects.create(day=d)
     url = week_url(d)
-    if request.POST.get("did") == "0":
-        url += "&did=0"
+    if request.POST.get("did") == "1":
+        url += "&did=1"
     return redirect(url)
 
 

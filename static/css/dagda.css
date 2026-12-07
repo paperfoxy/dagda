@@ -2183,10 +2183,10 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
    apart under the panel and the key springs up, filling the hole. */
 .cal-didslot { position: relative; overflow: hidden; display: inline-block; width: 150px; height: 46px; border-radius: 6px;
   background: #8f8164; box-shadow: inset 0 3px 6px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.55); }
-.cal-didkey { position: absolute; inset: 2px; display: block; text-decoration: none; }
-.did-cap { display: flex; align-items: center; justify-content: center; gap: 6px; height: 100%; border-radius: 4px; box-sizing: border-box;
+.cal-didkey { position: absolute; inset: 2px 2px 0; display: block; text-decoration: none; }
+.did-cap { display: flex; align-items: center; justify-content: center; gap: 6px; height: calc(100% - 5px); border-radius: 4px; box-sizing: border-box; transform: translateY(-3px);
   font-family: var(--head); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; color: #3a332c;
-  background: linear-gradient(#f4ecd6, #d4c8aa 80%, #b8aa88); box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 rgba(0,0,0,.18); position: relative; }
+  background: linear-gradient(#f4ecd6, #d4c8aa 80%, #b8aa88); box-shadow: 0 5px 0 #8f8164, 0 7px 6px rgba(0,0,0,.5), inset 0 1px 0 #fff; position: relative; }
 .did-cap i { font-size: 1.1rem; }
 .did-cap::after { content: ""; position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: #4a3a2a; }
 .cal-didkey.is-down .did-cap { transform: translateY(2px); background: linear-gradient(#e2d6b8, #c9bc9b); box-shadow: inset 0 2px 5px rgba(0,0,0,.35); }
@@ -2198,16 +2198,16 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 .cal-door-r { clip-path: polygon(calc(50% + 6.5px) 0, 100% 0, 100% 100%, calc(50% + 7.5px) 100%, calc(50% + 7.5px) 76%, calc(50% - 4.5px) 60%, calc(50% - 4.5px) 40%, calc(50% + 6.5px) 24%);
   transform: translateX(calc(50% + 14px)); }
 .cal-didslot.is-covered .cal-door, .cal-didslot.is-closing .cal-door { transform: none; }
-.cal-didslot.is-covered .did-cap, .cal-didslot.is-closing .did-cap { transform: translateY(12px) scale(.94); filter: brightness(.55); transition: transform .15s, filter .15s; }
+/* under the doors the key sits flush with the panel */
+.cal-didslot.is-covered .did-cap, .cal-didslot.is-closing .did-cap { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); transition: transform .15s, box-shadow .15s; }
 .cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-door-l { animation: cal-door-l .36s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
 .cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-door-r { animation: cal-door-r .36s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
 .cal-page.is-arriving .cal-didslot:not(.is-covered) .did-cap { animation: cal-key-spring .62s .46s linear backwards; }
 @keyframes cal-door-l { from { transform: none; } to { transform: translateX(calc(-50% - 14px)); } }
 @keyframes cal-door-r { from { transform: none; } to { transform: translateX(calc(50% + 14px)); } }
 /* spring loaded: shoots up past flush, bounces and settles */
-@keyframes cal-key-spring { 0% { transform: translateY(12px) scale(.94); filter: brightness(.55); }
-  28% { transform: translateY(-5px) scale(1.03); filter: none; } 46% { transform: translateY(3px) scale(.99); }
-  62% { transform: translateY(-2px); } 78% { transform: translateY(1px); } 100% { transform: none; } }
+@keyframes cal-key-spring { 0% { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+  28% { transform: translateY(-7px); } 46% { transform: translateY(-1px); } 62% { transform: translateY(-4.5px); } 78% { transform: translateY(-2.5px); } 100% { transform: translateY(-3px); } }
 
 .monthstrip .dwk { font-size: .7rem; } .monthstrip .dnum { text-transform: uppercase; }
 
