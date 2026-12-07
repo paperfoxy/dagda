@@ -2042,7 +2042,6 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 :is(.cal-page, .cal-ev) .k-appointment { --kc: var(--k-appointment); } :is(.cal-page, .cal-ev) .k-social { --kc: var(--k-social); } :is(.cal-page, .cal-ev) .k-work { --kc: var(--k-work); }
 :is(.cal-page, .cal-ev) .k-gym { --kc: var(--k-gym); } :is(.cal-page, .cal-ev) .k-travel { --kc: var(--k-travel); } :is(.cal-page, .cal-ev) .k-other { --kc: var(--k-other); }
 .cal-page .day-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
-.cal-didkey { font-size: .8rem; }
 .cal-grid { padding: 6px 8px 10px; font-family: var(--font); color: var(--lcd-fg); }
 .cal-ghead, .cal-allday { display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 3px; }
 .cal-dh { text-align: center; font-size: .78rem; color: var(--lcd-dim); padding: 2px 0 4px; }
@@ -2179,25 +2178,26 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 .cal-viewbar { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
 .cal-viewkeys { display: inline-flex; }
 /* "What I did" under a sliding cover (Ben, 7 Dec): shut on the month, open on the week. */
-.cal-didslot { position: relative; display: inline-block; overflow: hidden; border-radius: 6px; padding: 2px 2px 6px; }
-.cal-didslot .cal-didkey { margin: 0; }
-/* Two interlocked covers: fingers on the inner edges mesh. For the week they slide apart to
-   the sides and vanish, then the key pops up ready to press; for the month they slide shut. */
-.cal-didcover { position: absolute; top: 0; bottom: 0; z-index: 3; width: calc(50% + 6px); transition: transform .3s cubic-bezier(.55, 0, .6, 1);
-  background: repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 1px, transparent 1px 6px), linear-gradient(#cfc3a5, #b9ab8c);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 3px rgba(0,0,0,.25); }
-.cal-dc-l { left: 0; border-radius: 6px 0 0 6px; transform: translateX(-112%);
-  clip-path: polygon(0 0, 100% 0, 100% 33%, calc(100% - 12px) 33%, calc(100% - 12px) 67%, 100% 67%, 100% 100%, 0 100%); }
-.cal-dc-r { right: 0; border-radius: 0 6px 6px 0; transform: translateX(112%); background-position: 3px 0, 0 0;
-  clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 12px 67%, 0 67%, 0 33%, 12px 33%); }
-.cal-didslot.is-covered .cal-didcover, .cal-didslot.is-closing .cal-didcover { transform: none; }
-.cal-didslot.is-closing .cal-didkey { transform: translateY(4px) scale(.94); transition: transform .15s; }
-.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-dc-l { animation: cal-cover-l .34s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
-.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-dc-r { animation: cal-cover-r .34s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
-.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-didkey { animation: cal-key-pop .32s .48s cubic-bezier(.3, 1.7, .5, 1) backwards; }
-@keyframes cal-cover-l { from { transform: none; } to { transform: translateX(-112%); } }
-@keyframes cal-cover-r { from { transform: none; } to { transform: translateX(112%); } }
-@keyframes cal-key-pop { from { transform: translateY(6px) scale(.9); filter: brightness(.7); } to { transform: none; filter: none; } }
+/* "What I did" (Ben, 7 Dec): a tape-deck key like Week/Month, in its own hole in the panel.
+   On the month two plain doors meet over the hole on a stepped seam; for the week they slide
+   apart into the hole's sides and the key rises up, ready to press. */
+.cal-didslot { position: relative; overflow: hidden; }
+.cal-didslot .vs-deck { width: 84px; }
+.cal-didslot .vs-cap { width: 78px; }
+.cal-door { position: absolute; inset: 4px 4px 0; z-index: 4; pointer-events: none; transition: transform .34s cubic-bezier(.55, 0, .6, 1);
+  background: linear-gradient(#c9bd9f, #b1a383); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(0,0,0,.25); }
+.cal-door-l { clip-path: polygon(0 0, calc(50% + 5px) 0, calc(50% + 5px) 24%, calc(50% - 6px) 40%, calc(50% - 6px) 60%, calc(50% + 6px) 76%, calc(50% + 6px) 100%, 0 100%);
+  transform: translateX(calc(-50% - 14px)); }
+.cal-door-r { clip-path: polygon(calc(50% + 6.5px) 0, 100% 0, 100% 100%, calc(50% + 7.5px) 100%, calc(50% + 7.5px) 76%, calc(50% - 4.5px) 60%, calc(50% - 4.5px) 40%, calc(50% + 6.5px) 24%);
+  transform: translateX(calc(50% + 14px)); }
+.cal-didslot.is-covered .cal-door, .cal-didslot.is-closing .cal-door { transform: none; }
+.cal-didslot.is-covered .vs-cap, .cal-didslot.is-closing .vs-cap { transform: translateY(8px); box-shadow: none; filter: brightness(.6); transition: transform .15s, filter .15s; }
+.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-door-l { animation: cal-door-l .36s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
+.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-door-r { animation: cal-door-r .36s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
+.cal-page.is-arriving .cal-didslot:not(.is-covered) .vs-cap { animation: cal-key-rise .34s .5s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes cal-door-l { from { transform: none; } to { transform: translateX(calc(-50% - 14px)); } }
+@keyframes cal-door-r { from { transform: none; } to { transform: translateX(calc(50% + 14px)); } }
+@keyframes cal-key-rise { from { transform: translateY(8px); box-shadow: none; filter: brightness(.6); } }
 
 .monthstrip .dwk { font-size: .7rem; } .monthstrip .dnum { text-transform: uppercase; }
 
