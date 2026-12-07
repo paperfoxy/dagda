@@ -1649,6 +1649,23 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .b1-read li { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 6px; align-items: baseline; }
 .b1-read .sw { width: 8px; height: 8px; background: var(--rc); box-shadow: 0 0 5px var(--rc); border-radius: 2px; }
 .b1-day { display: block !important; color: var(--lcd-dim); font-size: .62rem; text-transform: uppercase; letter-spacing: .14em; }
+/* Ben (7 Dec): on the Fold the ring column was too narrow for ring + readouts side by side, and the
+   numbers ran off the card. In a narrow column the ring gives up a little width and each goal sits
+   under its number; below 280px the readouts drop under the ring. */
+.av-ringside { container: ringside / inline-size; }
+.b1-dish { flex: 0 1 136px; min-width: 104px; }
+.b1-dish .reel { width: 100%; }
+@container ringside (max-width: 309px) {
+  .rv-b1 { gap: 10px; }
+  .b1-read li { grid-template-columns: 10px 1fr auto; row-gap: 0; }
+  .b1-read .b1-g { grid-column: 3; text-align: right; }
+}
+@container ringside (max-width: 279px) {
+  .rv-b1 { flex-direction: column; align-items: stretch; }
+  .rv-b1 .b1-dish { align-self: center; width: 136px; }
+  .b1-read li { grid-template-columns: 10px 1fr auto auto; }
+  .b1-read .b1-g { grid-column: auto; }
+}
 .b1-l { font-size: .62rem; color: var(--lcd-dim); text-transform: uppercase; } .b1-v { color: var(--rc); font-size: 1.15rem; text-shadow: 0 0 6px var(--rc); text-align: right; } .b1-g { font-size: .6rem; color: var(--lcd-dim); }
 /* The heatmap in the same LCD window as the rings. */
 .hm-window { position: relative; padding: 10px 10px 24px; border-radius: 10px; background: linear-gradient(160deg, #2a2f28, #141712); border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
