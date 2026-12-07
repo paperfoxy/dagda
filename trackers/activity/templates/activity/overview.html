@@ -25,7 +25,7 @@ burned inside). Below, the week's gym sessions and activities as their own cards
       </nav>
       <h1 class="day-title">{% if is_this_week %}This week{% else %}Week {{ strip.3.num }}{% endif %} <span class="muted small">{{ week|date:"j M" }} – {{ week_end|date:"j M" }}</span></h1>
 
-      <div class="ex-deck ex-deck-b">
+      <div class="ex-deck ex-deck-b" data-fit="884">
         <div class="hm-wrap hm-window">
           <div class="lcd heatmap av-hm av-hm-c" role="img" aria-label="Gym and out and about over the last 12 weeks">
             <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>

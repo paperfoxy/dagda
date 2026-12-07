@@ -735,3 +735,28 @@ document.addEventListener("click", (e) => {
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code.textContent.trim()).then(done, select);
   else select();
 });
+
+// Ben (7 Dec): a panel marked data-fit="<px>" is laid out at that width (how it looks at 1440)
+// and scaled down as a whole when there's less room, instead of squeezing its parts. Below the
+// one-column breakpoint (640px) it lays itself out as usual.
+(() => {
+  const fit = (el) => {
+    const design = Number(el.dataset.fit);
+    const room = el.parentElement.clientWidth - parseFloat(getComputedStyle(el.parentElement).paddingLeft) - parseFloat(getComputedStyle(el.parentElement).paddingRight);
+    if (window.innerWidth > 640 && room < design) {
+      el.style.width = design + "px";
+      el.style.zoom = room / design;
+    } else {
+      el.style.width = "";
+      el.style.zoom = "";
+    }
+  };
+  const start = () => {
+    const els = document.querySelectorAll("[data-fit]");
+    if (!els.length) return;
+    const ro = new ResizeObserver(() => els.forEach(fit));
+    els.forEach((el) => { fit(el); ro.observe(el.parentElement); });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
