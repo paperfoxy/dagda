@@ -6,7 +6,7 @@
    Meals swaps only the content under the drum (htmx), so the drum is measured before the
    swap and turned after it. Other pages load in full, so the drum is measured as a key is
    pressed, kept for the next page, and that page's drum turns from it as soon as it is
-   read (this file loads without defer, and the include calls arrive() right after the
+   ready (this file loads without defer, and the include calls arrive() right after the
    drum, before the page is first drawn). */
 window.dagdaDrum = (() => {
   const STORE = "dagda.drum";
@@ -85,10 +85,18 @@ window.dagdaDrum = (() => {
   });
 
   // Called by the include right after the drum is parsed.
+  // The turn waits for DOMContentLoaded, after dagda.js has scaled the cards to fit (a
+  // zoomed card lays its drum out at another width), with the days hidden till then so the
+  // new layout never shows before the turn starts from the old one.
   const arrive = (nav) => {
     let old = null;
     try { old = JSON.parse(sessionStorage.getItem(STORE) || "null"); sessionStorage.removeItem(STORE); } catch (_) {}
-    if (old && Date.now() - old.at < 15000) turn(nav, old);
+    if (!old || Date.now() - old.at > 15000 || old.drum !== nav.dataset.drum || reduced()) return;
+    const days = nav.querySelector(".days");
+    days.style.visibility = "hidden";
+    const go = () => { days.style.visibility = ""; turn(nav, old); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go, { once: true });
+    else go();
   };
   // A record left by a page without a drum is dropped once any page has loaded.
   document.addEventListener("DOMContentLoaded", () => { try { sessionStorage.removeItem(STORE); } catch (_) {} });
