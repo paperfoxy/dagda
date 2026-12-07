@@ -1,0 +1,11 @@
+# Pulls the deploy branch and runs update.sh, as root (git uses root's deploy key).
+# Started by dagda-deploy.path; never by the webhook itself.
+[Unit]
+Description=Deploy Dagda from the live branch
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+EnvironmentFile=/etc/dagda-deploy.env
+ExecStart=/bin/bash /opt/dagda/deploy/deploy.sh
+TimeoutStartSec=15min

@@ -1,0 +1,10 @@
+# Starts dagda-deploy.service whenever the webhook touches its trigger file.
+[Unit]
+Description=Watch for Dagda deploy requests
+
+[Path]
+PathModified=/var/lib/dagda-hook/trigger
+Unit=dagda-deploy.service
+
+[Install]
+WantedBy=paths.target

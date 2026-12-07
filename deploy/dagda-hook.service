@@ -1,0 +1,35 @@
+# Dagda's deploy webhook on the live VM: checks Gitea's signature and, on a push to the
+# deploy branch, touches /var/lib/dagda-hook/trigger. It can do nothing else: the pull and
+# restart happen in dagda-deploy.service. Install: see deploy/README.md.
+[Unit]
+Description=Dagda deploy webhook
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=dagda-hook
+Group=dagda-hook
+# Root-only file with DAGDA_HOOK_SECRET, DAGDA_DEPLOY_BRANCH and DAGDA_HOOK_PORT.
+EnvironmentFile=/etc/dagda-deploy.env
+ExecStart=/usr/bin/python3 -I /opt/dagda/deploy/webhook.py
+StateDirectory=dagda-hook
+StateDirectoryMode=0755
+Restart=on-failure
+RestartSec=5
+# Hardening: the trigger folder is the only thing it can write.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target
