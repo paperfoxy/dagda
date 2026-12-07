@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Calendar · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
+{% block content %}
+{% comment %}
+The Calendar page (Phase 7, Ben picked the week grid, 7 Dec): week drum, then an LCD grid with
+hours down and days across, an all-day strip on top, kind-coloured blocks and a red now line.
+Logged workouts and walks show as a faint dashed overlay; the "What I did" key toggles it.
+Holidays (Ben, 7 Dec): weekends always, plus weekdays marked by tapping the day name; their
+names show in the holiday colour. Kept in Dagda only. Phones get the week as day rows
+instead (tap the date box to mark a holiday). Tap an event and it slides in from the left in
+a drawer (calendar/_drawer.html) to see, change or delete; ?event=<pk> opens one on load.
+Side third: today, next up, gym days this week, sync and other calendars.
+{% endcomment %}
+<div class="split-layout cal-page">
+  <div class="split-main">
+    <section class="card daycard"><div class="panel">
+        {% include "includes/drum.html" with drum="cal-week" unit="week" %}
+        <h1 class="day-title">Calendar <span class="muted small">{{ week|date:"j M" }} – {{ week_end|date:"j M" }}</span>
+          <a class="key fl-key cal-didkey{% if show_did %} is-down{% endif %}" href="{{ did_toggle }}" title="Show the workouts and walks you logged"><i class="ph ph-sneaker-move" aria-hidden="true"></i> What I did</a></h1>
+
+        <div class="lcd cal-grid">
+          <div class="cal-ghead"><span></span>{% for c in grid.cols %}{% if c.weekend %}<span class="cal-dh is-holiday{% if c.today %} is-today{% endif %}" title="Weekend"><b>{{ c.day|date:"D" }}</b> {{ c.day|date:"j" }}</span>{% else %}<form method="post" action="{% url 'calendar:holiday' c.day|date:'Y-m-d' %}" class="cal-dhform">{% csrf_token %}{% if not show_did %}<input type="hidden" name="did" value="0">{% endif %}<button type="submit" class="cal-dh{% if c.holiday %} is-holiday{% endif %}{% if c.today %} is-today{% endif %}" title="{% if c.holiday %}A holiday: tap to make it a working day{% else %}Tap to mark as a holiday{% endif %}"><b>{{ c.day|date:"D" }}</b> {{ c.day|date:"j" }}{% if c.holiday %} <i class="ph ph-island" aria-hidden="true"></i>{% endif %}</button></form>{% endif %}{% endfor %}</div>
+          {% if grid.any_allday %}<div class="cal-allday"><span class="cal-hl">all day</span>{% for c in grid.cols %}<div>{% for e in c.allday %}<a data-cal-open class="cal-chip k-{{ e.kind }}" href="{% url 'calendar:event' e.pk %}{% if e.rrule %}?on={{ c.day|date:'Y-m-d' }}{% endif %}">{{ e.title }}</a>{% endfor %}</div>{% endfor %}</div>{% endif %}
+          <div class="cal-gbody">
+            <div class="cal-hours">{% for h in grid.hours %}<span style="top: {{ h.y }}%">{{ h.h|stringformat:"02d" }}</span>{% endfor %}</div>
+            {% for c in grid.cols %}
+              <div class="cal-col{% if c.today %} is-today{% endif %}{% if c.holiday %} is-holiday{% endif %}">
+                {% for h in grid.hours %}<i class="cal-hline" style="top: {{ h.y }}%"></i>{% endfor %}
+                {% for g in c.ghosts %}<div class="cal-ghost" style="top: {{ g.top }}%; height: {{ g.height }}%" title="Logged: {{ g.title }}"><i class="ph ph-{{ g.icon }}" aria-hidden="true"></i> {{ g.title }}</div>{% endfor %}
+                {% for b in c.blocks %}<a data-cal-open class="cal-block k-{{ b.e.kind }}" style="top: {{ b.top }}%; height: {{ b.height }}%" id="event-{{ b.e.pk }}-{{ c.day|date:'md' }}" href="{% url 'calendar:event' b.e.pk %}{% if b.e.rrule %}?on={{ c.day|date:'Y-m-d' }}{% endif %}"><span class="cal-bt">{{ b.time }}</span> <b>{{ b.e.title }}</b>{% if b.e.rrule %} <i class="ph ph-repeat"></i>{% endif %}{% if b.e.location %}<span class="cal-bl">{{ b.e.location }}</span>{% endif %}</a>{% endfor %}
+                {% if c.now_y is not None %}<i class="cal-now" style="top: {{ c.now_y }}%"></i>{% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="cal-phone">{% include "calendar/_rows.html" with rows=phone_rows %}</div>
+    </div></section>
+  </div>
+
+  <dialog class="qp card cal-dr" id="cal-drawer" aria-label="Event"{% if open_event %} data-open-url="{% url 'calendar:event' open_event %}"{% endif %}><div class="qp-frame panel" data-cal-body tabindex="-1"></div></dialog>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="cal-side" aria-expanded="false" aria-label="Today and next up"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="cal-side" aria-label="Today and next up">
+    <section class="card sidepanel">
+      <h2>Today <span class="muted small">{{ today|date:"D j M" }}</span></h2>
+      <div class="lcd cal-today">
+        {% for e in side.today_events %}<div class="cal-trow k-{{ e.kind }}"><span class="cal-bt">{% if e.all_day %}all day{% else %}{{ e.start|time:"H:i" }}{% endif %}</span><b>{{ e.title }}</b></div>
+        {% empty %}<p class="cal-none">Nothing on.</p>{% endfor %}
+      </div>
+    </section>
+    {% if side.next %}<section class="card sidepanel">
+      <h2>Next up</h2>
+      <div class="lcd cal-next k-{{ side.next.kind }}"><span class="cal-in">{% if side.next_in == 0 %}today{% elif side.next_in == 1 %}tomorrow{% else %}in {{ side.next_in }} days{% endif %}</span><b>{{ side.next.title }}</b><span>{{ side.next.start|date:"D j M" }}{% if not side.next.all_day %} · {{ side.next.start|time:"H:i" }}{% endif %}{% if side.next.location %} · {{ side.next.location }}{% endif %}</span></div>
+    </section>{% endif %}
+    <section class="card sidepanel">
+      <h2>Gym days <span class="muted small">this week</span></h2>
+      <div class="lcd cal-today">{% for e in side.gym %}<div class="cal-trow k-gym"><span class="cal-bt">{{ e.start|date:"D" }} {{ e.start|time:"H:i" }}</span><b>{{ e.title }}</b></div>{% empty %}<p class="cal-none">None planned. Type "gym Mon Wed Fri 6pm every week".</p>{% endfor %}</div>
+    </section>
+    <section class="card sidepanel">
+      <h2>Sync</h2>
+      <div class="lcd st-versions ac-list">
+        <div class="st-ver ac-row{% if not side.sync_on %} is-amber{% elif side.sync_error %} is-bad{% endif %}"><span><i class="st-led" aria-hidden="true"></i>Phone</span><b>{% if not side.sync_on %}not set up{% elif side.synced %}{{ side.synced|date:"H:i" }}{% else %}not yet{% endif %}</b></div>
+        {% for f in side.feeds %}<div class="st-ver ac-row{% if f.last_error %} is-bad{% endif %}"><span><i class="st-led" aria-hidden="true"></i>{{ f.name }}</span><b>read-only</b></div>{% endfor %}
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

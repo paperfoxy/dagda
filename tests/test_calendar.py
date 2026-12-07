@@ -269,8 +269,92 @@ def test_the_agenda_page(logged_in):
         start_time="15:00",
         location="Smile Dental",
     )
-    page = logged_in.get(reverse("calendar:agenda") + "?d=2026-12-07").content.decode()
+    page = logged_in.get(reverse("calendar:agenda") + "?week=2026-12-07").content.decode()
     assert "Dentist" in page and "Smile Dental" in page and "15:00" in page
+    dentist = Event.objects.get(title="Dentist")
+    assert reverse("calendar:event", args=[dentist.pk]) in page
+
+
+# -- event page, edit and delete (0.7.5) ---------------------------------------------------
+
+
+def _dentist():
+    _run(
+        "add_event",
+        _ctx("dentist tuesday 3pm"),
+        title="Dentist",
+        date="tuesday",
+        start_time="15:00",
+        location="Smile Dental",
+        kind="appointment",
+    )
+    return Event.objects.get(title="Dentist")
+
+
+def test_the_event_page_shows_it_with_edit_and_delete(logged_in):
+    e = _dentist()
+    page = logged_in.get(reverse("calendar:event", args=[e.pk])).content.decode()
+    assert "Tuesday 8 December" in page and "15:00–16:00" in page and "Smile Dental" in page
+    assert "Typed into Dagda" in page
+    assert reverse("calendar:event_edit", args=[e.pk]) in page
+    assert reverse("calendar:event_delete", args=[e.pk]) in page
+
+
+def test_editing_an_event_saves_it_and_marks_it_for_the_phone(logged_in):
+    e = _dentist()
+    Event.objects.filter(pk=e.pk).update(dirty=False)
+    form = logged_in.get(reverse("calendar:event_edit", args=[e.pk])).content.decode()
+    assert 'value="15:00"' in form and 'value="Smile Dental"' in form
+    response = logged_in.post(
+        reverse("calendar:event_edit", args=[e.pk]),
+        {
+            "title": "Dentist check-up",
+            "kind": "appointment",
+            "date": "2026-12-09",
+            "start": "09:30",
+            "end": "10:15",
+            "location": "Smile Dental",
+            "notes": "bring the form",
+        },
+    )
+    assert response.status_code == 302
+    e.refresh_from_db()
+    assert e.title == "Dentist check-up" and e.dirty and e.notes == "bring the form"
+    assert _local(e.start) == "Wed 09 09:30" and e.minutes == 45
+
+
+def test_editing_to_all_day_over_several_days(logged_in):
+    e = _dentist()
+    logged_in.post(
+        reverse("calendar:event_edit", args=[e.pk]),
+        {
+            "title": "Away",
+            "kind": "travel",
+            "date": "2026-12-08",
+            "all_day": "on",
+            "last_date": "2026-12-10",
+        },
+    )
+    e.refresh_from_db()
+    assert e.all_day and e.first_day == date(2026, 12, 8) and e.last_day == date(2026, 12, 10)
+
+
+def test_an_edit_needs_times_or_all_day(logged_in):
+    e = _dentist()
+    page = logged_in.post(
+        reverse("calendar:event_edit", args=[e.pk]),
+        {"title": "Dentist", "kind": "other", "date": "2026-12-08"},
+    ).content.decode()
+    assert "Give a start and end time" in page
+
+
+def test_deleting_an_event_cancels_it(logged_in):
+    e = _dentist()
+    response = logged_in.post(reverse("calendar:event_delete", args=[e.pk]))
+    assert response.status_code == 302 and "week=2026-12-08" in response.url
+    e.refresh_from_db()
+    assert e.cancelled_at and e.dirty
+    assert logged_in.get(reverse("calendar:event", args=[e.pk])).status_code == 404
 
 
 # -- repeats (0.7.4) ----------------------------------------------------------------------
@@ -334,6 +418,36 @@ def test_a_series_moves_and_cancels_as_a_whole():
     cancel = _ctx("cancel the bins")
     assert "whole series" in _run("cancel_event", cancel, event_id=e.pk).message
     assert not services.between(MON, date(2027, 1, 31))
+
+
+def test_a_series_page_shows_the_date_tapped_and_edits_the_whole_series(logged_in):
+    _run(
+        "add_event",
+        _ctx("book club first tuesday of every month 7pm"),
+        title="Book club",
+        date="tuesday",
+        start_time="19:00",
+        repeat="monthly on the weekday",
+    )
+    e = Event.objects.get()
+    page = logged_in.get(reverse("calendar:event", args=[e.pk]) + "?on=2027-01-12").content
+    page = page.decode()
+    assert "Tuesday 12 January" in page and "Repeats monthly" in page
+    assert "Edit series" in page and "on your phone" in page
+    logged_in.post(
+        reverse("calendar:event_edit", args=[e.pk]),
+        {
+            "title": "Book club",
+            "kind": "social",
+            "date": "2026-12-01",
+            "start": "19:00",
+            "end": "21:00",
+        },
+    )
+    e.refresh_from_db()
+    assert e.rrule.startswith("FREQ=MONTHLY;BYDAY=1TU")
+    days = [x.first_day for x in services.between(MON, date(2027, 2, 28))]
+    assert days == [date(2027, 1, 5), date(2027, 2, 2)]
 
 
 def test_a_repeat_clashes_on_its_later_dates():
@@ -417,6 +531,12 @@ def test_a_read_only_calendar_from_a_link(monkeypatch, logged_in):
 
     page = logged_in.get(reverse("settings")).content.decode()
     assert "Work" in page and "2 events" in page
+    shown = logged_in.get(reverse("calendar:event", args=[review.pk])).content.decode()
+    assert "read-only calendar" in shown
+    assert reverse("calendar:event_edit", args=[review.pk]) not in shown
+    assert logged_in.get(reverse("calendar:event_edit", args=[review.pk])).status_code == 404
+    assert logged_in.post(reverse("calendar:event_delete", args=[review.pk])).status_code == 404
+
     logged_in.post(reverse("calendar:feed_toggle", args=[work.pk]))
     assert "Office day" not in [e.title for e in services.between(MON, date(2026, 12, 31))]
     logged_in.post(reverse("calendar:feed_delete", args=[work.pk]))
@@ -435,3 +555,55 @@ def test_a_link_that_fails_is_shown(monkeypatch):
     assert feeds.refresh(cal) == 0
     cal.refresh_from_db()
     assert "no route" in cal.last_error
+
+
+# -- holidays (Ben, 7 Dec) -----------------------------------------------------------------
+
+
+def test_weekends_are_holidays_and_weekdays_can_be_marked(logged_in):
+    from trackers.calendar.models import Holiday
+
+    assert services.holidays(MON, date(2026, 12, 13)) == {date(2026, 12, 12), date(2026, 12, 13)}
+    response = logged_in.post(reverse("calendar:holiday", args=["2026-12-11"]))
+    assert response.status_code == 302 and "week=2026-12-11" in response.url
+    assert date(2026, 12, 11) in services.holidays(MON, date(2026, 12, 13))
+    page = logged_in.get(reverse("calendar:agenda") + "?week=2026-12-07").content.decode()
+    assert page.count("is-holiday") >= 3  # Fri, Sat, Sun
+    logged_in.post(reverse("calendar:holiday", args=["2026-12-11"]))
+    assert not Holiday.objects.exists()
+    logged_in.post(reverse("calendar:holiday", args=["2026-12-12"]))  # a weekend: nothing
+    assert not Holiday.objects.exists()
+
+
+def test_brigit_is_told_about_holidays():
+    from trackers.calendar.models import Holiday
+
+    Holiday.objects.create(day=date(2026, 12, 9))
+    text = CalendarTracker().context(_ctx("what's on"))
+    assert "Holidays off work: Wed 09 Dec" in text
+
+
+def test_the_event_and_its_form_come_as_a_drawer(logged_in):
+    e = _dentist()
+    view = logged_in.get(reverse("calendar:event", args=[e.pk]) + "?drawer=1").content.decode()
+    assert "<html" not in view and "Smile Dental" in view and "data-cal-open" in view
+    form = logged_in.get(reverse("calendar:event_edit", args=[e.pk]) + "?drawer=1").content
+    assert b"data-cal-form" in form and b"<html" not in form
+    bad = logged_in.post(
+        reverse("calendar:event_edit", args=[e.pk]) + "?drawer=1",
+        {"title": "Dentist", "kind": "other", "date": "2026-12-08"},
+    )
+    assert b"Give a start and end time" in bad.content and b"<html" not in bad.content
+    saved = logged_in.post(
+        reverse("calendar:event_edit", args=[e.pk]) + "?drawer=1",
+        {
+            "title": "Dentist",
+            "kind": "appointment",
+            "date": "2026-12-10",
+            "start": "09:00",
+            "end": "09:30",
+        },
+    )
+    assert saved.status_code == 302 and saved.url.endswith("?week=2026-12-10")
+    page = logged_in.get(reverse("calendar:agenda") + f"?week=2026-12-07&event={e.pk}")
+    assert f'data-open-url="/calendar/event/{e.pk}/"' in page.content.decode()

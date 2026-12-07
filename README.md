@@ -510,7 +510,13 @@ answered from it. Undoing a cancel on the History page brings the event back.
 - An event that clashes with another is still added; brigit names the clash.
 - Dates here are calendar dates, not Dagda days.
 
-The Calendar page (`/calendar/`, in the Dagda menu) is a plain four-week agenda for now.
+The Calendar page (`/calendar/`, in the Dagda menu) shows a week at a time: hours down, days
+across, events in their kind's colour, and a faint dashed overlay of the workouts and walks you
+logged (the "What I did" key hides it). Phones get the week as day rows. Tap an event and it
+slides in from the left to see, edit or delete (a series is changed as a whole; change one date
+on the phone). Weekends are holidays; tap a weekday's name (or its date box on a phone) to mark
+it as a holiday too. Holiday names show in their own colour, and they stay in Dagda: they
+aren't sent to Radicale.
 
 **Repeats.** "5-a-side every Thursday 7pm", "bins every other Tuesday", "book club first
 Monday of the month" make repeating events (weekly, every 2 to 4 weeks, monthly on the
@@ -691,6 +697,7 @@ How the current versions were reached:
 | Calendar | Phase 7 | Added: events typed in plain words ("dentist Tuesday 3pm"), moved, cancelled and asked about; a plain agenda page | 0.1.0 |
 | | Phase 7 | Two-way CalDAV sync with Radicale (phone via DAVx⁵): push on save, 5-minute pull, phone wins clashes; Settings → Calendar sync, `calendar_check`, sync-failing alert | 0.2.0 |
 | | Phase 7 | Repeating events (the phone's, with skipped and moved dates; brigit makes weekly, every N weeks, monthly); read-only calendars from .ics links | 0.3.0 |
+| | Phase 7 | The Calendar page: week grid with a logged-workout overlay, event drawer to view, edit and delete, holidays (weekends plus marked days, kept in Dagda) | 0.4.0 |
 
 ## Layout
 

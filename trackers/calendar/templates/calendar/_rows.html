@@ -1,0 +1,20 @@
+<ol class="cal-rows">
+  {% for r in rows %}
+    <li class="cal-row{% if r.today %} is-today{% endif %}{% if r.holiday %} is-holiday{% endif %}">
+      {% if r.weekend %}<div class="lcd cal-rdate" title="Weekend"><span>{{ r.day|date:"D" }}</span><b>{{ r.day|date:"j" }}</b><span>{{ r.day|date:"M" }}</span></div>
+      {% else %}<form method="post" action="{% url 'calendar:holiday' r.day|date:'Y-m-d' %}" class="cal-dhform">{% csrf_token %}{% if not show_did %}<input type="hidden" name="did" value="0">{% endif %}<button type="submit" class="lcd cal-rdate" title="{% if r.holiday %}A holiday: tap to make it a working day{% else %}Tap to mark as a holiday{% endif %}"><span>{{ r.day|date:"D" }}</span><b>{{ r.day|date:"j" }}</b><span>{% if r.holiday %}<i class="ph ph-island" aria-hidden="true"></i>{% else %}{{ r.day|date:"M" }}{% endif %}</span></button></form>{% endif %}
+      <div class="cal-rbody">
+        {% for e in r.events %}
+          <a data-cal-open class="cal-ticket k-{{ e.kind }}" href="{% url 'calendar:event' e.pk %}{% if e.rrule %}?on={{ r.day|date:'Y-m-d' }}{% endif %}">
+            <span class="cal-bt">{% if e.all_day %}all day{% else %}{{ e.start|time:"H:i" }}–{{ e.end|time:"H:i" }}{% endif %}</span>
+            <b>{{ e.title }}</b>{% if e.rrule %} <i class="ph ph-repeat" title="Repeats"></i>{% endif %}
+            {% if e.location %}<span class="cal-bl"><i class="ph ph-map-pin"></i> {{ e.location }}</span>{% endif %}
+            {% if not e.calendar.is_default %}<span class="cal-tag">{{ e.calendar.name }}</span>{% elif e.kind != "other" %}<span class="cal-tag">{{ e.get_kind_display }}</span>{% endif %}
+          </a>
+        {% endfor %}
+        {% for g in r.did %}<div class="cal-ghostrow"><i class="ph ph-{{ g.icon }}"></i> {{ g.start|time:"H:i" }} {{ g.title }} <span class="muted small">logged</span></div>{% endfor %}
+        {% if not r.events and not r.did %}<p class="cal-none">Nothing on.</p>{% endif %}
+      </div>
+    </li>
+  {% endfor %}
+</ol>

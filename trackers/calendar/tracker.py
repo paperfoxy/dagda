@@ -408,11 +408,8 @@ def _update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
         length = args.minutes or (None if event.all_day else event.minutes)
         event.start, event.end = _span(day, start_text, args.end_time, length, event.title)
     event.all_day = all_day
-    if args.date and event.rrule.startswith("FREQ=MONTHLY"):  # keep it on the new date
-        kind = "monthly on the weekday" if "BYDAY" in event.rrule else "monthly on the date"
-        until = re.search(r"UNTIL=(\d{8})", event.rrule)
-        last = date(int(until[1][:4]), int(until[1][4:6]), int(until[1][6:])) if until else None
-        event.rrule = repeats.rule_for(kind, day, last)
+    if args.date and event.rrule:  # a monthly rule keeps to the new date
+        event.rrule = repeats.moved_rule(event.rrule, day)
     if args.title is not None and args.title.strip():
         event.title = args.title.strip()
     for name in ("location", "notes", "kind"):
@@ -444,7 +441,7 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.3.0"
+    version = "0.4.0"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 60
@@ -516,11 +513,14 @@ find something by name. Give times as they are listed."""
         ]
 
     def context(self, ctx: ToolContext) -> str:
-        coming = services.between(ctx.today, ctx.today + timedelta(days=6))[:12]
+        last = ctx.today + timedelta(days=6)
+        coming = services.between(ctx.today, last)[:12]
+        off = sorted(d for d in services.holidays(ctx.today, last) if d.weekday() < 5)
+        holidays = f"\nHolidays off work: {', '.join(f'{d:%a %d %b}' for d in off)}" if off else ""
         if not coming:
-            return "No events in the next 7 days."
+            return f"No events in the next 7 days.{holidays}"
         lines = "\n".join(f"[id {e.pk}] {services.describe(e)}" for e in coming)
-        return f"Events in the next 7 days:\n{lines}"
+        return f"Events in the next 7 days:\n{lines}{holidays}"
 
     def entry_records(self, entry) -> list[EntryRecord]:
         records = []
@@ -596,4 +596,4 @@ def _sync_failing(now: datetime, params: dict[str, int]) -> list[AlertEvent]:
 
 
 def _url(e: Event) -> str:
-    return f"{reverse('calendar:agenda')}?d={e.first_day.isoformat()}#event-{e.pk}"
+    return f"{reverse('calendar:agenda')}?week={e.first_day.isoformat()}&event={e.pk}"
