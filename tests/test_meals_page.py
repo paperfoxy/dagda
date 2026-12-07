@@ -237,7 +237,8 @@ def test_meal_view_page(logged_in):
     assert page.count('class="daykey day') == 2
     # ...swapping the page in place (htmx) rather than loading it again.
     lunch_url = reverse("meals:meal", args=[lunch.pk])
-    assert re.search(rf'href="{lunch_url}" hx-get="{lunch_url}" hx-target="#page"[^>]*aria-label="Next meal"', page)
+    next_key = rf'href="{lunch_url}" hx-get="{lunch_url}" hx-target="#page"[^>]*aria-label="Next meal"'
+    assert re.search(next_key, page)
     # Breakfast is 380 of the 2000 kcal default target.
     assert "19% of the day" in page
     lunch_page = logged_in.get(reverse("meals:meal", args=[lunch.pk])).content.decode()
