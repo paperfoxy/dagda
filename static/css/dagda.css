@@ -2224,9 +2224,12 @@ a.cal-ticket.cal-sticker .cal-bl, a.cal-ticket.cal-sticker .cal-tag { color: inh
 .cal-wcell.is-out { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--lcd-fg) 5%, transparent) 6px 7px); }
 .cal-wtop { display: flex; align-items: center; gap: 8px; flex: none; }
 .cal-wnum { font-family: var(--mono); font-weight: 700; font-size: 1.6rem; line-height: 1; color: var(--lcd-fg); text-decoration: none; }
-.cal-wstick { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 3px; }
-.cal-wstick a.cal-sticker { flex: none; width: 86%; padding: 6px 7px; font-size: .78rem; overflow: hidden; position: relative; }
+/* Stickers are only as long as what's on them (Ben, 7 Dec), alternate left and right so they
+   stack with less overlap, and may edge over the date and the cell's sides a little. */
+.cal-wstick { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; margin: -9px -5px 0; position: relative; z-index: 1; }
+.cal-wstick a.cal-sticker { flex: none; width: max-content; max-width: calc(100% + 4px); padding: 5px 7px; font-size: .78rem; overflow: hidden; position: relative; }
 .cal-wstick a.cal-sticker:nth-child(even) { align-self: flex-end; }
+.cal-wstick a.cal-sticker:only-child, .cal-wstick a.cal-sticker:first-child { margin-left: 28px; max-width: calc(100% - 24px); }
 .cal-wstick a.cal-sticker + a.cal-sticker { margin-top: var(--lap, 3px); }
 .cal-wstick a.cal-sticker:hover { z-index: 6; }
 .cal-wmore { position: absolute; right: 4px; bottom: 2px; z-index: 7; font-family: var(--mono); color: var(--lcd-fg); text-decoration: none; }
