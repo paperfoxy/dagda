@@ -63,7 +63,10 @@ LEAVE_BLANK = "Leave it blank"
 LEAVE_BLANK_RULE = (
     'If the answer is "Leave it blank", save without that number. Never fill in a number yourself.'
 )
-FALLBACKS = (ESTIMATE, LEAVE_BLANK)
+# Calendar asks for a missing time, and its last button makes the event all-day.
+ALL_DAY = "Make it all-day"
+ALL_DAY_RULE = 'If the answer is "Make it all-day", add it as an all-day event.'
+FALLBACKS = (ESTIMATE, LEAVE_BLANK, ALL_DAY)
 
 TASK_SYSTEM = """You are the {name} tracker in Dagda, a personal life log.
 
@@ -134,11 +137,12 @@ def task_system(
     guidance: str,
     fallback: str = ESTIMATE,
     fallback_rule: str = ESTIMATE_RULE,
+    dates: str = DATE_WORDS,
 ) -> str:
     change_rules = CHANGE_RULES.format(fallback=fallback, fallback_rule=fallback_rule)
     return TASK_SYSTEM.format(
         name=name,
-        dates=DATE_WORDS,
+        dates=dates,
         times=TIME_WORDS,
         mode_rules=ASK_RULES if mode == "ask" else change_rules,
         guidance=f"\n{guidance}" if guidance else "",

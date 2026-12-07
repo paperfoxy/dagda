@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel
 
-from agent.prompts import ESTIMATE, ESTIMATE_RULE
+from agent.prompts import DATE_WORDS, ESTIMATE, ESTIMATE_RULE
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -176,6 +176,9 @@ class Tracker(ABC):
     # tells brigit what it means. Gym swaps in LEAVE_BLANK: it never guesses.
     fallback_choice: str = ESTIMATE
     fallback_rule: str = ESTIMATE_RULE
+    # The date words this tracker's tools take, as the task's rules describe them.
+    # Calendar looks forward, so it swaps in its own.
+    date_words: str = DATE_WORDS
     menu_url: str = ""  # URL name of its main page, listed in the Dagda menu ("meals:today")
     icon: str = "squares-four"  # Phosphor icon name (phosphoricons.com) for menus and cards
     dashboard_order: int = 100  # lower comes first (leftmost) among the dashboard cards

@@ -19,6 +19,7 @@ urlpatterns = [
     path("meals/", include("trackers.meals.urls")),
     path("steps/", include("trackers.steps.urls")),
     path("weight/", include("trackers.weight.urls")),
+    path("calendar/", include("trackers.calendar.urls")),
     path("body/", weight_views.body_page, name="body"),
     path("", include("journal.urls")),
 ]

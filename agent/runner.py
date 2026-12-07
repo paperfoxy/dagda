@@ -565,6 +565,7 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
                 guidance=tracker.guidance_for(job.mode),
                 fallback=tracker.fallback_choice,
                 fallback_rule=tracker.fallback_rule,
+                dates=tracker.date_words,
             ),
         },
         {
