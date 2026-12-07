@@ -24,13 +24,21 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
     </nav>
     <script>dagdaDrum.arrive(document.currentScript.previousElementSibling)</script>
     <h1 class="day-title">{{ meal.get_meal_type_display }} <span class="muted small">{{ meal.date|date:"l j F" }}</span></h1>
-    <div class="mv-body">
+    <div class="mv-body mv-v{{ v }}">
+      {% if v == "b" %}{% include "meals/_mv_sources_table.html" %}
+      {% else %}<div class="mv-left">
+      {% if v == "a" %}
+        <div class="src-keys" role="radiogroup" aria-label="Show where each one came from">
+          {% for s in sources %}<label class="key fl-key src-key src-key-{{ s.key }}"><input type="radio" name="src" value="{{ s.key }}"{% if forloop.first %} checked{% endif %}><span class="src-lamp"></span>{{ s.key }}</label>{% endfor %}
+        </div>
+      {% endif %}
       <div class="mv-list">
         {% for g in groups %}
           {% if g.dish %}
             <div class="mvl-row mvl-dish{% if g.dish.recipe %} has-stretch{% endif %}">
               <span class="mvl-name">{% if g.dish.recipe %}<a class="stretch" href="{% url 'meals:food' g.dish.recipe.pk %}" title="Open the {{ g.dish.recipe.name }} recipe">{{ g.dish.name }}</a> <span class="dish-chip"><i class="ph ph-book-open" aria-hidden="true"></i> recipe</span>{% else %}{{ g.dish.name }}{% endif %}</span>
-              <span class="mvl-kcal">{{ g.n.kcal|floatformat:0 }}</span>
+              {% if v == "a" %}{% for c in g.srcs %}<span class="mvl-kcal src-val src-{{ c.key }}">{{ c.value|floatformat:0 }}{{ c.unit }} <small>{{ c.pct }}%</small></span>{% endfor %}
+              {% else %}<span class="mvl-kcal">{{ g.n.kcal|floatformat:0 }}</span>{% endif %}
             </div>
             {% if g.dish.recipe %}{% with mine=g.dish.ratings.all.0 %}
               <form method="post" action="{% url 'meals:recipe_rate' g.dish.recipe.pk %}" class="rt-quick">{% csrf_token %}
@@ -52,12 +60,20 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
           {% for r in g.rows %}
             <div class="mvl-row has-stretch{% if g.dish %} mvl-in{% endif %}">
               <span class="mvl-name"><a class="stretch" href="{% url 'meals:food' r.food.pk %}" title="Open {{ r.food.name }}">{{ r.name }}</a> <span class="muted small">{{ r.amount }}</span></span>
+              {% if v == "a" %}
+                {% for c in r.srcs %}
+                  <span class="mvl-kcal src-val src-{{ c.key }}">{% if c.rank and c.rank <= 3 %}<b class="src-rank">{{ c.rank }}</b>{% endif %}{% if r.n.estimated %}~{% endif %}{{ c.value|floatformat:0 }}{{ c.unit }} <small>{{ c.pct }}%</small></span>
+                  <span class="src-bar src-{{ c.key }}"><i style="width: {{ c.pct }}%"></i></span>
+                {% endfor %}
+              {% else %}
               <span class="mvl-kcal">{% if r.n.estimated %}~{% endif %}{{ r.n.kcal|floatformat:0 }}</span>
               <span class="mvl-bar" title="P {{ r.n.protein_g|floatformat:0 }}g · C {{ r.n.carbs_g|floatformat:0 }}g · F {{ r.n.fat_g|floatformat:0 }}g">{% for b in r.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span>
+              {% endif %}
             </div>
           {% endfor %}
         {% endfor %}
       </div>
+      </div>{% endif %}
       <div class="mv-readout">
         <div class="lcd meal-lcd mv-ring">{% include "meals/_ring.html" %}</div>
         <div class="mv-digits">
@@ -66,6 +82,7 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
         </div>
       </div>
     </div>
+    {% if v == "c" %}{% include "meals/_mv_sources_strips.html" %}{% endif %}
     {% if meal.notes or meal.source_entry %}
       <div class="mv-foot">
         {% if meal.notes %}<p class="mv-notes"><i class="ph ph-note" aria-hidden="true"></i> {{ meal.notes }}</p>{% endif %}

@@ -1981,3 +1981,64 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 .db-stats { margin-bottom: 10px; }
 .db-stats .lc-meter { flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; }
 .db-stats .lc-v { color: var(--lcd-fg); } .db-stats .db-s-steps .lc-v { color: var(--steps); }
+
+/* Meal view: where each macro came from (mock options a/b/c, Dec 2026). */
+.src-kcal, .srcs-kcal, .srct .c-kcal, .src-key-kcal { --mc: var(--kcal, var(--accent)); }
+.src-carbs, .srcs-carbs, .srct .c-carbs, .src-key-carbs { --mc: var(--carbs); }
+.src-fat, .srcs-fat, .srct .c-fat, .src-key-fat { --mc: var(--fat); }
+.src-protein, .srcs-protein, .srct .c-protein, .src-key-protein { --mc: var(--protein); }
+.mv-left { min-width: 0; }
+/* A: four keys pick the macro; each food shows its amount, share and a bar of that share. */
+.src-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.src-key { position: relative; justify-content: center; text-transform: uppercase; letter-spacing: .06em; cursor: pointer; }
+.src-key input { position: absolute; opacity: 0; pointer-events: none; }
+.src-key:has(input:checked) { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.3); background: color-mix(in srgb, var(--accent) 22%, var(--card)); }
+.src-key:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.src-lamp { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--mc) 25%, #333); box-shadow: inset 0 1px 2px rgba(0,0,0,.5); }
+.src-key:has(input:checked) .src-lamp { background: var(--mc); box-shadow: 0 0 6px var(--mc), 0 0 2px var(--mc); }
+.mv-va .src-val, .mv-va .src-bar { display: none; }
+.mv-va:has(input[value=kcal]:checked) .src-kcal, .mv-va:has(input[value=carbs]:checked) .src-carbs,
+.mv-va:has(input[value=fat]:checked) .src-fat, .mv-va:has(input[value=protein]:checked) .src-protein { display: flex; }
+.src-val { align-items: baseline; justify-content: flex-end; gap: 6px; white-space: nowrap; }
+.src-val small { color: var(--muted); min-width: 3em; text-align: right; }
+.src-rank { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%; font-size: .7rem; background: var(--mc); color: #111; align-self: center; }
+.src-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--mc) 12%, transparent); overflow: hidden; }
+.src-bar i { display: block; height: 100%; background: var(--mc); border-radius: 3px; }
+/* B: one LCD table, a column per macro. */
+.srct-wrap { padding: 6px 8px; overflow-x: auto; }
+.srct th { text-align: right; } .srct th.c-kcal, .srct th[class^="c-"] { color: var(--mc); }
+.srct td:first-child, .srct th:first-child { width: auto; color: var(--lcd-fg); }
+.srct td { vertical-align: top; padding-block: 6px; }
+.srct td[class^="c-"] { width: 17%; color: color-mix(in srgb, var(--mc) 70%, var(--lcd-dim)); }
+.srct td.is-top { color: var(--mc); background: color-mix(in srgb, var(--mc) 10%, transparent); }
+.srct-v { display: block; font-size: .95rem; }
+.srct-crown { font-size: .7em; margin-right: 2px; }
+.srct-bar { display: block; height: 4px; margin: 3px 0 2px; background: color-mix(in srgb, var(--mc) 12%, transparent); }
+.srct-bar i { display: block; height: 100%; background: var(--mc); margin-left: auto; }
+.srct-pct { display: block; font-size: .65rem; color: var(--lcd-dim); }
+.srct-amt { display: block; font-size: .7rem; color: var(--lcd-dim); }
+.srct-dish td { font-weight: 700; padding-top: 10px; color: var(--lcd-fg); border-top-width: 2px; }
+.srct-in td:first-child { padding-left: 16px; }
+.srct tfoot td { border-top: 2px solid color-mix(in srgb, var(--lcd-fg) 30%, transparent); font-weight: 700; color: var(--mc, var(--lcd-fg)); }
+.srct tfoot td:first-child { color: var(--lcd-dim); text-transform: uppercase; font-size: .7rem; letter-spacing: .08em; }
+/* C: a strip per macro, split into its sources biggest first. */
+.srcs { margin-top: 16px; }
+.srcs-title { font-size: .85rem; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 8px; color: var(--muted); }
+.srcs-lcd { padding: 14px; display: flex; flex-direction: column; gap: 14px; font-family: var(--mono); }
+.srcs-row { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 5em; align-items: center; gap: 4px 12px; }
+.srcs-label { text-transform: uppercase; font-size: .75rem; letter-spacing: .08em; color: var(--mc); }
+.srcs-bar { display: flex; gap: 2px; height: 16px; }
+.srcs-bar i { min-width: 2px; background: color-mix(in srgb, var(--mc) var(--shade), transparent); }
+.srcs-total { text-align: right; color: var(--lcd-fg); }
+.srcs-total small { font-size: .65em; color: var(--lcd-dim); }
+.srcs-top { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .72rem; color: var(--lcd-fg); }
+.srcs-name { display: inline-flex; align-items: center; gap: 5px; }
+.srcs-name b { width: 9px; height: 9px; background: color-mix(in srgb, var(--mc) var(--shade), transparent); }
+.srcs-name em { font-style: normal; color: var(--lcd-dim); }
+@media (max-width: 640px) {
+  .src-keys { gap: 6px; } .src-key { padding: 8px 4px; font-size: .72rem; }
+  .srcs-row { grid-template-columns: 1fr auto; gap: 6px 8px; }
+  .srcs-bar { grid-column: 1 / -1; grid-row: 2; }
+  .srcs-top { grid-column: 1 / -1; }
+  .srct-wrap { padding: 4px; } .srct td, .srct th { padding-inline: 4px; } .srct-v { font-size: .85rem; }
+}
