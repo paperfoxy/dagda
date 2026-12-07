@@ -65,7 +65,8 @@ def water_gauge(day: date, user) -> dict | None:
     """The day's water and tea as a flat strip under the macro gauges (Ben, 6 Dec:
     option A). Each segment is one of Ben's glasses, or 250 ml until the glass is
     measured, so the lit count reads as glasses drunk. The strip runs to the goal, or
-    past it to what was drunk; the goal tick marks where the goal falls. None when
+    past it to what was drunk; once past the goal, a line marks where it falls and the
+    segments beyond it turn red. None when
     Water is switched off."""
     from agent.registry import registry
     from journal.models import water_goal_ml
@@ -83,9 +84,8 @@ def water_gauge(day: date, user) -> dict | None:
     segments = []
     for n in range(count):
         fill = min(1.0, max(0.0, value / step - n))
-        segments.append(
-            {"fill": round(fill * 100), "lit": fill > 0, "over": (n + 0.5) * step > goal}
-        )
+        over = value > goal and (n + 0.5) * step > goal
+        segments.append({"fill": round(fill * 100), "lit": fill > 0, "over": over})
     return {
         "ml": value,
         "goal": goal,
@@ -93,7 +93,8 @@ def water_gauge(day: date, user) -> dict | None:
         "per": f"a {glass.name} ({step} ml)" if glass and step == glass.ml else f"{step} ml",
         "percent": round(value * 100 / goal),
         "segments": segments,
-        "mark": round(goal / (count * step) * 100, 2),
+        # Ben (7 Dec): no red segments and no goal line until the goal is passed.
+        "mark": round(goal / (count * step) * 100, 2) if value > goal else None,
     }
 
 
@@ -121,13 +122,13 @@ def day_strip(selected: date, today: date) -> list[dict]:
 
 
 def scale_ticks(target: int, top: float) -> list[dict]:
-    """Scale numbers at every quarter of the target (Ben, 7 Dec): 25, 50, 75 and 100%,
-    then one more per 25% over, up to the top of the scale (top = value / target when
+    """Scale numbers every 20% of the target (Ben, 7 Dec): 20, 40, 60, 80 and 100%,
+    then one more per 20% over, up to the top of the scale (top = value / target when
     over, else 1). pos is the height as a percentage; goal marks the 100% one."""
     ticks = []
-    for q in range(1, int(top * 4 + 1e-9) + 1):
+    for q in range(1, int(top * 5 + 1e-9) + 1):
         ticks.append(
-            {"label": round(target * q / 4), "pos": round(q * 25 / top, 2), "goal": q == 4}
+            {"label": round(target * q / 5), "pos": round(q * 20 / top, 2), "goal": q == 5}
         )
     return ticks
 

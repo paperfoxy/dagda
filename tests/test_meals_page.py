@@ -47,19 +47,20 @@ def test_gauges_fill_towards_the_targets_and_show_going_over():
     assert lit == {"kcal": 6, "carbs": 12, "fat": 0, "protein": 12}
     # under the target the scale runs 0 to target and nothing is red
     assert [(t["label"], t["pos"], t["goal"]) for t in rows["kcal"]["ticks"]] == [
-        (500, 25, False),
-        (1000, 50, False),
-        (1500, 75, False),
+        (400, 20, False),
+        (800, 40, False),
+        (1200, 60, False),
+        (1600, 80, False),
         (2000, 100, True),
     ]
     assert not any(s["over"] for s in rows["protein"]["segments"])
     # 150% of target: the goal tick moves down to two thirds, the top third turns red
     assert rows["carbs"]["percent"] == 150
-    # one more number per 25% over: 125% and 150% above the goal
+    # one more number per 20% over: 120% and 140% (150% isn't a step, so no number at the top)
     goal = [t for t in rows["carbs"]["ticks"] if t["goal"]][0]
     assert goal["pos"] == 66.67
-    assert [t["label"] for t in rows["carbs"]["ticks"]] == [62, 125, 188, 250, 312, 375]
-    assert rows["carbs"]["ticks"][-1]["pos"] == 100
+    assert [t["label"] for t in rows["carbs"]["ticks"]] == [50, 100, 150, 200, 250, 300, 350]
+    assert rows["carbs"]["ticks"][-1]["pos"] == 93.33
     assert [s["over"] for s in rows["carbs"]["segments"]] == [True] * 4 + [False] * 8
 
 
