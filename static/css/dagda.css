@@ -249,7 +249,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .day-title { margin: 14px 0 10px; }
 /* The days sit on a drum behind a sunk window: days towards the ends narrow as
    they turn away, and shading darkens the curve. Turning keeps the slide animation. */
-.drum { position: relative; flex: 1; min-width: 0; overflow: hidden; border-width: 3px; border-radius: 3px; background: var(--card); }
+.drum { position: relative; flex: 1; min-width: 0; overflow: hidden; border-width: 3px; border-radius: 0; background: var(--card); }
 .drum .days { gap: 0; height: 100%; }
 .drum::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(to right, rgba(0,0,0,.22), rgba(0,0,0,0) 28%, rgba(0,0,0,0) 72%, rgba(0,0,0,.22)),

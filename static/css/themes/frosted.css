@@ -69,6 +69,7 @@ button { white-space: nowrap; }
 
 /* Meals day panel: glass edges instead of moulded bevels. */
 .gauge-lcd.lcd, .gauge-lcd, .drum { border: 1px solid rgba(255,255,255,.14); border-radius: 14px; box-shadow: inset 0 2px 10px rgba(0,0,0,.45); }
+.drum { border-radius: 0; }
 .sevenseg .cell { border: 1px solid rgba(255,255,255,.12); border-radius: 6px; box-shadow: inset 0 1px 4px rgba(0,0,0,.4); }
 .drum .daykey.day { border-right-color: rgba(255,255,255,.08); }
 

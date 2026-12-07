@@ -1,0 +1,32 @@
+{% comment %}
+The date drum (Ben, 7 Dec: one drum, the Meals one, on every page). Seven days or weeks
+with the selected one in the middle; the arrows at each end turn it one step. Every page
+turns it the same way (static/js/dagda.js, "Date drum"): the strip slides, a new day pops
+in at one end, the far end shrinks out and the selected one widens in the middle.
+
+  strip  seven items: url, selected, today, filled, and date (days) or start/end/num (weeks)
+  drum   a name for this drum, so a turn only animates against the same drum
+  unit   "day" or "week"
+  hx     optional: the page's htmx swap prefix ("meals" swaps #meals-main and #meals-side)
+         instead of loading the whole page
+{% endcomment %}
+{% with prev=strip.2 next=strip.4 %}
+<nav class="daystrip{% if unit == 'week' %} weekstrip{% endif %}" data-drum="{{ drum }}" aria-label="Choose a {{ unit }}">
+  <a class="daykey arrow" href="{{ prev.url }}"{% if hx %} hx-get="{{ prev.url }}" hx-target="#{{ hx }}-main" hx-select="#{{ hx }}-main" hx-select-oob="#{{ hx }}-side" hx-swap="outerHTML" hx-push-url="true"{% endif %} aria-label="Previous {{ unit }}"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
+  <div class="drum"><div class="days">
+    {% for d in strip %}
+      {% if unit == "week" %}
+        <a class="daykey day{% if d.today %} is-today{% endif %}{% if d.filled %} is-filled{% endif %}{% if d.selected %} is-selected{% endif %}" data-key="{{ d.start.isoformat }}" href="{{ d.url }}"{% if hx %} hx-get="{{ d.url }}" hx-target="#{{ hx }}-main" hx-select="#{{ hx }}-main" hx-select-oob="#{{ hx }}-side" hx-swap="outerHTML" hx-push-url="true"{% endif %}{% if d.selected %} aria-current="date"{% endif %} title="Week of {{ d.start|date:'j F' }}{% if d.today %} (this week){% endif %}">
+          <span class="dwk">wk</span><span class="dnum">{{ d.num }}</span><span class="dmon">{{ d.start|date:"j M" }}–{{ d.end|date:"j M" }}</span>
+        </a>
+      {% else %}
+        <a class="daykey day{% if d.today %} is-today{% endif %}{% if d.filled %} is-filled{% endif %}{% if d.selected %} is-selected{% endif %}" data-key="{{ d.date.isoformat }}" href="{{ d.url }}"{% if hx %} hx-get="{{ d.url }}" hx-target="#{{ hx }}-main" hx-select="#{{ hx }}-main" hx-select-oob="#{{ hx }}-side" hx-swap="outerHTML" hx-push-url="true"{% endif %}{% if d.selected %} aria-current="date"{% endif %} title="{{ d.date|date:'l j F' }}{% if d.today %} (today){% endif %}">
+          <span class="dwk">{{ d.date|date:"D" }}</span><span class="dnum">{{ d.date|date:"j" }}</span><span class="dmon">{{ d.date|date:"M" }}</span>
+        </a>
+      {% endif %}
+    {% endfor %}
+  </div></div>
+  <a class="daykey arrow" href="{{ next.url }}"{% if hx %} hx-get="{{ next.url }}" hx-target="#{{ hx }}-main" hx-select="#{{ hx }}-main" hx-select-oob="#{{ hx }}-side" hx-swap="outerHTML" hx-push-url="true"{% endif %} aria-label="Next {{ unit }}"><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+</nav>
+<script>dagdaDrum.arrive(document.currentScript.previousElementSibling)</script>
+{% endwith %}

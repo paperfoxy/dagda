@@ -13,17 +13,7 @@ Side: the day's total against the goal, busiest hour, hours on your feet, and th
 <div class="split-layout st-page">
   <div class="split-main">
     <section class="card daycard"><div class="panel">
-      <nav class="daystrip" aria-label="Choose a day">
-        <a class="daykey arrow" href="{{ prev_url }}" aria-label="Previous day"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
-        <div class="drum"><div class="days">
-          {% for d in strip %}
-            <a class="daykey day{% if d.today %} is-today{% endif %}{% if d.filled %} is-filled{% endif %}{% if d.selected %} is-selected{% endif %}" href="{{ d.url }}"{% if d.selected %} aria-current="date"{% endif %}>
-              <span class="dwk">{{ d.date|date:"D" }}</span><span class="dnum">{{ d.date|date:"j" }}</span><span class="dmon">{{ d.date|date:"M" }}</span>
-            </a>
-          {% endfor %}
-        </div></div>
-        <a class="daykey arrow" href="{{ next_url }}" aria-label="Next day"><i class="ph ph-caret-right" aria-hidden="true"></i></a>
-      </nav>
+      {% include "includes/drum.html" with drum="steps-day" unit="day" %}
       <h1 class="day-title">{% if is_today %}Steps today{% else %}Steps{% endif %} <span class="muted small">{{ selected|date:"l j F" }}</span></h1>
 
       {% if chart %}
