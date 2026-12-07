@@ -182,6 +182,9 @@ class Tracker(ABC):
     # Another tracker's slug: when that one is enabled, this card sits inside its card
     # (its widget arrives in that widget's `inner`) instead of standing alone.
     dashboard_inside: str = ""
+    # Whether notes brigit learns for this tracker may hold amounts ("my usual bowl" =
+    # 350 g). Off by default: Gym never keeps weights or reps (agent.notes).
+    note_amounts: bool = False
 
     def guidance_for(self, mode: str) -> str:
         extra = self.ask_guidance if mode == "ask" else self.change_guidance
@@ -229,6 +232,11 @@ class Tracker(ABC):
 
     def tick(self, now: datetime) -> None:
         """Background upkeep, run every few minutes on the worker's alerts thread."""
+        return None
+
+    def learn(self, phrase: str, meaning: str) -> str | None:
+        """A chance to keep what brigit learned in the tracker's own data instead of a
+        note (water: a container's size). Returns what was saved, or None for a note."""
         return None
 
     def answer_local(self, clarification, text: str) -> str:

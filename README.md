@@ -35,6 +35,19 @@ network.
    Meals won't log a weight in grams, and Gym and Out and about won't log without a
    number, unless the entry, what you said when asked what you meant, or an answer has
    one (times and dates don't count), so nothing can be guessed silently.
+   brigit learns from answers, so it doesn't ask the same thing twice. When an answer
+   says what a phrase always means ("the bike" is the stationary bike at the gym, "my
+   usual bowl" is 350 g, "napped" is a nap), brigit keeps it as a note (the `remember`
+   tool, or a `learned` list when it re-reads an entry you explained). A note's phrase
+   must be from your message, and any number in it must be one you typed. Only Meals
+   and Water notes may hold amounts: Gym and the body trackers keep names only.
+   Python finds the notes whose phrase is in a new entry (case, plurals, small typos
+   and filler words forgiven) and adds just those to brigit's prompts. A note's number
+   counts as one you gave, so the guards above accept it. A note in Water that gives a
+   container's size fills in the size in Settings instead. Each new note shows in the
+   bell's Alerts tab with a Forget key. Settings → **What brigit knows** (`/brigit/notes/`)
+   lists them all to edit, forget or add by hand, and an entry's page lists the notes
+   it used.
 6. The entry page shows each task, its result and the tool calls it made, and updates
    itself while Dagda works (as does the dashboard). Records created from an entry link
    back to it.
@@ -570,6 +583,7 @@ How the current versions were reached:
 | | #75 | Fix: an amount given when asked what you meant counts; shorter rules | 0.26.0 |
 | | Phase 6 | Water strip under the gauges on the day page and the dashboard card (one segment per glass); gauge digits fit on phones | 0.27.0 |
 | | #81 | Fix: a far-off day no longer crashes the day page; macro boxes fit a phone in Cassette; the Foods list key gets its spacing back | 0.27.1 |
+| | Notes | brigit's notes may hold amounts ("my usual bowl" is 350 g) | 0.30.0 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
@@ -589,6 +603,7 @@ How the current versions were reached:
 | | Phase 6 | Weigh-in CSV import (Settings → Import, `import_weigh_ins`) for scale history | 0.4.0 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
 | | Phase 6 | Hydration from Health Connect | 0.2.0 |
+| | Notes | A container's size brigit learns from an answer is saved to Settings; "my water bottle" is the bottle | 0.4.0 |
 | Sleep | Phase 6 | Added: nights (asleep to woke, counted to the wake day), quality word, sleep goal | 0.1.0 |
 | | Phase 6 | Nights with their stages from Health Connect; the phone's night wins | 0.2.0 |
 | Steps | Phase 6 | Added: a step total per day, typed now; the phone's count wins once it sends one | 0.1.0 |

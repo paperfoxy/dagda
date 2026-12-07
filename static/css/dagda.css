@@ -2019,3 +2019,17 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
   .srct .th-long { display: none; } .srct .th-short { display: inline; }
 }
 .srct-dish .dish-chip { white-space: nowrap; font-size: .55rem; vertical-align: middle; color: var(--lcd-dim); border-color: color-mix(in srgb, var(--lcd-fg) 30%, transparent); }
+
+/* What brigit knows (notes, 7 Dec) */
+.qa-note { grid-template-columns: 12px minmax(0, 1fr) auto auto; }
+.qa-note a.qa-text { color: inherit; text-decoration: none; } .qa-note a.qa-text:hover { color: var(--accent); }
+.qa-forget { margin: 0; } .qa-forget .btn { padding: 4px 10px; font-size: .8rem; }
+.nt-table .nt-meaning { white-space: normal; min-width: 12ch; }
+.nt-trackers { flex-wrap: wrap; margin: 10px 0; }
+.nt .fe-namebox { margin-bottom: 10px; }
+.en-notes .hx-chip { white-space: normal; }
+.nt-table th:nth-child(2), .nt-table td.nt-meaning { text-align: left; }
+@media (max-width: 600px) {
+  .qa-note { grid-template-columns: 12px minmax(0, 1fr) auto; }
+  .qa-note .qa-forget { grid-column: 2 / -1; justify-self: start; }
+}

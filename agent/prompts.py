@@ -97,9 +97,34 @@ never to ask for data that should be recorded.
 """
 
 
-def analyse_user(*, now_text: str, trackers_text: str, message: str) -> str:
+# Asked after the person had to explain an entry (Ben, 7 Dec: never ask twice). Sent
+# only then, so the fixed prompt (and llama.cpp's cache of it) stays the same.
+LEARN_ASK = """The person had to explain this message. Also add "learned": 0 to 2 notes \
+so it is understood next time, each {"phrase": "<words from the message>", "meaning": \
+"<what they mean>", "tracker": "<tracker name>"}, like {"phrase": "napped", \
+"meaning": "a nap: log it as sleep", "tracker": "sleep"}. The phrase is words that will \
+come up again, never a time, date or amount."""
+
+# Added to the tool result that carries a task's answer, so remember is only
+# mentioned when there is an answer to learn from.
+REMEMBER_HINT = (
+    "If this answer says what a word or phrase in the message always means (a name, or "
+    "a usual item or portion they call by name), also call remember. Not for an amount "
+    "or detail that is only true this time."
+)
+
+
+def analyse_user(
+    *, now_text: str, trackers_text: str, message: str, notes: str = "", learn: bool = False
+) -> str:
     # Tracker list first: it rarely changes, so llama.cpp can reuse its cache.
-    return f"Trackers:\n{trackers_text}\n\nCurrent date and time: {now_text}\n\nMessage:\n{message}"
+    parts = [f"Trackers:\n{trackers_text}"]
+    if notes:
+        parts.append(notes)
+    parts += [f"Current date and time: {now_text}", f"Message:\n{message}"]
+    if learn:
+        parts.append(LEARN_ASK)
+    return "\n\n".join(parts)
 
 
 def task_system(
@@ -121,7 +146,14 @@ def task_system(
 
 
 def task_user(
-    *, now_text: str, message: str, instruction: str, mode: str, context: str, earlier: str
+    *,
+    now_text: str,
+    message: str,
+    instruction: str,
+    mode: str,
+    context: str,
+    earlier: str,
+    notes: str = "",
 ) -> str:
     parts = [
         f"Current date and time: {now_text}",
@@ -132,4 +164,6 @@ def task_user(
         parts.append(f"Results of earlier tasks:\n{earlier}")
     if context:
         parts.append(f"Tracker context:\n{context}")
+    if notes:
+        parts.append(notes)
     return "\n\n".join(parts)

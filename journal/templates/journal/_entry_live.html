@@ -12,6 +12,13 @@
       {% if processing %}<p class="muted small">This page updates as brigit works.</p>{% endif %}
     </div></section>
 
+    {% if notes_used %}
+    <section class="card en-notes">
+      <h2>brigit remembered</h2>
+      <ul class="hx-chips">{% for n in notes_used %}<li><a class="hx-chip" href="{% url 'note_edit' n.pk %}"><i class="ph ph-notebook" aria-hidden="true"></i> “{{ n.phrase }}”: {{ n.meaning }}</a></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+
     {% if records %}
     <section class="card en-added">
       <h2>Added</h2>
