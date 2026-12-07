@@ -619,3 +619,31 @@ def test_the_week_rows_show_gym_planned_done_or_missed():
     assert _gym_state(True, False, today, today) == "planned"
     assert _gym_state(False, True, date(2026, 12, 8), today) == "done"
     assert _gym_state(False, False, date(2026, 12, 8), today) == ""
+
+
+def test_brigit_marks_days_off_and_undo_puts_them_back():
+    from trackers.calendar.models import Holiday
+
+    ctx = _ctx("booked friday to next tuesday off")
+    result = _run("set_holiday", ctx, date="friday", last_date="2026-12-15")
+    assert result.ok and "Fri 11 Dec, Mon 14 Dec, Tue 15 Dec" in result.message
+    off = services.holidays(MON, date(2026, 12, 15))
+    assert {date(2026, 12, 11), date(2026, 12, 14), date(2026, 12, 15)} <= off
+    records = CalendarTracker().entry_records(ctx.entry)
+    assert [r.label for r in records][0] == "Day off: Fri 11 Dec"
+    again = _run("set_holiday", _ctx("friday off"), date="friday")
+    assert again.ok and "already" in again.message
+
+    back = _ctx("I'm working monday after all")
+    unmark = _run("set_holiday", back, date="2026-12-14", off=False)
+    assert unmark.ok and "Mon 14 Dec" in unmark.message
+    assert date(2026, 12, 14) not in services.holidays(MON, date(2026, 12, 15))
+    CalendarTracker().undo_entry(back.entry)
+    assert date(2026, 12, 14) in services.holidays(MON, date(2026, 12, 15))
+    CalendarTracker().undo_entry(ctx.entry)
+    assert not Holiday.objects.live().exists()
+
+
+def test_a_weekend_day_off_is_already_one():
+    result = _run("set_holiday", _ctx("saturday off"), date="saturday")
+    assert result.ok and "weekends always count" in result.message

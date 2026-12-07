@@ -167,12 +167,41 @@ class PendingDelete(models.Model):
         return self.title or self.href
 
 
+class HolidayQuerySet(models.QuerySet):
+    def live(self):
+        return self.filter(cleared_at__isnull=True)
+
+
 class Holiday(models.Model):
     """A weekday off, marked in Dagda (Ben, 7 Dec). Weekends always count as holidays and
     aren't stored. Kept here only, never sent to the calendar server."""
 
     day = models.DateField(unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # brigit can mark and unmark them too; undoing the entry or task puts things back
+    source_entry = models.ForeignKey(
+        "journal.Entry", null=True, blank=True, related_name="holidays", on_delete=models.SET_NULL
+    )
+    source_job = models.ForeignKey(
+        "journal.Job", null=True, blank=True, related_name="holidays", on_delete=models.SET_NULL
+    )
+    cleared_at = models.DateTimeField(null=True, blank=True, help_text="Unmarked by brigit")
+    cleared_by_entry = models.ForeignKey(
+        "journal.Entry",
+        null=True,
+        blank=True,
+        related_name="cleared_holidays",
+        on_delete=models.SET_NULL,
+    )
+    cleared_by_job = models.ForeignKey(
+        "journal.Job",
+        null=True,
+        blank=True,
+        related_name="cleared_holidays",
+        on_delete=models.SET_NULL,
+    )
+
+    objects = HolidayQuerySet.as_manager()
 
     class Meta:
         ordering = ["day"]

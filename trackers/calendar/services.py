@@ -114,29 +114,80 @@ def _undo(added, cancelled) -> int:
     return removed + restored
 
 
+def _undo_holidays(marked, cleared) -> int:
+    """Unmark the days brigit marked, and mark again the ones it unmarked."""
+    n = cleared.update(cleared_at=None, cleared_by_entry=None, cleared_by_job=None)
+    removed, _ = marked.delete()
+    return n + removed
+
+
 def undo_entry(entry) -> int:
-    """Remove the events an entry added and bring back the ones it cancelled."""
+    """Remove the events an entry added and bring back the ones it cancelled; the same for
+    days off."""
+    from trackers.calendar.models import Holiday
+
     return _undo(
         Event.objects.filter(source_entry=entry), Event.objects.filter(cancelled_by_entry=entry)
+    ) + _undo_holidays(
+        Holiday.objects.filter(source_entry=entry), Holiday.objects.filter(cleared_by_entry=entry)
     )
 
 
 def undo_job(job) -> int:
-    return _undo(Event.objects.filter(source_job=job), Event.objects.filter(cancelled_by_job=job))
+    from trackers.calendar.models import Holiday
+
+    return _undo(
+        Event.objects.filter(source_job=job), Event.objects.filter(cancelled_by_job=job)
+    ) + _undo_holidays(
+        Holiday.objects.filter(source_job=job), Holiday.objects.filter(cleared_by_job=job)
+    )
 
 
 def claim_records(entry, job) -> None:
-    Event.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
-    Event.objects.filter(cancelled_by_entry=entry, cancelled_by_job__isnull=True).update(
-        cancelled_by_job=job
-    )
+    from trackers.calendar.models import Holiday
+
+    for model, made, gone in (
+        (Event, "source", "cancelled_by"),
+        (Holiday, "source", "cleared_by"),
+    ):
+        model.objects.filter(**{f"{made}_entry": entry, f"{made}_job__isnull": True}).update(
+            **{f"{made}_job": job}
+        )
+        model.objects.filter(**{f"{gone}_entry": entry, f"{gone}_job__isnull": True}).update(
+            **{f"{gone}_job": job}
+        )
+
+
+def set_holidays(first: date, last: date, off: bool, entry=None, job=None) -> list[date]:
+    """Mark (off) or unmark weekdays first..last. Returns the weekdays that changed."""
+    from trackers.calendar.models import Holiday
+
+    changed = []
+    d = first
+    while d <= last:
+        if d.weekday() < 5:
+            found = Holiday.objects.filter(day=d).first()
+            if off and (found is None or found.cleared_at):
+                if found:
+                    found.delete()
+                Holiday.objects.create(day=d, source_entry=entry, source_job=job)
+                changed.append(d)
+            elif not off and found and not found.cleared_at:
+                found.cleared_at = timezone.now()
+                found.cleared_by_entry, found.cleared_by_job = entry, job
+                found.save(update_fields=["cleared_at", "cleared_by_entry", "cleared_by_job"])
+                changed.append(d)
+        d += timedelta(days=1)
+    return changed
 
 
 def holidays(first: date, last: date) -> set[date]:
     """Days off from first to last: every weekend, plus weekdays marked in Dagda."""
     from trackers.calendar.models import Holiday
 
-    out = set(Holiday.objects.filter(day__gte=first, day__lte=last).values_list("day", flat=True))
+    out = set(
+        Holiday.objects.live().filter(day__gte=first, day__lte=last).values_list("day", flat=True)
+    )
     d = first
     while d <= last:
         if d.weekday() >= 5:
