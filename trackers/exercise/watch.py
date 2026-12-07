@@ -5,7 +5,8 @@ Ben, 6 Dec: a Gym workout only ever comes from a Strong CSV import or from typin
 lands in Out and about first. When a Gym workout exists, or is added later, a watch
 session whose time fits it is taken out of Out and about and put on the workout
 (claim). One that fits no workout stays in Out and about. Walks and hikes never join a
-workout. The watch's "other workout" type is often wrong: it never joins a workout, and
+workout. The watch's "other workout" type joins a workout it fits as "weights" (Ben, 7 Dec:
+Samsung Health files his weight machines that way); elsewhere it is often wrong, so
 Out and about drops it or asks what it was (trackers.activity.unknown). A periodic pass
 (claim_recent, the tracker's tick) redoes the matching for the last few days."""
 
@@ -29,6 +30,18 @@ def stays_out(name: str) -> bool:
     from trackers.activity.page import family
 
     return family(name) in STAYS_OUT
+
+
+OTHER_AT_GYM = "weights"  # an "other workout" during a gym visit (Ben, 7 Dec)
+
+
+def other_name(record: dict) -> str:
+    """What to call an "other workout" on a Gym workout: the title the watch gave it,
+    else "weights" (Ben records gym visits as stationary bike plus weight machines)."""
+    title = record.get("title")
+    if isinstance(title, str) and title.strip():
+        return title.strip().lower()[:80]
+    return OTHER_AT_GYM
 
 
 def gym_name(name: str) -> str:
@@ -79,7 +92,10 @@ def save_health(records: list[dict], user) -> int:
             continue
         code, name, _place = health.exercise_type(r)
         if code in health.OTHER_TYPES:
-            continue  # never joins a workout (trackers.activity.unknown)
+            # Ben, 7 Dec: Samsung Health files his "weight machines" as an "other
+            # workout", so one that fits a Gym workout joins it. The rest are Out and
+            # about's to ask about (trackers.activity.unknown).
+            name = other_name(r)
         try:
             start, end = health.when(r, "start_time"), health.when(r, "end_time")
         except health.BadRecord:

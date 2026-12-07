@@ -60,8 +60,9 @@ def origin(record: dict) -> str:
 SKIP_EXERCISE_FROM = ("strong",)
 
 
-# Ben, 6 Dec: the watch's "other workout" sessions are often wrong. One that lines up
-# with something logged is dropped; Out and about asks about the rest.
+# Ben, 6 Dec: the watch's "other workout" sessions are often wrong. One that fits a Gym
+# workout joins it as "weights" (Ben, 7 Dec: his weight machines); one on an activity
+# is dropped; Out and about asks about the rest.
 OTHER_TYPES = (0,)
 
 
@@ -118,7 +119,7 @@ EXERCISE_TYPES: dict[int, tuple[str, str]] = {
     75: ("table tennis", OUT),
     76: ("tennis", OUT),
     79: ("walk", OUT),
-    # "Other workout": dropped or asked about (OTHER_TYPES), Ben 6 Dec.
+    # "Other workout": see OTHER_TYPES.
     0: ("workout", OUT),
 }
 
