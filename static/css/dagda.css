@@ -2181,14 +2181,23 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 /* "What I did" under a sliding cover (Ben, 7 Dec): shut on the month, open on the week. */
 .cal-didslot { position: relative; display: inline-block; overflow: hidden; border-radius: 6px; padding: 2px 2px 6px; }
 .cal-didslot .cal-didkey { margin: 0; }
-.cal-didcover { position: absolute; inset: 0; z-index: 3; border-radius: 6px; transform: translateX(-104%); transition: transform .32s cubic-bezier(.5, 1.3, .5, 1);
+/* Two interlocked covers: fingers on the inner edges mesh. For the week they slide apart to
+   the sides and vanish, then the key pops up ready to press; for the month they slide shut. */
+.cal-didcover { position: absolute; top: 0; bottom: 0; z-index: 3; width: calc(50% + 6px); transition: transform .3s cubic-bezier(.55, 0, .6, 1);
   background: repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 1px, transparent 1px 6px), linear-gradient(#cfc3a5, #b9ab8c);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 3px rgba(0,0,0,.25); }
-.cal-didcover::after { content: ""; position: absolute; right: 8px; top: 50%; width: 4px; height: 18px; margin-top: -9px; border-radius: 2px; background: #8f8164; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); }
-.cal-didslot.is-covered .cal-didcover { transform: none; }
-.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-didcover { animation: cal-cover-open .4s .15s cubic-bezier(.5, 1.3, .5, 1) backwards; }
-.cal-didslot.is-closing .cal-didcover { transform: none; }
-@keyframes cal-cover-open { from { transform: none; } to { transform: translateX(-104%); } }
+.cal-dc-l { left: 0; border-radius: 6px 0 0 6px; transform: translateX(-112%);
+  clip-path: polygon(0 0, 100% 0, 100% 33%, calc(100% - 12px) 33%, calc(100% - 12px) 67%, 100% 67%, 100% 100%, 0 100%); }
+.cal-dc-r { right: 0; border-radius: 0 6px 6px 0; transform: translateX(112%); background-position: 3px 0, 0 0;
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 12px 67%, 0 67%, 0 33%, 12px 33%); }
+.cal-didslot.is-covered .cal-didcover, .cal-didslot.is-closing .cal-didcover { transform: none; }
+.cal-didslot.is-closing .cal-didkey { transform: translateY(4px) scale(.94); transition: transform .15s; }
+.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-dc-l { animation: cal-cover-l .34s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
+.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-dc-r { animation: cal-cover-r .34s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
+.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-didkey { animation: cal-key-pop .32s .48s cubic-bezier(.3, 1.7, .5, 1) backwards; }
+@keyframes cal-cover-l { from { transform: none; } to { transform: translateX(-112%); } }
+@keyframes cal-cover-r { from { transform: none; } to { transform: translateX(112%); } }
+@keyframes cal-key-pop { from { transform: translateY(6px) scale(.9); filter: brightness(.7); } to { transform: none; filter: none; } }
 
 .monthstrip .dwk { font-size: .7rem; } .monthstrip .dnum { text-transform: uppercase; }
 
@@ -2247,16 +2256,27 @@ a.cal-ticket.cal-sticker .cal-bl, a.cal-ticket.cal-sticker .cal-tag { color: inh
 /* Gym (Ben, 7 Dec): a clear round sticker with the dumbbell. Planned, it just sits on the
    glass; once done (green) or missed (red) the LCD lights it up from behind. */
 a.cal-sticker.cal-gymst { width: 28px; height: 28px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 1rem; flex: none;
-  translate: calc(var(--gx, 0) * 1px) calc(var(--gy, 0) * 1px);
+  position: absolute; z-index: 2; left: calc(38% + var(--gx, 20) * .9%); top: calc(100% - 38px + var(--gy, 10) * .1px);
   background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 1px 1px rgba(0,0,0,.3);
   color: color-mix(in srgb, var(--lcd-fg) 55%, transparent); }
-a.cal-gymst.is-done, a.cal-gymst.is-missed { --lit: var(--k-gym, #9dff3b); color: #10140e;
-  background: color-mix(in srgb, var(--lit) 88%, transparent);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), 0 0 10px color-mix(in srgb, var(--lit) 75%, transparent), 0 0 20px color-mix(in srgb, var(--lit) 40%, transparent); }
+/* Done or missed (Ben, 7 Dec): the LCD lights up behind the clear sticker the old way, a
+   ring of radar-like lit lines rather than a soft glow, and a few px off the sticker. */
+a.cal-gymst.is-done, a.cal-gymst.is-missed { --lit: var(--k-gym, #9dff3b); color: #0b0d0a; background: rgba(255,255,255,.06); }
+a.cal-gymst.is-done::before, a.cal-gymst.is-missed::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
+  transform: translate(calc(-50% + var(--mx, 2px)), calc(-50% + var(--my, -2px)));
+  background: repeating-radial-gradient(circle, var(--lit) 0 1.6px, transparent 1.6px 3.4px), repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 1px, transparent 1px 3px);
+  -webkit-mask-image: radial-gradient(circle, #000 0 42%, rgba(0,0,0,.55) 60%, transparent 72%); mask-image: radial-gradient(circle, #000 0 42%, rgba(0,0,0,.55) 60%, transparent 72%);
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--lit) 70%, transparent)); opacity: .9; }
 a.cal-gymst.is-missed { --lit: var(--hol, #ff3b4e); }
+/* Gym sticker anywhere in the box (Ben, 7 Dec): down in the free space under the notes on a
+   busy day, nearer the middle when it's the only thing that day. */
+a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: calc(32% + var(--gy, 10) * 1%); }
   background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.45), transparent 50%), radial-gradient(circle, var(--lit) 0 45%, color-mix(in srgb, var(--lit) 55%, transparent) 75%);
   box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35), 0 0 10px color-mix(in srgb, var(--lit) 80%, transparent), 0 0 22px color-mix(in srgb, var(--lit) 45%, transparent); }
 a.cal-gymst.is-missed { --lit: var(--hol, #ff3b4e); }
+/* Gym sticker anywhere in the box (Ben, 7 Dec): down in the free space under the notes on a
+   busy day, nearer the middle when it's the only thing that day. */
+a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: calc(32% + var(--gy, 10) * 1%); }
 /* Month change (Ben, 7 Dec): the stickers peel off and vanish (dagda.js holds the turn while
    they go), then the new month's stickers pop in and stick down, one after another. */
 @keyframes cal-stick { 0% { opacity: 0; transform: translateY(-16px) scale(1.25) rotate(calc(var(--tilt, 0) * .1deg + 9deg)); box-shadow: 0 14px 18px rgba(0,0,0,.35); }

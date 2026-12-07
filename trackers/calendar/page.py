@@ -244,8 +244,12 @@ def _month(first: date, today: date) -> dict:
                     "gym": _gym_state(gym, d in done_days, d, today),
                     "gym_e": gym_e,
                     "gym_tilt": _tilt(gym_e.pk if gym_e else 7, d) * 4,
-                    "gym_dx": (d.toordinal() * 7) % 13,
-                    "gym_dy": (d.toordinal() * 5) % 9 - 4,
+                    # loose placement (Ben, 7 Dec): a % spot in the box, near the middle when alone
+                    "gym_dx": (d.toordinal() * 37) % 41,
+                    "gym_dy": (d.toordinal() * 23) % 31,
+                    # the lit LCD behind it lines up a few px off (Ben, 7 Dec)
+                    "gym_mx": (d.toordinal() * 13) % 9 - 4,
+                    "gym_my": (d.toordinal() * 17) % 9 - 4,
                     "busy_pct": min(100, round(busy / (12 * 60) * 100)),
                     "week_url": f"{reverse('calendar:agenda')}?week={d.isoformat()}",
                 }

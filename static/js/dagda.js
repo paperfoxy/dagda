@@ -805,6 +805,19 @@ document.addEventListener("click", (e) => {
    each day's stickers overlap just enough to stay inside their box. */
 (() => {
   let grid;
+  // A gym sticker on a day with notes goes in the free space under them, or beside the
+  // date when the notes fill the box (Ben, 7 Dec: anywhere in the box, never forced).
+  const gym = () => grid.querySelectorAll(".cal-wcell a.cal-gymst:not(.is-alone)").forEach((g) => {
+    const cell = g.closest(".cal-wcell"), notes = [...cell.querySelectorAll(".cal-wstick a.cal-sticker")];
+    g.style.left = g.style.top = g.style.right = "";
+    if (!notes.length) return;
+    // layout offsets, not screen boxes: the notes may still be mid stick-down animation
+    const box = cell.querySelector(".cal-wstick");
+    const low = box.offsetTop + Math.max(...notes.map((n) => n.offsetTop + n.offsetHeight));
+    const room = cell.clientHeight - low, size = g.offsetHeight;
+    if (room >= size + 4) g.style.top = low + (room - size) * 0.5 + "px";
+    else { g.style.top = "2px"; g.style.left = "auto"; g.style.right = 8 + ((parseFloat(getComputedStyle(g).getPropertyValue("--gx")) || 0) % 30) + "px"; }
+  });
   const lap = () => grid.querySelectorAll(".cal-wstick").forEach((box) => {
     const notes = [...box.querySelectorAll("a.cal-sticker")];
     notes.forEach((n) => n.style.removeProperty("--lap"));
@@ -818,7 +831,7 @@ document.addEventListener("click", (e) => {
     if (!grid) return;
     const top = grid.getBoundingClientRect().top + scrollY;
     grid.style.height = Math.max(460, innerHeight - top - 28) + "px";
-    lap();
+    lap(); gym();
   };
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(size);
   document.addEventListener("htmx:afterSettle", size);

@@ -2,13 +2,14 @@
 Week / Month switch (Ben, 7 Dec: a toggle switch; he picked the tape-deck keys). The view
 you're on is latched down with its lamp lit; tapping the other pops it up (dagda.js), the
 stickers peel and the page changes. "What I did" sits on the switch's left so the switch
-never moves: in the month it hides under a sliding cover, which slides back for the week.
+never moves: in the month it hides under two interlocked covers; for the week they slide apart to the
+sides and vanish, then the key pops up ready to press.
 {% endcomment %}
 <span class="cal-viewbar">
   <span class="cal-didslot{% if view == 'month' %} is-covered{% endif %}">
     {% if view == "week" %}<a class="key fl-key cal-didkey{% if show_did %} is-down{% endif %}" href="{{ did_toggle }}" title="Show the workouts and walks you logged"><i class="ph ph-sneaker-move" aria-hidden="true"></i> What I did</a>
     {% else %}<span class="key fl-key cal-didkey" aria-hidden="true"><i class="ph ph-sneaker-move"></i> What I did</span>{% endif %}
-    <i class="cal-didcover" aria-hidden="true"></i>
+    <i class="cal-didcover cal-dc-l" aria-hidden="true"></i><i class="cal-didcover cal-dc-r" aria-hidden="true"></i>
   </span>
   <span class="cal-viewkeys vs is-{{ view }}" role="group" aria-label="Week or month">
     <a class="vs-deck{% if view == 'week' %} is-down{% endif %}" href="{{ week_url }}"{% if view == 'week' %} aria-current="page"{% endif %}><span class="vs-cap"><i class="ph ph-columns" aria-hidden="true"></i></span><span class="vs-lbl">Week</span></a><a class="vs-deck{% if view == 'month' %} is-down{% endif %}" href="{{ month_url }}"{% if view == 'month' %} aria-current="page"{% endif %}><span class="vs-cap"><i class="ph ph-grid-nine" aria-hidden="true"></i></span><span class="vs-lbl">Month</span></a>
