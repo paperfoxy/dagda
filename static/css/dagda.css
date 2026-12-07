@@ -735,6 +735,58 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
   background: linear-gradient(to top, transparent 35%, rgba(74, 13, 5, .85) 95%); }
 @keyframes fire-rise { from { transform: translateY(0); } to { transform: translateY(-50%); } }
 
+/* E: breathing ember. A dark, rough crust over a hot core; the core breathes brighter and dimmer
+   slowly, like a coal being blown on. */
+[data-fire="e"] .lamps .lamp.fire { background: radial-gradient(circle at 50% 50%, #ffd04a, #ff6a1a 35%, #a81d08 70%, #2a0703 100%); }
+[data-fire="e"] .lamps .lamp.fire::before { top: 0; left: 0; bottom: auto; width: 100%; height: 100%; border-radius: 50%; transform: none; animation: none; 
+  background: radial-gradient(circle at 50% 50%, rgba(255, 251, 224, .95), rgba(255, 208, 74, .6) 30%, transparent 62%);
+  animation: fire-breathe 2.6s ease-in-out infinite; }
+[data-fire="e"] .lamps .lamp.fire::after { top: 0; left: 0; bottom: auto; width: 100%; height: 100%; border-radius: 50%; transform: none; animation: none; 
+  background: radial-gradient(circle at 22% 28%, rgba(26, 8, 4, .85), transparent 22%), radial-gradient(circle at 78% 24%, rgba(26, 8, 4, .8), transparent 20%),
+              radial-gradient(circle at 70% 78%, rgba(26, 8, 4, .85), transparent 24%), radial-gradient(circle at 24% 76%, rgba(26, 8, 4, .7), transparent 18%),
+              radial-gradient(circle at 52% 12%, rgba(26, 8, 4, .7), transparent 16%); }
+@keyframes fire-breathe { 0%, 100% { opacity: .35; transform: scale(.85); } 45% { opacity: 1; transform: scale(1.1); } 60% { opacity: .9; transform: scale(1.05); } }
+
+/* F: cracked coal. A black lump with glowing seams; the seams pulse unevenly. */
+[data-fire="f"] .lamps .lamp.fire { background: radial-gradient(circle at 45% 40%, #3a1a10, #1a0906 70%, #0c0403 100%); }
+[data-fire="f"] .lamps .lamp.fire::before { top: 0; left: 0; bottom: auto; width: 100%; height: 100%; border-radius: 50%; transform: none;
+  background: linear-gradient(28deg, transparent 44%, #ff6a1a 46.5%, #fff0a0 49%, #ffd04a 51%, #ff6a1a 53.5%, transparent 56%),
+              linear-gradient(118deg, transparent 27%, #ff6a1a 30%, #ffd04a 32%, #ff6a1a 34%, transparent 37%),
+              linear-gradient(-62deg, transparent 60%, #ff6a1a 63%, #ffe27a 65%, #ff6a1a 67%, transparent 70%),
+              linear-gradient(170deg, transparent 52%, #ff6a1a 55%, #ffc23d 57%, #ff6a1a 59%, transparent 62%),
+              radial-gradient(circle at 48% 52%, rgba(255, 106, 26, .6), transparent 60%);
+  filter: drop-shadow(0 0 3px #ff6a1a); animation: fire-seam 2.4s steps(1) infinite; }
+@keyframes fire-seam { 0% { opacity: .8; } 13% { opacity: 1; } 21% { opacity: .65; } 37% { opacity: .95; } 52% { opacity: .7; } 68% { opacity: 1; } 80% { opacity: .75; } }
+[data-fire="f"] .lamps .lamp.fire::after { display: none; }
+
+/* G: magma flow. Molten bands of orange and yellow roll slowly across the lens under a few dark
+   crust plates drifting the other way. */
+[data-fire="g"] .lamps .lamp.fire { background: #c22a0c; }
+[data-fire="g"] .lamps .lamp.fire::before { top: -50%; left: -50%; bottom: auto; width: 200%; height: 200%; border-radius: 0; transform: none;
+  background: repeating-linear-gradient(115deg, #ff6a1a 0, #ffd04a 6%, #fff2b0 8%, #ffb02e 11%, #e2340f 17%, #9e1a08 22%, #ff6a1a 28%);
+  filter: blur(1.5px); animation: fire-flow 4s linear infinite; }
+[data-fire="g"] .lamps .lamp.fire::after { top: -50%; left: -50%; bottom: auto; width: 200%; height: 200%; border-radius: 0; transform: none;
+  background: radial-gradient(ellipse 10% 6% at 32% 40%, rgba(40, 10, 4, .92) 80%, transparent), radial-gradient(ellipse 7% 5% at 62% 58%, rgba(40, 10, 4, .9) 80%, transparent),
+              radial-gradient(ellipse 6% 8% at 45% 70%, rgba(40, 10, 4, .88) 80%, transparent), radial-gradient(ellipse 8% 5% at 68% 34%, rgba(40, 10, 4, .9) 80%, transparent),
+              radial-gradient(ellipse 5% 4% at 52% 46%, rgba(40, 10, 4, .85) 80%, transparent);
+  filter: drop-shadow(0 0 1px #ff8a1f);
+  animation: fire-crust 6s ease-in-out infinite alternate; }
+@keyframes fire-flow { to { transform: translate(-14%, 14%); } }
+@keyframes fire-crust { from { transform: translate(6%, -4%) rotate(-6deg); } to { transform: translate(-6%, 5%) rotate(8deg); } }
+
+/* H: magma crust. A cooled black crust broken into plates, with bright lava showing in the gaps;
+   the plates shift slowly and the lava underneath glows brighter and dimmer. */
+[data-fire="h"] .lamps .lamp.fire { background: radial-gradient(circle at 50% 50%, #fff2b0, #ffc23d 25%, #ff6a1a 55%, #c22a0c 90%); }
+[data-fire="h"] .lamps .lamp.fire::before { top: 0; left: 0; bottom: auto; width: 100%; height: 100%; border-radius: 50%; transform: none; animation: none;  background: radial-gradient(circle, rgba(255, 251, 224, .7), transparent 60%);
+  animation: fire-breathe 3s ease-in-out infinite; }
+[data-fire="h"] .lamps .lamp.fire::after { top: -20%; left: -20%; bottom: auto; width: 140%; height: 140%; border-radius: 0; transform: none;
+  background: radial-gradient(ellipse 17% 12% at 28% 26%, #1e0805 92%, transparent 100%), radial-gradient(ellipse 11% 15% at 60% 22%, #220905 92%, transparent 100%),
+              radial-gradient(ellipse 12% 17% at 82% 46%, #1e0805 92%, transparent 100%), radial-gradient(ellipse 14% 9% at 46% 47%, #1a0704 92%, transparent 100%),
+              radial-gradient(ellipse 9% 16% at 22% 60%, #220905 92%, transparent 100%), radial-gradient(ellipse 16% 10% at 55% 74%, #1e0805 92%, transparent 100%),
+              radial-gradient(ellipse 10% 12% at 84% 80%, #1a0704 92%, transparent 100%), radial-gradient(ellipse 9% 8% at 32% 86%, #1e0805 92%, transparent 100%),
+              radial-gradient(ellipse 7% 6% at 70% 60%, #220905 92%, transparent 100%), radial-gradient(ellipse 6% 8% at 40% 10%, #1a0704 92%, transparent 100%);
+  filter: drop-shadow(0 0 1.5px #ff8a1f); animation: fire-crust 7s ease-in-out infinite alternate; }
+
 @media (prefers-reduced-motion: reduce) { .lamps .lamp.fire, .lamps .lamp.fire::before, .lamps .lamp.fire::after { animation: none; } }
 
 /* Workout detail: the workout's label across the top, then a card per exercise with
