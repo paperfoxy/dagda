@@ -294,7 +294,8 @@ def _dentist():
 def test_the_event_page_shows_it_with_edit_and_delete(logged_in):
     e = _dentist()
     page = logged_in.get(reverse("calendar:event", args=[e.pk])).content.decode()
-    assert "Tuesday 8 December" in page and "15:00–16:00" in page and "Smile Dental" in page
+    assert "Tuesday 8 December" in page and "15:00<small>–</small>16:00" in page
+    assert "1 hour" in page and "Smile Dental" in page
     assert "Typed into Dagda" in page
     assert reverse("calendar:event_edit", args=[e.pk]) in page
     assert reverse("calendar:event_delete", args=[e.pk]) in page

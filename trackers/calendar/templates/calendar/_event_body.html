@@ -1,19 +1,24 @@
 {% comment %}
-An event's title on its kind-coloured edge, then an LCD with when, where, repeats, notes and
-where it came from, and any clashes. Shared by the left drawer on the Calendar page and the
-event's own page.
+An event, made clear (Ben, 7 Dec): the title with its kind as a coloured tag, then a "when"
+LCD (how far away in big kind-coloured dots, the date, the time as a large readout and its
+length), then labelled rows for where, repeats, notes and where it came from, and any clashes
+in a warning strip. Shared by the left drawer on the Calendar page and the event's own page.
 {% endcomment %}
-<h1 class="day-title cal-evtitle k-{{ e.kind }}">{{ e.title }}{% if e.kind != "other" %} <span class="muted small">{{ e.get_kind_display }}</span>{% endif %}</h1>
-      <div class="lcd cal-evlcd k-{{ e.kind }}">
-        <div class="cal-evrow"><i class="ph ph-clock" aria-hidden="true"></i><div>
-          <b>{{ shown.start|date:"l j F" }}{% if shown.all_day and shown.last_day != shown.first_day %} to {{ shown.last_day|date:"l j F" }}{% endif %}</b>
-          <span>{% if shown.all_day %}all day{% else %}{{ shown.start|time:"H:i" }}–{{ shown.end|time:"H:i" }} <small>({{ shown.minutes }} min)</small>{% endif %}</span>
-        </div></div>
-        {% if e.location %}<div class="cal-evrow"><i class="ph ph-map-pin" aria-hidden="true"></i><div><b>{{ e.location }}</b></div></div>{% endif %}
-        {% if repeat %}<div class="cal-evrow"><i class="ph ph-repeat" aria-hidden="true"></i><div><b>{{ repeat|capfirst }}</b><span>from {{ e.first_day|date:"D j M Y" }}</span></div></div>{% endif %}
-        {% if e.notes %}<div class="cal-evrow"><i class="ph ph-note" aria-hidden="true"></i><div><span class="cal-evnotes">{{ e.notes|linebreaksbr }}</span></div></div>{% endif %}
-        <div class="cal-evrow"><i class="ph ph-{% if e.source == 'phone' %}device-mobile{% elif e.source == 'feed' %}link{% else %}pen-nib{% endif %}" aria-hidden="true"></i><div>
-          <span>{% if e.source == "typed" %}Typed into Dagda{% else %}{{ e.get_source_display }}{% endif %}{% if not e.calendar.is_default %} · {{ e.calendar.name }}{% endif %}</span>
-        </div></div>
-      </div>
-      {% if clashes %}<div class="cal-clash"><i class="ph ph-warning" aria-hidden="true"></i> Clashes with {% for c in clashes %}<a class="cal-clashlink" href="{% url 'calendar:event' c.pk %}{% if c.rrule %}?on={{ c.first_day|date:'Y-m-d' }}{% endif %}">{{ c.title }} {{ c.start|time:"H:i" }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+<div class="cal-evhead k-{{ e.kind }}">
+  <h1 class="cal-evtitle">{{ e.title }}</h1>
+  <span class="cal-kindtag"><i class="cal-kdot" aria-hidden="true"></i>{{ e.get_kind_display }}</span>
+</div>
+<div class="lcd cal-evwhen k-{{ e.kind }}">
+  <span class="cal-away">{{ away }}</span>
+  <span class="cal-evdate">{{ shown.start|date:"l j F" }}{% if shown.all_day and shown.last_day != shown.first_day %} to {{ shown.last_day|date:"l j F" }}{% endif %}</span>
+  {% if shown.all_day %}<span class="cal-evtime">All day</span>
+  {% else %}<span class="cal-evtime">{{ shown.start|time:"H:i" }}<small>–</small>{{ shown.end|time:"H:i" }}</span>
+  <span class="cal-evlen">{{ length }}</span>{% endif %}
+</div>
+{% if clashes %}<div class="cal-clash"><i class="ph ph-warning" aria-hidden="true"></i><span>Clashes with {% for c in clashes %}<a class="cal-clashlink" data-cal-open href="{% url 'calendar:event' c.pk %}{% if c.rrule %}?on={{ c.first_day|date:'Y-m-d' }}{% endif %}">{{ c.title }} at {{ c.start|time:"H:i" }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span></div>{% endif %}
+<dl class="lcd cal-evfacts k-{{ e.kind }}">
+  {% if e.location %}<div><dt><i class="ph ph-map-pin" aria-hidden="true"></i> Where</dt><dd>{{ e.location }}</dd></div>{% endif %}
+  {% if repeat %}<div><dt><i class="ph ph-repeat" aria-hidden="true"></i> Repeats</dt><dd>{{ repeat|capfirst }}, since {{ e.first_day|date:"D j M Y" }}</dd></div>{% endif %}
+  {% if e.notes %}<div><dt><i class="ph ph-note" aria-hidden="true"></i> Notes</dt><dd class="cal-evnotes">{{ e.notes|linebreaksbr }}</dd></div>{% endif %}
+  <div><dt><i class="ph ph-{% if e.source == 'phone' %}device-mobile{% elif e.source == 'feed' %}link{% else %}pen-nib{% endif %}" aria-hidden="true"></i> From</dt><dd>{% if e.source == "typed" %}Typed into Dagda{% else %}{{ e.get_source_display }}{% endif %}{% if not e.calendar.is_default %} ({{ e.calendar.name }}, read-only){% endif %}</dd></div>
+</dl>

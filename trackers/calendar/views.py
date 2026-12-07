@@ -54,6 +54,25 @@ def _shown(e: Event, on: str) -> Event:
     return e
 
 
+def _away(day: date) -> str:
+    """ "today", "tomorrow", "in 3 days", "yesterday", "5 days ago" (calendar dates)."""
+    n = (day - timezone.localdate()).days
+    if n == 0:
+        return "today"
+    if n == 1:
+        return "tomorrow"
+    if n == -1:
+        return "yesterday"
+    return f"in {n} days" if n > 0 else f"{-n} days ago"
+
+
+def _length(minutes: int) -> str:
+    """ "30 min", "1 hour", "1 hour 15 min", "2 hours" """
+    h, m = divmod(minutes, 60)
+    hours = f"{h} hour{'s' if h != 1 else ''}" if h else ""
+    return " ".join(x for x in (hours, f"{m} min" if m else "") if x) or "0 min"
+
+
 @require_GET
 def event_detail(request, pk: int):
     e = _live(pk)
@@ -68,6 +87,8 @@ def event_detail(request, pk: int):
             "shown": shown,
             "read_only": read_only,
             "repeat": repeats.describe_rule(e.rrule) if e.rrule else "",
+            "away": _away(shown.first_day),
+            "length": _length(shown.minutes),
             "clashes": clashes,
             "back": week_url(shown.first_day),
             "on": request.GET.get("on", ""),

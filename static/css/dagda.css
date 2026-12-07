@@ -2094,16 +2094,6 @@ a.cal-block, a.cal-chip, a.cal-ticket { text-decoration: none; color: inherit; c
 a.cal-block:hover, a.cal-chip:hover { filter: brightness(1.25); z-index: 4; }
 a.cal-ticket:hover { border-color: var(--kc); }
 .cal-ticket b { color: var(--text); }
-.cal-evtitle { border-left: 6px solid var(--kc); padding-left: 10px; }
-.cal-evlcd { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-left: 4px solid var(--kc); }
-.cal-evrow { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; }
-.cal-evrow > i { font-size: 1.2rem; color: var(--kc); margin-top: 2px; }
-.cal-evrow b { display: block; color: var(--lcd-fg); font-size: 1.05rem; }
-.cal-evrow span { color: var(--lcd-dim); font-family: var(--mono); }
-.cal-evrow small { font-size: .8em; }
-.cal-evnotes { font-family: var(--font) !important; color: var(--lcd-fg) !important; }
-.cal-clash { margin-top: 10px; color: var(--warn, #c2410c); font-size: .9rem; }
-a.cal-clashlink { color: inherit; font-weight: 600; text-decoration: none; }
 .cal-evhint { margin: 8px 4px 0; }
 .cal-ev form .fe-box { margin-bottom: 10px; display: block; }
 .cal-ftitle input { font-size: 1.2rem; }
@@ -2134,6 +2124,25 @@ a.cal-clashlink { color: inherit; font-weight: 600; text-decoration: none; }
 .cal-dr.is-in { animation: cal-dr-slide .34s cubic-bezier(.2,.8,.2,1.08); }
 @keyframes cal-dr-slide { from { transform: translateX(-100%); } }
 .cal-dr.is-out { transform: translateX(-100%); transition: transform .18s ease-in; }
-.cal-dr .cal-evtitle { margin-top: 0; }
 .cal-drkeys { margin-top: 16px; }
 .cal-dr .cal-fwhen .fe-box { flex: 1 1 140px; }
+/* Event view, made clearer (Ben, 7 Dec) */
+.cal-evhead { display: flex; flex-direction: column; gap: 6px; padding-left: 12px; border-left: 6px solid var(--kc); margin-bottom: 14px; }
+.cal-evtitle { margin: 0; font-family: var(--head, inherit); font-size: 1.6rem; line-height: 1.15; letter-spacing: .02em; }
+.cal-kindtag { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; background: var(--lcd-bg); color: var(--kc); }
+.cal-kdot { width: 8px; height: 8px; border-radius: 50%; background: var(--kc); box-shadow: 0 0 6px var(--kc); }
+.cal-evwhen { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px 16px; border-left: 4px solid var(--kc); }
+.cal-away { font-family: var(--mono); font-size: 1.5rem; line-height: 1.1; color: var(--kc); text-shadow: 0 0 8px color-mix(in srgb, var(--kc) 50%, transparent); }
+.cal-evdate { font-size: 1.15rem; font-weight: 600; color: var(--lcd-fg); }
+.cal-evtime { font-family: var(--mono); font-size: 2.6rem; line-height: 1.1; color: var(--lcd-fg); margin-top: 4px; text-shadow: 0 0 10px color-mix(in srgb, var(--lcd-fg) 40%, transparent); }
+.cal-evtime small { font-size: .8em; margin: 0 .25em; color: var(--lcd-dim); }
+.cal-evlen { font-size: .85rem; color: var(--lcd-dim); text-transform: uppercase; letter-spacing: .12em; }
+.cal-evfacts { margin: 12px 0 0; padding: 4px 16px; display: flex; flex-direction: column; }
+.cal-evfacts > div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; }
+.cal-evfacts > div + div { border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 18%, transparent); }
+.cal-evfacts dt { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--lcd-dim); display: flex; align-items: center; gap: 6px; }
+.cal-evfacts dt .ph { font-size: 1.05rem; color: var(--kc); }
+.cal-evfacts dd { margin: 0; font-size: 1rem; color: var(--lcd-fg); overflow-wrap: anywhere; }
+.cal-clash { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: .95rem; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--warn, #d9531e) 16%, var(--card)); border: 1px solid color-mix(in srgb, var(--warn, #d9531e) 55%, transparent); }
+.cal-clash .ph { font-size: 1.3rem; color: var(--warn, #d9531e); }
+a.cal-clashlink { color: inherit; text-decoration: none; border-bottom: 2px solid color-mix(in srgb, var(--warn, #d9531e) 50%, transparent); }
