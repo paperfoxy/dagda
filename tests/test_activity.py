@@ -322,7 +322,8 @@ def test_this_week_panel_splits_by_gym_split_and_out_kind(client, django_user_mo
     day = split["days"][today.weekday()]
     assert day["min"] == 40 and day["stack"][0]["cls"] == "fam-walk"
     page = client.get(reverse("activity_overview")).content.decode()
-    assert 'class="tw"' in page and "tw-lamp" in page and "tw=" not in page
+    # The side third is the "Each day" card now (Ben, 7 Dec): no This week panel, no key.
+    assert 'class="tw"' not in page and "db-card" in page and "db-key" not in page
 
 
 def test_this_week_panel_draws_the_active_minutes_goal_line(client, django_user_model):
@@ -342,5 +343,29 @@ def test_this_week_panel_draws_the_active_minutes_goal_line(client, django_user_
     assert split["days"][today.weekday()]["stack"][0]["pc"] == round(
         40 / max(60, round(goal * 1.15)) * 100
     )
+
+
+def test_each_day_card_has_three_bars_per_day_and_no_goal_line(client, django_user_model):
+    from trackers.activity import overview
+
+    user = django_user_model.objects.create_user("ben", password="pw")
+    client.force_login(user)
+    today = days.today()
+    monday = today - timedelta(days=today.weekday())
+    Activity.objects.create(
+        kind="walk", started_at=days.at_on(today, time(10, 0)), duration_s=40 * 60
+    )
+    rings = overview.day_rings(monday, today, None)
+    bars = overview.day_bars(rings, overview.week_split(rings, monday))
+    day = bars["days"][today.weekday()]
+    assert [b["key"] for b in day["bars"]] == ["steps", "active", "kcal"]
+    steps, active, kcal = day["bars"]
+    assert steps["value"] is None and kcal["value"] is None  # no steps, no weigh-in
+    # 40 min against a 30 min goal: past the goal, the track runs to 1.5x the goal.
+    assert active["over"] and active["parts"][0]["cls"] == "fam-walk"
+    assert active["parts"][0]["pc"] == round(40 / 45 * 100, 1)
     page = client.get(reverse("activity_overview")).content.decode()
-    assert "tw-goal" in page and f"{goal} min" in page
+    assert page.count('class="db-day') == 7 and "db-goal" not in page
+    # Stat windows: no steps yet, and all of the week's minutes were out and about.
+    assert bars["avg_steps"] is None and bars["gym_pc"] == 0 and bars["out_pc"] == 100
+    assert "avg steps" in page and "100%" in page

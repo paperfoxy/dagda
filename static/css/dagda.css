@@ -1932,3 +1932,48 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .bdd-three .lc-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .bdd-three .lc-meter { flex-direction: column; align-items: flex-start; gap: 2px; }
 .bdd-m-s .lc-v { color: var(--bd-sleep); } .bdd-m-d .lc-v { color: var(--bd-w); }
+
+/* Activity side "Each day" card (Ben, 7 Dec): sideways bars, three per day - steps, the
+   activity breakdown in each gym split / out-and-about kind's own colour, kcal burned.
+   Ben picked B (7 Dec): the whole side third, no key, no goal line. Each track runs to 1.5x
+   its goal (--gn = where the goal falls); past it a bar carries on in its second-lap colour
+   (--lc), like the rings. */
+.db-card { display: flex; flex-direction: column; min-height: 0; }
+.db { position: relative; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; padding: 12px 12px 10px; --db-l: 34px; --db-r: 40px; }
+.db-day { display: grid; grid-template-columns: var(--db-l) minmax(0, 1fr); align-items: center; }
+.db-day.is-future { opacity: .35; }
+.db-day + .db-day { border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 10%, transparent); padding-top: 8px; }
+.db-dl { font-family: var(--mono); font-size: .8rem; color: var(--lcd-fg); line-height: 1.15; display: grid; text-transform: uppercase; }
+.db-dl small { font-size: .62rem; opacity: .6; }
+.db-day.is-today .db-dl { color: var(--steps); }
+.db-bars { display: grid; gap: 3px; }
+.db-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--db-r); align-items: center; gap: 6px; }
+.db-track { position: relative; height: 9px; display: flex; background: rgba(255,255,255,.04); border-radius: 1px; }
+.db-track i { display: block; height: 100%; --c: var(--steps);
+  background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 7px); }
+.db-kcal .db-track i { --c: var(--kcal-burn, #ff3b2f); }
+.db-active .db-track i[class*="cat-"] { --c: var(--cat); } .db-active .db-track i[class*="fam-"] { --c: var(--fam); }
+/* Past the goal: steps and kcal switch to their lap colour from the goal line on. */
+.db-steps.is-over .db-track i, .db-kcal.is-over .db-track i {
+  background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 7px) 0 0 / calc(var(--gn) * 10000% / var(--w, 100)) 100% no-repeat,
+              repeating-linear-gradient(90deg, var(--lc) 0 5px, transparent 5px 7px); }
+.db-v { font-family: var(--mono); font-size: .68rem; color: var(--lcd-fg); text-align: right; white-space: nowrap; }
+.db-steps .db-v { color: var(--steps); } .db-active .db-v { color: #ffb340; } .db-kcal .db-v { color: #ff3b2f; }
+.av-page { --steps: #8fd0ff; }
+.db-track i { --gc: color-mix(in srgb, var(--c) var(--glow-k, 75%), transparent); filter: drop-shadow(0 0 5px var(--gc)) drop-shadow(0 0 2px var(--gc)); }
+.db-row.is-over .db-track i { --glow-k: 100%; }
+@media (min-width: 1200px) {
+  /* The only card in the side third in the side third, the screen's height, staying put while the week scrolls. */
+  .av-page .split-side { position: sticky; top: 16px; height: calc(100dvh - var(--topbar-h, 70px) - 40px); min-height: 620px; }
+  .av-page .db-card { flex: 1; }
+  .db-card .db { flex: 1; }
+  /* Days share the height; each bar thickens with its row, up to 18px. */
+  .db-card .db-day { flex: 1; min-height: 0; max-height: 120px; }
+  .db-card .db-bars { height: 100%; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .db-card .db-track { height: clamp(9px, 80%, 18px); }
+}
+a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { background: rgba(255,255,255,.09); }
+/* Three stat windows over the bars (Ben, 7 Dec): average steps, gym % and out % of the week's active minutes. */
+.db-stats { margin-bottom: 10px; }
+.db-stats .lc-meter { flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; }
+.db-stats .lc-v { color: var(--lcd-fg); } .db-stats .db-s-steps .lc-v { color: var(--steps); }
