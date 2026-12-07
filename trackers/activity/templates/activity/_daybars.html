@@ -1,3 +1,4 @@
+{% load humanize %}
 {% comment %} Daily bars (Ben, 7 Dec): one group per day, three sideways bars - steps (sky), the
 activity breakdown (a segment per gym split / out-and-about kind, same colours as the cards
 beside it, so no key) and calories burned (red). Ben picked B: the whole side third, no key, no goal line.
@@ -5,6 +6,11 @@ Each bar runs against its own goal (the goal at 2/3 of the track); past it a bar
 in its second-lap colour, like the rings. {% endcomment %}
 <section class="card sidepanel db-card">
   <h2>Each day</h2>
+  <div class="oa-stats db-stats">
+    <div class="lcd lc-meter db-s-steps"><span class="lc-v">{% if bars.avg_steps is not None %}{{ bars.avg_steps|intcomma }}{% else %}–{% endif %}</span><span class="lc-l">avg steps</span></div>
+    <div class="lcd lc-meter db-s-gym"><span class="lc-v">{% if bars.gym_pc is not None %}{{ bars.gym_pc }}%{% else %}–{% endif %}</span><span class="lc-l">gym</span></div>
+    <div class="lcd lc-meter db-s-out"><span class="lc-v">{% if bars.out_pc is not None %}{{ bars.out_pc }}%{% else %}–{% endif %}</span><span class="lc-l">out</span></div>
+  </div>
   <div class="lcd db" style="--gn: {{ bars.goal_frac }}">
     {% for d in bars.days %}
       <div class="db-day{% if d.today %} is-today{% endif %}{% if d.future %} is-future{% endif %}">

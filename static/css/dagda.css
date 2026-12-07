@@ -1973,3 +1973,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
   .db-card .db-track { height: clamp(9px, 80%, 18px); }
 }
 a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { background: rgba(255,255,255,.09); }
+/* Three stat windows over the bars (Ben, 7 Dec): average steps, gym % and out % of the week's active minutes. */
+.db-stats { margin-bottom: 10px; }
+.db-stats .lc-meter { flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; }
+.db-stats .lc-v { color: var(--lcd-fg); } .db-stats .db-s-steps .lc-v { color: var(--steps); }

@@ -343,7 +343,17 @@ def day_bars(rings: list[dict], split: dict) -> dict:
                 ],
             }
         )
-    return {"days": days, "goal_frac": round(1 / BAR_SPAN, 4)}
+    # Three stat windows over the bars (Ben, 7 Dec): the week's average steps (days with a
+    # count only) and how the active minutes split between the gym and out and about.
+    known = [d["vals"]["steps"] for d in rings if d["vals"]["steps"] is not None]
+    total = split["gym"] + split["out"]
+    return {
+        "days": days,
+        "goal_frac": round(1 / BAR_SPAN, 4),
+        "avg_steps": round(sum(known) / len(known)) if known else None,
+        "gym_pc": round(split["gym"] / total * 100) if total else None,
+        "out_pc": 100 - round(split["gym"] / total * 100) if total else None,
+    }
 
 
 def week_items(selected: date, weight: float | None) -> list:

@@ -366,3 +366,6 @@ def test_each_day_card_has_three_bars_per_day_and_no_goal_line(client, django_us
     assert active["parts"][0]["pc"] == round(40 / 45 * 100, 1)
     page = client.get(reverse("activity_overview")).content.decode()
     assert page.count('class="db-day') == 7 and "db-goal" not in page
+    # Stat windows: no steps yet, and all of the week's minutes were out and about.
+    assert bars["avg_steps"] is None and bars["gym_pc"] == 0 and bars["out_pc"] == 100
+    assert "avg steps" in page and "100%" in page
