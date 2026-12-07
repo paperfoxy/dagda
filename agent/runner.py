@@ -14,7 +14,9 @@ from django.db.models import Q
 from django.utils import timezone
 from pydantic import BaseModel, Field, ValidationError
 
+from agent import notes as notebook
 from agent import prompts
+from agent.amounts import typed_numbers
 from agent.contract import ToolContext, ToolResult
 from agent.llm import (
     Cancelled,
@@ -36,6 +38,7 @@ MAX_TASK_ROUNDS = 10
 MAX_TASKS = 8
 MAX_QUESTIONS = 3  # ask_user calls per task, so a confused model can't keep asking
 ASK_USER = "ask_user"
+REMEMBER = "remember"
 MAX_CHOICES = 3  # earlier answers offered as buttons, before the estimate choice
 
 
@@ -72,6 +75,32 @@ def ask_user_spec() -> dict:
     }
 
 
+class RememberArgs(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    phrase: str = Field(
+        min_length=1,
+        description='The words from the message, as typed (e.g. "the bike", "my usual bowl")',
+    )
+    meaning: str = Field(
+        min_length=1,
+        description='What they mean, from the answer, in a few words (e.g. "the stationary '
+        'bike at the gym")',
+    )
+
+
+def remember_spec() -> dict:
+    return {
+        "type": "function",
+        "function": {
+            "name": REMEMBER,
+            "description": "Save what a word or phrase in the message means to the person, "
+            "from their answer, so the question is never asked again.",
+            "parameters": compact_schema(RememberArgs),
+        },
+    }
+
+
 # --- analyse ------------------------------------------------------------------
 
 
@@ -93,6 +122,9 @@ class Plan(BaseModel):
     guesses: list[str] = Field(
         default_factory=list, description="With an empty task list: up to 3 guesses"
     )
+    # Only after the person explained the entry: notes for next time. Checked one by
+    # one (a bad note is dropped, never a reason to reject the plan).
+    learned: list = Field(default_factory=list)
 
 
 MAX_GUESSES = 3
@@ -206,8 +238,13 @@ def plan_schema(slugs) -> dict:
     return schema
 
 
-def analyse_messages(text: str, when) -> tuple[list[dict], set[str]]:
-    """The analyse prompt for a message typed at `when`, and the enabled tracker slugs."""
+def analyse_messages(
+    text: str, when, notes: list | None = None, learn: bool = False
+) -> tuple[list[dict], set[str]]:
+    """The analyse prompt for a message typed at `when`, and the enabled tracker slugs.
+    `notes`: what brigit learned before that matches the message (found here if None)."""
+    if notes is None:
+        notes = notebook.find(text)
     trackers = registry.enabled()
     trackers_text = "\n".join(_tracker_line(t) for t in trackers)
     messages = [
@@ -215,7 +252,11 @@ def analyse_messages(text: str, when) -> tuple[list[dict], set[str]]:
         {
             "role": "user",
             "content": prompts.analyse_user(
-                now_text=_now_text(when), trackers_text=trackers_text, message=text
+                now_text=_now_text(when),
+                trackers_text=trackers_text,
+                message=text,
+                notes=notebook.block(notes, notebook.HEADER_ANALYSE),
+                learn=learn,
             ),
         },
     ]
@@ -226,7 +267,13 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
     now = now or timezone.now()
     # Asked once already (the answer is in the text now): never ask a second time.
     asked = job.clarifications.exists()
-    messages, slugs = analyse_messages(entry_text(job.entry), job.entry.created_at or now)
+    text = entry_text(job.entry)
+    notes = notebook.find(text)
+    if notes:
+        job.entry.notes_used.add(*notes)
+    # Answered "What did you mean?": brigit also says what to remember for next time.
+    learn = job.clarifications.filter(status=Clarification.Status.ANSWERED).exists()
+    messages, slugs = analyse_messages(text, job.entry.created_at or now, notes, learn)
     if not slugs:
         raise JobFailed("No trackers are enabled: check DAGDA_TRACKERS in .env.")
     schema = plan_schema(slugs)
@@ -293,10 +340,40 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
             created[task.id] = child
         job.messages = messages
         job.save(update_fields=["messages", "updated_at"])
+        if learn:
+            _learn_from_plan(job, plan.learned)
 
     if not plan.tasks:
         return "Nothing to record."
     return f"Split into {len(plan.tasks)} task{'s' if len(plan.tasks) != 1 else ''}."
+
+
+def _learn_from_plan(job: Job, learned: list) -> None:
+    """Save the notes brigit wrote after the person explained an entry ("napped" = a
+    nap, log it as sleep). One that fails a check is dropped quietly."""
+    question = job.clarifications.filter(status=Clarification.Status.ANSWERED).last()
+    if question is None:
+        return
+    aliases = {a: t for t in registry.enabled() for a in (t.slug, t.name.casefold())}
+    said = f"{job.entry.text} {question.answer}"
+    for item in learned[:2]:
+        if not isinstance(item, dict):
+            continue
+        tracker = aliases.get(str(item.get("tracker", "")).strip().casefold())
+        phrase, meaning = str(item.get("phrase", "")), str(item.get("meaning", ""))
+        if tracker is None:
+            continue
+        # The phrase must be in what they typed, not only in their answer.
+        if notebook.problem(phrase, meaning, tracker.slug, job.entry.text, notebook.numbers(said)):
+            continue
+        notebook.save(
+            phrase=phrase,
+            meaning=meaning,
+            tracker=tracker.slug,
+            entry=job.entry,
+            question=question.question,
+            answer=question.answer,
+        )
 
 
 # --- tasks --------------------------------------------------------------------
@@ -403,6 +480,51 @@ def _ask_user(
     return result, question
 
 
+def _remember(job: Job, ctx: ToolContext, tool_call) -> ToolResult:
+    """Save what the person's answer taught brigit (the remember tool): a note, or the
+    tracker's own data (a water container's size)."""
+    started = time.monotonic()
+    arguments: dict = {}
+    try:
+        arguments = json.loads(tool_call.arguments or "{}")
+        args = RememberArgs.model_validate(arguments)
+    except (json.JSONDecodeError, ValidationError) as exc:
+        result = ToolResult(False, f"Invalid arguments for remember: {exc}")
+    else:
+        answers = list(
+            job.clarifications.filter(status=Clarification.Status.ANSWERED).order_by("id")
+        )
+        said = " ".join([entry_text(job.entry), *(a.answer for a in answers)])
+        why = notebook.problem(args.phrase, args.meaning, job.tracker, said, typed_numbers(ctx))
+        if why:
+            result = ToolResult(False, why)
+        else:
+            tracker = registry.get(job.tracker)
+            kept = tracker.learn(args.phrase, args.meaning) if tracker else None
+            if kept:
+                result = ToolResult(True, kept)
+            else:
+                last = answers[-1] if answers else None
+                note = notebook.save(
+                    phrase=args.phrase,
+                    meaning=args.meaning,
+                    tracker=job.tracker,
+                    entry=job.entry,
+                    question=last.question if last else "",
+                    answer=last.answer if last else "",
+                )
+                result = ToolResult(True, f"Remembered: “{note.phrase}” means {note.meaning}.")
+    ToolCallLog.objects.create(
+        job=job,
+        tool=REMEMBER,
+        arguments=arguments if isinstance(arguments, dict) else {"raw": tool_call.arguments},
+        ok=result.ok,
+        message=result.message,
+        duration_ms=int((time.monotonic() - started) * 1000),
+    )
+    return result
+
+
 def run_task(job: Job, client: LLMClient, now=None) -> str:
     now = now or timezone.now()
     tracker = registry.get(job.tracker)
@@ -410,18 +532,30 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
         raise JobFailed(f"Tracker {job.tracker!r} is not enabled.")
     ctx = ToolContext(now=timezone.localtime(now), entry=job.entry, job=job)
     tools = [*registry.tool_specs(job.tracker, job.mode), ask_user_spec()]
+    if (
+        job.mode == Job.Mode.CHANGE
+        and job.clarifications.filter(status=Clarification.Status.ANSWERED)
+        .exclude(tool_call_id__startswith=queue.LOCAL)
+        .exists()
+    ):
+        # Only once there's an answer to learn from (Ben, 7 Dec: never ask twice).
+        tools.append(remember_spec())
     if job.messages:
         # A retry after the LLM went away: carry on from the saved conversation so
         # tools that already ran are not run twice.
         messages = list(job.messages)
         successes = list(
             job.tool_calls.filter(ok=True)
-            .exclude(tool=ASK_USER)
+            .exclude(tool__in=(ASK_USER, REMEMBER))
             .order_by("id")
             .values_list("message", flat=True)
         )
         rounds_done = sum(1 for m in messages if m.get("role") == "assistant")
         return _task_loop(job, client, ctx, tools, messages, successes, rounds_done)
+    text = entry_text(job.entry)
+    notes = notebook.find(text, job.tracker)
+    if notes:
+        job.entry.notes_used.add(*notes)
     messages = [
         {
             "role": "system",
@@ -438,11 +572,12 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
             "role": "user",
             "content": prompts.task_user(
                 now_text=_now_text(job.entry.created_at or now),
-                message=entry_text(job.entry),
+                message=text,
                 instruction=job.instruction,
                 mode=job.mode,
                 context=tracker.context(ctx),
                 earlier=_earlier_results(job),
+                notes=notebook.block(notes, notebook.HEADER_TASK),
             ),
         },
     ]
@@ -470,7 +605,9 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
                 # not id. The model makes them again once it has the answer.
                 messages[-1]["tool_calls"] = messages[-1]["tool_calls"][:n]
                 break
-            if tool_call.name == ASK_USER:
+            if tool_call.name == REMEMBER:
+                result = _remember(job, ctx, tool_call)
+            elif tool_call.name == ASK_USER:
                 tracker = registry.get(job.tracker)
                 fallback = tracker.fallback_choice if tracker else prompts.ESTIMATE
                 result, question = _ask_user(job, tool_call, fallback)

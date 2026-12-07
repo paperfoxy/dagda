@@ -1,0 +1,6 @@
+{% comment %}What brigit knows (Ben, 7 Dec): the notes it learned from your answers, on their own page.{% endcomment %}
+<section class="card st-sec" id="st-brigit"><div class="panel">
+  <h2 class="st-h"><i class="ph ph-brain" aria-hidden="true"></i> What brigit knows</h2>
+  <p class="muted small">brigit keeps a note when your answer to a question holds every time ("the bike" is the one at the gym), so it doesn't ask again. {{ notes_count }} note{{ notes_count|pluralize }} so far.</p>
+  <a class="btn mv-key" href="{% url 'notes' %}"><i class="ph ph-notebook" aria-hidden="true"></i> See and edit notes</a>
+</div></section>

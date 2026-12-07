@@ -34,6 +34,8 @@ class Entry(models.Model):
     cancelled_at = models.DateTimeField(
         null=True, blank=True, help_text="When it was cancelled while Dagda worked on it."
     )
+    # Notes brigit was given for this entry (agent.notes), shown on the entry page.
+    notes_used = models.ManyToManyField("Note", blank=True, related_name="used_by")
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -217,6 +219,50 @@ class Clarification(models.Model):
         return self.job.entry
 
 
+class Note(models.Model):
+    """Something brigit learned from an answer: what a word or phrase means to the person
+    ("the bike" = the stationary bike at the gym), so the same question isn't asked twice.
+    Matched against new entries in Python (agent.notes); only matching notes reach brigit."""
+
+    class Source(models.TextChoices):
+        BRIGIT = "brigit", "brigit"
+        YOU = "you", "You"
+
+    phrase = models.CharField(max_length=60, help_text='Words as typed, e.g. "the bike"')
+    meaning = models.CharField(max_length=200)
+    # A tracker's slug, or blank for any tracker (read when splitting an entry up).
+    tracker = models.CharField(max_length=32, blank=True)
+    source = models.CharField(max_length=8, choices=Source.choices, default=Source.BRIGIT)
+    learned_from = models.ForeignKey(
+        Entry, null=True, blank=True, related_name="notes_taught", on_delete=models.SET_NULL
+    )
+    question = models.TextField(blank=True, help_text="The question it answered, if any.")
+    answer = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["phrase", "tracker"]
+
+    def __str__(self) -> str:
+        return f"{self.phrase} = {self.meaning}"
+
+    def get_absolute_url(self) -> str:
+        return reverse("notes") + f"#note-{self.pk}"
+
+    @property
+    def tracker_name(self) -> str:
+        from agent.registry import registry
+
+        tracker = registry.get(self.tracker) if self.tracker else None
+        return tracker.name if tracker else (self.tracker or "Any")
+
+    def line(self) -> str:
+        """One line for brigit: '"the bike": the stationary bike at the gym (exercise)'."""
+        where = f" ({self.tracker})" if self.tracker else ""
+        return f'- "{self.phrase}": {self.meaning}{where}'
+
+
 class ToolCallLog(models.Model):
     job = models.ForeignKey(Job, related_name="tool_calls", on_delete=models.CASCADE)
     tool = models.CharField(max_length=80)
@@ -395,6 +441,16 @@ class Alert(models.Model):
 
     def __str__(self) -> str:
         return self.text
+
+    @property
+    def note_id(self) -> int | None:
+        """The note a "brigit learned" alert is about, for its Forget key."""
+        from agent.notes import ALERT_KIND
+
+        if self.kind != ALERT_KIND or not self.dedupe.startswith("note:"):
+            return None
+        part = self.dedupe.split(":")[1]
+        return int(part) if part.isdigit() else None
 
     @classmethod
     def bell(cls):

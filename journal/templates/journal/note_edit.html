@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}“{{ note.phrase }}” · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'notes' as u %}{% include "includes/back.html" with url=u label="What brigit knows" %}{% endblock %}
+{% block content %}
+{% comment %}Edit one note, or forget it (the key flips to Confirm / Cancel). The side third shows where it came from and the entries it was used on.{% endcomment %}
+<div class="split-layout mv fe nt">
+  <div class="split-main">
+  <form method="post" class="card mealcard-full"><div class="panel">
+    {% csrf_token %}
+    <h1 class="day-title">“{{ note.phrase }}”</h1>
+    {% include "journal/_note_fields.html" %}
+    <div class="mv-bigkeys fe-keys">
+      <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save</button>
+      <a class="btn mv-key" href="{% url 'notes' %}">Cancel</a>
+    </div>
+  </div></form>
+  <section class="card"><div class="panel">
+    {% url 'note_forget' note.pk as forget_url %}{% include "includes/confirm_key.html" with url=forget_url label="Forget this" icon="eraser" danger=True hint="brigit will ask about it again next time." %}
+  </div></section>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="nt-side" aria-expanded="false" aria-label="Where it came from"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="nt-side" aria-label="Where it came from">
+    <section class="card sidepanel">
+      <h2>Where it came from</h2>
+      {% if note.source == "you" %}<p class="muted small">You added it {{ note.created_at|date:"D j M" }}.</p>
+      {% else %}
+        <p class="muted small">brigit learned it {{ note.created_at|date:"D j M, H:i" }}{% if note.learned_from %} from this entry{% endif %}.</p>
+        <div class="lcd fl-side-lcd">
+          {% if note.learned_from %}<a class="fl-side-row" href="{{ note.learned_from.get_absolute_url }}"><span>“{{ note.learned_from.text|truncatechars:60 }}”</span><span>{{ note.learned_from.created_at|date:"j M" }}</span></a>{% endif %}
+          {% if note.question %}<div class="fl-side-row"><span>{{ note.question }}</span></div><div class="fl-side-row"><span><b>{{ note.answer }}</b></span></div>{% endif %}
+        </div>
+      {% endif %}
+    </section>
+    <section class="card sidepanel">
+      <h2>Used <span class="muted small">{{ note.uses }} time{{ note.uses|pluralize }}</span></h2>
+      {% if recent %}<div class="lcd fl-side-lcd">{% for e in recent %}<a class="fl-side-row" href="{{ e.get_absolute_url }}"><span>{{ e.text|truncatechars:40 }}</span><span>{{ e.created_at|date:"j M" }}</span></a>{% endfor %}</div>
+      {% else %}<p class="muted small">Not used yet.</p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

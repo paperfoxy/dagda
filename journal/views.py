@@ -20,7 +20,16 @@ from dagda.security import access_status, safe_next
 from devices import views as device_views
 from journal import queue
 from journal.forms import EntryForm, ProfileForm
-from journal.models import GOAL_FIELDS, TARGET_FIELDS, Alert, Clarification, Entry, Job, Profile
+from journal.models import (
+    GOAL_FIELDS,
+    TARGET_FIELDS,
+    Alert,
+    Clarification,
+    Entry,
+    Job,
+    Note,
+    Profile,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -201,6 +210,7 @@ def _entry_context(pk: int) -> dict:
         "restartable": any(j.can_restart for j in tasks),
         "records": records,
         "n_records": sum(len(items) for _, items in records),
+        "notes_used": list(entry.notes_used.all()),
         "n_calls": len(calls),
         "n_errors": sum(1 for c in calls if not c.ok),
         "n_questions": sum(len(j.questions) for j in jobs),
@@ -478,6 +488,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
                 ("water", "Water", "drop"),
                 ("look", "Look", "palette"),
                 ("alerts", "Alerts", "bell-ringing"),
+                ("brigit", "What brigit knows", "brain"),
                 ("devices", "Devices", "plugs-connected"),
                 ("access", "Outside access", "globe-hemisphere-west"),
                 ("import", "Import", "upload-simple"),
@@ -487,6 +498,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             "enabled": registry.enabled(),
             "weigh_in": _latest_weigh_in(request.user, profile),
             "containers": _containers(),
+            "notes_count": Note.objects.count(),
             "container_errors": container_errors,
             "alert_errors": alert_errors,
             **alert_settings.context(),
