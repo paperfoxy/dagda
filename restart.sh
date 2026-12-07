@@ -16,7 +16,8 @@ pkill -f "manage.py run_worker" 2>/dev/null || true
 
 # Sync the repos
 curl --request POST --url https://git.paperfox.uk/api/v1/repos/ben/dagda/mirror-sync -H "Authorization: token ${GIT_MIRROR_TOKEN}"
-sleep 10
+sleep 5
+git pull
 
 # Run an optional management command (e.g. migrate) while services are down
 if [[ $# -gt 0 ]]; then

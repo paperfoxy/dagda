@@ -97,15 +97,17 @@ label.inline input { width: auto; }
 .status-cancelled { color: var(--muted); text-decoration: line-through; }
 /* Tracker cards break out of the centred column: each keeps a fixed width and
    the row wraps and stays centred, so adding a tracker never shrinks the others. */
-.widgets { --widget-width: 380px; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 16px;
+.widgets { --widget-width: 380px; display: flex; justify-content: center;
   width: var(--page-width); margin: 16px 0 0 50%; transform: translateX(-50%); }
-.widgets > .widget { flex: 0 0 var(--widget-width); max-width: 100%; }
+/* The row itself: scaled as one piece on narrower screens (data-fit-wrap in dagda.js). */
+.widgets-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 16px; width: 100%; flex-shrink: 0; }
+.widgets-row > .widget { flex: 0 0 var(--widget-width); max-width: 100%; }
 .widgets + .card { margin-top: 16px; }
 .widget h2 a { color: inherit; text-decoration: none; }
 .widget h2 a:hover { color: var(--accent); }
 .widget-list { list-style: none; padding: 0; margin: 8px 0 0; }
 .widget-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
-.widgets > .card + .card { margin-top: 0; }
+.widgets-row > .card + .card { margin-top: 0; }
 .records { list-style: none; padding: 0; margin: 4px 0; }
 .records li { margin: 2px 0; }
 .records li .muted { margin-right: 4px; }
@@ -249,7 +251,7 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .day-title { margin: 14px 0 10px; }
 /* The days sit on a drum behind a sunk window: days towards the ends narrow as
    they turn away, and shading darkens the curve. Turning keeps the slide animation. */
-.drum { position: relative; flex: 1; min-width: 0; overflow: hidden; border-width: 3px; border-radius: 3px; background: var(--card); }
+.drum { position: relative; flex: 1; min-width: 0; overflow: hidden; border-width: 3px; border-radius: 0; background: var(--card); }
 .drum .days { gap: 0; height: 100%; }
 .drum::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(to right, rgba(0,0,0,.22), rgba(0,0,0,0) 28%, rgba(0,0,0,0) 72%, rgba(0,0,0,.22)),
@@ -262,6 +264,14 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .drum .days > .day:nth-child(1), .drum .days > .day:nth-child(7) { flex-grow: .55; }
 .drum .days > .day:nth-child(2), .drum .days > .day:nth-child(6) { flex-grow: .8; }
 .drum .daykey.is-selected { box-shadow: inset 0 0 0 2px var(--text); }
+/* Numbers shrink towards the ends as the boxes do (Ben, 7 Dec); the drum's turn eases them. */
+.drum .days > .day { --ds: 1; }
+.drum .days > .day:nth-child(1), .drum .days > .day:nth-child(7) { --ds: .62; }
+.drum .days > .day:nth-child(2), .drum .days > .day:nth-child(6) { --ds: .8; }
+.drum .days > .day:nth-child(3), .drum .days > .day:nth-child(5) { --ds: .92; }
+.drum .days > .day.is-selected { --ds: 1; }
+.drum .daykey .dnum, .drum .daykey.is-selected .dnum { font-size: calc(1.7rem * var(--ds)); }
+.drum .daykey .dhead { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Gauges: four LCDs, sunk into the day panel, each a bar of segments running
    top to bottom with a scale from the target down, and a big title in the spare
@@ -293,13 +303,10 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .flip .meter { flex-direction: row-reverse; }
 .meter-scale { position: relative; flex: 1; font-family: var(--mono, ui-monospace, monospace); font-size: .62rem;
   color: var(--lcd-fg); font-variant-numeric: tabular-nums; }
-.meter-scale .tick { position: absolute; right: 0; transform: translateY(50%); padding-right: 9px; line-height: 1; white-space: nowrap; opacity: .85; }
-.meter-scale .tick::after { content: ""; position: absolute; right: 0; top: 50%; width: 6px; border-top: 1px solid currentColor; }
-.flip .meter-scale .tick { right: auto; left: 0; padding: 0 0 0 9px; }
-.flip .meter-scale .tick::after { right: auto; left: 0; }
+.meter-scale .tick { position: absolute; right: 0; transform: translateY(50%); padding-right: 4px; line-height: 1; white-space: nowrap; opacity: .85; }
+.flip .meter-scale .tick { right: auto; left: 0; padding: 0 0 0 4px; }
+/* Ben (7 Dec): numbers only, no tick marks beside them. */
 .meter-scale .tick.goal { font-weight: 700; opacity: 1; }
-.meter-scale .tick.goal::after { width: 14px; right: -8px; border-top-width: 2px; }
-.flip .meter-scale .tick.goal::after { right: auto; left: -8px; }
 .meter-segs { display: flex; flex-direction: column; gap: 3px; width: 46%; max-width: 64px; }
 .seg { --ghost: color-mix(in srgb, var(--seg-on) 9%, transparent); flex: 1;
   background: linear-gradient(to top, var(--seg-on) var(--f, 0%), var(--ghost) var(--f, 0%)); }
@@ -379,7 +386,6 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
   .gauge-lcd { padding: 8px 5px 24px; }
   .meter { height: 130px; gap: 5px; }
   .meter-scale { font-size: .55rem; }
-  .meter-scale .tick:not(.goal) { display: none; }
   .meter-segs { width: 44%; }
   .gauge-ogham { width: 10px; }
   .gauge-lcd .lcd-label, .flip .gauge-lcd .lcd-label { left: 0; right: 0; bottom: 6px; text-align: center; letter-spacing: 0; font-size: calc(90cqw / (7 * .64)); }
@@ -387,13 +393,16 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
   .sevenseg .cell { flex-basis: calc((100% - 6px) / 4); padding: 2px 1px; }
 }
 @media (max-width: 520px) {
-  .daystrip, .daystrip .days { gap: 4px; }
+  .daystrip { gap: 4px; }
   .daykey.arrow { width: 30px; }
   .daykey.day:not(.is-selected) .dwk { display: none; }
   .daykey.is-selected .dwk { font-size: .6rem; }
   .drum .daykey.day { gap: 3px; }
-  .drum .daykey .dnum, .drum .daykey.is-selected .dnum { font-size: 1.35rem; }
+  .drum .daykey .dnum, .drum .daykey.is-selected .dnum { font-size: calc(1.35rem * var(--ds)); }
   .drum .daykey .dwk, .drum .daykey .dmon { font-size: .58rem; letter-spacing: .02em; }
+  /* Phone (Ben, 7 Dec): the selected week stacks its number over its dates. */
+  .weekstrip .drum .daykey.is-selected { flex-direction: column; gap: 3px; }
+  .weekstrip .drum .daykey.is-selected .dhead { gap: 3px; }
 }
 
 /* Meals side third: the week at a glance on top, what's left and quick add below. */
@@ -449,7 +458,6 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .meals-widget .gauge-lcd { padding: 8px 5px 22px; }
 .meals-widget .meter { height: 234px; gap: 5px; } /* matches the Activity card beside it (Ben, 5 Dec) */
 .meals-widget .meter-scale { font-size: .55rem; }
-.meals-widget .meter-scale .tick:not(.goal) { display: none; }
 .meals-widget .meter-segs { width: 44%; gap: 2px; }
 .meals-widget .gauge-ogham { width: 10px; }
 .meals-widget .gauge-lcd .lcd-label, .meals-widget .flip .gauge-lcd .lcd-label { left: 0; right: 0; bottom: 5px; text-align: center; letter-spacing: 0; font-size: calc(90cqw / (7 * .64)); }
@@ -620,7 +628,7 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
     width: 56px; height: 56px; padding: 0; border-radius: 50%; font-size: 1.6rem; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; }
   .split-layout .split-side { --overhang: 64px; display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; right: calc(var(--overhang) * -1); z-index: 50;
     width: calc(min(440px, 90vw) + var(--overhang)); height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
-    padding: 72px calc(14px + var(--overhang)) calc(16px + env(safe-area-inset-bottom)) 14px;
+    padding: calc(14px + env(safe-area-inset-top)) calc(14px + var(--overhang)) calc(16px + env(safe-area-inset-bottom)) 14px;
     background: var(--bg); border-radius: 16px 0 0 16px; box-shadow: -12px 0 30px rgba(0,0,0,.35);
     transform: translateX(calc(105% + var(--overhang))); visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
   body.side-open .split-layout .split-side { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
@@ -662,29 +670,33 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .dsb-n { font-size: 1.6rem; font-weight: 800; line-height: 1; }
 .dsb-u { font-size: .62rem; color: var(--muted); text-align: right; }
 
-/* Past the weekly gym goal the lamps catch fire in order, one per extra visit: a hot lens and a flickering
-   flame licking up out of each one. */
-.lamps .lamp.fire { position: relative; overflow: visible;
-  background: radial-gradient(circle at 50% 60%, #fff6c2, #ffc23d 30%, #ff6a1a 62%, #b3200b 90%);
-  box-shadow: 0 0 10px #ff7a1a, 0 0 22px rgba(255, 90, 20, .55); animation: lamp-glow 1.3s ease-in-out infinite alternate; }
-.lamps .lamp.fire::before, .lamps .lamp.fire::after { content: ""; position: absolute; left: 50%; bottom: 45%; pointer-events: none;
-  border-radius: 50% 0 50% 50%; transform-origin: 50% 50%; filter: blur(.4px); }
-.lamps .lamp.fire::before { width: 72%; height: 72%; margin-left: -36%; bottom: 52%;
-  background: radial-gradient(circle at 35% 65%, #ffe27a 0 18%, #ff8a1f 45%, rgba(230, 40, 10, .9) 80%);
-  animation: lamp-flame 0.9s ease-in-out infinite alternate; }
-.lamps .lamp.fire::after { width: 40%; height: 40%; margin-left: -20%; bottom: 50%;
-  background: radial-gradient(circle at 35% 65%, #fffbe0 0 30%, #ffd04a 75%);
-  animation: lamp-flame 0.7s ease-in-out infinite alternate-reverse; }
-.lamps .lamp.fire:nth-child(2n)::before { animation-delay: -.4s; }
-.lamps .lamp.fire:nth-child(3n)::before { animation-delay: -.2s; }
-@keyframes lamp-flame {
-  0% { transform: scaleY(1.25) rotate(-45deg); }
-  50% { transform: translateX(-4%) scale(.92, 1.45) rotate(-43deg); }
-  100% { transform: translateX(4%) scale(1.04, 1.15) rotate(-47deg); }
+/* Past the weekly gym goal the lamps catch fire in order, one per extra visit. The fire burns inside
+   the lens (clipped to it), so a burning lamp never grows or moves its neighbours. Its halo is the
+   lit lamp's own glow at the full "achieved" strength, in fire colours. Slow, lazy flames (Ben, 7 Dec). */
+.lamps .lamp.fire { position: relative; overflow: hidden; isolation: isolate;
+  background: radial-gradient(circle at 50% 85%, #ff7a1a, #b3200b 55%, #3a0a04 100%);
+  box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 0 14px rgba(255, 110, 20, .85); animation: lamp-glow 2.6s ease-in-out infinite alternate; }
+.lamps .lamp.fire::before, .lamps .lamp.fire::after { content: ""; position: absolute; pointer-events: none; }
+@keyframes lamp-glow { to { box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 0 14px rgba(255, 170, 40, 1); } }
+
+/* Two flame tongues rise from the bottom of the lens and flicker; the rim cuts them off. */
+.lamps .lamp.fire::before { left: 14%; bottom: -12%; width: 72%; height: 92%;
+  border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%;
+  background: radial-gradient(ellipse at 50% 85%, #fff6c2 0 14%, #ffc23d 32%, #ff6a1a 60%, rgba(200, 30, 8, 0) 78%);
+  transform-origin: 50% 100%; animation: fire-lick 1.6s ease-in-out infinite alternate; }
+.lamps .lamp.fire::after { left: 30%; bottom: -6%; width: 40%; height: 60%;
+  border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%;
+  background: radial-gradient(ellipse at 50% 85%, #fffbe0 0 30%, #ffd04a 60%, rgba(255, 160, 30, 0) 80%);
+  transform-origin: 50% 100%; animation: fire-lick 1.1s ease-in-out infinite alternate-reverse; }
+.lamps .lamp.fire:nth-child(2n)::before { animation-delay: -.8s; }
+.lamps .lamp.fire:nth-child(3n)::before { animation-delay: -.4s; }
+@keyframes fire-lick {
+  0% { transform: scale(1, .9) skewX(-4deg); }
+  40% { transform: translateX(-5%) scale(.92, 1.12) skewX(5deg); }
+  100% { transform: translateX(4%) scale(1.04, 1) skewX(-2deg); }
 }
-@keyframes lamp-glow { to { box-shadow: 0 0 14px #ffae2b, 0 0 30px rgba(255, 60, 10, .7); } }
+
 @media (prefers-reduced-motion: reduce) { .lamps .lamp.fire, .lamps .lamp.fire::before, .lamps .lamp.fire::after { animation: none; } }
-.lamps.on-fire:not(.lamps-row) { row-gap: 20px; padding-top: 16px; }
 
 /* Workout detail: the workout's label across the top, then a card per exercise with
    a sunk LCD set sheet, and a side third of records, muscles worked and actions. */
@@ -741,10 +753,24 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .share-val small { font-size: .7em; }
 .share-note { margin: 0; font-size: .7rem; color: var(--lcd-dim); }
 .mealstrip .daykey.is-off { opacity: .4; cursor: default; }
-.mealstrip .drum .days > .day { flex-grow: 1 !important; }
-.mealstrip .drum .daykey.is-selected { flex-grow: 1.6 !important; }
+/* Even widths, the pick wider. No !important, so the drum's turn can ease them (Ben, 7 Dec). */
+.mealstrip .drum .days > .day:nth-child(n) { flex-grow: 1; }
+.mealstrip .drum .days > .day.is-selected:nth-child(n) { flex-grow: 1.6; }
 .mealstrip .daykey .dwk { font-size: .85rem; }
 .mealstrip .daykey .mtime { display: block; font-family: var(--mono, ui-monospace, monospace); font-size: .75rem; }
+/* Selector frame (Ben, 7 Dec): on meal and portion strips a frame sits over the selected
+   one and slides to the next (static/js/drum.js); it replaces the selected outline. */
+.drum-frame { position: absolute; top: 0; bottom: 0; left: 0; z-index: 2; pointer-events: none; box-sizing: border-box;
+  border: 3px solid var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 55%, transparent), 0 0 0 1px rgba(0,0,0,.35); }
+.drum-frame::before, .drum-frame::after { content: ""; position: absolute; left: 50%; width: 10px; height: 5px; margin-left: -5px; background: var(--text); }
+.drum-frame::before { top: -1px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.drum-frame::after { bottom: -1px; clip-path: polygon(0 100%, 100% 100%, 50% 0); }
+[data-frame] .drum .daykey.day.is-selected { box-shadow: none; }
+/* The colour fading off the one the frame leaves: a layer of the pick's colour under the labels. */
+[data-frame] .drum .daykey.day { position: relative; }
+[data-frame] .drum .daykey.day > span { position: relative; z-index: 1; }
+.drum-fade { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: var(--accent); }
+.drum .daykey.day.is-today.drum-landing { color: var(--accent2); background: color-mix(in srgb, var(--accent2) 14%, var(--card)); }
 .mv-list { display: flex; flex-direction: column; }
 .mvl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 7px 0; }
 .mvl-dish { font-weight: 700; }
@@ -1594,8 +1620,8 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .oa-scol { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 2px; min-height: 0; }
 .oa-scol.is-future { opacity: .35; }
 .oa-sbar { width: 70%; height: 100%; display: flex; align-items: flex-end; background: rgba(255,255,255,.03); border-radius: 2px; }
-.oa-sbar i { display: block; width: 100%; background: repeating-linear-gradient(0deg, var(--steps) 0 5px, transparent 5px 7px); opacity: .75; }
-.oa-scol.is-hit .oa-sbar i { opacity: 1; filter: drop-shadow(0 0 4px var(--steps)); }
+/* Steps bars glow the same below the goal as past it (Ben, 7 Dec); the goal line marks the hit. */
+.oa-sbar i { display: block; width: 100%; background: repeating-linear-gradient(0deg, var(--steps) 0 5px, transparent 5px 7px); filter: drop-shadow(0 0 4px var(--steps)); }
 .oa-sk { font-family: var(--mono, ui-monospace, monospace); font-size: .62rem; color: var(--lcd-fg); min-height: 1em; }
 .oa-sgoal { position: absolute; left: 10px; right: 10px; bottom: calc(24px + (100% - 52px) * var(--g) / 100); border-top: 1px dashed var(--lcd-fg); opacity: .8; pointer-events: none; z-index: 1; }
 .oa-sgoal span { position: absolute; right: 0; top: -13px; font-size: .58rem; color: var(--lcd-fg); font-family: var(--mono, ui-monospace, monospace); }
@@ -1620,7 +1646,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 @media (max-width: 640px) { .av-rings.big { width: 112px; } }
 
 /* A widget can ask for two card widths (Widget.wide). */
-.widgets > .widget-wide { flex-basis: calc(var(--widget-width) * 2 + 16px); }
+.widgets-row > .widget-wide { flex-basis: calc(var(--widget-width) * 2 + 16px); }
 
 /* Activity rings (Ben picked B1, 5 Dec): segmented LED rings in an LCD window. Own colours, clear of the Gym ones. */
 .av-ringside:has(.rv) { --r-steps: #8fd0ff; --r-active: #ffb340; --r-kcal: #ff3b2f; }
@@ -1745,7 +1771,11 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .tw [class*="cat-"] { --tw: var(--cat); } .tw [class*="fam-"] { --tw: var(--fam); }
 .tw { display: grid; gap: 8px; }
 .tw .oa-stack i[class*="cat-"] { --fam: var(--cat); }
-.tw-week { height: 150px; }
+.tw-week { position: relative; height: 150px; }
+/* Active-minutes goal line across the week (Ben, 7 Dec), drawn like the steps goal. The stacks
+   start --tw-b above the window's inner bottom (day letters and lamps) and end --tw-t below its top. */
+.tw-week .oa-dl { line-height: 12px; }
+.tw-goal { --tw-b: 30px; --tw-t: 8px; bottom: calc(var(--tw-b) + (100% - var(--tw-b) - var(--tw-t)) * var(--g) / 100); }
 .tw-lamp { width: 8px; height: 8px; border-radius: 50%; background: #2c3228; margin-top: 2px; }
 .tw-lamp.on { background: var(--lcd-fg); box-shadow: 0 0 5px var(--lcd-fg), 0 0 2px var(--lcd-fg); }
 .tw-week .oa-col { grid-template-rows: 1fr auto auto; }
@@ -1812,8 +1842,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .sh-wday.is-selected { outline: 2px solid var(--steps); }
 .sh-wday.is-future { opacity: .35; }
 .sh-wbar { height: 7px; background: rgba(255,255,255,.05); border-radius: 2px; }
-.sh-wbar i { display: block; height: 100%; background: var(--steps); opacity: .7; }
-.sh-wday.is-hit .sh-wbar i { opacity: 1; box-shadow: 0 0 5px var(--steps); }
+.sh-wbar i { display: block; height: 100%; background: var(--steps); box-shadow: 0 0 5px var(--steps); }
 .sh-wn { text-align: right; }
 .steps-link { color: inherit; text-decoration: none; }
 
@@ -1907,3 +1936,48 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .bdd-three .lc-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .bdd-three .lc-meter { flex-direction: column; align-items: flex-start; gap: 2px; }
 .bdd-m-s .lc-v { color: var(--bd-sleep); } .bdd-m-d .lc-v { color: var(--bd-w); }
+
+/* Activity side "Each day" card (Ben, 7 Dec): sideways bars, three per day - steps, the
+   activity breakdown in each gym split / out-and-about kind's own colour, kcal burned.
+   Ben picked B (7 Dec): the whole side third, no key, no goal line. Each track runs to 1.5x
+   its goal (--gn = where the goal falls); past it a bar carries on in its second-lap colour
+   (--lc), like the rings. */
+.db-card { display: flex; flex-direction: column; min-height: 0; }
+.db { position: relative; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; padding: 12px 12px 10px; --db-l: 34px; --db-r: 40px; }
+.db-day { display: grid; grid-template-columns: var(--db-l) minmax(0, 1fr); align-items: center; }
+.db-day.is-future { opacity: .35; }
+.db-day + .db-day { border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 10%, transparent); padding-top: 8px; }
+.db-dl { font-family: var(--mono); font-size: .8rem; color: var(--lcd-fg); line-height: 1.15; display: grid; text-transform: uppercase; }
+.db-dl small { font-size: .62rem; opacity: .6; }
+.db-day.is-today .db-dl { color: var(--steps); }
+.db-bars { display: grid; gap: 3px; }
+.db-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--db-r); align-items: center; gap: 6px; }
+.db-track { position: relative; height: 9px; display: flex; background: rgba(255,255,255,.04); border-radius: 1px; }
+.db-track i { display: block; height: 100%; --c: var(--steps);
+  background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 7px); }
+.db-kcal .db-track i { --c: var(--kcal-burn, #ff3b2f); }
+.db-active .db-track i[class*="cat-"] { --c: var(--cat); } .db-active .db-track i[class*="fam-"] { --c: var(--fam); }
+/* Past the goal: steps and kcal switch to their lap colour from the goal line on. */
+.db-steps.is-over .db-track i, .db-kcal.is-over .db-track i {
+  background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 7px) 0 0 / calc(var(--gn) * 10000% / var(--w, 100)) 100% no-repeat,
+              repeating-linear-gradient(90deg, var(--lc) 0 5px, transparent 5px 7px); }
+.db-v { font-family: var(--mono); font-size: .68rem; color: var(--lcd-fg); text-align: right; white-space: nowrap; }
+.db-steps .db-v { color: var(--steps); } .db-active .db-v { color: #ffb340; } .db-kcal .db-v { color: #ff3b2f; }
+.av-page { --steps: #8fd0ff; }
+.db-track i { --gc: color-mix(in srgb, var(--c) var(--glow-k, 75%), transparent); filter: drop-shadow(0 0 5px var(--gc)) drop-shadow(0 0 2px var(--gc)); }
+.db-row.is-over .db-track i { --glow-k: 100%; }
+@media (min-width: 1200px) {
+  /* The only card in the side third in the side third, the screen's height, staying put while the week scrolls. */
+  .av-page .split-side { position: sticky; top: 16px; height: calc(100dvh - var(--topbar-h, 70px) - 40px); min-height: 620px; }
+  .av-page .db-card { flex: 1; }
+  .db-card .db { flex: 1; }
+  /* Days share the height; each bar thickens with its row, up to 18px. */
+  .db-card .db-day { flex: 1; min-height: 0; max-height: 120px; }
+  .db-card .db-bars { height: 100%; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .db-card .db-track { height: clamp(9px, 80%, 18px); }
+}
+a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { background: rgba(255,255,255,.09); }
+/* Three stat windows over the bars (Ben, 7 Dec): average steps, gym % and out % of the week's active minutes. */
+.db-stats { margin-bottom: 10px; }
+.db-stats .lc-meter { flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; }
+.db-stats .lc-v { color: var(--lcd-fg); } .db-stats .db-s-steps .lc-v { color: var(--steps); }

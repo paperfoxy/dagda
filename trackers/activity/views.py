@@ -29,7 +29,7 @@ def activity_list(request):
             "week_end": selected + timedelta(days=6),
             "is_this_week": selected == page.week_start(today),
             "strip": page.week_strip(selected, today),
-            "heatmap": page.heatmap(today, selected),
+            "heatmap": page.heatmap(today, selected, days.heat_keep(request)),
             "chart": page.week_chart(selected, today),
             "stats": page.week_stats(selected, today),
             "activities": page.week_activities(selected, weight),
@@ -102,6 +102,7 @@ def overview(request):
     weight = body_weight_kg(request.user)
     rings = ov.day_rings(selected, today, weight)
     focus = next((d for d in rings if d["today"]), rings[-1])
+    split = ov.week_split(rings, selected)
     return render(
         request,
         "activity/overview.html",
@@ -111,11 +112,10 @@ def overview(request):
             "week_end": selected + timedelta(days=6),
             "is_this_week": selected == page.week_start(today),
             "strip": ov.week_strip(selected, today),
-            "heatmap": ov.heatmap(today, selected),
+            "heatmap": ov.heatmap(today, selected, days.heat_keep(request)),
             "rings": rings,
             "focus": focus,
-            "split": ov.week_split(rings, selected),
+            "bars": ov.day_bars(rings, split),
             "items": ov.week_items(selected, weight),
-            "steps": page.week_steps(selected, today),
         },
     )

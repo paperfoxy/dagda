@@ -238,7 +238,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Gym"
-    version = "0.33.0"
+    version = "0.33.4"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     dashboard_inside = "activity"  # Gym sits inside the Activity card

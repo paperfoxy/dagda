@@ -15,7 +15,7 @@ from math import cos, radians, sin
 from django.urls import reverse
 
 from dagda.days import bounds as day_bounds
-from dagda.days import day_of
+from dagda.days import day_of, heatmap_first
 from journal.models import activity_goals
 from trackers.activity import page as out_page
 from trackers.activity.calories import annotate
@@ -73,12 +73,12 @@ def week_strip(selected: date, today: date) -> list[dict]:
     return out
 
 
-def heatmap(today: date, selected: date) -> list[dict]:
+def heatmap(today: date, selected: date, keep: date | None = None) -> list[dict]:
     """12 weeks, a column per week, Monday at the top. Each day carries what the
     cells need: gym/out flags, minutes, and the first gym category and
     out-and-about family (a day with both splits on the diagonal)."""
-    first = out_page.week_start(today) - timedelta(weeks=HEATMAP_WEEKS - 1)
-    gyms, outs = _range(first, out_page.week_start(today) + timedelta(days=6))
+    first = heatmap_first(today, selected, HEATMAP_WEEKS, keep)
+    gyms, outs = _range(first, first + timedelta(weeks=HEATMAP_WEEKS, days=-1))
     cats = gym_page.categories()
     info: dict[date, dict] = {}
     for w in gyms.order_by("started_at"):
@@ -254,7 +254,9 @@ def week_split(rings: list[dict], selected: date | None = None) -> dict:
     order = sorted(parts.values(), key=lambda p: (p["side"] != "gym", -p["min"]))
     for p in order:
         p["pc"] = round(p["min"] / total * 100) if total else 0
-    peak = max([sum(d.values()) for d in per_day] + [60])
+    # The active-minutes goal gets a dashed line (Ben, 7 Dec), so the scale always has room for it.
+    goal = activity_goals()["active"]
+    peak = max([sum(d.values()) for d in per_day] + [60, round(goal * 1.15)])
     days = []
     for i, d in enumerate(rings):
         stack = [
@@ -267,6 +269,11 @@ def week_split(rings: list[dict], selected: date | None = None) -> dict:
                 "day": d["day"],
                 "min": sum(per_day[i].values()),
                 "stack": stack,
+                "mins": [
+                    {"cls": p["cls"], "min": per_day[i][p["cls"]]}
+                    for p in order
+                    if per_day[i].get(p["cls"])
+                ],
                 "closed": d["closed"],
                 "today": d["today"],
                 "future": d["future"],
@@ -277,11 +284,75 @@ def week_split(rings: list[dict], selected: date | None = None) -> dict:
         "gym_parts": [p for p in order if p["side"] == "gym"],
         "out_parts": [p for p in order if p["side"] == "out"],
         "days": days,
+        "goal": goal,
+        "goal_pc": round(goal / peak * 100) if goal else None,
         "gym": gym,
         "out": out,
         "total": total,
         "gym_pc": round(gym / total * 100) if total else 0,
         "active_days": sum(1 for d in rings if d["closed"]),
+    }
+
+
+BAR_SPAN = 1.5  # the daily bars' track runs to 1.5x the goal, so the goal line sits at 2/3
+
+
+def _bar(key: str, value: int | None, goal: int) -> dict:
+    """One sideways bar: its share of the track (capped), and the part past the goal in
+    that metric's second-lap colour, like the rings."""
+    share = (value or 0) / goal if goal else 0
+    return {
+        "key": key,
+        "value": value,
+        "label": f"{value / 1000:.1f}k" if key == "steps" and value else value,
+        "pc": round(min(share, BAR_SPAN) / BAR_SPAN * 100, 1),
+        "over": share >= 1,
+        "capped": share > BAR_SPAN,
+        "lc": lap_colour(key, 1),
+    }
+
+
+def day_bars(rings: list[dict], split: dict) -> dict:
+    """The side card's daily bars (Ben, 7 Dec): per day, three sideways bars - steps,
+    the activity breakdown (a segment per gym split / out-and-about kind, in its own
+    colour) and calories burned - each against its own goal, all goals on one line."""
+    goals = activity_goals()
+    track = {k: goals[k] * BAR_SPAN for k in ("steps", "active", "kcal")}
+    days = []
+    for ring_day, split_day in zip(rings, split["days"], strict=True):
+        v = ring_day["vals"]
+        active = _bar("active", v["active"], goals["active"])
+        active["parts"] = [
+            {"cls": m["cls"], "pc": round(m["min"] / track["active"] * 100, 1)}
+            for m in split_day["mins"]
+        ]
+        # Trim the segments to the track when the day runs past 1.5x the goal.
+        room = 100.0
+        for part in active["parts"]:
+            part["pc"] = min(part["pc"], room)
+            room -= part["pc"]
+        days.append(
+            {
+                "day": ring_day["day"],
+                "today": ring_day["today"],
+                "future": ring_day["future"],
+                "bars": [
+                    _bar("steps", v["steps"], goals["steps"]),
+                    active,
+                    _bar("kcal", v["kcal"], goals["kcal"]),
+                ],
+            }
+        )
+    # Three stat windows over the bars (Ben, 7 Dec): the week's average steps (days with a
+    # count only) and how the active minutes split between the gym and out and about.
+    known = [d["vals"]["steps"] for d in rings if d["vals"]["steps"] is not None]
+    total = split["gym"] + split["out"]
+    return {
+        "days": days,
+        "goal_frac": round(1 / BAR_SPAN, 4),
+        "avg_steps": round(sum(known) / len(known)) if known else None,
+        "gym_pc": round(split["gym"] / total * 100) if total else None,
+        "out_pc": 100 - round(split["gym"] / total * 100) if total else None,
     }
 
 
