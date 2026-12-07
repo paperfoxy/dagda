@@ -120,6 +120,18 @@ def day_strip(selected: date, today: date) -> list[dict]:
     return days
 
 
+def scale_ticks(target: int, top: float) -> list[dict]:
+    """Scale numbers at every quarter of the target (Ben, 7 Dec): 25, 50, 75 and 100%,
+    then one more per 25% over, up to the top of the scale (top = value / target when
+    over, else 1). pos is the height as a percentage; goal marks the 100% one."""
+    ticks = []
+    for q in range(1, int(top * 4 + 1e-9) + 1):
+        ticks.append(
+            {"label": round(target * q / 4), "pos": round(q * 25 / top, 2), "goal": q == 4}
+        )
+    return ticks
+
+
 def gauges(total, targets: dict[str, int]) -> list[dict]:
     """The four LCD bar gauges: kcal, carbs, fat and protein against the day's targets.
 
@@ -159,10 +171,7 @@ def gauges(total, targets: dict[str, int]) -> list[dict]:
                 "target": targets[key],
                 "percent": round(value * 100 / target),
                 "segments": segments,
-                "ticks": [
-                    {"label": round(targets[key] / 2), "pos": round(mark * 50, 2)},
-                    {"label": targets[key], "pos": round(mark * 100, 2)},
-                ],
+                "ticks": scale_ticks(targets[key], top / target),
                 "digits": seven_seg(round(value), width),
             }
         )

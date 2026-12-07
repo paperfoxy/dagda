@@ -386,7 +386,6 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
   .gauge-lcd { padding: 8px 5px 24px; }
   .meter { height: 130px; gap: 5px; }
   .meter-scale { font-size: .55rem; }
-  .meter-scale .tick:not(.goal) { display: none; }
   .meter-segs { width: 44%; }
   .gauge-ogham { width: 10px; }
   .gauge-lcd .lcd-label, .flip .gauge-lcd .lcd-label { left: 0; right: 0; bottom: 6px; text-align: center; letter-spacing: 0; font-size: calc(90cqw / (7 * .64)); }
@@ -459,7 +458,6 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .meals-widget .gauge-lcd { padding: 8px 5px 22px; }
 .meals-widget .meter { height: 234px; gap: 5px; } /* matches the Activity card beside it (Ben, 5 Dec) */
 .meals-widget .meter-scale { font-size: .55rem; }
-.meals-widget .meter-scale .tick:not(.goal) { display: none; }
 .meals-widget .meter-segs { width: 44%; gap: 2px; }
 .meals-widget .gauge-ogham { width: 10px; }
 .meals-widget .gauge-lcd .lcd-label, .meals-widget .flip .gauge-lcd .lcd-label { left: 0; right: 0; bottom: 5px; text-align: center; letter-spacing: 0; font-size: calc(90cqw / (7 * .64)); }
