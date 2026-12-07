@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date, datetime, time, timedelta
 
 from django.utils import timezone
@@ -50,7 +51,23 @@ def claim_records(entry, job) -> None:
 # -- Health Connect ---------------------------------------------------------------------
 
 LONG = timedelta(hours=20)  # a record this long is a whole day's total
+DAY_PART = timedelta(hours=2)  # a record from midnight this long is a day so far (Daily)
 MAX_BUCKET = 200_000  # more than this in one record is junk (and too big for SQLite)
+
+
+def _midnight(moment) -> bool:
+    return timezone.localtime(moment).time() == time.min
+
+
+def _whole_day(start, end) -> bool:
+    """A day's total, not an N-minute bucket: a whole day (Daily resolution, or a record
+    a day long), or today so far, which HC Webhook's Daily resolution sends from midnight
+    to the time of the sync, or the oldest day of its 48-hour window, sent from the
+    window's start to midnight. N-minute buckets are never this long."""
+    length = end - start
+    if length >= LONG:
+        return True
+    return length >= DAY_PART and (_midnight(start) or _midnight(end))
 
 
 def _bucket_day(start, end) -> date:
@@ -58,31 +75,55 @@ def _bucket_day(start, end) -> date:
     midnight, which the 5am rule would put on the day before, so it keeps its date."""
     from dagda.days import day_of
 
-    if end - start >= LONG:
+    if _whole_day(start, end):
         return timezone.localtime(start).date()
     return day_of(start)
 
 
-def _spread(counts: list[int]) -> bool:
+def _spread(counts: list[int], from_midnight: bool = False) -> bool:
     """A day's total spread evenly over its buckets, as HC Webhook does when the app on
-    top in Health Connect writes one record a day: every bucket within a step of the
-    others. Such a day has no real hours, so it keeps its calendar date (Ben, 6 Dec:
-    the 5am start was pushing five hours of it onto the day before)."""
-    return len(counts) >= 8 and max(counts) - min(counts) <= 1
+    top in Health Connect writes one record a day: the buckets share one count, give or
+    take a step. Such a day has no real hours, so it keeps its calendar date (Ben, 6 Dec:
+    the 5am start was pushing five hours of it onto the day before).
+
+    A bucket that was still going when HC Webhook synced is sent cut short, and is not
+    always sent again whole (Ben's 6 Dec had 128 and 147 among 94 buckets of 155; 7 Dec
+    ended on 46 among 53s, which failed the old check and put 00:00-05:00 on 6 Dec).
+    So a few buckets may be lower, never higher. Early in the day there are few buckets
+    yet: four or more running on from midnight with no gap are enough, as real steps
+    stop while asleep."""
+    if len(counts) < (4 if from_midnight else 8):
+        return False
+    common = Counter(counts).most_common(1)[0][0]
+    if max(counts) > common + 1:
+        return False
+    level = sum(1 for n in counts if abs(n - common) <= 1)
+    low = len(counts) - level
+    return low <= max(1, len(counts) // 20)
 
 
-def _settle(dates: set[date]) -> set[date]:
+def _even_date(rows) -> bool:
+    """Whether a calendar date's buckets (any order) are one record spread evenly."""
+    rows = sorted((b for b in rows if not _whole_day(b.start, b.end)), key=lambda b: b.start)
+    if not rows:
+        return False
+    joined = _midnight(rows[0].start) and all(
+        a.end >= b.start for a, b in zip(rows, rows[1:], strict=False)
+    )
+    return _spread([b.count for b in rows], from_midnight=joined)
+
+
+def _settle(dates: set[date], bucket_model=None) -> set[date]:
     """Put each calendar date's buckets on the right day: the calendar date when the
     date was spread evenly, else the Dagda day of each bucket. Returns the days touched."""
     from trackers.steps.models import StepBucket
 
+    model = bucket_model or StepBucket
     touched: set[date] = set()
     for d in dates:
         first = timezone.make_aware(datetime.combine(d, time.min))
-        rows = list(
-            StepBucket.objects.filter(start__gte=first, start__lt=first + timedelta(days=1))
-        )
-        even = _spread([b.count for b in rows if b.end - b.start < LONG])
+        rows = list(model.objects.filter(start__gte=first, start__lt=first + timedelta(days=1)))
+        even = _even_date(rows)
         for b in rows:
             day = d if even else _bucket_day(b.start, b.end)
             touched.update({b.day, day})
@@ -92,19 +133,39 @@ def _settle(dates: set[date]) -> set[date]:
     return touched
 
 
-def _retotal(days: set[date], user) -> None:
+def _retotal(days: set[date], user, bucket_model=None, day_model=None) -> None:
     from django.db.models import Sum
 
     from trackers.steps.models import StepBucket
 
+    buckets = bucket_model or StepBucket
+    totals = day_model or StepDay
     for day in days:
-        total = StepBucket.objects.filter(day=day).aggregate(n=Sum("count"))["n"]
+        total = buckets.objects.filter(day=day).aggregate(n=Sum("count"))["n"]
         if total is None:
-            StepDay.objects.filter(day=day, source=StepDay.Source.DEVICE).delete()
+            totals.objects.filter(day=day, source="device").delete()
         else:
-            StepDay.objects.update_or_create(
-                day=day, source=StepDay.Source.DEVICE, defaults={"count": total, "user": user}
-            )
+            defaults = {"count": total}
+            if user is not None:
+                defaults["user"] = user
+            totals.objects.update_or_create(day=day, source="device", defaults=defaults)
+
+
+def resettle(bucket_model=None, day_model=None) -> int:
+    """File every saved bucket again by the current rules and sum each day again (after a
+    rule change; `manage.py resettle_steps`, and the 0004 migration). Returns the
+    number of days whose total changed."""
+    from trackers.steps.models import StepBucket
+
+    buckets = bucket_model or StepBucket
+    totals = day_model or StepDay
+    starts = buckets.objects.values_list("start", flat=True)
+    dates = {timezone.localtime(s).date() for s in starts}
+    before = dict(totals.objects.filter(source="device").values_list("day", "count"))
+    days = _settle(dates, buckets) | set(before)
+    _retotal(days, None, buckets, totals)
+    after = dict(totals.objects.filter(source="device").values_list("day", "count"))
+    return sum(1 for d in set(before) | set(after) if before.get(d) != after.get(d))
 
 
 def save_health(records: list[dict], user) -> int:
@@ -127,6 +188,12 @@ def save_health(records: list[dict], user) -> int:
         if not 0 <= count <= MAX_BUCKET or end < start:
             continue
         key = health.key(r, f"hc:steps:{start.isoformat()}")
+        if _whole_day(start, end) and not _midnight(start):
+            # The oldest day of HC Webhook's 48-hour window, from the window's start to
+            # midnight: only part of a day Dagda already has whole, so it would cut the
+            # day short. Kept only when nothing earlier in that day is saved.
+            if StepBucket.objects.filter(start__lt=start, end__gt=start).exists():
+                continue
         # Anything else covering the same time is replaced: the same hour sent again, or
         # counts saved at another resolution before HC Webhook's setting was changed
         # (Full, then 15 min, say), which would otherwise be added on top.
@@ -163,11 +230,11 @@ def hourly(day: date) -> list[int] | None:
 
     start, end = bounds(day)
     buckets = list(StepBucket.objects.filter(day=day))
-    if not buckets or _spread([b.count for b in buckets]):
+    if not buckets or _even_date(buckets):
         return None  # nothing from the phone, or only a day's total spread over the hours
     hours = [0] * 24
     for b in buckets:
-        if b.end - b.start >= LONG:  # a whole-day total: no hours to show
+        if _whole_day(b.start, b.end):  # a day's total: no hours to show
             return None
         i = int((b.start - start).total_seconds() // 3600)
         hours[min(max(i, 0), 23)] += b.count
