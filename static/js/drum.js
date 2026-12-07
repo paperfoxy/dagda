@@ -37,7 +37,7 @@ window.dagdaDrum = (() => {
   const slide = (nav, from) => {
     const f = frameOf(nav);
     if (!f) return;
-    if (!from || reduced()) { put(f, spot(nav)); return; }
+    if (!from || reduced()) { if (!f.dataset.moving) put(f, spot(nav)); return; }
     // Follow the selected one as it settles, easing over from where the frame was.
     const start = performance.now(), T = 380, ease = (t) => 1 - Math.pow(1 - t, 3);
     f.dataset.moving = "1";
@@ -86,12 +86,19 @@ window.dagdaDrum = (() => {
     const now = [...days.querySelectorAll(".day[data-key]")];
     const shared = now.filter((el) => before.has(el.dataset.key));
     if (!shared.length) return;
-    // Start every kept day at its old width, then let CSS ease it to the new one.
-    for (const el of shared) el.style.flexGrow = before.get(el.dataset.key).grow;
+    // Every kept day eases from its old width to its new one. Driven here rather than by a CSS
+    // transition, which would also ease the jump to the old width and so never start from it.
+    const EASE = { duration: 350, easing: "cubic-bezier(.2,.8,.2,1)" };
+    for (const el of shared) { el.style.transition = "none"; el.style.flexGrow = before.get(el.dataset.key).grow; }
     const ref = shared[0];
     const dx = before.get(ref.dataset.key).left - (ref.getBoundingClientRect().left - days.getBoundingClientRect().left) / scale(days);
-    void days.offsetWidth;
     for (const el of shared) el.style.flexGrow = "";
+    for (const el of shared) {
+      const was = before.get(el.dataset.key).grow, to = getComputedStyle(el).flexGrow;
+      if (was !== to) el.animate([{ flexGrow: was }, { flexGrow: to }], EASE);
+    }
+    void days.offsetWidth;
+    for (const el of shared) el.style.transition = "";
     // Numbers grow or shrink with their box as it turns towards or away from the middle.
     for (const el of shared) {
       const num = el.querySelector(".dnum"), was = before.get(el.dataset.key).num;
@@ -128,7 +135,7 @@ window.dagdaDrum = (() => {
     try { sessionStorage.setItem(STORE, JSON.stringify({ ...measure(key.closest("nav[data-drum]")), at: Date.now() })); } catch (_) {}
   });
 
-  // htmx swaps (Meals): measure before, turn after.
+  // htmx swaps (every drum, Ben 7 Dec: no page reloads): measure before, turn after.
   let pending = null;
   document.addEventListener("htmx:beforeSwap", (e) => {
     const target = e.detail.target;
@@ -138,7 +145,9 @@ window.dagdaDrum = (() => {
   document.addEventListener("htmx:afterSwap", () => {
     if (!pending) return;
     const old = pending; pending = null;
-    turn(document.querySelector(`nav[data-drum="${old.drum}"]`), old);
+    // After every other afterSwap handler (dagda.js scales the new cards to fit first), but
+    // still before the swapped page is drawn.
+    queueMicrotask(() => turn(document.querySelector(`nav[data-drum="${old.drum}"]`), old));
   });
 
   // Called by the include right after the drum is parsed.

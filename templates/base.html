@@ -51,7 +51,7 @@
     </div>
   </header>
   {% if user.is_authenticated %}{% include "journal/_qpanel.html" %}{% endif %}
-  <main class="container {% block main_class %}{% endblock %}">
+  <main id="page" class="container {% block main_class %}{% endblock %}">
     {% for message in page_messages %}
       <p class="message {{ message.tags }}">{{ message }}</p>
     {% endfor %}

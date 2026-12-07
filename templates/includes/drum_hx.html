@@ -1,0 +1,1 @@
+{# htmx attributes for a drum key (includes/drum.html): swap in place rather than load a new page. #}{% if hx %} hx-get="{{ url }}" hx-target="#{{ hx }}-main" hx-select="#{{ hx }}-main" hx-select-oob="#{{ hx }}-side" hx-swap="outerHTML" hx-push-url="true"{% else %} hx-get="{{ url }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-push-url="true"{% endif %}

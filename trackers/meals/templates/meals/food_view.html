@@ -13,15 +13,15 @@ where the numbers came from and the Edit food and All foods keys.
   <div class="split-main">
   <section class="card mealcard-full"><div class="panel">
       <nav class="daystrip mealstrip fv-drum" data-drum="portion-{{ food.pk }}" data-frame aria-label="Portion">
-        {% if chosen > 0 %}<a class="daykey arrow" href="?p={{ chosen|add:'-1' }}" aria-label="Smaller portion"><i class="ph ph-caret-left" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-left" aria-hidden="true"></i></span>{% endif %}
+        {% if chosen > 0 %}<a class="daykey arrow" href="?p={{ chosen|add:'-1' }}" hx-get="?p={{ chosen|add:'-1' }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-push-url="true" aria-label="Smaller portion"><i class="ph ph-caret-left" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-left" aria-hidden="true"></i></span>{% endif %}
         <div class="drum"><div class="days">
           {% for p in portions %}
-            <a class="daykey day is-filled{% if forloop.counter0 == chosen %} is-selected is-today{% endif %}" data-key="{{ forloop.counter0 }}" href="?p={{ forloop.counter0 }}">
+            <a class="daykey day is-filled{% if forloop.counter0 == chosen %} is-selected is-today{% endif %}" data-key="{{ forloop.counter0 }}" href="?p={{ forloop.counter0 }}" hx-get="?p={{ forloop.counter0 }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-push-url="true">
               <span class="dwk">{{ p.label }}</span><span class="dmon mtime">{% if forloop.first %}basis{% else %}{{ p.uses }}×{% endif %}</span>
             </a>
           {% endfor %}
         </div></div>
-        {% if chosen < portions|length|add:'-1' %}<a class="daykey arrow" href="?p={{ chosen|add:'1' }}" aria-label="Next portion"><i class="ph ph-caret-right" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-right" aria-hidden="true"></i></span>{% endif %}
+        {% if chosen < portions|length|add:'-1' %}<a class="daykey arrow" href="?p={{ chosen|add:'1' }}" hx-get="?p={{ chosen|add:'1' }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-push-url="true" aria-label="Next portion"><i class="ph ph-caret-right" aria-hidden="true"></i></a>{% else %}<span class="daykey arrow is-off"><i class="ph ph-caret-right" aria-hidden="true"></i></span>{% endif %}
       </nav>
       <script>dagdaDrum.arrive(document.currentScript.previousElementSibling)</script>
 
