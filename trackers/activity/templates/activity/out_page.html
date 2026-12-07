@@ -18,7 +18,7 @@ label per activity. The side third (a drawer below 1200px) has steps, bests and 
         <div class="hm-wrap">
           <div class="lcd heatmap" role="img" aria-label="Activities over the last 12 weeks, coloured by kind">
             <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
-            {% for col in heatmap %}<a class="hm-col{% if col.selected %} is-selected{% endif %}" href="{{ col.url }}" title="Week of {{ col.start|date:'j M' }}">{% for d in col.days %}<i class="hm{% if d.fam %} oa-hm fam-{{ d.fam }}{% endif %}{% if d.fam2 %} oa-split fam2-{{ d.fam2 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</a>{% endfor %}
+            {% for col in heatmap %}<a class="hm-col{% if col.selected %} is-selected{% endif %}" data-week="{{ col.start.isoformat }}" href="{{ col.url }}" hx-get="{{ col.url }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-push-url="true" title="Week of {{ col.start|date:'j M' }}">{% for d in col.days %}<i class="hm{% if d.fam %} oa-hm fam-{{ d.fam }}{% endif %}{% if d.fam2 %} oa-split fam2-{{ d.fam2 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</a>{% endfor %}
           </div>
         </div>
         {% include "exercise/_ogham.html" %}

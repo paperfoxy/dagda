@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from dagda import days
 from dagda.days import bounds as day_bounds
-from dagda.days import day_of, week_start
+from dagda.days import day_of, heatmap_first, week_start
 from dagda.segments import clock
 from journal.models import activity_goals
 from trackers.activity.calories import annotate
@@ -115,13 +115,15 @@ def week_strip(selected: date, today: date) -> list[dict]:
     return out
 
 
-def heatmap(today: date, selected: date) -> list[dict]:
-    """The 12 weeks up to this one, a column per week, Monday at the top, each day in
-    the colour of its first activity's kind, split on the diagonal when it had two
-    different kinds."""
-    first = week_start(today) - timedelta(weeks=HEATMAP_WEEKS - 1)
+def heatmap(today: date, selected: date, keep: date | None = None) -> list[dict]:
+    """12 weeks ending on this one (scrolled to keep the selected week in view), a column
+    per week, Monday at the top, each day in the colour of its first activity's kind,
+    split on the diagonal when it had two different kinds."""
+    first = heatmap_first(today, selected, HEATMAP_WEEKS, keep)
     by_day: dict[date, list[str]] = {}
-    for a in _between(first, week_start(today) + timedelta(days=6)).order_by("started_at"):
+    for a in _between(first, first + timedelta(weeks=HEATMAP_WEEKS, days=-1)).order_by(
+        "started_at"
+    ):
         by_day.setdefault(day_of(a.started_at), []).append(family(a.kind))
     weeks = []
     for c in range(HEATMAP_WEEKS):

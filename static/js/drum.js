@@ -135,14 +135,41 @@ window.dagdaDrum = (() => {
     try { sessionStorage.setItem(STORE, JSON.stringify({ ...measure(key.closest("nav[data-drum]")), at: Date.now() })); } catch (_) {}
   });
 
+  // Heatmaps scroll with the drum (Ben, 7 Dec): when the selected week goes past an edge the
+  // server moves the 12-week window, and the columns slide over by the weeks it moved.
+  const heatFirst = (root) => [...root.querySelectorAll(".heatmap")].map((h) => h.querySelector(".hm-col[data-week]")?.dataset.week || null);
+  const scrollHeat = (old) => {
+    document.querySelectorAll(".heatmap").forEach((h, i) => {
+      const col = h.querySelector(".hm-col[data-week]");
+      if (!col || !old[i] || old[i] === col.dataset.week || reduced()) return;
+      const weeks = Math.round((Date.parse(col.dataset.week) - Date.parse(old[i])) / 6048e5);
+      const cols = [...h.querySelectorAll(".hm-col")];
+      if (cols.length < 2) return;
+      const step = (cols[1].getBoundingClientRect().left - cols[0].getBoundingClientRect().left) / scale(h);
+      h.style.overflow = "hidden";
+      const runs = cols.map((c) => c.animate([{ transform: `translateX(${weeks * step}px)` }, { transform: "none" }], { duration: 350, easing: "cubic-bezier(.2,.8,.2,1)" }));
+      Promise.all(runs.map((a) => a.finished)).then(() => { h.style.overflow = ""; }, () => {});
+    });
+  };
+
+  // Tell the server which window the heatmap shows now, so it only scrolls once the selected
+  // week goes past an edge (dagda/days.py heatmap_first).
+  document.addEventListener("htmx:configRequest", (e) => {
+    const col = document.querySelector(".heatmap .hm-col[data-week]");
+    if (col) e.detail.headers["X-Heat-From"] = col.dataset.week;
+  });
+
   // htmx swaps (every drum, Ben 7 Dec: no page reloads): measure before, turn after.
-  let pending = null;
+  let pending = null, heat = null;
   document.addEventListener("htmx:beforeSwap", (e) => {
     const target = e.detail.target;
     const nav = target && target.querySelector && target.querySelector("nav[data-drum]");
     pending = nav ? measure(nav) : null;
+    heat = target && target.querySelector ? heatFirst(target) : null;
   });
   document.addEventListener("htmx:afterSwap", () => {
+    if (heat && heat.length) { const h = heat; queueMicrotask(() => scrollHeat(h)); }
+    heat = null;
     if (!pending) return;
     const old = pending; pending = null;
     // After every other afterSwap handler (dagda.js scales the new cards to fit first), but
