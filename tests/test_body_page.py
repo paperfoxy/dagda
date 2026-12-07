@@ -4,6 +4,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from dagda import days
 from trackers.sleep.models import Night
 from trackers.water.models import Drink
 from trackers.weight import body
@@ -31,7 +32,7 @@ def test_the_page_renders_empty(logged_in):
 
 
 def test_the_page_renders_with_data(logged_in):
-    today = date.today()
+    today = days.today()  # Dagda's day: before 05:00 it is still yesterday
     for i in range(6):
         _weigh(today - timedelta(weeks=5 - i), 85 - i * 0.5, fat=20 - i * 0.2, muscle=34)
     Night.objects.create(asleep_at=_at(today, 0, 30) - timedelta(hours=1), woke_at=_at(today, 7))
@@ -81,7 +82,7 @@ def test_water_counts_each_drink_once():
 
 
 def test_the_dashboard_body_card(logged_in):
-    today = date.today()
+    today = days.today()  # Dagda's day: before 05:00 it is still yesterday
     _weigh(today - timedelta(weeks=5), 84.0)
     _weigh(today - timedelta(days=1), 82.5)
     Night.objects.create(asleep_at=_at(today, 0) - timedelta(hours=1), woke_at=_at(today, 7))

@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from agent.contract import ToolContext
+from dagda import days
 from journal.models import Entry, Job
 from trackers.activity.overview import day_rings
 from trackers.activity.page import week_steps
@@ -101,7 +102,7 @@ def test_activity_ring_and_panel_show_steps():
 
 def test_activity_page_with_steps(client, django_user_model):
     client.force_login(django_user_model.objects.create_user("ben", password="x"))
-    StepDay.objects.create(day=timezone.localdate(), count=8765, source="typed")
+    StepDay.objects.create(day=days.today(), count=8765, source="typed")
     page = client.get(reverse("activity_overview")).content.decode()
     assert "8.8k" in page and "No steps this week" not in page
 
