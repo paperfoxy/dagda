@@ -12,17 +12,7 @@ steps side by side under sleep. Side third: last night, then 12-week fat and mus
 <div class="split-layout bd-page">
   <div class="split-main">
     <section class="card daycard"><div class="panel">
-      <nav class="daystrip weekstrip" aria-label="Choose a week">
-        <a class="daykey arrow" href="{{ strip.2.url }}" aria-label="Previous week"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
-        <div class="drum"><div class="days">
-          {% for w in strip %}
-            <a class="daykey day{% if w.today %} is-today{% endif %}{% if w.filled %} is-filled{% endif %}{% if w.selected %} is-selected{% endif %}" href="{{ w.url }}"{% if w.selected %} aria-current="date"{% endif %}>
-              <span class="dwk">wk</span><span class="dnum">{{ w.num }}</span>{% if w.selected %}<span class="dmon">{{ w.start|date:"j M" }}–{{ w.end|date:"j M" }}</span>{% endif %}
-            </a>
-          {% endfor %}
-        </div></div>
-        <a class="daykey arrow" href="{{ strip.4.url }}" aria-label="Next week"><i class="ph ph-caret-right" aria-hidden="true"></i></a>
-      </nav>
+      {% include "includes/drum.html" with drum="body-week" unit="week" %}
       <h1 class="day-title">Body <span class="muted small">{{ week|date:"j M" }} – {{ week_end|date:"j M" }}</span></h1>
 
       {% if show.weight %}

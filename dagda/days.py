@@ -60,6 +60,28 @@ def week_start(day: date) -> date:
     return day - timedelta(days=day.weekday())
 
 
+def heatmap_first(today: date, selected: date, weeks: int, keep: date | None = None) -> date:
+    """The Monday a heatmap of `weeks` columns starts on. It ends on this week, and only
+    scrolls (Ben, 7 Dec) when the drum's selected week goes past an edge: then just far
+    enough to put that week on the edge it crossed. `keep` is the window the page showed
+    before the drum turned (the X-Heat-From header), so it stays put while the selected
+    week is still inside it."""
+    if keep:
+        first = week_start(keep)
+    else:
+        first = max(week_start(today), selected) - timedelta(weeks=weeks - 1)
+    if selected < first:
+        return selected
+    if selected > first + timedelta(weeks=weeks - 1):
+        return selected - timedelta(weeks=weeks - 1)
+    return first
+
+
+def heat_keep(request) -> date | None:
+    """The heatmap window the page had before this swap (sent by static/js/drum.js)."""
+    return parse_day(request.headers.get("X-Heat-From"))
+
+
 def start_time() -> time:
     return time(start_hour())
 

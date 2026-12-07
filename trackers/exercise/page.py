@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from dagda.days import bounds as day_bounds
-from dagda.days import day_of, week_start
+from dagda.days import day_of, heatmap_first, week_start
 from dagda.segments import clock, dashes, seven_seg
 from journal.models import activity_goals
 from trackers.exercise import records
@@ -139,12 +139,15 @@ def week_strip(selected: date, today: date) -> list[dict]:
     return out
 
 
-def heatmap(today: date, selected: date, cats: dict) -> list[dict]:
-    """The 12 weeks up to this one, a column per week, Monday at the top. Each day
-    takes its workout's category colour, split corner to corner when there were two."""
-    first = week_start(today) - timedelta(weeks=HEATMAP_WEEKS - 1)
+def heatmap(today: date, selected: date, cats: dict, keep: date | None = None) -> list[dict]:
+    """12 weeks ending on this one (scrolled to keep the selected week in view), a column
+    per week, Monday at the top. Each day takes its workout's category colour, split
+    corner to corner when there were two."""
+    first = heatmap_first(today, selected, HEATMAP_WEEKS, keep)
     by_day: dict[date, list[str]] = {}
-    for w in _between(first, week_start(today) + timedelta(days=6)).order_by("started_at"):
+    for w in _between(first, first + timedelta(weeks=HEATMAP_WEEKS, days=-1)).order_by(
+        "started_at"
+    ):
         by_day.setdefault(day_of(w.started_at), []).append(category_of(w, cats)["slot"])
     weeks = []
     for c in range(HEATMAP_WEEKS):

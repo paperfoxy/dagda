@@ -165,60 +165,6 @@ document.addEventListener("htmx:responseError", (event) => {
   form.classList.add("refused");
 });
 
-// Meals day strip: moving a day slides the strip that way. A new day pops in at one
-// end, the day at the other end shrinks out, and the newly selected day widens in the
-// middle while the old one narrows. Only the content under the strip is swapped (htmx).
-(() => {
-  let before = null;
-  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const strip = () => document.querySelector(".daystrip .days");
-
-  document.addEventListener("htmx:beforeSwap", (event) => {
-    const days = strip();
-    if (!days || !event.detail.target || event.detail.target.id !== "meals-main") return;
-    before = new Map();
-    for (const el of days.querySelectorAll(".day[data-day]")) {
-      before.set(el.dataset.day, { rect: el.getBoundingClientRect(), grow: getComputedStyle(el).flexGrow, el: el.cloneNode(true) });
-    }
-    before.container = days.getBoundingClientRect();
-  });
-
-  document.addEventListener("htmx:afterSwap", () => {
-    const days = strip();
-    if (!days || !before || reduced()) { before = null; return; }
-    const old = before; before = null;
-    const now = [...days.querySelectorAll(".day[data-day]")];
-    const shared = now.filter((el) => old.has(el.dataset.day));
-    if (!shared.length) return;
-    // Start every kept day at its old width, then let CSS ease it to the new one.
-    for (const el of shared) el.style.flexGrow = old.get(el.dataset.day).grow;
-    const ref = shared[0];
-    const dx = old.get(ref.dataset.day).rect.left - ref.getBoundingClientRect().left;
-    void days.offsetWidth;
-    for (const el of shared) el.style.flexGrow = "";
-    days.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 350, easing: "cubic-bezier(.2,.8,.2,1)" });
-    // New days pop in.
-    for (const el of now) {
-      if (!old.has(el.dataset.day)) {
-        el.animate([{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "ease-out" });
-      }
-    }
-    // Days that left the strip shrink away where they were.
-    const box = days.getBoundingClientRect();
-    for (const [day, info] of old) {
-      if (now.some((el) => el.dataset.day === day)) continue;
-      const ghost = info.el;
-      Object.assign(ghost.style, {
-        position: "absolute", left: `${info.rect.left - box.left}px`, top: `${info.rect.top - box.top}px`,
-        width: `${info.rect.width}px`, height: `${info.rect.height}px`, margin: 0, pointerEvents: "none",
-      });
-      days.appendChild(ghost);
-      ghost.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.3)" }], { duration: 280, easing: "ease-in", fill: "forwards" })
-        .finished.then(() => ghost.remove());
-    }
-  });
-})();
-
 // Quick add keys on the meals page log straight away; the key flashes to confirm.
 document.addEventListener("dagda:logged", (event) => {
   const form = event.target.closest && event.target.closest(".quickkey");
@@ -687,11 +633,13 @@ document.addEventListener("change", (e) => {
     const next = keys[(keys.indexOf(key) + (e.key === "ArrowRight" ? 1 : keys.length - 1)) % keys.length];
     next.focus(); next.click(); e.preventDefault();
   });
-  document.addEventListener("DOMContentLoaded", () => {
+  const restore = () => {
     let saved = null;
     try { saved = localStorage.getItem(STORE); } catch (_) {}
     if (saved) document.querySelectorAll("[data-statpanel]").forEach((p) => pick(p, saved));
-  });
+  };
+  document.addEventListener("DOMContentLoaded", restore);
+  document.addEventListener("htmx:afterSwap", restore); // the Gym page swaps in place when the drum turns
 })();
 
 /* LCD names too long for their window (Lift progress) slide to show the rest.
@@ -736,27 +684,64 @@ document.addEventListener("click", (e) => {
   else select();
 });
 
-// Ben (7 Dec): a panel marked data-fit="<px>" is laid out at that width (how it looks at 1440)
-// and scaled down as a whole when there's less room, instead of squeezing its parts. Below the
-// one-column breakpoint (640px) it lays itself out as usual.
+// Ben (7 Dec): every card is laid out as it looks at 1440 and scaled down as a whole (CSS zoom)
+// when there's less room, instead of squeezing or reflowing its parts. At 640px and below pages
+// stack as usual and nothing is scaled. What gets fitted:
+// - every direct child of .split-main (the main two thirds, 928px wide at 1440) and of
+//   .split-side (the side third, 464px), so every tracker page card and its LCD panels;
+// - anything marked data-fit="<px>": laid out at that width.
+// data-fit-wrap: the panel is laid out at its data-fit width, then shrunk to what its children
+// use (the dashboard's row of fixed-width cards, centred with room either side at 1440).
+// A fitted element's descendants are never fitted again. dagdaZoom(el) gives the scale an element
+// is drawn at, for code that turns screen px from getBoundingClientRect into CSS px.
 (() => {
+  const MAIN = 928, SIDE = 464, STACK = 640;
+  const SEL = "[data-fit], .split-main > *, .split-side > *";
+  window.dagdaZoom = (el) => {
+    let z = 1;
+    for (let a = el; a && a.nodeType === 1; a = a.parentElement) z *= parseFloat(getComputedStyle(a).zoom) || 1;
+    return z;
+  };
+  const design = (el) => (el.dataset.fit ? Number(el.dataset.fit) : el.parentElement.classList.contains("split-side") ? SIDE : MAIN);
+  const room = (el) => {
+    const p = el.parentElement, cs = getComputedStyle(p);
+    return p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  };
+  const reset = (el) => { el.style.width = ""; el.style.zoom = ""; };
   const fit = (el) => {
-    const design = Number(el.dataset.fit);
-    const room = el.parentElement.clientWidth - parseFloat(getComputedStyle(el.parentElement).paddingLeft) - parseFloat(getComputedStyle(el.parentElement).paddingRight);
-    if (window.innerWidth > 640 && room < design) {
-      el.style.width = design + "px";
-      el.style.zoom = room / design;
-    } else {
-      el.style.width = "";
+    let w = design(el);
+    const r = room(el);
+    if (window.innerWidth <= STACK || r <= 0 || r >= w) return reset(el);
+    if ("fitWrap" in el.dataset) {
       el.style.zoom = "";
+      el.style.width = w + "px";
+      let left = Infinity, right = -Infinity;
+      for (const k of el.children) {
+        const b = k.getBoundingClientRect();
+        if (!b.width) continue;
+        left = Math.min(left, b.left);
+        right = Math.max(right, b.right);
+      }
+      if (right > left) w = Math.ceil(right - left);
+      if (r >= w) return reset(el);
     }
+    el.style.width = w + "px";
+    el.style.zoom = r / w;
   };
-  const start = () => {
-    const els = document.querySelectorAll("[data-fit]");
+  let ro;
+  const scan = () => {
+    const all = [...document.querySelectorAll(SEL)].filter((el) => {
+      const pos = getComputedStyle(el).position;
+      return pos !== "fixed" && pos !== "absolute" && el.tagName !== "SCRIPT" && el.tagName !== "TEMPLATE";
+    });
+    const els = all.filter((el) => !all.some((o) => o !== el && o.contains(el)));
+    if (ro) ro.disconnect();
     if (!els.length) return;
-    const ro = new ResizeObserver(() => els.forEach(fit));
-    els.forEach((el) => { fit(el); ro.observe(el.parentElement); });
+    els.forEach(fit);
+    ro = new ResizeObserver(() => els.forEach(fit));
+    new Set(els.map((el) => el.parentElement)).forEach((p) => ro.observe(p));
   };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan);
+  else scan();
+  document.addEventListener("htmx:afterSwap", scan);
 })();
