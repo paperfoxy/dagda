@@ -97,15 +97,17 @@ label.inline input { width: auto; }
 .status-cancelled { color: var(--muted); text-decoration: line-through; }
 /* Tracker cards break out of the centred column: each keeps a fixed width and
    the row wraps and stays centred, so adding a tracker never shrinks the others. */
-.widgets { --widget-width: 380px; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 16px;
+.widgets { --widget-width: 380px; display: flex; justify-content: center;
   width: var(--page-width); margin: 16px 0 0 50%; transform: translateX(-50%); }
-.widgets > .widget { flex: 0 0 var(--widget-width); max-width: 100%; }
+/* The row itself: scaled as one piece on narrower screens (data-fit-wrap in dagda.js). */
+.widgets-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 16px; width: 100%; flex-shrink: 0; }
+.widgets-row > .widget { flex: 0 0 var(--widget-width); max-width: 100%; }
 .widgets + .card { margin-top: 16px; }
 .widget h2 a { color: inherit; text-decoration: none; }
 .widget h2 a:hover { color: var(--accent); }
 .widget-list { list-style: none; padding: 0; margin: 8px 0 0; }
 .widget-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
-.widgets > .card + .card { margin-top: 0; }
+.widgets-row > .card + .card { margin-top: 0; }
 .records { list-style: none; padding: 0; margin: 4px 0; }
 .records li { margin: 2px 0; }
 .records li .muted { margin-right: 4px; }
@@ -1645,7 +1647,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 @media (max-width: 640px) { .av-rings.big { width: 112px; } }
 
 /* A widget can ask for two card widths (Widget.wide). */
-.widgets > .widget-wide { flex-basis: calc(var(--widget-width) * 2 + 16px); }
+.widgets-row > .widget-wide { flex-basis: calc(var(--widget-width) * 2 + 16px); }
 
 /* Activity rings (Ben picked B1, 5 Dec): segmented LED rings in an LCD window. Own colours, clear of the Gym ones. */
 .av-ringside:has(.rv) { --r-steps: #8fd0ff; --r-active: #ffb340; --r-kcal: #ff3b2f; }

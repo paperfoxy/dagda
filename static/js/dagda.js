@@ -682,27 +682,64 @@ document.addEventListener("click", (e) => {
   else select();
 });
 
-// Ben (7 Dec): a panel marked data-fit="<px>" is laid out at that width (how it looks at 1440)
-// and scaled down as a whole when there's less room, instead of squeezing its parts. Below the
-// one-column breakpoint (640px) it lays itself out as usual.
+// Ben (7 Dec): every card is laid out as it looks at 1440 and scaled down as a whole (CSS zoom)
+// when there's less room, instead of squeezing or reflowing its parts. At 640px and below pages
+// stack as usual and nothing is scaled. What gets fitted:
+// - every direct child of .split-main (the main two thirds, 928px wide at 1440) and of
+//   .split-side (the side third, 464px), so every tracker page card and its LCD panels;
+// - anything marked data-fit="<px>": laid out at that width.
+// data-fit-wrap: the panel is laid out at its data-fit width, then shrunk to what its children
+// use (the dashboard's row of fixed-width cards, centred with room either side at 1440).
+// A fitted element's descendants are never fitted again. dagdaZoom(el) gives the scale an element
+// is drawn at, for code that turns screen px from getBoundingClientRect into CSS px.
 (() => {
+  const MAIN = 928, SIDE = 464, STACK = 640;
+  const SEL = "[data-fit], .split-main > *, .split-side > *";
+  window.dagdaZoom = (el) => {
+    let z = 1;
+    for (let a = el; a && a.nodeType === 1; a = a.parentElement) z *= parseFloat(getComputedStyle(a).zoom) || 1;
+    return z;
+  };
+  const design = (el) => (el.dataset.fit ? Number(el.dataset.fit) : el.parentElement.classList.contains("split-side") ? SIDE : MAIN);
+  const room = (el) => {
+    const p = el.parentElement, cs = getComputedStyle(p);
+    return p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  };
+  const reset = (el) => { el.style.width = ""; el.style.zoom = ""; };
   const fit = (el) => {
-    const design = Number(el.dataset.fit);
-    const room = el.parentElement.clientWidth - parseFloat(getComputedStyle(el.parentElement).paddingLeft) - parseFloat(getComputedStyle(el.parentElement).paddingRight);
-    if (window.innerWidth > 640 && room < design) {
-      el.style.width = design + "px";
-      el.style.zoom = room / design;
-    } else {
-      el.style.width = "";
+    let w = design(el);
+    const r = room(el);
+    if (window.innerWidth <= STACK || r <= 0 || r >= w) return reset(el);
+    if ("fitWrap" in el.dataset) {
       el.style.zoom = "";
+      el.style.width = w + "px";
+      let left = Infinity, right = -Infinity;
+      for (const k of el.children) {
+        const b = k.getBoundingClientRect();
+        if (!b.width) continue;
+        left = Math.min(left, b.left);
+        right = Math.max(right, b.right);
+      }
+      if (right > left) w = Math.ceil(right - left);
+      if (r >= w) return reset(el);
     }
+    el.style.width = w + "px";
+    el.style.zoom = r / w;
   };
-  const start = () => {
-    const els = document.querySelectorAll("[data-fit]");
+  let ro;
+  const scan = () => {
+    const all = [...document.querySelectorAll(SEL)].filter((el) => {
+      const pos = getComputedStyle(el).position;
+      return pos !== "fixed" && pos !== "absolute" && el.tagName !== "SCRIPT" && el.tagName !== "TEMPLATE";
+    });
+    const els = all.filter((el) => !all.some((o) => o !== el && o.contains(el)));
+    if (ro) ro.disconnect();
     if (!els.length) return;
-    const ro = new ResizeObserver(() => els.forEach(fit));
-    els.forEach((el) => { fit(el); ro.observe(el.parentElement); });
+    els.forEach(fit);
+    ro = new ResizeObserver(() => els.forEach(fit));
+    new Set(els.map((el) => el.parentElement)).forEach((p) => ro.observe(p));
   };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan);
+  else scan();
+  document.addEventListener("htmx:afterSwap", scan);
 })();
