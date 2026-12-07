@@ -6,7 +6,7 @@
    Meals swaps only the content under the drum (htmx), so the drum is measured before the
    swap and turned after it. Other pages load in full, so the drum is measured as a key is
    pressed, kept for the next page, and that page's drum turns from it as soon as it is
-   ready (this file loads without defer, and the include calls arrive() right after the
+   read (this file loads without defer, and the include calls arrive() right after the
    drum, before the page is first drawn). */
 window.dagdaDrum = (() => {
   const STORE = "dagda.drum";
@@ -14,21 +14,58 @@ window.dagdaDrum = (() => {
 
   // Positions are kept in the drum's own px, so a card that is scaled down (zoom) turns right.
   const scale = (days) => (days.offsetWidth ? days.getBoundingClientRect().width / days.offsetWidth : 1) || 1;
+  // Meal and portion strips (Ben, 7 Dec): a selector frame sits over the selected one and
+  // slides across to the next. spot() is where the selected one is, in the drum's own px.
+  const spot = (nav) => {
+    const days = nav.querySelector(".days"), sel = days.querySelector(".day.is-selected");
+    if (!sel) return null;
+    const box = days.getBoundingClientRect(), r = sel.getBoundingClientRect(), k = scale(days);
+    return { left: (r.left - box.left) / k, width: r.width / k };
+  };
+  const frameOf = (nav) => {
+    if (!nav.hasAttribute("data-frame")) return null;
+    let f = nav.querySelector(".drum-frame");
+    if (!f) {
+      f = document.createElement("i");
+      f.className = "drum-frame"; f.setAttribute("aria-hidden", "true");
+      nav.querySelector(".drum").appendChild(f);
+      if (window.ResizeObserver) new ResizeObserver(() => { if (!f.dataset.moving) put(f, spot(nav)); }).observe(nav.querySelector(".days"));
+    }
+    return f;
+  };
+  const put = (f, at) => { if (f && at) { f.style.left = `${at.left}px`; f.style.width = `${at.width}px`; f.hidden = false; } else if (f) f.hidden = true; };
+  const slide = (nav, from) => {
+    const f = frameOf(nav);
+    if (!f) return;
+    if (!from || reduced()) { put(f, spot(nav)); return; }
+    // Follow the selected one as it settles, easing over from where the frame was.
+    const start = performance.now(), T = 380, ease = (t) => 1 - Math.pow(1 - t, 3);
+    f.dataset.moving = "1";
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / T), e = ease(t), to = spot(nav);
+      if (to) put(f, { left: from.left + (to.left - from.left) * e, width: from.width + (to.width - from.width) * e });
+      if (t < 1) requestAnimationFrame(step); else { delete f.dataset.moving; put(f, spot(nav)); }
+    };
+    requestAnimationFrame(step);
+  };
+
   const measure = (nav) => {
     const days = nav.querySelector(".days");
     const box = days.getBoundingClientRect(), k = scale(days);
     return {
       drum: nav.dataset.drum,
+      frame: spot(nav),
       items: [...days.querySelectorAll(".day[data-key]")].map((el) => {
         const r = el.getBoundingClientRect();
         return { key: el.dataset.key, left: (r.left - box.left) / k, top: (r.top - box.top) / k, width: r.width / k, height: r.height / k,
-          grow: getComputedStyle(el).flexGrow, html: el.outerHTML };
+          grow: getComputedStyle(el).flexGrow, num: el.querySelector(".dnum") && getComputedStyle(el.querySelector(".dnum")).fontSize, html: el.outerHTML };
       }),
     };
   };
 
   const turn = (nav, old) => {
-    if (!nav || !old || old.drum !== nav.dataset.drum || reduced()) return;
+    if (!nav || !old || old.drum !== nav.dataset.drum || reduced()) { if (nav) slide(nav, null); return; }
+    slide(nav, old.frame);
     const days = nav.querySelector(".days");
     const before = new Map(old.items.map((i) => [i.key, i]));
     const now = [...days.querySelectorAll(".day[data-key]")];
@@ -40,6 +77,11 @@ window.dagdaDrum = (() => {
     const dx = before.get(ref.dataset.key).left - (ref.getBoundingClientRect().left - days.getBoundingClientRect().left) / scale(days);
     void days.offsetWidth;
     for (const el of shared) el.style.flexGrow = "";
+    // Numbers grow or shrink with their box as it turns towards or away from the middle.
+    for (const el of shared) {
+      const num = el.querySelector(".dnum"), was = before.get(el.dataset.key).num;
+      if (num && was && was !== getComputedStyle(num).fontSize) num.animate([{ fontSize: was }, { fontSize: getComputedStyle(num).fontSize }], { duration: 350, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
     days.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 350, easing: "cubic-bezier(.2,.8,.2,1)" });
     // New days pop in.
     for (const el of now) {
@@ -85,18 +127,13 @@ window.dagdaDrum = (() => {
   });
 
   // Called by the include right after the drum is parsed.
-  // The turn waits for DOMContentLoaded, after dagda.js has scaled the cards to fit (a
-  // zoomed card lays its drum out at another width), with the days hidden till then so the
-  // new layout never shows before the turn starts from the old one.
+  // The turn starts at once, before the page is first drawn. A card scaled down later
+  // (dagda.js) still turns right: every offset is in the drum's own px.
   const arrive = (nav) => {
     let old = null;
     try { old = JSON.parse(sessionStorage.getItem(STORE) || "null"); sessionStorage.removeItem(STORE); } catch (_) {}
-    if (!old || Date.now() - old.at > 15000 || old.drum !== nav.dataset.drum || reduced()) return;
-    const days = nav.querySelector(".days");
-    days.style.visibility = "hidden";
-    const go = () => { days.style.visibility = ""; turn(nav, old); };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go, { once: true });
-    else go();
+    if (!old || Date.now() - old.at > 15000 || old.drum !== nav.dataset.drum || reduced()) { slide(nav, null); return; }
+    turn(nav, old);
   };
   // A record left by a page without a drum is dropped once any page has loaded.
   document.addEventListener("DOMContentLoaded", () => { try { sessionStorage.removeItem(STORE); } catch (_) {} });

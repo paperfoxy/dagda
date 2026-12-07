@@ -285,3 +285,7 @@ button.btn { color: var(--text); }
    with square corners. The shadow sits over the printed days so it reads as sunk. */
 .drum { border: 3px solid; border-color: #8f8164 #f4ecd6 #f4ecd6 #8f8164; border-radius: 0; }
 .drum::after { box-shadow: inset 0 2px 8px rgba(0,0,0,.8); }
+/* Selector frame on meal and portion strips: a dark square bezel with a light inner lip. */
+.drum-frame { border-color: #2b2420; box-shadow: inset 0 0 0 1px rgba(255,248,236,.55), 0 0 6px rgba(0,0,0,.45); }
+.drum-frame::before, .drum-frame::after { background: #2b2420; }
+[data-frame] .drum .daykey.day.is-selected { box-shadow: none; }

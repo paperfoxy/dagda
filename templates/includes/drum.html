@@ -17,7 +17,7 @@ in at one end, the far end shrinks out and the selected one widens in the middle
     {% for d in strip %}
       {% if unit == "week" %}
         <a class="daykey day{% if d.today %} is-today{% endif %}{% if d.filled %} is-filled{% endif %}{% if d.selected %} is-selected{% endif %}" data-key="{{ d.start.isoformat }}" href="{{ d.url }}"{% if hx %} hx-get="{{ d.url }}" hx-target="#{{ hx }}-main" hx-select="#{{ hx }}-main" hx-select-oob="#{{ hx }}-side" hx-swap="outerHTML" hx-push-url="true"{% endif %}{% if d.selected %} aria-current="date"{% endif %} title="Week of {{ d.start|date:'j F' }}{% if d.today %} (this week){% endif %}">
-          <span class="dwk">wk</span><span class="dnum">{{ d.num }}</span><span class="dmon">{{ d.start|date:"j M" }}–{{ d.end|date:"j M" }}</span>
+          <span class="dhead"><span class="dwk">wk</span><span class="dnum">{{ d.num }}</span></span><span class="dmon">{% if d.start.month == d.end.month %}{{ d.start|date:"j" }}{% else %}{{ d.start|date:"j M" }}{% endif %}–{{ d.end|date:"j M" }}</span>
         </a>
       {% else %}
         <a class="daykey day{% if d.today %} is-today{% endif %}{% if d.filled %} is-filled{% endif %}{% if d.selected %} is-selected{% endif %}" data-key="{{ d.date.isoformat }}" href="{{ d.url }}"{% if hx %} hx-get="{{ d.url }}" hx-target="#{{ hx }}-main" hx-select="#{{ hx }}-main" hx-select-oob="#{{ hx }}-side" hx-swap="outerHTML" hx-push-url="true"{% endif %}{% if d.selected %} aria-current="date"{% endif %} title="{{ d.date|date:'l j F' }}{% if d.today %} (today){% endif %}">
