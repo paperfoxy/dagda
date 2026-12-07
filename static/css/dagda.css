@@ -303,13 +303,10 @@ tr.has-stretch:hover td { background: color-mix(in srgb, var(--accent) 8%, trans
 .flip .meter { flex-direction: row-reverse; }
 .meter-scale { position: relative; flex: 1; font-family: var(--mono, ui-monospace, monospace); font-size: .62rem;
   color: var(--lcd-fg); font-variant-numeric: tabular-nums; }
-.meter-scale .tick { position: absolute; right: 0; transform: translateY(50%); padding-right: 9px; line-height: 1; white-space: nowrap; opacity: .85; }
-.meter-scale .tick::after { content: ""; position: absolute; right: 0; top: 50%; width: 6px; border-top: 1px solid currentColor; }
-.flip .meter-scale .tick { right: auto; left: 0; padding: 0 0 0 9px; }
-.flip .meter-scale .tick::after { right: auto; left: 0; }
+.meter-scale .tick { position: absolute; right: 0; transform: translateY(50%); padding-right: 4px; line-height: 1; white-space: nowrap; opacity: .85; }
+.flip .meter-scale .tick { right: auto; left: 0; padding: 0 0 0 4px; }
+/* Ben (7 Dec): numbers only, no tick marks beside them. */
 .meter-scale .tick.goal { font-weight: 700; opacity: 1; }
-.meter-scale .tick.goal::after { width: 14px; right: -8px; border-top-width: 2px; }
-.flip .meter-scale .tick.goal::after { right: auto; left: -8px; }
 .meter-segs { display: flex; flex-direction: column; gap: 3px; width: 46%; max-width: 64px; }
 .seg { --ghost: color-mix(in srgb, var(--seg-on) 9%, transparent); flex: 1;
   background: linear-gradient(to top, var(--seg-on) var(--f, 0%), var(--ghost) var(--f, 0%)); }
@@ -389,7 +386,6 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
   .gauge-lcd { padding: 8px 5px 24px; }
   .meter { height: 130px; gap: 5px; }
   .meter-scale { font-size: .55rem; }
-  .meter-scale .tick:not(.goal) { display: none; }
   .meter-segs { width: 44%; }
   .gauge-ogham { width: 10px; }
   .gauge-lcd .lcd-label, .flip .gauge-lcd .lcd-label { left: 0; right: 0; bottom: 6px; text-align: center; letter-spacing: 0; font-size: calc(90cqw / (7 * .64)); }
@@ -462,7 +458,6 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .meals-widget .gauge-lcd { padding: 8px 5px 22px; }
 .meals-widget .meter { height: 234px; gap: 5px; } /* matches the Activity card beside it (Ben, 5 Dec) */
 .meals-widget .meter-scale { font-size: .55rem; }
-.meals-widget .meter-scale .tick:not(.goal) { display: none; }
 .meals-widget .meter-segs { width: 44%; gap: 2px; }
 .meals-widget .gauge-ogham { width: 10px; }
 .meals-widget .gauge-lcd .lcd-label, .meals-widget .flip .gauge-lcd .lcd-label { left: 0; right: 0; bottom: 5px; text-align: center; letter-spacing: 0; font-size: calc(90cqw / (7 * .64)); }

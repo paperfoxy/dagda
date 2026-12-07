@@ -133,17 +133,17 @@ def test_day_page_strip_counts_in_glasses(logged_in, user):
     today = days.today()
     # No glass size yet: 250 ml segments, 2500 ml goal = 10 segments.
     g = water_gauge(today, user)
-    assert g["step"] == 250 and len(g["segments"]) == 10 and g["mark"] == 100
+    assert g["step"] == 250 and len(g["segments"]) == 10 and g["mark"] is None
     assert "ws-segs" in _strip(logged_in)
     Container.objects.filter(name="glass").update(ml=300)
     Drink.objects.create(drunk_at=timezone.now(), ml=600)
     g = water_gauge(today, user)
-    # 2500 / 300 = 8.3, so 9 segments with the goal tick a third of the way into the 9th.
+    # 2500 / 300 = 8.3, so 9 segments; under the goal there's no line and nothing red.
     assert g["step"] == 300 and len(g["segments"]) == 9
     assert [s["lit"] for s in g["segments"]][:3] == [True, True, False]
-    assert g["mark"] == round(2500 / 2700 * 100, 2)
+    assert g["mark"] is None
     assert g["per"] == "a glass (300 ml)"
-    assert sum(s["over"] for s in g["segments"]) == 1
+    assert not any(s["over"] for s in g["segments"])
 
 
 def test_strip_goes_past_the_goal(user):
@@ -154,6 +154,9 @@ def test_strip_goes_past_the_goal(user):
     g = water_gauge(days.today(), user)
     assert len(g["segments"]) == 12 and g["percent"] == 120
     assert all(s["lit"] for s in g["segments"])
+    # past the goal: the line marks 2500 of 3000 and the last two segments are red
+    assert g["mark"] == round(2500 / 3000 * 100, 2)
+    assert [s["over"] for s in g["segments"]] == [False] * 10 + [True] * 2
 
 
 def test_dashboard_meals_card_has_the_strip(logged_in):
