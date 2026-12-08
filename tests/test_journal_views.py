@@ -119,6 +119,31 @@ def test_entries_tab_adds_nothing_to_the_bell(logged_in, enqueue):
     assert state["busy"] is True and "ran 5k" in state["entries_html"]
 
 
+def _proc_key(client):
+    page = client.get(reverse("dashboard")).content.decode()
+    return re.search(r"<button[^>]*data-proc[^>]*>", page).group(0)
+
+
+def test_processing_screen_left_of_the_wordmark(logged_in, enqueue):
+    # Ben, 8 Dec: the little CRT left of Dagda is always there; its cubes run only while
+    # brigit is running a job, not for a queue it hasn't picked up or a question it waits on.
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert page.index("data-proc") < page.index('class="brand"')
+    key = _proc_key(logged_in)
+    assert "is-busy" not in key and "data-q-open" in key
+    entry = enqueue("ran 5k")
+    assert "is-busy" not in _proc_key(logged_in)
+    assert logged_in.get(reverse("bell_state")).json()["running"] is False
+    job = entry.jobs.get()
+    job.status = Job.Status.RUNNING
+    job.save()
+    assert "is-busy" in _proc_key(logged_in)
+    assert logged_in.get(reverse("bell_state")).json()["running"] is True
+    job.status = Job.Status.NEEDS_INPUT
+    job.save()
+    assert "is-busy" not in _proc_key(logged_in)
+
+
 def test_bell_state_entries_signature_moves_with_the_work(logged_in, enqueue):
     entry = enqueue("ran 5k")
     before = logged_in.get(reverse("bell_state")).json()["entries"]

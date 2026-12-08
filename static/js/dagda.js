@@ -423,11 +423,13 @@ document.addEventListener("change", (e) => {
 (() => {
   const panel = () => document.getElementById("qpanel");
   const csrf = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] || document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+  // The processing screen left of the wordmark: cubes run while brigit is on a job.
+  const setProc = (on) => document.querySelectorAll("[data-proc]").forEach((b) => b.classList.toggle("is-busy", on));
   const setBell = () => {
     const c = document.querySelector("[data-q-count]"); if (!c) return;
     const q = parseInt(document.querySelector("[data-q-n]")?.textContent) || 0, a = parseInt(c.dataset.alerts) || 0;
     c.textContent = q + a; c.hidden = !(q + a);
-    document.querySelectorAll("[data-q-open]").forEach((b) => b.classList.toggle("has-alert", !!(q + a)));
+    document.querySelectorAll("[data-q-open]:not([data-proc])").forEach((b) => b.classList.toggle("has-alert", !!(q + a)));
   };
   const markRead = (p) => {
     const c = document.querySelector("[data-q-count]");
@@ -441,6 +443,7 @@ document.addEventListener("change", (e) => {
     const opener = e.target.closest("[data-q-open]");
     if (opener) {
       if (opener.dataset.qFocus) p.dataset.tab = "questions";
+      if ("proc" in opener.dataset) p.dataset.tab = "entries";
       p.showModal(); p.classList.add("is-in");
       if (p.dataset.tab === "alerts") markRead(p);
       // From an entry page's question: that question's card, lit up, cursor in its answer line.
@@ -509,6 +512,7 @@ document.addEventListener("change", (e) => {
       if (live && window.htmx && !live.querySelector(":focus")) htmx.ajax("GET", live.dataset.liveUrl, { target: "#dashboard-live", swap: "outerHTML" });
     }
     busy = !!s.busy;
+    setProc(!!s.running);
     setBell();
   };
   // Every 8 s; every 3 s while brigit has something in hand, so the Entries tab keeps up.
@@ -965,4 +969,93 @@ document.addEventListener("click", (e) => {
   document.addEventListener("focusin", () => setTimeout(update, 50));
   document.addEventListener("focusout", () => setTimeout(update, 50));
   update();
+})();
+
+/* Processing screen (Ben, 8 Dec): pixel cubes in the little square CRT left of the wordmark,
+   only while brigit is running a job. Three animations in turn: 1 rain, cubes drop in from
+   the top filling the rows from the bottom; 2 spiral, cubes come in square to each arm from
+   outside, spiralling out from the centre; 3 columns, cubes come in from the sides building
+   columns out from the centre. Each fills the screen, holds, fades, and the next begins.
+   Every cube moves at one steady speed and they launch on an even beat. When brigit stops
+   (queue empty, or everything waiting on a question), no more launch: the last one lands,
+   whatever is on screen fades, and the next start is a random one of the three. */
+(() => {
+  const N = 5;
+  const all = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) all.push({ r, c });
+  const rain = () => {
+    const out = [];
+    for (let r = N - 1; r >= 0; r--) for (let c = 0; c < N; c++) out.push({ r, c, from: "top" });
+    return out;
+  };
+  const spiral = () => {
+    const out = []; let t = 0, b = N - 1, l = 0, rt = N - 1;
+    while (t <= b && l <= rt) {
+      // Each cube comes in square to the arm it lands on, from the outside (Ben, 8 Dec).
+      for (let c = l; c <= rt; c++) out.push({ r: t, c, from: "top" });
+      for (let r = t + 1; r <= b; r++) out.push({ r, c: rt, from: "right" });
+      if (t < b) for (let c = rt - 1; c >= l; c--) out.push({ r: b, c, from: "bottom" });
+      if (l < rt) for (let r = b - 1; r > t; r--) out.push({ r, c: l, from: "left" });
+      t++; b--; l++; rt--;
+    }
+    return out.reverse(); // Ben: built from the centre outwards
+  };
+  const columns = () => {
+    const mid = (N - 1) / 2, out = [];
+    const cols = [...Array(N).keys()].sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b);
+    // Paired columns either side of the centre build together, a cube from each side in turn.
+    for (let i = 0; i < cols.length; ) {
+      const pair = cols[i + 1] !== undefined && Math.abs(cols[i + 1] - mid) === Math.abs(cols[i] - mid) ? [cols[i], cols[i + 1]] : [cols[i]];
+      for (let r = N - 1; r >= 0; r--) pair.forEach((c, k) => out.push({ r, c, from: c < mid || (c === mid && r % 2) ? "left" : "right" }));
+      i += pair.length;
+    }
+    return out;
+  };
+  const shows = [rain, spiral, columns];
+  const slow = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1.5 : 1;
+  const perCell = 140 * slow, beat = 420 * slow, hold = 350 * slow, fade = 500 * slow;
+  // One cell = two raster tiles (the CRT mask is 3px), so every cube covers 2x2 dots.
+  const cell = 6, cube = 5;
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const run = async (btn) => {
+    const scr = btn.querySelector(".proc-scr"); if (!scr || scr.dataset.on) return;
+    scr.dataset.on = "1";
+    const on = () => btn.classList.contains("is-busy") && !document.hidden;
+    scr.style.setProperty("--cube", cube + "px");
+    const pad = (cell - cube) / 2;
+    if (!scr.querySelector(".pc")) all.forEach(({ r, c }) => {
+      const i = document.createElement("i"); i.className = "pc"; i.dataset.rc = r + "," + c;
+      i.style.left = c * cell + pad + "px"; i.style.top = r * cell + pad + "px";
+      scr.append(i);
+    });
+    const cubes = {}; scr.querySelectorAll(".pc").forEach((i) => { cubes[i.dataset.rc] = i; });
+    let n = Math.floor(Math.random() * shows.length);
+    while (on()) {
+      const anims = [];
+      for (const { r, c, from } of shows[n % shows.length]()) {
+        if (!on()) break; // stopped: launch nothing more
+        const dx = from === "left" ? -(c + 1) * cell : from === "right" ? (N - c) * cell : 0;
+        const dy = from === "top" ? -(r + 1) * cell : from === "bottom" ? (N - r) * cell : 0;
+        const fly = (Math.max(Math.abs(dx), Math.abs(dy)) / cell) * perCell;
+        anims.push(cubes[r + "," + c].animate(
+          [{ transform: `translate(${dx}px, ${dy}px)`, opacity: 1 }, { transform: "none", opacity: 1 }],
+          { duration: fly, easing: "linear", fill: "forwards" }));
+        await wait(beat);
+      }
+      const stopped = !on();
+      await Promise.all(anims.map((a) => a.finished.catch(() => {}))); // the last launched lands
+      if (on()) await wait(hold);
+      const fades = anims.map((a) => a.effect.target.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, easing: "ease-out", fill: "forwards" }));
+      await Promise.all(fades.map((f) => f.finished.catch(() => {})));
+      anims.forEach((a) => a.cancel()); fades.forEach((f) => f.cancel());
+      n = stopped ? Math.floor(Math.random() * shows.length) : n + 1; // a fresh start is random
+      await wait(150);
+    }
+    delete scr.dataset.on;
+  };
+  const check = () => document.querySelectorAll("[data-proc].is-busy").forEach(run);
+  const mo = new MutationObserver(check);
+  document.querySelectorAll("[data-proc]").forEach((b) => mo.observe(b, { attributes: true, attributeFilter: ["class"] }));
+  document.addEventListener("visibilitychange", check);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check); else check();
 })();

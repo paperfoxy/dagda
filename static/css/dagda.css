@@ -2621,7 +2621,8 @@ body.log-open .logdock-backdrop { display: block; }
    Fold) only the icons show. The phone keeps a second row for now (bottom bar later). */
 .topbar.hdr { grid-template-columns: 90px 1fr auto 1fr 90px; grid-template-areas: "back appl brand appr side"; column-gap: 14px; }
 .hdr .topbar-left { grid-area: back; } .hdr .topbar-right { grid-area: side; }
-.hdr .brand { grid-area: brand; padding: 0 10px; }
+.hdr .brand { padding: 0 10px; }
+.hdr .brand-wrap { grid-area: brand; }
 .hdr-apps { display: flex; align-items: center; justify-content: space-evenly; gap: 4px; min-width: 0; align-self: stretch; }
 .hdr-apps-l { grid-area: appl; } .hdr-apps-r { grid-area: appr; }
 .hdr-app { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; white-space: nowrap; text-decoration: none;
@@ -2635,7 +2636,7 @@ body.log-open .logdock-backdrop { display: block; }
 }
 @media (max-width: 640px) {
   .topbar.hdr { grid-template-columns: auto 1fr 1fr auto; grid-template-areas: "back brand brand side" "appl appl appr appr"; row-gap: 10px; column-gap: 6px; }
-  .hdr .brand { justify-self: center; }
+  .hdr .brand-wrap { justify-self: center; }
   .hdr-app { padding: 4px 6px; }
 }
 
@@ -2739,3 +2740,16 @@ body.kb-open .logdock .logdock-card { --rest: 0px; }
 /* Edit pages: Save and Cancel in the side third on wide screens, under the form on narrow (Ben, 8 Dec) */
 @media (min-width: 1200px) { .we-foot.is-narrow .fe-keys, .we-foot.is-narrow:has(> .fe-keys:only-child), .fe-keys.is-narrow, .btn.is-narrow { display: none; } }
 @media (max-width: 1199px) { .we-sidekeys { display: none; } }
+
+/* Processing screen (Ben, 8 Dec): a little square CRT left of the wordmark, always there.
+   Pixel cubes play three animations in turn (dagda.js) only while brigit is running a job:
+   rain, spiral, columns from the centre. The wrap keeps the same room on both sides so the
+   wordmark stays centred. Tap opens the bell drawer on Entries. */
+.brand-wrap { --proc: 36px; position: relative; display: flex; align-items: center; justify-content: center; padding: 0 calc(var(--proc) + 8px); }
+button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: var(--proc); height: var(--proc); padding: 0; margin: calc(var(--proc) / -2) 0 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer; }
+/* Inside is exactly 5 cells of 6px, lined up with the 3px CRT raster: a cube covers 2x2 dots. */
+.proc-scr.lcd { position: relative; display: block; box-sizing: content-box; width: 30px; height: 30px; padding: 0; overflow: hidden; border-radius: 5px; }
+.proc-scr .pc { position: absolute; width: var(--cube); height: var(--cube); border-radius: 1px; opacity: 0;
+  background: var(--lcd-fg); box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.35), 0 0 4px color-mix(in srgb, var(--lcd-fg) 70%, transparent); }
+@media (max-width: 640px) { .brand-wrap { padding: 0 0 0 calc(var(--proc) + 8px); } }

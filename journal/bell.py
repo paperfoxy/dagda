@@ -88,4 +88,6 @@ def entries_tab(now=None) -> dict:
         "entries_working": working,
         "entries_finished": finished,
         "entries_busy": any(j.status in queue.WORKING for e in working for j in e.lamps),
+        # The header's processing screen runs only while brigit is actually on a job.
+        "entries_running": any(j.status == Job.Status.RUNNING for e in working for j in e.lamps),
     }

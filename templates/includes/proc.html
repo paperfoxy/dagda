@@ -1,0 +1,2 @@
+{# Processing screen left of the wordmark (Ben, 8 Dec): a little square CRT, always there. Pixel-cube animations play only while brigit is running a job (dagda.js). Tap opens the bell drawer on Entries. #}
+<button type="button" class="proc{% if entries_running %} is-busy{% endif %}" data-proc data-q-open title="Entries: what brigit is working on" aria-label="Open entries{% if entries_running %}: brigit is working{% endif %}"><span class="proc-scr lcd" aria-hidden="true"></span></button>
