@@ -90,6 +90,8 @@ def event_detail(request, pk: int):
             "away": _away(shown.first_day),
             "length": _length(shown.minutes),
             "clashes": clashes,
+            # a gym event is ticked off by a workout logged that day
+            "gym": services.gym_day(shown.first_day) if e.is_gym else None,
             "back": week_url(shown.first_day),
             "on": request.GET.get("on", ""),
         },

@@ -606,7 +606,7 @@ def test_the_event_and_its_form_come_as_a_drawer(logged_in):
 
 
 def test_the_week_rows_show_gym_planned_done_or_missed():
-    from trackers.calendar.page import _gym_state
+    from trackers.calendar.services import gym_state as _gym_state
 
     today = date(2026, 12, 9)
     assert _gym_state(True, True, date(2026, 12, 7), today) == "done"
