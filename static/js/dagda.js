@@ -1009,3 +1009,21 @@ document.addEventListener("click", (e) => {
     e.preventDefault(); add(e.target.closest(".cal-cats").querySelector("[data-cat-add]"));
   });
 })();
+
+// MOCK: the log bar on every page. The tab (A) or header pen key (C) opens it;
+// tapping outside closes it; after a send it flashes and tucks itself away.
+(() => {
+  const set = (open) => {
+    document.body.classList.toggle("log-open", open);
+    document.querySelectorAll("[data-logdock-toggle][aria-expanded]").forEach((b) => b.setAttribute("aria-expanded", String(open)));
+    const box = document.querySelector(".logdock textarea");
+    if (open && box) setTimeout(() => box.focus(), 120);
+  };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-logdock-toggle]")) set(!document.body.classList.contains("log-open"));
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+  document.addEventListener("dagda:logged", () => {
+    if (document.documentElement.dataset.logv !== "b" && document.querySelector(".logdock")) setTimeout(() => set(false), 650);
+  });
+})();

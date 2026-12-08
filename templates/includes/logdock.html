@@ -1,0 +1,12 @@
+{# The log bar on every page but the dashboard (MOCK: ?logv=a|b|c picks how it shows). #}
+<div class="logdock" data-logdock>
+  <button type="button" class="logdock-tab" data-logdock-toggle aria-expanded="false" aria-label="Log something"><i class="ph ph-pen-nib" aria-hidden="true"></i><span>Log</span></button>
+  <section class="card logcard logdock-card">
+    <form method="post" class="logbar" action="{% url 'dashboard' %}" hx-post="{% url 'dashboard' %}" hx-swap="none" hx-disabled-elt="find button">
+      {% csrf_token %}
+      <textarea name="text" rows="1" maxlength="4000" aria-label="What happened?" placeholder="What happened?" data-grow data-enter-sends></textarea>
+      <button type="submit" class="send" title="Log it (Enter)" aria-label="Log it"><i class="ph ph-pen-nib" aria-hidden="true"></i></button>
+    </form>
+  </section>
+</div>
+<div class="logdock-backdrop" data-logdock-toggle></div>

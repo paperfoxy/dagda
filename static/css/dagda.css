@@ -2583,3 +2583,41 @@ a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::b
   box-shadow: inset 0 1px 3px rgba(0,0,0,.6); }
 .cal-catadd:hover { background: rgba(255,179,64,.12); }
 .cal-catadd:active { background: rgba(255,179,64,.25); box-shadow: inset 0 2px 4px rgba(0,0,0,.7); }
+
+/* MOCK: the log bar on every page. A = bottom drawer pulled up by a tab,
+   B = bar docked to the bottom of the screen, C = pen key in the header drops it down. */
+.logdock, .logdock-backdrop, .logdock-key { display: none; }
+.logdock { display: block; }
+.logdock .logdock-card { position: fixed; left: 50%; z-index: 60; margin: 0; width: min(var(--page-width), 1100px); transform: translateX(-50%); }
+.logdock-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .25s; }
+body.log-open .logdock-backdrop { opacity: 1; pointer-events: auto; }
+.logdock-tab { display: none; }
+
+/* A: a tab on the bottom edge, centred so it never meets the side drawer's key. */
+[data-logv="a"] .logdock-tab { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 50%; bottom: 0; z-index: 58; transform: translateX(-50%);
+  height: calc(40px + env(safe-area-inset-bottom)); padding: 0 22px env(safe-area-inset-bottom); margin: 0; border-radius: 14px 14px 0 0; border: 1px solid var(--border); border-bottom: 0;
+  background: var(--card); color: var(--text); font-family: var(--head, inherit); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: .8rem;
+  box-shadow: 0 -4px 14px rgba(0,0,0,.18); cursor: pointer; transition: transform .25s; }
+[data-logv="a"] .logdock-tab .ph { font-size: 1.15rem; }
+[data-logv="a"] .logdock-card { bottom: 0; border-radius: 16px 16px 0 0; padding: 18px 14px calc(14px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 110%); visibility: hidden; transition: transform .32s cubic-bezier(.2,.8,.2,1), visibility 0s .32s; box-shadow: 0 -10px 30px rgba(0,0,0,.35); }
+[data-logv="a"] .logdock-card::before { content: ""; position: absolute; left: 50%; top: 7px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: var(--border); }
+[data-logv="a"] body.log-open .logdock-card { transform: translate(-50%, 0); visibility: visible; transition: transform .32s cubic-bezier(.2,.8,.2,1); }
+[data-logv="a"] body.log-open .logdock-tab { transform: translate(-50%, 100%); }
+[data-logv="a"] #page { padding-bottom: 56px; }
+
+/* B: always there, docked to the bottom; the side drawer's key rides above it. */
+[data-logv="b"] .logdock-backdrop { display: none; }
+[data-logv="b"] .logdock-card { bottom: 0; width: 100vw; max-width: none; border-radius: 0; border-width: 1px 0 0; padding: 10px max(16px, calc((100vw - 1100px) / 2)) calc(10px + env(safe-area-inset-bottom));
+  box-shadow: 0 -6px 18px rgba(0,0,0,.18); }
+[data-logv="b"] #page { padding-bottom: 110px; }
+[data-logv="b"] .side-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+/* C: a pen key beside the bell drops the bar down from under the header. */
+[data-logv="c"] .logdock-key { display: inline-grid; }
+[data-logv="c"] .logdock-card { top: calc(var(--topbar-h, 64px) + 8px); transform: translate(-50%, calc(-100% - var(--topbar-h, 64px) - 20px)); visibility: hidden;
+  transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; box-shadow: 0 10px 30px rgba(0,0,0,.35); z-index: 60; }
+[data-logv="c"] body.log-open .logdock-card { transform: translate(-50%, 0); visibility: visible; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+[data-logv="c"] .topbar { position: relative; z-index: 65; }
+body.log-open .logdock-key { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .logdock-card, .logdock-tab { transition: none !important; } }
