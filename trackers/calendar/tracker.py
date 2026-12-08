@@ -401,6 +401,12 @@ def _add_event(ctx: ToolContext, args: AddEventArgs) -> ToolResult:
         source_entry=ctx.entry,
     )
     event.also.set(cats[1:])
+    if ask:  # this task asks about it: the sweep leaves it alone meanwhile
+        Event.objects.filter(pk=event.pk).update(
+            category_queued_at=timezone.now(), category_job=ctx.job, category_tries=1
+        )
+    elif not cats and args.category.strip():  # "Leave uncategorised" said outright
+        Event.objects.filter(pk=event.pk).update(category_left=True)
     sync.push_quietly(event)
     return ToolResult(
         True,
@@ -424,10 +430,11 @@ def _set_event_category(ctx: ToolContext, args: CategoryArgs) -> ToolResult:
     cats, ask = _category(ctx, args.category, event.title)
     if ask:
         return ToolResult(False, _ask_then_set(ask, event))
-    event.category, event.needs_category = (cats[0] if cats else None), False
+    # "Leave uncategorised" (or none named) is the person's choice: not asked again
+    event.category, event.category_left = (cats[0] if cats else None), not cats
     writable = event.calendar.writable
     event.dirty = event.dirty or writable
-    event.save(update_fields=["category", "needs_category", "dirty", "updated_at"])
+    event.save(update_fields=["category", "category_left", "dirty", "updated_at"])
     event.also.set(cats[1:])
     if writable:
         sync.push_quietly(event)
@@ -532,7 +539,7 @@ def _update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
         cats, problem = _category(ctx, args.category, event.title)
         if problem:
             return problem
-        event.category = cats[0] if cats else None
+        event.category, event.category_left = (cats[0] if cats else None), not cats
         event.also.set(cats[1:])
     for name in ("location", "notes"):
         value = getattr(args, name)
@@ -563,7 +570,7 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.8.1"
+    version = "0.8.2"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 5  # the leftmost card (Ben, 8 Dec)

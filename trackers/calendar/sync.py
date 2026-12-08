@@ -158,27 +158,22 @@ def from_ical(text: str) -> dict | None:
         "notes": str(vevent.get("DESCRIPTION", "")).strip(),
         "category": category,
         "also": cats[1:],
-        # none given: grey "Uncategorised" until brigit sorts it out (Ben, 8 Dec)
-        "needs_category": category is None,
         "rrule": rrule.to_ical().decode()[:300] if rrule else "",
     }
 
 
 def _keep_local(e: Event, fields: dict) -> dict:
-    """A category set here (by brigit or by hand) survives a server copy that has none,
-    and an event already sorted or asked about isn't sent to brigit again."""
+    """A category set here (by brigit or by hand) survives a server copy that has none."""
     fields = dict(fields)
     if fields.get("category") is None and e.category_id:
         fields.pop("category", None)
         fields.pop("also", None)
-    if e.category_id or e.category_queued_at or not e.needs_category:
-        fields.pop("needs_category", None)
     return fields
 
 
 def _differs(e: Event, fields: dict) -> list[str]:
     fields = _keep_local(e, fields)
-    skip = {"uid", "needs_category", "also"}
+    skip = {"uid", "also"}
     out = [k for k, v in fields.items() if k not in skip and getattr(e, k) != v]
     if "also" in fields and {c.pk for c in fields["also"]} != {c.pk for c in e.cats[1:]}:
         out.append("also")

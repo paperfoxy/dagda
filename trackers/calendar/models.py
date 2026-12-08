@@ -128,10 +128,14 @@ class Event(models.Model):
     ical = models.TextField(blank=True)
     rrule = models.CharField(max_length=300, blank=True, help_text="Repeat rule (shown in 0.7.3)")
     dirty = models.BooleanField(default=True, help_text="Changed here, not yet on the server")
-    # Came in from the phone or another calendar with no category: shown grey as
-    # Uncategorised until brigit sorts it out or its question is answered (Ben, 8 Dec).
-    needs_category = models.BooleanField(default=False)
+    # With no category it shows grey as Uncategorised and goes to brigit to sort out,
+    # however it came (Ben, 8 Dec); left = the person chose to keep it that way.
+    category_left = models.BooleanField(default=False)
     category_queued_at = models.DateTimeField(null=True, blank=True)
+    category_job = models.ForeignKey(
+        "journal.Job", null=True, blank=True, related_name="+", on_delete=models.SET_NULL
+    )
+    category_tries = models.PositiveSmallIntegerField(default=0)
     source_entry = models.ForeignKey(
         "journal.Entry",
         null=True,

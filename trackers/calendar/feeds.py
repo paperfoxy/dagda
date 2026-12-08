@@ -89,8 +89,6 @@ def refresh(cal: Calendar) -> int:
         elif fields["category"] is None and e.category_id:
             fields.pop("category")
             fields.pop("also")
-        if e.pk and (e.category_id or e.category_queued_at or not e.needs_category):
-            fields.pop("needs_category")
         e.ical, e.dirty = text, False
         rows.append((e, fields))
     with transaction.atomic():

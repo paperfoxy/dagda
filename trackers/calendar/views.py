@@ -181,7 +181,12 @@ def event_edit(request, pk: int):
     if request.method == "POST" and form.is_valid():
         _apply(e, form.cleaned_data)
         e.save()
-        categories.set_on(e, _picked(e, request.POST))
+        had = e.category_id
+        cats = _picked(e, request.POST)
+        categories.set_on(e, cats)
+        # unticking every key is a choice to leave it; never having picked one isn't
+        left = not cats and (bool(had) or e.category_left)
+        Event.objects.filter(pk=e.pk).update(category_left=left)
         sync.push_quietly(e)
         messages.success(request, f"Saved {e.title}.")
         if drawer:  # back to the week it's now in, the drawer shut
