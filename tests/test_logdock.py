@@ -1,16 +1,28 @@
 """The log bar on every page (Ben, 8 Dec): a bottom drawer, dashboard included."""
+
 import pytest
 from django.urls import reverse
 
 pytestmark = pytest.mark.django_db
 
 
-@pytest.mark.parametrize("name", ["meals:today", "exercise:workout_list", "history", "settings", "body", "calendar:agenda", "activity_overview"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "meals:today",
+        "exercise:workout_list",
+        "history",
+        "settings",
+        "body",
+        "calendar:agenda",
+        "activity_overview",
+    ],
+)
 def test_other_pages_carry_the_log_drawer(logged_in, name):
     url = reverse(name)
     page = logged_in.get(url).content.decode()
     assert 'class="logdock"' in page
-    assert 'hx-post="%s"' % reverse("dashboard") in page
+    assert f'hx-post="{reverse("dashboard")}"' in page
     assert 'name="text"' in page and "data-enter-sends" in page
 
 
@@ -18,7 +30,7 @@ def test_dashboard_uses_the_drawer_too(logged_in):
     # Ben, 8 Dec: no log bar at the top of the dashboard any more; the drawer serves it.
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert 'class="logdock"' in page
-    assert "<section class=\"card logcard\">" not in page
+    assert '<section class="card logcard">' not in page
     assert page.count('name="text"') == 1
 
 
