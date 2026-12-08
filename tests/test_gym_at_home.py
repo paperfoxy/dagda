@@ -134,7 +134,9 @@ def _gym_event(day):
 def test_home_session_doesnt_tick_gym_off_and_isnt_missed():
     _gym_event(MON)
     Workout.objects.create(name="Arms", started_at=_cal_at(MON, 19), at_home=True)
-    Workout.objects.create(name="Arms", started_at=_cal_at(MON + timedelta(days=1), 19), at_home=True)
+    Workout.objects.create(
+        name="Arms", started_at=_cal_at(MON + timedelta(days=1), 19), at_home=True
+    )
     days = cal.gym_days(MON, MON + timedelta(days=2), today=MON + timedelta(days=3))
     assert days[MON].state == "home" and days[MON].planned and not days[MON].workouts
     assert days[MON + timedelta(days=1)].state == "home"

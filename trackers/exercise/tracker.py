@@ -325,7 +325,9 @@ automatically. Set new_session only when the person says it was a separate worko
             ),
             Tool(
                 name="update_workout",
-                description="Change a workout's name, date, start time, duration, notes or at_home.",
+                description=(
+                    "Change a workout's name, date, start time, duration, notes or at_home."
+                ),
                 args=UpdateWorkoutArgs,
                 handler=_update_workout,
             ),
