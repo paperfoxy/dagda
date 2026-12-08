@@ -2518,3 +2518,5 @@ html[data-mc=d] a.cal-sticker.is-multi::before { content: ""; position: absolute
   background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 45%), color-mix(in srgb, var(--kc2) 85%, #000); box-shadow: 0 1px 1.5px rgba(0,0,0,.45); }
 html[data-mc=d] a.cal-sticker.is-multi3::before { width: 24px; border-radius: 6px;
   background: radial-gradient(circle at 5.5px 5.5px, color-mix(in srgb, var(--kc3) 85%, #000) 5px, transparent 5.6px), radial-gradient(circle at 18.5px 5.5px, color-mix(in srgb, var(--kc2) 85%, #000) 5px, transparent 5.6px); box-shadow: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
+html[data-mc=e] a.cal-sticker.is-multi { background-image: var(--grid), repeating-linear-gradient(135deg, var(--st) 0 10px, var(--st2) 10px 20px); background-size: 7px 7px, 7px 7px, auto; }
+html[data-mc=e] a.cal-sticker.is-multi3 { background-image: var(--grid), repeating-linear-gradient(135deg, var(--st) 0 10px, var(--st2) 10px 20px, var(--st3) 20px 30px); }
