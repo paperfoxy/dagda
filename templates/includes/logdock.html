@@ -1,7 +1,7 @@
-{% comment %}The log bar on every page, dashboard included: a drawer pulled up from the bottom edge by its tab
-   (or, on the phone, by the dock's log key). Sending keeps you on the page.{% endcomment %}
+{% comment %}The log bar on every page, dashboard included: on desktop docked open along the bottom; on the
+   Fold a drawer opened by the pen key in the bottom-left corner; on the phone by the dock's pen key. Sending keeps you on the page.{% endcomment %}
 <div class="logdock" data-logdock>
-  <button type="button" class="logdock-tab" data-logdock-toggle aria-expanded="false" aria-label="Log something"><i class="ph ph-pen-nib" aria-hidden="true"></i><span>Log</span></button>
+  <button type="button" class="logdock-tab" data-logdock-toggle aria-expanded="false" title="Log something" aria-label="Log something"><i class="ph ph-pen-nib" aria-hidden="true"></i></button>
   <section class="card logcard logdock-card">
     <form method="post" class="logbar" action="{% url 'dashboard' %}" hx-post="{% url 'dashboard' %}" hx-swap="none" hx-disabled-elt="find button">
       {% csrf_token %}

@@ -351,3 +351,7 @@ textarea { background-image: var(--crt-mask); background-size: 3px 3px; backgrou
   .dock-app[aria-current="page"] .ph { filter: drop-shadow(0 0 5px rgba(255,179,64,.6)); }
   .dock-log { border: 4px solid #2b2420; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b, 0 0 0 3px var(--mustard); }
 }
+/* Fold: the log drawer's pen key in the bottom-left corner looks like the phone dock's. */
+@media (min-width: 641px) and (max-width: 1199px) {
+  .logdock-tab { border: 4px solid #2b2420; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b, 0 0 0 3px var(--mustard), 0 8px 16px rgba(40,25,10,.4); }
+}
