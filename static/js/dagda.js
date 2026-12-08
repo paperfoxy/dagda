@@ -982,16 +982,17 @@ document.addEventListener("click", (e) => {
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) all.push({ r, c });
   const rain = () => {
     const out = [];
-    for (let r = N - 1; r >= 0; r--) for (let c = 0; c < N; c++) out.push({ r, c, from: "top" });
+    for (let r = N - 1; r >= 0; r--) for (let c = 0; c < N; c++) out.push({ r, c, from: "top", drop: true });
     return out;
   };
   const spiral = () => {
     const out = []; let t = 0, b = N - 1, l = 0, rt = N - 1;
     while (t <= b && l <= rt) {
-      for (let c = l; c <= rt; c++) out.push({ r: t, c, from: "left" });
-      for (let r = t + 1; r <= b; r++) out.push({ r, c: rt, from: "top" });
-      if (t < b) for (let c = rt - 1; c >= l; c--) out.push({ r: b, c, from: "right" });
-      if (l < rt) for (let r = b - 1; r > t; r--) out.push({ r, c: l, from: "bottom" });
+      // Each cube comes in square to the arm it lands on, from the outside (Ben, 8 Dec).
+      for (let c = l; c <= rt; c++) out.push({ r: t, c, from: "top" });
+      for (let r = t + 1; r <= b; r++) out.push({ r, c: rt, from: "right" });
+      if (t < b) for (let c = rt - 1; c >= l; c--) out.push({ r: b, c, from: "bottom" });
+      if (l < rt) for (let r = b - 1; r > t; r--) out.push({ r, c: l, from: "left" });
       t++; b--; l++; rt--;
     }
     return out.reverse(); // Ben: built from the centre outwards
@@ -1027,12 +1028,12 @@ document.addEventListener("click", (e) => {
       const order = shows[n++ % shows.length]();
       // One cube at a time: the next starts only once the last has landed (Ben, 8 Dec).
       const fly = 260 * slow, step = fly;
-      const anims = order.map(({ r, c, from }, k) => {
+      const anims = order.map(({ r, c, from, drop }, k) => {
         const dx = from === "left" ? -(c + 1) * cell : from === "right" ? (N - c) * cell : 0;
         const dy = from === "top" ? -(r + 1) * cell : from === "bottom" ? (N - r) * cell : 0;
         return cubes[r + "," + c].animate(
           [{ transform: `translate(${dx}px, ${dy}px)`, opacity: 1 }, { transform: "none", opacity: 1 }],
-          { duration: fly, delay: k * step, easing: from === "top" && order[0].from === "top" ? "cubic-bezier(.5,0,1,1)" : "cubic-bezier(.2,.7,.3,1)", fill: "both" });
+          { duration: fly, delay: k * step, easing: drop ? "cubic-bezier(.5,0,1,1)" : "cubic-bezier(.2,.7,.3,1)", fill: "both" });
       });
       await anims.at(-1).finished.catch(() => {});
       await new Promise((ok) => setTimeout(ok, 350 * slow));
