@@ -860,7 +860,8 @@ document.addEventListener("click", (e) => {
   let turning = false, before = [], names = [];
   const KEYS = ["is-holiday", "is-today", "is-out"];
   const cells = (p) => [...p.querySelectorAll(".cal-col, .cal-wcell, .cal-ghead .cal-dh")];
-  const state = (c) => KEYS.filter((k) => c.classList.contains(k)).join(" ");
+  // a day name only changes colour for a holiday; today just lights the column (Ben, 8 Dec)
+  const state = (c) => KEYS.filter((k) => c.classList.contains(k) && (k === "is-holiday" || !c.classList.contains("cal-dh"))).join(" ");
   document.addEventListener("htmx:afterSwap", () => {
     if (!turning) return;
     turning = false;
