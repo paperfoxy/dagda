@@ -537,6 +537,16 @@ date or the weekday, optionally until a date). Every repeat made on the phone sh
 with the dates the phone skipped or moved. Moving or cancelling a repeating event in Dagda
 changes the whole series; change one date of a series on the phone.
 
+**Categories.** There are no built-in categories: every one is yours. brigit asks which
+category a new event is, offering the ones you use most, until a category has been used three
+times; after that it can pick it by itself. A name you type that Dagda hasn't seen makes a
+new category with a colour of its own, as far from the others as it can be. An event can be in
+several ("Work, Friends"): the first is the main one, shown on top, with the others stuck
+down behind it. Settings → Calendar sync → Category colours changes each colour, renames
+one, or marks it as counting as gym (for the gym lamps). Events from the phone or another
+calendar with no category show grey as Uncategorised and go to brigit to sort out, ten at a
+time; when it can't tell, it asks, with "Leave uncategorised" as the last button.
+
 **Other calendars.** Settings → Calendar sync → Other calendars takes a calendar's .ics
 link (a Google calendar's "secret address in iCal format", or another Radicale calendar's
 address, which uses the Radicale login). Dagda reads it every half hour, shows its events
@@ -713,6 +723,9 @@ How the current versions were reached:
 | | Phase 7 | The Calendar page: week grid with a logged-workout overlay, event drawer to view, edit and delete, holidays (weekends plus marked days, kept in Dagda) | 0.4.0 |
 | | Phase 7 | brigit marks and unmarks days off (set_holiday), undone with the entry | 0.5.0 |
 | | Phase 7 | Month view as an LCD wall calendar; events are sticky notes on the week and month; tape-deck Week/Month switch | 0.6.0 |
+| | Phase 7 | Dashboard card: the next stickers, clashes side by side, gym lamps | 0.7.0 |
+| | Phase 7 | Card LCD fixed height and as many rows as fit; leftmost card; no 24h key on phone | 0.7.1 |
+| | Phase 7 | Custom categories (own colours, gym toggle, several per event, stacked stickers); Category colours page; brigit sorts events that come in uncategorised | 0.8.0 |
 
 ## Layout
 

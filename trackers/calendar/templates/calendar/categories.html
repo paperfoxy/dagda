@@ -22,7 +22,7 @@ as gym (lamps and missed-gym days).
         <div class="cc-list">
           {% for c in cats %}
             <div class="cc-row" style="{{ c.css }}" data-cc>
-              <span class="cal-sticker cc-stick" aria-hidden="true" style="--tilt: {% cycle '-14' '10' '-6' '16' %}"><b data-cc-label>{{ c.name }}</b><small>{{ c.uses }} event{{ c.uses|pluralize }}</small></span>
+              <a class="cal-sticker cc-stick" aria-hidden="true" tabindex="-1" style="--tilt: {% cycle '-14' '10' '-6' '16' %}"><b data-cc-label>{{ c.name }}</b><small>{{ c.uses }} event{{ c.uses|pluralize }}</small></a>
               <label class="lcd fe-box cc-name"><span class="lcd-label">name</span><input type="text" name="name-{{ c.pk }}" value="{{ c.name }}" maxlength="40" data-cc-name></label>
               <label class="lcd cc-hue"><span class="lcd-label">colour</span><input type="range" name="hue-{{ c.pk }}" min="0" max="359" value="{{ c.hue }}" data-cc-hue aria-label="{{ c.name }} colour"></label>
               <label class="key fl-key cc-gym{% if c.is_gym %} is-down{% endif %}" title="Counts as gym: lights the gym lamps and missed-gym days"><input type="checkbox" name="gym-{{ c.pk }}"{% if c.is_gym %} checked{% endif %} data-cc-gym><i class="ph ph-barbell" aria-hidden="true"></i> Gym</label>
