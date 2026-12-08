@@ -865,7 +865,21 @@ document.addEventListener("click", (e) => {
   const edges = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--pa", `${Math.floor(Math.random() * 360)}deg`));
   // turning the week (Ben, 8 Dec): the new week's stickers go on once the swap lands
   // days whose colour changes (holiday, today, outside the month) redraw it (Ben, 8 Dec)
-  let turning = false, arriving = false, before = [], names = [];
+  let turning = false, arriving = false, strip = null, before = [], names = [];
+  const roll = (p, was) => {
+    const drum = p.querySelector("nav[data-drum] .drum"), days = drum && drum.querySelector(".days");
+    if (!days) return;
+    const t = document.createElement("template");
+    t.innerHTML = was.html.trim();
+    const ghost = t.content.firstElementChild;
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.querySelectorAll("a").forEach((k) => { k.removeAttribute("href"); k.removeAttribute("hx-get"); });
+    Object.assign(ghost.style, { position: "absolute", inset: "0", pointerEvents: "none" });
+    drum.appendChild(ghost);
+    const d = was.down ? 1 : -1, ease = { duration: 420, easing: "cubic-bezier(.3,.7,.3,1)" };
+    days.animate([{ transform: `translateY(${-d * 100}%)` }, { transform: "none" }], ease);
+    ghost.animate([{ transform: "none" }, { transform: `translateY(${d * 100}%)` }], { ...ease, fill: "forwards" }).finished.then(() => ghost.remove());
+  };
   const KEYS = ["is-holiday", "is-today", "is-out"];
   const cells = (p) => [...p.querySelectorAll(".cal-col, .cal-wcell, .cal-ghead .cal-dh")];
   // a day name only changes colour for a holiday; today just lights the column (Ben, 8 Dec)
@@ -874,7 +888,8 @@ document.addEventListener("click", (e) => {
     if (arriving) {
       arriving = false;
       const p = page();
-      if (p) { number(p); p.classList.add("is-arriving"); }
+      if (p) { number(p); p.classList.add("is-arriving"); if (strip) roll(p, strip); }
+      strip = null;
       return;
     }
     if (!turning) return;
@@ -916,6 +931,10 @@ document.addEventListener("click", (e) => {
       // swapped in place, no reload (Ben, 8 Dec); the other view redraws on arrival
       if (swap && window.htmx) {
         arriving = true;
+        // the drum's segments are pushed out by the other view's coming in (Ben, 8 Dec):
+        // to the week they come down from above, back to the month up from below
+        const old = p.querySelector("nav[data-drum] .days");
+        strip = old ? { html: old.outerHTML, down: !a.href.includes("month=") } : null;
         htmx.ajax("GET", a.href, { target: "#page", select: "#page", swap: "outerHTML" })
           .then(() => history.pushState({ htmx: true }, "", a.href));
         return;
