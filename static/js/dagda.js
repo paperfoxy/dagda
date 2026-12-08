@@ -857,7 +857,7 @@ document.addEventListener("click", (e) => {
   const edges = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--pa", `${Math.floor(Math.random() * 360)}deg`));
   // turning the week (Ben, 8 Dec): the new week's stickers go on once the swap lands
   // days whose colour changes (holiday, today, outside the month) redraw it (Ben, 8 Dec)
-  let turning = false, before = [];
+  let turning = false, before = [], names = [];
   const KEYS = ["is-holiday", "is-today", "is-out"];
   const cells = (p) => [...p.querySelectorAll(".cal-col, .cal-wcell, .cal-ghead .cal-dh")];
   const state = (c) => KEYS.filter((k) => c.classList.contains(k)).join(" ");
@@ -872,6 +872,19 @@ document.addEventListener("click", (e) => {
       c.classList.add("is-recolour", ...was.split(" ").filter(Boolean).map((k) => k.replace("is-", "was-")));
     });
     if (!p.querySelector(".cal-wall")) { number(p); p.classList.add("is-turning"); }
+    // a day name changing colour fades out in its old colour first (Ben, 8 Dec)
+    p.querySelectorAll(".cal-ghead .cal-dh").forEach((h, i) => {
+      const old = names[i], b = h.querySelector("b");
+      if (!old || !b || !h.classList.contains("is-recolour")) return;
+      const g = document.createElement("b");
+      g.className = "cal-dh-was"; g.setAttribute("aria-hidden", "true"); g.textContent = old.t;
+      g.style.color = old.c; g.style.textShadow = old.s; g.style.left = `${b.offsetLeft}px`; g.style.top = `${b.offsetTop}px`;
+      h.appendChild(g);
+      const rb = b.getBoundingClientRect(), rg = g.getBoundingClientRect();
+      g.style.left = `${b.offsetLeft + rb.left - rg.left}px`; g.style.top = `${b.offsetTop + rb.top - rg.top}px`;
+      g.addEventListener("animationend", () => g.remove());
+    });
+
   });
   document.addEventListener("click", (ev) => {
     const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .weekstrip a[href]");
@@ -887,7 +900,8 @@ document.addEventListener("click", (e) => {
     if (swap) try { sessionStorage.setItem("cal-arrive", "1"); } catch (_) {}
     setTimeout(() => {
       if (swap) { location.href = a.href; return; }
-      turning = true; before = cells(p).map(state); a.dataset.peeled = "1"; a.click(); delete a.dataset.peeled;
+      turning = true; before = cells(p).map(state);
+      names = [...p.querySelectorAll(".cal-ghead .cal-dh b")].map((b) => { const cs = getComputedStyle(b); return { t: b.textContent, c: cs.color, s: cs.textShadow }; }); a.dataset.peeled = "1"; a.click(); delete a.dataset.peeled;
     }, PEEL);
   }, true);
   let flag = null; try { flag = sessionStorage.getItem("cal-arrive"); sessionStorage.removeItem("cal-arrive"); } catch (_) {}

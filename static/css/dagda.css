@@ -2046,7 +2046,7 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 .cal-ghead, .cal-allday { display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 3px; }
 .cal-dh { text-align: center; font-size: .78rem; color: var(--lcd-dim); padding: 2px 0 4px; }
 .cal-dh b { color: var(--lcd-fg); font-family: var(--head, inherit); }
-.cal-dh.is-today { color: var(--lcd-fg); border-bottom: 2px solid var(--lcd-fg); }
+.cal-dh.is-today { color: var(--lcd-fg); }
 .cal-allday { padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 15%, transparent); }
 .cal-allday > div { display: flex; flex-direction: column; gap: 2px; }
 .cal-hl { font-size: .58rem; text-transform: uppercase; color: var(--lcd-dim); align-self: center; }
@@ -2111,8 +2111,6 @@ a.cal-ticket:hover { border-color: var(--kc); }
 .cal-ghead button.cal-dh:focus-visible { outline: 2px solid var(--lcd-fg); }
 .cal-ghead button.cal-dh:hover { background: color-mix(in srgb, var(--lcd-fg) 10%, transparent); }
 .cal-ghead .cal-dh.is-holiday, .cal-ghead .cal-dh.is-holiday b { color: var(--hol); text-shadow: 0 0 6px color-mix(in srgb, var(--hol) 60%, transparent); }
-.cal-ghead .cal-dh.is-today { border-bottom: 2px solid var(--lcd-fg); border-radius: 0; }
-.cal-dh.is-holiday.is-today { border-bottom-color: var(--hol); }
 .cal-col.is-holiday { background: color-mix(in srgb, var(--hol) 5%, transparent); }
 .cal-row button.cal-rdate { all: unset; box-sizing: border-box; width: 100%; display: flex; flex-direction: column; align-items: center; padding: 4px 0; line-height: 1.1; font-size: .7rem; text-transform: uppercase; color: var(--lcd-dim); cursor: pointer; background: var(--lcd-bg, #1a1d16); border-radius: 6px; }
 .cal-row.is-holiday .cal-rdate span, .cal-row.is-holiday .cal-rdate b { color: var(--hol); }
@@ -2346,7 +2344,12 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
    line bands, the old colour giving way to the new one, like an old LCD. */
 .cal-ghead .cal-dn { display: inline-block; }
 .cal-page.is-peeling:not(.is-switching) .cal-ghead .cal-dn { animation: cal-num-out .38s ease-in forwards; }
-.cal-page.is-turning .cal-ghead .cal-dn, .cal-page.is-turning .cal-ghead .cal-dh.is-recolour b { display: inline-block; animation: cal-num-in .5s calc(var(--c, 0) * 55ms) steps(6, end) backwards; }
+.cal-page.is-turning .cal-ghead .cal-dn { display: inline-block; animation: cal-num-in .5s calc(var(--c, 0) * 55ms) steps(6, end) backwards; }
+.cal-ghead .cal-dh { position: relative; }
+.cal-page.is-turning .cal-ghead .cal-dh.is-recolour > b:not(.cal-dh-was) { display: inline-block; animation: cal-num-in .5s calc(380ms + var(--c, 0) * 55ms) steps(6, end) backwards; }
+/* the old name fades out in its old colour before the new one redraws (Ben, 8 Dec) */
+.cal-ghead b.cal-dh-was { position: absolute; pointer-events: none; animation: cal-dh-fade .45s ease-out forwards; }
+@keyframes cal-dh-fade { from { opacity: 1; } to { opacity: 0; } }
 .cal-col.is-recolour, .cal-wcell.is-recolour { background: none; isolation: isolate; --oldbg: none;
   --newbg: color-mix(in srgb, var(--lcd-fg) 3%, transparent); }
 .cal-wcell.is-recolour { --newbg: none; }
