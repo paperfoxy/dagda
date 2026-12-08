@@ -2462,10 +2462,12 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .cld .cal-sticker, .cld .cal-sticker * { text-shadow: none; filter: none; }
 .cld-notes { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; font-family: var(--font); }
 a.cld-note { display: block; padding: 7px 10px 8px; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-a.cld-note:nth-child(2) { margin-left: 18px; } a.cld-note:nth-child(3) { margin-left: 6px; margin-right: 12px; }
-/* a clash laps over the note before it, both still readable at the top (Ben, 8 Dec) */
-a.cld-note { position: relative; }
-a.cld-note.is-lap { margin-top: -30px; margin-left: 34px; margin-right: -4px; z-index: 1; transform: rotate(calc(var(--tilt, 0) * .1deg + 2.5deg)); }
+.cld-row { display: flex; min-width: 0; }
+.cld-row:nth-child(2) { margin-left: 18px; } .cld-row:nth-child(3) { margin-left: 6px; margin-right: 12px; }
+.cld-row a.cld-note { flex: 1 1 0; min-width: 0; position: relative; }
+/* clashes share a row, side by side, each lapping over the one before (Ben, 8 Dec) */
+.cld-row.is-clash a.cld-note + a.cld-note { margin-left: -22px; box-shadow: -3px 2px 5px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.35); }
+.cld-row.is-clash a.cld-note { z-index: calc(1 + var(--i, 0)); transform: rotate(calc(var(--tilt, 0) * .1deg + (var(--i, 0) - .5) * 2deg)); }
 .cld-nw { display: block; font-family: var(--font); font-weight: 700; font-size: .72rem; text-transform: none; opacity: .7; }
 .cld-nl { display: block; font-family: var(--font); font-size: .72rem; text-transform: none; opacity: .7; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
 .cld-empty { margin: auto 0; color: var(--lcd-dim); font-size: .85rem; }

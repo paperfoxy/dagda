@@ -524,31 +524,29 @@ class CalendarTracker(Tracker):
             for e in services.between(today, today + timedelta(days=60))
             if e.end > now and e.kind != "gym"
         ]
-        # the next three, plus anything that clashes with them: clashing notes both show
-        # and lap over each other (Ben, 8 Dec)
-        coming = []
+        # the next three, where events that clash share one row, laid side by side and
+        # lapping each other; they don't count towards the three (Ben, 8 Dec)
+        rows: list[list] = []
         for e in ahead:
-            clash = any(e.start < c.end and c.start < e.end for c in coming)
-            if len(coming) < 3 or clash:
-                coming.append(e)
-            elif not clash:
+            if rows and any(e.start < c.end and c.start < e.end for c in rows[-1]):
+                rows[-1].append(e)
+            elif len(rows) < 3:
+                rows.append([e])
+            else:
                 break
+
+        def note(e):
+            return {
+                "e": e,
+                "away": page._away(e.first_day, today) if e.first_day > today else "today",
+                "tilt": page._tilt(e.pk, e.first_day) // 2,
+            }
+
         return Widget(
             template="calendar/_widget.html",
             url=reverse("calendar:agenda"),
             period="Next up",
-            context={
-                "glance": side["glance"],
-                "coming": [
-                    {
-                        "e": e,
-                        "away": page._away(e.first_day, today) if e.first_day > today else "today",
-                        "tilt": page._tilt(e.pk, e.first_day) // 2,
-                        "lap": i > 0 and e.start < coming[i - 1].end,
-                    }
-                    for i, e in enumerate(coming)
-                ],
-            },
+            context={"glance": side["glance"], "rows": [[note(e) for e in r] for r in rows]},
         )
 
     description = (

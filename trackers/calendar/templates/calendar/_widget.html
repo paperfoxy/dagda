@@ -2,11 +2,11 @@
 notes with their countdowns, then this week's gym lamps.{% endcomment %}
 <div class="cld">
   <div class="lcd cld-notes">
-    {% for c in w.coming %}<a class="cal-sticker cld-note k-{{ c.e.kind }}{% if c.lap %} is-lap{% endif %}" style="--tilt: {{ c.tilt }}" href="{% url 'calendar:agenda' %}?week={{ c.e.first_day|date:'Y-m-d' }}&amp;event={{ c.e.pk }}">
+    {% for row in w.rows %}<div class="cld-row{% if row|length > 1 %} is-clash{% endif %}" style="--n: {{ row|length }}">{% for c in row %}<a class="cal-sticker cld-note k-{{ c.e.kind }}" style="--tilt: {{ c.tilt }}; --i: {{ forloop.counter0 }}" href="{% url 'calendar:agenda' %}?week={{ c.e.first_day|date:'Y-m-d' }}&amp;event={{ c.e.pk }}">
       <span class="cld-nw">{{ c.away }}{% if c.e.all_day %} · all day{% else %} · {{ c.e.start|time:"H:i" }}{% endif %}</span>
       <b>{{ c.e.title }}</b>
       {% if c.e.location %}<span class="cld-nl">{{ c.e.location }}</span>{% endif %}
-    </a>{% empty %}<p class="cld-empty">Nothing coming up. Tell brigit, e.g. "dentist Tuesday 3pm".</p>{% endfor %}
+    </a>{% endfor %}</div>{% empty %}<p class="cld-empty">Nothing coming up. Tell brigit, e.g. "dentist Tuesday 3pm".</p>{% endfor %}
   </div>
   <a class="cld-lamps" href="{% url 'calendar:agenda' %}" aria-label="Gym this week">{% for g in w.glance %}<span class="cld-lamp{% if g.gym %} is-{{ g.gym }}{% endif %}{% if g.today %} is-today{% endif %}{% if g.holiday %} is-holiday{% endif %}" title="{{ g.day|date:'l' }}{% if g.gym == 'done' %}: gym done{% elif g.gym == 'missed' %}: gym planned, none logged{% elif g.gym == 'planned' %}: gym planned{% endif %}"><i class="ph{% if g.gym == 'done' %}-fill{% endif %} ph-barbell" aria-hidden="true"></i><small>{{ g.day|date:"D"|slice:":1" }}</small></span>{% endfor %}</a>
 </div>
