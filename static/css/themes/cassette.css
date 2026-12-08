@@ -316,7 +316,7 @@ svg.ring, svg.reel { overflow: visible; }
 @keyframes crt-roll { from { --crt-roll: -40%; } to { --crt-roll: 140%; } }
 /* Calendar stickers are stuck on the outside of the glass, so they stay above the raster. */
 :is(.cal-grid, .cal-wgrid, .cld-notes).lcd.lcd.lcd::before { z-index: 1; }
-.cld-row { position: relative; z-index: 2; }
+.cld-row { position: relative; } /* z-index from dagda.css: sooner rows on top, all above the raster (Ben, 8 Dec) */
 /* Washi tape too (Ben, 8 Dec): z 1 paints after the raster, still under the stickers (z 2). */
 .cal-wgrid.lcd > a.cal-tape { z-index: 1; }
 /* The phone agenda's date keys are buttons with all: unset, which knocks out the position the
