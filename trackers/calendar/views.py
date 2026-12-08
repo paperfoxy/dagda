@@ -340,3 +340,19 @@ def category_list(request):
             messages.success(request, f"Saved {changed} categor{'y' if changed == 1 else 'ies'}.")
         return redirect("calendar:categories")
     return render(request, "calendar/categories.html", {"cats": cats})
+
+
+@require_POST
+def category_add(request):
+    """The edit form's + key (Ben, 8 Dec): make the typed categories now, each with its own
+    colour, and send back their keys already latched, to drop into the key bank."""
+    from django.http import HttpResponse
+    from django.template.loader import render_to_string
+
+    made = [categories.get_or_make(n)[0] for n in categories.split(request.POST.get("name", ""))]
+    return HttpResponse(
+        "".join(
+            render_to_string("calendar/_catkey.html", {"c": c, "on": True, "inline": True})
+            for c in made
+        )
+    )

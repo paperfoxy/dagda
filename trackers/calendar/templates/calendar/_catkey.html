@@ -1,0 +1,1 @@
+<label class="cal-cat {{ c.kclass }}"{% if inline %} style="{{ c.css }}"{% endif %}><input type="checkbox" name="category" value="{{ c.name }}"{% if on or c.name|lower in checked %} checked{% endif %}><i class="cal-catlamp" aria-hidden="true"></i><span class="cal-catname">{{ c.name }}</span></label>
