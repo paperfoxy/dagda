@@ -833,7 +833,11 @@ document.addEventListener("click", (e) => {
     grid.style.height = Math.max(460, innerHeight - top - 28) + "px";
     lap(); gym();
   };
+  // Size it at once and again in the same frame as an htmx swap, so a turning month never
+  // shows a collapsed grid for a frame (Ben, 8 Dec: it flashed between months).
+  size();
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(size);
+  document.addEventListener("htmx:afterSwap", size);
   document.addEventListener("htmx:afterSettle", size);
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(size, 120); });
 })();
@@ -855,6 +859,7 @@ document.addEventListener("click", (e) => {
     if (!p || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     ev.preventDefault(); ev.stopImmediatePropagation();
     number(p); p.classList.add("is-peeling");
+    if (a.closest(".cal-viewkeys")) p.classList.add("is-switching");
     a.closest(".vs")?.classList.add("is-flip");
     const swap = !!a.closest(".cal-viewkeys");
     if (swap && a.href.includes("month=")) p.querySelector(".cal-didslot")?.classList.add("is-closing");
