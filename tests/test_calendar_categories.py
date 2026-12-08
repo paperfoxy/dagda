@@ -102,19 +102,20 @@ def test_leave_uncategorised_is_the_last_button_for_calendar_tasks():
     )
     assert CalendarTracker().fallback_for(typed, "Which category is GP?")[0] == LEAVE
     assert CalendarTracker().fallback_for(typed, "What time?")[0] != LEAVE
-    e = _event("Thing", needs_category=True)
+    e = _event("Thing")
     done = _run("set_event_category", _answered(_ctx("x"), LEAVE), event_id=e.pk, category=LEAVE)
     assert done.ok
     e.refresh_from_db()
-    assert e.category is None and not e.needs_category
+    assert e.category is None and e.category_left
+    assert sorting.queue(timezone.now()) == 0  # left on purpose: never asked again
 
 
-def test_pulled_events_queue_for_brigit_a_few_at_a_time():
+def test_uncategorised_events_queue_for_brigit_a_few_at_a_time():
     now = timezone.now()
     for i in range(12):
-        _event(f"Later {i}", days=i + 1, needs_category=True)
-    _event("Long ago", days=-400, needs_category=True)
-    _event("Sorted", get_or_make("Work")[0], needs_category=False)
+        _event(f"Later {i}", days=i + 1)
+    _event("Long ago", days=-400)
+    _event("Sorted", get_or_make("Work")[0])
     assert sorting.queue(now) == sorting.PER_TICK
     jobs = Job.objects.filter(tracker="calendar")
     assert jobs.count() == 10 and all(j.entry.source == "calendar" for j in jobs)
@@ -135,8 +136,8 @@ def test_a_feed_refresh_keeps_the_event_and_its_category(monkeypatch):
     cal = Calendar.objects.create(name="Work", feed_url="https://x/a.ics", writable=False)
     feeds.refresh(cal)
     review = Event.objects.get(title="Review")
-    assert review.needs_category and review.category is None
-    sorting.queue(timezone.now())
+    assert review.category is None
+    assert sorting.queue(timezone.now()) == 1
     ok = _run(
         "set_event_category", _answered(_ctx("x"), "Work"), event_id=review.pk, category="Work"
     )
@@ -144,7 +145,67 @@ def test_a_feed_refresh_keeps_the_event_and_its_category(monkeypatch):
     feeds.refresh(cal)
     again = Event.objects.get(title="Review")
     assert again.pk == review.pk and again.category.name == "Work"
-    assert not again.needs_category
+    assert sorting.queue(timezone.now()) == 0
+
+
+def test_a_failed_task_is_tried_again_a_few_times():
+    """Ben, 8 Dec 10:15: anything uncategorised is swept up, and a task that failed is
+    sent again (three tries); one whose question is waiting or was dismissed isn't."""
+    now = timezone.now()
+    e = _event("Thing")
+    for _ in range(sorting.TRIES):
+        assert sorting.queue(now) == 1
+        assert sorting.queue(now) == 0  # its task is still waiting
+        e.refresh_from_db()
+        Job.objects.filter(pk=e.category_job_id).update(status=Job.Status.FAILED)
+    assert sorting.queue(now) == 0  # three failures: stops
+    e.refresh_from_db()
+    assert e.category_tries == sorting.TRIES
+
+    asked = _event("Asked")
+    sorting.queue(now)
+    asked.refresh_from_db()
+    job = asked.category_job
+    q = job.clarifications.create(question="Which category is Asked?", tool_call_id="t1")
+    job.status = Job.Status.NEEDS_INPUT
+    job.save()
+    assert sorting.queue(now) == 0
+    from journal.queue import dismiss
+
+    dismiss(q)
+    assert sorting.queue(now) == 0  # dismissed: taken as leave it
+
+
+def test_brigits_own_question_holds_off_the_sweep():
+    import dataclasses
+
+    ctx = _ctx("dentist tuesday 3pm")
+    job = Job.objects.create(
+        entry=ctx.entry, kind=Job.Kind.TASK, tracker="calendar", status=Job.Status.RUNNING
+    )
+    ctx = dataclasses.replace(ctx, job=job)
+    _run("add_event", ctx, title="Dentist", date="tuesday", start_time="15:00", category="Health")
+    e = Event.objects.get()
+    assert e.category is None and e.category_job == job
+    assert sorting.queue(timezone.now()) == 0
+
+
+def test_unticking_every_key_leaves_it_uncategorised(logged_in):
+    e = _event("Thing", get_or_make("Work")[0])
+    e.refresh_from_db()
+    form = {
+        "title": "Thing",
+        "date": timezone.localtime(e.start).date().isoformat(),
+        "start": timezone.localtime(e.start).strftime("%H:%M"),
+        "end": timezone.localtime(e.end).strftime("%H:%M"),
+    }
+    logged_in.post(reverse("calendar:event_edit", args=[e.pk]), form)
+    e.refresh_from_db()
+    assert e.category is None and e.category_left
+    never = _event("Never sorted")
+    logged_in.post(reverse("calendar:event_edit", args=[never.pk]), {**form, "title": "Never"})
+    never.refresh_from_db()
+    assert not never.category_left  # saved without picking: brigit still sorts it
 
 
 def test_the_category_colours_page(logged_in):

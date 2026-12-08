@@ -727,6 +727,7 @@ How the current versions were reached:
 | | Phase 7 | Card LCD fixed height and as many rows as fit; leftmost card; no 24h key on phone | 0.7.1 |
 | | Phase 7 | Custom categories (own colours, gym toggle, several per event, stacked stickers); Category colours page; brigit sorts events that come in uncategorised | 0.8.0 |
 | | Phase 7 | Edit form: a + key makes a new category (with its colour) and latches it, so several can be added before Save | 0.8.1 |
+| | Phase 7 | brigit is sent every uncategorised event (old ones and ones made here too), not only pulled ones; a failed task is tried again (3 tries); "Leave uncategorised" or unticking every key is never asked again | 0.8.2 |
 
 ## Layout
 
