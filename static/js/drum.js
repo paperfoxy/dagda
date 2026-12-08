@@ -1,7 +1,7 @@
 /* Date drum (includes/drum.html), the same on every page (Ben, 7 Dec).
-   Turning it slides the strip that way like a carousel: a new day rides in at one end and
-   pushes the rest along, the day at the other end rides off, and the newly selected day
-   widens in the middle while the old one narrows.
+   Turning it slides the strip that way: a new day pops in at one end, the day at the
+   other end shrinks out, and the newly selected day widens in the middle while the old
+   one narrows.
 
    Meals swaps only the content under the drum (htmx), so the drum is measured before the
    swap and turned after it. Other pages load in full, so the drum is measured as a key is
@@ -105,8 +105,13 @@ window.dagdaDrum = (() => {
       if (num && was && was !== getComputedStyle(num).fontSize) num.animate([{ fontSize: was }, { fontSize: getComputedStyle(num).fontSize }], { duration: 350, easing: "cubic-bezier(.2,.8,.2,1)" });
     }
     days.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 350, easing: "cubic-bezier(.2,.8,.2,1)" });
-    // A carousel (Ben, 8 Dec): new days ride in from beyond the end with the strip, pushing
-    // the rest along, and the days that leave ride off the other end. Nothing pops or snaps.
+    // New days pop in.
+    for (const el of now) {
+      if (!before.has(el.dataset.key)) {
+        el.animate([{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "ease-out" });
+      }
+    }
+    // Days that left the drum shrink away where they were.
     for (const info of old.items) {
       if (now.some((el) => el.dataset.key === info.key)) continue;
       const holder = document.createElement("template");
@@ -114,12 +119,12 @@ window.dagdaDrum = (() => {
       const ghost = holder.content.firstElementChild;
       ghost.removeAttribute("href"); ghost.removeAttribute("hx-get"); ghost.setAttribute("aria-hidden", "true");
       Object.assign(ghost.style, {
-        position: "absolute", left: `${info.left - dx}px`, top: `${info.top}px`,
+        position: "absolute", left: `${info.left}px`, top: `${info.top}px`,
         width: `${info.width}px`, height: `${info.height}px`, margin: 0, pointerEvents: "none",
       });
       days.appendChild(ghost);
-      // it rides off with the strip (days slides by dx), then goes once out of sight
-      setTimeout(() => ghost.remove(), 360);
+      ghost.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.3)" }], { duration: 280, easing: "ease-in", fill: "forwards" })
+        .finished.then(() => ghost.remove());
     }
   };
 
