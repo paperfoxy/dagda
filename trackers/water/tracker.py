@@ -19,6 +19,7 @@ from agent.contract import (
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, TIME_WORDS
 from dagda import days
+from journal.revisions import keep
 from trackers.water import services
 from trackers.water.models import Drink
 
@@ -160,6 +161,7 @@ def _delete_drink(ctx: ToolContext, args: DrinkIdArgs) -> ToolResult:
     if drink is None:
         raise ValueError(f"No drink has id {args.drink_id}. Use find_drinks to get the id.")
     description = services.describe(drink)
+    keep(ctx, drink, label=f"Deleted: {description}")
     drink.delete()
     return ToolResult(True, f"Deleted {description}", {"drink_id": args.drink_id})
 
@@ -180,7 +182,7 @@ def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
 class WaterTracker(Tracker):
     slug = "water"
     name = "Water"
-    version = "0.4.0"
+    version = "0.5.0"
     note_amounts = True
     icon = "drop"
     dashboard_order = 45

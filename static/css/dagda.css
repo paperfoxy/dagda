@@ -1572,6 +1572,8 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .hx-dev { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-right: 8px; color: var(--muted); font-size: .66rem; }
 .en-meta .hx-dev { margin: 0; align-self: center; }
 .dv-row .confirm-key { justify-self: end; }
+.dv-cat { display: flex; gap: 8px; align-items: center; grid-column: 1 / -1; }
+.dv-cat .fe-box { flex: 1 1 auto; padding: 6px 10px; }
 .dv-row .confirm-key .btn { padding: 8px 12px; font-size: .78rem; }
 
 /* Out and about (Ben, 5 Dec): kinds grouped into families, each with a colour, used by the
@@ -2485,7 +2487,9 @@ a.cld-note { display: block; padding: 5px 10px 6px; font-size: .95rem; white-spa
 /* Category colours (Settings > Calendar, Ben 8 Dec): sticker, name, hue slider, gym key */
 .st-catlink { margin: 4px 0 10px; }
 .cc-list { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 16px; }
-.cc-row { display: grid; grid-template-columns: 150px minmax(120px, 1fr) minmax(160px, 1.4fr) auto; gap: 12px; align-items: center; }
+.cc-row { display: grid; grid-template-columns: 150px minmax(120px, 1fr) minmax(160px, 1.4fr) auto minmax(150px, 1fr); gap: 12px; align-items: center; }
+.cc-fate select { background: transparent; border: 0; padding: 0; color: var(--lcd-fg); font-family: var(--mono); font-size: .95rem; width: 100%; min-width: 0; }
+.cc-fate select option { color: #111; }
 .cc-stick { display: block; padding: 8px 10px; font-size: .95rem; text-align: center; }
 .cc-stick small { margin-top: 2px; }
 .cc-hue { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; }
@@ -2498,7 +2502,7 @@ a.cld-note { display: block; padding: 5px 10px 6px; font-size: .95rem; white-spa
 .cc-gym.is-down { color: var(--k-gym); }
 @media (max-width: 640px) {
   .cc-row { grid-template-columns: 110px 1fr; }
-  .cc-hue { grid-column: 1 / -1; }
+  .cc-hue, .cc-fate { grid-column: 1 / -1; }
 }
 
 /* Stickers in several categories (Ben, 8 Dec, picked C2): the main category's sticker on

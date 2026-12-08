@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from django import forms
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -143,12 +143,18 @@ def _apply(e: Event, data: dict) -> None:
     if e.rrule and day != e.first_day:  # a monthly rule names its date: move it too
         e.rrule = repeats.moved_rule(e.rrule, day)
     tz = timezone.get_current_timezone()
+    was_start, was_end = timezone.localtime(e.start), timezone.localtime(e.end)
     if data["all_day"]:
         e.start = services.midnight(day)
         e.end = services.midnight(data["last_date"] + timedelta(days=1))
     else:
         e.start = datetime.combine(day, data["start"], tz)
-        e.end = datetime.combine(day, data["end"], tz)
+        end_day = day
+        if not e.all_day and data["end"] == was_end.time().replace(second=0, microsecond=0):
+            # end time untouched: keep how many days it runs over, so Fri 22:00 to Sun
+            # 02:00 stays that way (the form only has one date for timed events; review 5)
+            end_day = day + (was_end.date() - was_start.date())
+        e.end = datetime.combine(end_day, data["end"], tz)
         if e.end <= e.start:
             e.end += timedelta(days=1)  # 22:00 to 01:00 runs past midnight
     e.all_day = data["all_day"]
@@ -272,6 +278,22 @@ def feed_add(request):
 
 
 @require_POST
+def feed_category(request, pk: int):
+    """A read-only calendar's default category (Q2, review 5): what its uncategorised
+    events are filed under. Blank clears it."""
+    cal = get_object_or_404(Calendar, pk=pk, is_default=False)
+    names = categories.split(request.POST.get("category", ""))
+    cal.default_category = categories.get_or_make(names[0])[0] if names else None
+    cal.save(update_fields=["default_category"])
+    n = feeds.file_under_default(cal)
+    if cal.default_category:
+        messages.success(
+            request, f"{cal.name}: filed under {cal.default_category.name} ({n} events sorted)."
+        )
+    return _back()
+
+
+@require_POST
 def feed_toggle(request, pk: int):
     cal = get_object_or_404(Calendar, pk=pk, is_default=False)
     cal.shown = not cal.shown
@@ -315,7 +337,12 @@ def settings_context() -> dict:
         "waiting": Event.objects.filter(dirty=True, calendar__is_default=True).count()
         if sync.enabled()
         else 0,
-        "feeds": list(Calendar.objects.exclude(feed_url="").annotate(n=Count("events"))),
+        "feeds": list(
+            Calendar.objects.exclude(feed_url="")
+            .select_related("default_category")
+            .annotate(n=Count("events"))
+        ),
+        "categories": list(Category.objects.order_by("name")),
     }
 
 
@@ -327,6 +354,7 @@ def category_list(request):
     if request.method == "POST":
         taken = {c.name.casefold(): c.pk for c in cats}
         changed = 0
+        renamed: list[int] = []
         for c in cats:
             name = " ".join(request.POST.get(f"name-{c.pk}", c.name).split())[:40] or c.name
             if taken.get(name.casefold(), c.pk) != c.pk:
@@ -338,11 +366,34 @@ def category_list(request):
                 hue = c.hue
             gym = request.POST.get(f"gym-{c.pk}") == "on"
             if (name, hue, gym) != (c.name, c.hue, c.is_gym):
+                if name != c.name:  # the phone must get the new name too (review 5)
+                    renamed.append(c.pk)
                 taken.pop(c.name.casefold(), None)
                 taken[name.casefold()] = c.pk
                 c.name, c.hue, c.is_gym = name, hue, gym
                 c.save(update_fields=["name", "hue", "is_gym"])
                 changed += 1
+        # Q3 (review 5): "fold into" another category, or delete
+        folded = 0
+        for c in cats:
+            fate = request.POST.get(f"fate-{c.pk}", "")
+            if fate == "delete":
+                categories.delete(c)
+                folded += 1
+            elif fate.isdigit() and int(fate) != c.pk:
+                into = Category.objects.filter(pk=int(fate)).first()
+                if into is not None:
+                    categories.merge(c, into)
+                    folded += 1
+        if folded:
+            messages.success(
+                request, f"{folded} categor{'y' if folded == 1 else 'ies'} merged or deleted."
+            )
+        if renamed:
+            Event.objects.filter(
+                Q(category__in=renamed) | Q(also__in=renamed), calendar__is_default=True
+            ).update(dirty=True)
+            sync.flush_quietly()
         if changed:
             messages.success(request, f"Saved {changed} categor{'y' if changed == 1 else 'ies'}.")
         return redirect("calendar:categories")

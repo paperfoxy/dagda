@@ -20,7 +20,9 @@ def test_shared_rules_forbid_invented_numbers():
     assert "Never invent numbers the person did not give" in system
     assert '"Use your best estimate"' in system
     assert "Choices come only from the records" in system
-    assert "a saved recipe as written" in system
+    # recipes are Meals' own business (review 5, P5)
+    assert "recipe" not in system
+    assert "the recipe as written" in MealsTracker().guidance_for("change")
     # Question tasks never save, so they don't get the asking rule.
     ask = prompts.task_system(name="Exercise", mode="ask", guidance="")
     assert "Never invent numbers" not in ask

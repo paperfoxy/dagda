@@ -338,6 +338,10 @@ class MealItem(models.Model):
             return label  # "1 banana", not "1 × 1 banana"
         return f"{self.servings:g} × {label}"
 
+    def after_restore(self) -> None:
+        """Undoing a move into a new dish leaves that dish empty: tidy it away."""
+        Dish.objects.filter(meal_id=self.meal_id, items__isnull=True).delete()
+
 
 class RecipeRating(models.Model):
     """How much you liked a recipe, out of 5, with notes. Every rating is kept (dated), so

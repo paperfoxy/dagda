@@ -231,3 +231,26 @@ def test_calendar_check_can_make_the_calendar(radicale, settings):
     dav = caldav.DAVClient(radicale, username="ben", password="x", require_tls=False)
     names = [c.get_display_name() for c in dav.principal().calendars()]
     assert "Dagda" in names
+
+
+def test_a_failed_pull_keeps_what_was_pushed(server, monkeypatch):
+    """Review 5: pushes are saved as they land, so a pull that fails afterwards doesn't
+    make the next round see its own push as a phone change (a false conflict)."""
+    Event.objects.create(
+        calendar=Calendar.default(),
+        title="Dentist",
+        start=timezone.make_aware(datetime(2026, 12, 9, 15)),
+        end=timezone.make_aware(datetime(2026, 12, 9, 16)),
+        dirty=True,
+    )
+
+    def broken(dav=None):
+        raise RuntimeError("server went away")
+
+    monkeypatch.setattr(sync, "pull", broken)
+    assert not sync.run()["ok"]
+    e = Event.objects.get()
+    assert e.href and e.etag and not e.dirty
+    monkeypatch.undo()
+    assert sync.run()["ok"]
+    assert not Alert.objects.filter(kind="calendar.conflict").exists()

@@ -24,9 +24,14 @@
           </div>
           <form method="post" action="{% url 'calendar:feed_toggle' f.pk %}">{% csrf_token %}<button type="submit" class="btn sm">{% if f.shown %}Hide{% else %}Show{% endif %}</button></form>
           {% url 'calendar:feed_delete' f.pk as del_url %}{% include "includes/confirm_key.html" with url=del_url label="Remove" icon="trash" danger=True hint="Only Dagda's copy goes; the calendar itself is untouched." %}
+          <form method="post" action="{% url 'calendar:feed_category' f.pk %}" class="dv-cat">{% csrf_token %}
+            <label class="lcd fe-box"><span class="lcd-label">category for all</span><input type="text" name="category" maxlength="40" value="{{ f.default_category.name|default:'' }}" placeholder="none: brigit asks" list="cal-cat-names"></label>
+            <button type="submit" class="btn sm">Set</button>
+          </form>
         </div>
       {% endfor %}
     </div>
+    <datalist id="cal-cat-names">{% for c in cal.categories %}<option value="{{ c.name }}">{% endfor %}</datalist>
   {% else %}
     <p class="muted small">None. Add a calendar's .ics link (a Google calendar's “secret address in iCal format”, or another Radicale calendar) to see it here and let brigit know when you're busy. Dagda only reads it.</p>
   {% endif %}

@@ -26,6 +26,11 @@ as gym (lamps and missed-gym days).
               <label class="lcd fe-box cc-name"><span class="lcd-label">name</span><input type="text" name="name-{{ c.pk }}" value="{{ c.name }}" maxlength="40" data-cc-name></label>
               <label class="lcd cc-hue"><span class="lcd-label">colour</span><input type="range" name="hue-{{ c.pk }}" min="0" max="359" value="{{ c.hue }}" data-cc-hue aria-label="{{ c.name }} colour"></label>
               <label class="key fl-key cc-gym{% if c.is_gym %} is-down{% endif %}" title="Counts as gym: lights the gym lamps and missed-gym days"><input type="checkbox" name="gym-{{ c.pk }}"{% if c.is_gym %} checked{% endif %} data-cc-gym><i class="ph ph-barbell" aria-hidden="true"></i> Gym</label>
+              <label class="lcd fe-box cc-fate"><span class="lcd-label">merge or delete</span><select name="fate-{{ c.pk }}" aria-label="Merge or delete {{ c.name }}">
+                <option value="">Keep</option>
+                {% for o in cats %}{% if o.pk != c.pk %}<option value="{{ o.pk }}">Merge into {{ o.name }}</option>{% endif %}{% endfor %}
+                <option value="delete">Delete (its events go Uncategorised)</option>
+              </select></label>
             </div>
           {% endfor %}
         </div>
@@ -40,6 +45,7 @@ as gym (lamps and missed-gym days).
       <p class="muted small">Every category is one you named. brigit asks which one a new event is, offering the ones you use most, until a category has been used three times; after that it can pick it by itself.</p>
       <p class="muted small">Events from your phone or other calendars with no category sit grey as Uncategorised until brigit sorts them or you answer its question.</p>
       <p class="muted small">A category marked Gym counts towards the gym lamps.</p>
+      <p class="muted small">Merge folds a category into another: its events move across. Delete leaves its events Uncategorised, and brigit doesn't ask about them again. Both happen when you press Save.</p>
     </div></section>
   </aside>
 </div>

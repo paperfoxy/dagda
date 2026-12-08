@@ -7,6 +7,7 @@ from agent.amounts import typed_numbers
 from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE
+from journal.revisions import keep
 from trackers.steps import services
 from trackers.steps.models import StepDay
 
@@ -50,6 +51,9 @@ def _log_steps(ctx: ToolContext, args: LogStepsArgs) -> ToolResult:
             f"Not saved: the phone already sent {synced.count:,} steps for {day:%a %d %b}, "
             "and the phone's count wins. Tell the person.",
         )
+    old = StepDay.objects.filter(day=day, source=StepDay.Source.TYPED).first()
+    if old is not None:  # a new total replaces it: undo brings the old one back (Q4)
+        keep(ctx, old, label=f"Replaced: {services.describe(old)}")
     row, _ = StepDay.objects.update_or_create(
         day=day,
         source=StepDay.Source.TYPED,
@@ -81,6 +85,7 @@ def _delete_steps(ctx: ToolContext, args: StepDayIdArgs) -> ToolResult:
     if row.source != StepDay.Source.TYPED:
         return ToolResult(False, "That total came from the phone; only typed ones can be deleted.")
     description = services.describe(row)
+    keep(ctx, row, label=f"Deleted: {description}")
     row.delete()
     return ToolResult(True, f"Deleted {description}", {"step_day_id": args.step_day_id})
 
@@ -88,7 +93,7 @@ def _delete_steps(ctx: ToolContext, args: StepDayIdArgs) -> ToolResult:
 class StepsTracker(Tracker):
     slug = "steps"
     name = "Steps"
-    version = "0.4.4"
+    version = "0.5.0"
     icon = "footprints"
     dashboard_order = 55
     description = (

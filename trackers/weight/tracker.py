@@ -20,6 +20,7 @@ from agent.contract import (
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE, TIME_WORDS
 from dagda import days
+from journal.revisions import keep
 from trackers.weight import services
 from trackers.weight.models import WeighIn
 
@@ -214,6 +215,7 @@ def _find_weigh_ins(ctx: ToolContext, args: FindWeighInsArgs) -> ToolResult:
 def _delete_weigh_in(ctx: ToolContext, args: WeighInIdArgs) -> ToolResult:
     weigh_in = _get(args.weigh_in_id)
     description = services.describe(weigh_in)
+    keep(ctx, weigh_in, label=f"Deleted: {description}")
     weigh_in.delete()
     return ToolResult(True, f"Deleted {description}", {"weigh_in_id": args.weigh_in_id})
 
@@ -226,6 +228,7 @@ def _update_weigh_in(ctx: ToolContext, args: UpdateWeighInArgs) -> ToolResult:
     unknown = [name for name in args.clear if name not in EXTRAS or name == "fat_pct"]
     if unknown:
         raise ValueError(f"clear takes body composition fields only, not {unknown[0]}.")
+    keep(ctx, weigh_in, label=f"Changed: {services.describe(weigh_in)}")
     local = timezone.localtime(weigh_in.measured_at)
     if args.date is not None or args.time is not None:
         day = resolve_date(args.date, ctx.today) if args.date else days.day_of(local)
@@ -244,7 +247,7 @@ def _update_weigh_in(ctx: ToolContext, args: UpdateWeighInArgs) -> ToolResult:
 class WeightTracker(Tracker):
     slug = "weight"
     name = "Weight"
-    version = "0.6.0"
+    version = "0.7.0"
     icon = "scales"
     dashboard_order = 40
     description = (
