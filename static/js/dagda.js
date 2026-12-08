@@ -854,7 +854,7 @@ document.addEventListener("click", (e) => {
   // random order, not left to right (Ben, 8 Dec)
   const number = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--n", Math.floor(Math.random() * 24)));
   // each sticker peels from an edge picked at random (Ben, 8 Dec)
-  const edges = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.classList.add(["pe-l", "pe-r", "pe-t", "pe-b"][Math.floor(Math.random() * 4)]));
+  const edges = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--pa", `${Math.floor(Math.random() * 360)}deg`));
   document.addEventListener("click", (ev) => {
     const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .monthstrip a[href]");
     if (!a || a.dataset.peeled || a.classList.contains("is-down") || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;

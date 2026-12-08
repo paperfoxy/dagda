@@ -2302,7 +2302,7 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
    just above, a little larger with a soft lifted shadow, and settles flat onto the glass. */
 @keyframes cal-stick { 0% { opacity: 0; transform: translate(3px, -6px) scale(1.08) rotate(calc(var(--tilt, 0) * .1deg + 2deg)); box-shadow: 0 12px 16px rgba(0,0,0,.3); }
   25% { opacity: 1; } 100% { opacity: 1; transform: rotate(calc(var(--tilt, 0) * .1deg)); } }
-/* Taking a sticker off (Ben, 8 Dec): peeled from an edge picked at random. The fold line
+/* Taking a sticker off (Ben, 8 Dec): peeled from a random angle (edge or corner). The fold line
    runs across from that edge and the peeled part curls back over the sticker as a flap, the
    pale back of the paper with a shadow at the fold, until the whole sticker has come away. */
 @property --peel { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
@@ -2326,21 +2326,12 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .cal-page.is-arriving a.cal-sticker { animation-delay: calc(900ms + var(--n, 0) * 22ms); }
 .cal-chip.cal-sticker, a.cal-ticket.cal-sticker { position: relative; }
 .cal-page.is-peeling a.cal-sticker { animation: cal-peel-go .5s cubic-bezier(.5, 0, .8, .6) forwards; animation-delay: calc(var(--n, 0) * 6ms); pointer-events: none; overflow: visible; }
-.cal-page.is-peeling a.cal-sticker::after { content: ""; position: absolute; pointer-events: none; z-index: 3; border-radius: 3px;
-  --back: color-mix(in srgb, var(--st, #fff0a8) 45%, #fffdf6); }
-.cal-page.is-peeling a.cal-sticker.pe-l { clip-path: inset(-20px -20px -20px var(--peel)); }
-.cal-page.is-peeling a.cal-sticker.pe-l::after { top: 0; bottom: 0; left: var(--peel); width: min(var(--peel), 46%);
-  background: linear-gradient(to right, rgba(0,0,0,.3), var(--back) 22%, var(--back) 80%, color-mix(in srgb, var(--back) 80%, #fff)); box-shadow: 4px 2px 6px rgba(0,0,0,.35); }
-.cal-page.is-peeling a.cal-sticker.pe-r { clip-path: inset(-20px var(--peel) -20px -20px); }
-.cal-page.is-peeling a.cal-sticker.pe-r::after { top: 0; bottom: 0; right: var(--peel); width: min(var(--peel), 46%);
-  background: linear-gradient(to left, rgba(0,0,0,.3), var(--back) 22%, var(--back) 80%, color-mix(in srgb, var(--back) 80%, #fff)); box-shadow: -4px 2px 6px rgba(0,0,0,.35); }
-.cal-page.is-peeling a.cal-sticker.pe-t { clip-path: inset(var(--peel) -20px -20px -20px); }
-.cal-page.is-peeling a.cal-sticker.pe-t::after { left: 0; right: 0; top: var(--peel); height: min(var(--peel), 46%);
-  background: linear-gradient(to bottom, rgba(0,0,0,.3), var(--back) 22%, var(--back) 80%, color-mix(in srgb, var(--back) 80%, #fff)); box-shadow: 1px 4px 6px rgba(0,0,0,.35); }
-.cal-page.is-peeling a.cal-sticker.pe-b { clip-path: inset(-20px -20px var(--peel) -20px); }
-.cal-page.is-peeling a.cal-sticker.pe-b::after { left: 0; right: 0; bottom: var(--peel); height: min(var(--peel), 46%);
-  background: linear-gradient(to top, rgba(0,0,0,.3), var(--back) 22%, var(--back) 80%, color-mix(in srgb, var(--back) 80%, #fff)); box-shadow: 1px -4px 6px rgba(0,0,0,.35); }
-.cal-page.is-peeling a.cal-gymst::after { border-radius: 50%; --back: rgba(235, 245, 255, .32); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.cal-page.is-peeling a.cal-sticker { mask-image: linear-gradient(var(--pa, 90deg), transparent var(--peel), #000 var(--peel)); mask-clip: no-clip; }
+.cal-page.is-peeling a.cal-sticker::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; border-radius: inherit;
+  --back: color-mix(in srgb, var(--st, #fff0a8) 45%, #fffdf6);
+  background: linear-gradient(var(--pa, 90deg), transparent var(--peel), rgba(0,0,0,.32) var(--peel), var(--back) calc(var(--peel) + 4%), var(--back) calc(var(--peel) * 2 - 3%), color-mix(in srgb, var(--back) 70%, #fff) calc(var(--peel) * 2 - .5%), transparent calc(var(--peel) * 2));
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.cal-page.is-peeling a.cal-gymst::after { --back: rgba(235, 245, 255, .32); }
 /* Turning the month (Ben, 8 Dec): the date numbers redraw like an old LCD. The old ones
    fade slowly away while the stickers peel; the new ones come up faint and settle, a row at a
    time from the top. */
