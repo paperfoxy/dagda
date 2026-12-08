@@ -56,7 +56,6 @@ def day_view(request, day: str | None = None):
             "gauges": gauges(totals.total, targets),
             "week": week_glance(the_day, targets),
             "left": left_to_go(totals.total, targets),
-            "quick_adds": quick_adds() if the_day == today else [],
             "water": water_gauge(the_day, request.user),
         },
     )
@@ -369,24 +368,6 @@ def suggest_food(total, targets: dict[str, int]) -> dict | None:
         return None
     _, food, amount, gives, kcal = best
     return {"food": food, "amount": amount, "gives": round(gives), "kcal": round(kcal), "key": key}
-
-
-def quick_adds(limit: int = 12) -> list[dict]:
-    """Keys for the dishes and foods logged most often. Each sends the last amount
-    used, as an entry, the same as typing it on the dashboard. The page shows as
-    many as fit the screen."""
-    keys = []
-    dishes = Dish.objects.values("name").annotate(uses=Count("id")).order_by("-uses", "name")[:2]
-    for dish in dishes:
-        keys.append({"label": dish["name"], "text": dish["name"].lower()})
-    for food in common_foods(limit):
-        last = food.meal_items.filter(dish=None).order_by("-id").first()
-        if last is None:
-            continue
-        keys.append({"label": food.name, "text": str(last)})
-        if len(keys) >= limit:
-            break
-    return keys
 
 
 def common_foods(limit: int = 8) -> list[Food]:

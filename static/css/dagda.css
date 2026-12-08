@@ -371,18 +371,15 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
   .weekstrip .drum .daykey.is-selected .dhead { gap: 3px; }
 }
 
-/* Meals side third: the week at a glance on top, what's left and quick add below. */
+/* Meals side third: the week at a glance on top, what's left and Add meal below. */
 .split-side { display: flex; flex-direction: column; gap: 16px; }
 @media (max-width: 1199px) { .split-side { display: none; } } /* restate: the rule above came after the first one and undid it */
 /* On desktop the side third fills the screen height and stays put while the meals
-   scroll; the left-today panel takes the rest and quick add keys fill what's left. */
+   scroll; This week takes the room the left-today and Add meal cards leave. */
 @media (min-width: 1200px) {
   .split-side { position: sticky; top: 16px; height: calc(100dvh - var(--topbar-h, 70px) - 40px); min-height: 520px; }
   .split-side .weekpanel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .split-side .weekchart { flex: 1; height: auto; min-height: 140px; }
-  .split-side .leftpanel { flex: 1.5; min-height: 0; display: flex; flex-direction: column; }
-  .split-side .quickkeys { grid-auto-rows: minmax(52px, 68px); }
-  .split-side .quickkeys { flex: 1; min-height: 0; overflow: hidden; align-content: start; }
 }
 .split-side > .card + .card { margin-top: 0; }
 .sidepanel h2 { margin: 0 0 10px; }
@@ -408,13 +405,6 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .left-row.is-over .left-value, .left-row.is-over .left-word { color: var(--over, var(--error)); }
 .left-kcal { --seg-on: var(--kcal, var(--lcd-fg)); } .left-carbs { --seg-on: var(--carbs); } .left-fat { --seg-on: var(--fat); } .left-protein { --seg-on: var(--protein); }
 .suggestion { margin: 10px 0 0; font-size: .9rem; color: var(--muted); }
-.quick-title { margin: 16px 0 8px; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.quickkeys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.quickkey { margin: 0; min-width: 0; }
-.quickkey .key { width: 100%; padding: 10px 8px; font-weight: 700; text-align: center; cursor: pointer; border: 1px solid var(--border); border-radius: calc(var(--radius) * .6); background: var(--card); color: var(--text);
-  height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.quickkey.sent .key { animation: keysent .9s ease-out; }
-@keyframes keysent { 0% { background: var(--ok); color: var(--on-accent); } 100% { } }
 
 /* Dashboard Meals card: the meals page gauges, shrunk to the card, with today's
    meals listed underneath. */
@@ -2598,6 +2588,8 @@ body.log-open .logdock-backdrop { display: block; }
   .logdock .logdock-card::before { content: none; }
   .logdock-backdrop, body.log-open .logdock-backdrop { display: none; }
   #page:has(~ .logdock) { padding-bottom: 110px; }
+  /* the sticky side third ends above the docked log bar, so its last card isn't hidden */
+  #page:has(~ .logdock) .split-side { height: calc(100dvh - var(--topbar-h, 70px) - 40px - 110px); }
 }
 @media (min-width: 641px) and (max-width: 1199px) {
   .logdock-tab { display: inline-grid; place-items: center; position: fixed; left: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 58;
@@ -2751,10 +2743,10 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
   background: var(--lcd-fg); box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.35), 0 0 4px color-mix(in srgb, var(--lcd-fg) 70%, transparent); }
 @media (max-width: 640px) { .brand-wrap { padding: 0 0 0 calc(var(--proc) + 8px); } }
 
-/* Manual meals and foods (PR 157). Add meal is a wide key under quick add in the meals
+/* Manual meals and foods (PR 157). Add meal is its own card under Left today in the meals
    day page's side third; New food / New recipe keys sit on the list titles;
    meal pages get add rows (LCD search + amount), a fresh row after each pick. */
-.addmeal-key { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; margin-top: 14px; text-decoration: none; }
+.addmeal-key { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; margin-top: 4px; text-decoration: none; }
 .fl-titlerow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .fl-titlerow .day-title { margin-bottom: 0; }
 .fl-new { white-space: nowrap; }
