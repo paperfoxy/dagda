@@ -70,12 +70,19 @@ def _grid(
     week: date, events, did, today: date, now: datetime, show_did: bool, off: set[date]
 ) -> dict:
     lo, hi = GRID_FROM, GRID_TO
+    last = week + timedelta(days=6)
     for e in events:
-        if not e.all_day:
-            lo = min(lo, timezone.localtime(e.start).hour)
-            hi = max(
-                hi, timezone.localtime(e.end).hour + (1 if timezone.localtime(e.end).minute else 0)
-            )
+        if e.all_day:
+            continue
+        s, f = timezone.localtime(e.start), timezone.localtime(e.end)
+        if e.first_day == e.last_day:
+            lo, hi = min(lo, s.hour), max(hi, f.hour + (1 if f.minute else 0))
+            continue
+        # over more than a day: room for where it starts and where it ends (Ben, 8 Dec)
+        if week <= e.first_day <= last:
+            lo, hi = min(lo, s.hour), max(hi, s.hour + 1)
+        if week <= e.last_day <= last and f.date() == e.last_day:
+            lo, hi = min(lo, max(f.hour - 1, 0)), max(hi, f.hour + (1 if f.minute else 0))
     hi = min(hi, 24)
     span = (hi - lo) * 60
     cols = []
@@ -87,19 +94,33 @@ def _grid(
                 if e.first_day <= d <= e.last_day:
                     allday.append(e)
                 continue
-            s, f = timezone.localtime(e.start), timezone.localtime(e.end)
-            if s.date() != d:
+            if not e.first_day <= d <= e.last_day:
                 continue
-            top = ((s.hour - lo) * 60 + s.minute) / span * 100
-            height = max(e.minutes, 55) / span * 100  # a sticker needs room for its words
+            s, f = timezone.localtime(e.start), timezone.localtime(e.end)
+            # one sticker a day filling the time it covers that day (Ben, 8 Dec)
+            multi = e.first_day != e.last_day
+            a = s.hour * 60 + s.minute if d == e.first_day else lo * 60
+            z = (f.date() - d).days * 1440 + f.hour * 60 + f.minute if d == e.last_day else hi * 60
+            a, z = max(a, lo * 60), min(z, hi * 60)
+            mins = z - a if multi else max(e.minutes, 55)  # a sticker needs room for its words
+            if not multi:
+                label = f"{s:%H:%M}"
+            elif d == e.first_day:
+                label = f"{s:%H:%M} →"
+            elif d == e.last_day:
+                label = f"→ {f:%H:%M}"
+            else:
+                label = f"{s:%a %H:%M} → {f:%a %H:%M}"
             blocks.append(
                 {
                     "e": e,
-                    "top": round(top, 2),
-                    "height": round(height, 2),
-                    "time": f"{s:%H:%M}",
-                    "tilt": _tilt(e.pk, d) // 3,
+                    "top": round((a - lo * 60) / span * 100, 2),
+                    "height": round(mins / span * 100, 2),
+                    "time": label,
+                    "tilt": 0 if multi else _tilt(e.pk, d) // 3,  # a day's pieces line up
                     "end": f"{f:%H:%M}",
+                    "from_before": multi and d != e.first_day,
+                    "goes_on": multi and d != e.last_day,
                 }
             )
         ghosts = []
@@ -129,7 +150,51 @@ def _grid(
             }
         )
     hours = [{"h": h, "y": round((h - lo) * 60 / span * 100, 2)} for h in range(lo, hi)]
-    return {"cols": cols, "hours": hours, "any_allday": any(c["allday"] for c in cols)}
+    return {
+        "cols": cols,
+        "hours": hours,
+        "any_allday": any(c["allday"] for c in cols),
+        "allday": _allday_row(week, events),
+    }
+
+
+def _allday_row(week: date, events) -> list[dict]:
+    """The week's all-day row (Ben, 8 Dec): one long sticker across the days it covers,
+    stacked in rows so they never overlap; cut square where it runs on past the week."""
+    last = week + timedelta(days=6)
+    rows: list[date] = []
+    out = []
+    for e in sorted((e for e in events if e.all_day), key=lambda e: (e.first_day, -e.minutes)):
+        a, b = max(e.first_day, week), min(e.last_day, last)
+        if a > b:
+            continue
+        row = next((i for i, upto in enumerate(rows) if upto < a), len(rows))
+        if row == len(rows):
+            rows.append(b)
+        else:
+            rows[row] = b
+        out.append(
+            {
+                "e": e,
+                "c0": (a - week).days + 2,
+                "c1": (b - week).days + 3,
+                "row": row + 1,
+                "wide": b > a,
+                "cut_l": e.first_day < week,
+                "cut_r": e.last_day > last,
+                "on": a,
+            }
+        )
+    for a in out:
+        a["shift"] = a["row"] - 1 - (len(rows) - 1) / 2  # spread up and down from the middle
+        a["tilt"] = _tilt(a["e"].pk, a["on"]) // 3
+    return out
+
+
+def _on_day(e, d: date) -> int:
+    """Minutes of a timed event that fall on day d (an event over midnight is split)."""
+    a, z = max(e.start, services.midnight(d)), min(e.end, services.midnight(d + timedelta(days=1)))
+    return max(0, round((z - a).total_seconds() / 60))
 
 
 def _away(day: date, today: date) -> str:
@@ -161,7 +226,7 @@ def _side(today: date, now: datetime, week: date, off: set[date], did: dict) -> 
     for i in range(7):
         d = week + timedelta(days=i)
         es = [e for e in week_events if e.first_day <= d <= e.last_day]
-        busy = sum(e.minutes for e in es if not e.all_day)
+        busy = sum(_on_day(e, d) for e in es if not e.all_day)
         glance.append(
             {
                 "day": d,
@@ -237,7 +302,7 @@ def _month(first: date, today: date) -> dict:
             gym = gym_e is not None
             # gym is its own small barbell sticker; tape and straddling stickers sit on the grid
             notes = [e for e in es if e.kind != "gym" and id(e) not in laid]
-            busy = sum(e.minutes for e in es if not e.all_day)
+            busy = sum(_on_day(e, d) for e in es if not e.all_day)
             row.append(
                 {
                     "day": d,

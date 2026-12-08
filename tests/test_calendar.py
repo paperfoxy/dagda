@@ -694,3 +694,43 @@ def test_month_tape_and_straddling_stickers(user):
     shown = lambda d: [s["e"].title for s in cells[d]["shown"]]  # noqa: E731
     assert shown(date(2026, 12, 12)) == [] and shown(date(2026, 12, 20)) == []
     assert shown(date(2026, 12, 13)) == ["Late one"] and shown(date(2026, 12, 14)) == ["Late one"]
+
+
+def test_week_splits_timed_days_and_lays_all_day_across(user):
+    """Ben, 8 Dec: a timed event over several days is a sticker a day filling its time; an
+    all-day one is one long sticker across its days in the all-day row."""
+    from trackers.calendar.models import Calendar
+    from trackers.calendar.page import _grid
+
+    tz = timezone.get_current_timezone()
+
+    def add(title, start, hours, all_day=False):
+        s = datetime(*start, tzinfo=tz)
+        return Event.objects.create(
+            calendar=Calendar.default(),
+            user=user,
+            title=title,
+            start=s,
+            end=s + timedelta(hours=hours),
+            all_day=all_day,
+            kind="work",
+        )
+
+    add("Office days", (2026, 12, 8, 9), 56)  # Tue 09:00 to Thu 17:00
+    add("Leave", (2026, 12, 9), 48, all_day=True)  # Wed and Thu
+    add("Trip", (2026, 12, 12), 72, all_day=True)  # Sat to Mon: runs past the week
+    g = _grid(MON, list(services.between(MON, MON + timedelta(days=6))), {}, MON, NOW, False, set())
+    pieces = [
+        (c["day"].day, b["time"], b["from_before"], b["goes_on"])
+        for c in g["cols"]
+        for b in c["blocks"]
+    ]
+    assert pieces == [
+        (8, "09:00 →", False, True),
+        (9, "Tue 09:00 → Thu 17:00", True, True),
+        (10, "→ 17:00", True, False),
+    ]
+    mid = g["cols"][2]["blocks"][0]
+    assert mid["top"] == 0 and mid["height"] == 100
+    row = [(a["e"].title, a["c0"], a["c1"], a["cut_r"]) for a in g["allday"]]
+    assert row == [("Leave", 4, 6, False), ("Trip", 7, 9, True)]

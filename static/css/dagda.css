@@ -2048,7 +2048,20 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 .cal-dh b { color: var(--lcd-fg); font-family: var(--head, inherit); }
 .cal-dh.is-today { color: var(--lcd-fg); }
 .cal-allday { padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 15%, transparent); }
-.cal-allday > div { display: flex; flex-direction: column; gap: 2px; }
+/* the all-day row never grows (Ben, 8 Dec): more stickers overlap, spilling up over the day
+   names and down over the top of the hours */
+.cal-allday { position: relative; z-index: 3; }
+.cal-allday .cal-hl { grid-column: 1; grid-row: 1; }
+.cal-allday > a.cal-chip { grid-row: 1; position: relative; translate: 0 calc(var(--shift, 0) * 11px); }
+.cal-allday > a.cal-chip:hover { z-index: 6; }
+/* all day over several days: one long sticker across them (Ben, 8 Dec) */
+.cal-allday > a.cal-chip { min-width: 0; text-overflow: ellipsis; }
+.cal-allday > a.cal-chip small { display: inline; font-size: .85em; margin-left: .4em; }
+.cal-allday > a.cal-chip.is-cut-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cal-allday > a.cal-chip.is-cut-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* timed over several days: a sticker a day, square where it runs on (Ben, 8 Dec) */
+.cal-block.cal-sticker.is-from { border-top-left-radius: 0; border-top-right-radius: 0; }
+.cal-block.cal-sticker.is-on { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .cal-hl { font-size: .58rem; text-transform: uppercase; color: var(--lcd-dim); align-self: center; }
 .cal-chip { font-size: .7rem; padding: 1px 5px; border-radius: 3px; background: color-mix(in srgb, var(--kc) 28%, transparent); border-left: 3px solid var(--kc); color: var(--lcd-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-gbody { display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 3px; height: 620px; position: relative; border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 15%, transparent); }
