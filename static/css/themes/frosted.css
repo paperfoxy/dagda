@@ -89,3 +89,6 @@ button { white-space: nowrap; }
 .hdr-app { color: rgba(255,255,255,.55); } .hdr-app:hover, .hdr-app:focus-visible { color: rgba(255,255,255,.85); }
 .hdr-app[aria-current="page"] { color: #fff; text-shadow: 0 0 10px var(--accent); }
 .hdr-app[aria-current="page"] .ph { filter: drop-shadow(0 0 6px var(--accent)); }
+/* Phone dock: frosted like the top bar. */
+@media (max-width: 640px) { .dock { background: rgba(20,12,45,.7); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .dock-app { color: rgba(255,255,255,.55); } .dock-app[aria-current="page"] { color: #fff; filter: drop-shadow(0 0 6px var(--accent)); } }

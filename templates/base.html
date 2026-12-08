@@ -54,5 +54,12 @@
     {% endfor %}
     {% block content %}{% endblock %}
   </main>
+  {% if user.is_authenticated %}
+  <nav class="dock" aria-label="Apps">
+    <div class="dock-side">{% for app in apps_left %}{% include "includes/dock_app.html" %}{% endfor %}</div>
+    <button type="button" class="dock-log" data-logdock-toggle title="Log something" aria-label="Log something"><i class="ph ph-pen-nib" aria-hidden="true"></i></button>
+    <div class="dock-side">{% for app in apps_right %}{% include "includes/dock_app.html" %}{% endfor %}</div>
+  </nav>
+  {% endif %}
 </body>
 </html>

@@ -338,3 +338,16 @@ textarea { background-image: var(--crt-mask); background-size: 3px 3px; backgrou
 .hdr-app:hover, .hdr-app:focus-visible { color: var(--mustard); }
 .hdr-app[aria-current="page"] { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); }
 .hdr-app[aria-current="page"] .ph { filter: drop-shadow(0 0 5px rgba(255,179,64,.6)); }
+
+/* Phone dock: the header's dark deck along the bottom, tape stripes on its top edge,
+   the log key a big orange button ringed in mustard. */
+@media (max-width: 640px) {
+  .dock { background: #2b2420; border-top: 0; padding-top: 8px; box-shadow: 0 -4px 10px rgba(40,25,10,.25); }
+  .dock::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px;
+    background: linear-gradient(to top, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
+  .dock-app { color: #b9ab8c; }
+  .dock-app:hover, .dock-app:focus-visible { color: var(--mustard); }
+  .dock-app[aria-current="page"] { color: var(--amber); }
+  .dock-app[aria-current="page"] .ph { filter: drop-shadow(0 0 5px rgba(255,179,64,.6)); }
+  .dock-log { border: 4px solid #2b2420; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b, 0 0 0 3px var(--mustard); }
+}

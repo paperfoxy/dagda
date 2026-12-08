@@ -206,3 +206,17 @@ def test_login_page_uses_lcd_inputs(client):
     page = client.get("/login/").content.decode()
     assert 'class="lcd fe-box lg-box"' in page
     assert 'name="next"' in page
+
+
+def test_phone_dock_carries_the_apps_and_a_log_key(logged_in):
+    page = logged_in.get(reverse("exercise:workout_list")).content.decode()
+    dock = page[page.index('<nav class="dock"') :]
+    dock = dock[: dock.index("</nav>")]
+    for name in ("Calendar", "Meals", "Body", "Activity", "Gym", "Out &amp; about"):
+        assert f'aria-label="{name}"' in dock
+    assert "data-logdock-toggle" in dock
+    assert 'aria-label="Gym" aria-current="page"' in dock
+
+
+def test_no_dock_when_logged_out(client):
+    assert 'class="dock"' not in client.get(reverse("login")).content.decode()
