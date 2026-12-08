@@ -13,7 +13,7 @@ shows the values as saved, and what saving changes.
   {% if food.is_recipe %}
     <section class="card"><div class="panel">
       <h1 class="day-title">{{ food.name }}</h1>
-      <p class="muted">A recipe. Its values come from its ingredients ({{ food.values.label }} {{ food.basis_label }}); change them by typing on the dashboard, e.g. "update the chilli recipe: ...".</p>
+      <p class="muted">A recipe. Its values come from its ingredients ({{ food.values.label }} {{ food.basis_label }}); change them by typing in the log bar, e.g. "update the chilli recipe: ...".</p>
     </div></section>
   {% else %}
   <form method="post" id="food-form" class="card mealcard-full" data-live-ring><div class="panel">

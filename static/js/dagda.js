@@ -1010,20 +1010,22 @@ document.addEventListener("click", (e) => {
   });
 })();
 
-// MOCK: the log bar on every page. The tab (A) or header pen key (C) opens it;
-// tapping outside closes it; after a send it flashes and tucks itself away.
+// The log bar drawer on every page but the dashboard. Anything marked
+// [data-logdock-toggle] (the bottom tab, the phone dock's log key) opens it; tapping
+// outside or Escape closes it; after a send it flashes and tucks itself away.
 (() => {
   const set = (open) => {
+    if (!document.querySelector(".logdock")) return;
     document.body.classList.toggle("log-open", open);
-    document.querySelectorAll("[data-logdock-toggle][aria-expanded]").forEach((b) => b.setAttribute("aria-expanded", String(open)));
+    document.querySelectorAll(".logdock-tab").forEach((b) => b.setAttribute("aria-expanded", String(open)));
     const box = document.querySelector(".logdock textarea");
-    if (open && box) setTimeout(() => box.focus(), 120);
+    if (open && box) setTimeout(() => box.focus({ preventScroll: true }), 150);
   };
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-logdock-toggle]")) set(!document.body.classList.contains("log-open"));
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
-  document.addEventListener("dagda:logged", () => {
-    if (document.documentElement.dataset.logv !== "b" && document.querySelector(".logdock")) setTimeout(() => set(false), 650);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("log-open")) set(false); });
+  document.addEventListener("dagda:logged", (e) => {
+    if (e.target.closest && e.target.closest(".logdock")) setTimeout(() => set(false), 650);
   });
 })();

@@ -30,7 +30,7 @@ steps side by side under sleep. Side third: last night, then 12-week fat and mus
             {% for m in weight.months %}<span class="bd-month" style="left: {{ m.x }}%">{{ m.label }}</span>{% endfor %}
           </div></div>
         {% else %}
-          <div class="lcd bd-chart bd-nochart"><p>No weigh-ins in the last 12 weeks. Log one in the box on the dashboard, e.g. "weighed 82.4kg", with any body fat or muscle figures from the scales.</p></div>
+          <div class="lcd bd-chart bd-nochart"><p>No weigh-ins in the last 12 weeks. Log one in the log bar, e.g. "weighed 82.4kg", with any body fat or muscle figures from the scales.</p></div>
         {% endif %}
         <div class="bd-read">
           <div class="lcd bd-now"><span class="bd-big">{% if weight.latest %}{{ weight.latest.weight_kg }}{% else %}–{% endif %}</span><span class="bd-unit">kg</span><span class="bd-when">{% if weight.latest %}{{ weight.latest.day|date:"D j M" }}{% else %}no weigh-in yet{% endif %}</span></div>
