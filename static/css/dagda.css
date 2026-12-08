@@ -2341,6 +2341,31 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .cal-page.is-peeling:not(.is-switching) .cal-wnum { animation: cal-num-out .38s ease-in forwards; }
 .cal-wall .cal-wnum { animation: cal-num-in .5s calc(var(--r, 0) * 55ms) steps(6, end) backwards; }
 @media (prefers-reduced-motion: reduce) { .cal-wall .cal-wnum, .cal-page.is-peeling .cal-wnum { animation: none; } }
+/* Turning the week (Ben, 8 Dec): the day names and dates fade out and redraw left to right,
+   and a day whose colour changes (holiday, today, outside the month) is redrawn top-down in
+   line bands, the old colour giving way to the new one, like an old LCD. */
+.cal-page.is-peeling:not(.is-switching) .cal-ghead .cal-dh { animation: cal-num-out .38s ease-in forwards; }
+.cal-page.is-turning .cal-ghead .cal-dh { animation: cal-num-in .5s calc(var(--c, 0) * 55ms) steps(6, end) backwards; }
+.cal-col.is-recolour, .cal-wcell.is-recolour { background: none; isolation: isolate; --oldbg: none;
+  --newbg: color-mix(in srgb, var(--lcd-fg) 3%, transparent); }
+.cal-wcell.is-recolour { --newbg: none; }
+.cal-col.is-recolour.is-today { --newbg: color-mix(in srgb, var(--lcd-fg) 8%, transparent); }
+.cal-col.is-recolour.is-holiday { --newbg: color-mix(in srgb, var(--hol) 5%, transparent); }
+.cal-col.is-recolour.was-today { --oldbg: color-mix(in srgb, var(--lcd-fg) 8%, transparent); }
+.cal-col.is-recolour.was-holiday { --oldbg: color-mix(in srgb, var(--hol) 5%, transparent); }
+.cal-col.is-recolour:not(.was-today, .was-holiday) { --oldbg: color-mix(in srgb, var(--lcd-fg) 3%, transparent); }
+.cal-wcell.is-recolour.is-holiday { --newbg: color-mix(in srgb, var(--hol, #ff3b4e) 6%, transparent); }
+.cal-wcell.is-recolour.is-today { --newbg: color-mix(in srgb, var(--lcd-fg) 14%, transparent); }
+.cal-wcell.is-recolour.is-out { --newbg: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--lcd-fg) 5%, transparent) 6px 7px); }
+.cal-wcell.is-recolour.was-holiday { --oldbg: color-mix(in srgb, var(--hol, #ff3b4e) 6%, transparent); }
+.cal-wcell.is-recolour.was-today { --oldbg: color-mix(in srgb, var(--lcd-fg) 14%, transparent); }
+.cal-wcell.is-recolour.was-out { --oldbg: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--lcd-fg) 5%, transparent) 6px 7px); }
+.cal-col.is-recolour::before, .cal-col.is-recolour::after, .cal-wcell.is-recolour::before, .cal-wcell.is-recolour::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.cal-col.is-recolour::before, .cal-wcell.is-recolour::before { background: var(--oldbg); animation: cal-recol-old .6s .15s steps(10, end) forwards; }
+.cal-col.is-recolour::after, .cal-wcell.is-recolour::after { background: var(--newbg); animation: cal-recol-new .6s .15s steps(10, end) both; }
+@keyframes cal-recol-old { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(100% 0 0 0); } }
+@keyframes cal-recol-new { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .cal-page .cal-ghead .cal-dh, .cal-col.is-recolour::before, .cal-col.is-recolour::after, .cal-wcell.is-recolour::before, .cal-wcell.is-recolour::after { animation: none; } .is-recolour::before { content: none; } }
 @media (prefers-reduced-motion: reduce) { .cal-page a.cal-sticker, .cal-page.is-peeling a.cal-sticker, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid) > * { animation: none; display: revert; } .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after { content: none; } }
 @media (max-width: 640px) { .cal-viewkeys { display: none; } }
 /* Week/Month switch (Ben, 7 Dec picked B): tape-deck piano keys. */
