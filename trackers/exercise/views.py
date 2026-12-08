@@ -55,7 +55,6 @@ def workout_list(request):
             "is_this_week": selected == page.week_start(today),
             "strip": page.week_strip(selected, today),
             "heatmap": page.heatmap(today, selected, cats, days.heat_keep(request)),
-            "categories": [c for c in cats.values() if c["uses"]],
             "gym": page.gym_tracker(selected),
             "since": page.days_since(today),
             "workouts": workouts,

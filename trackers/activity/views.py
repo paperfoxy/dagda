@@ -33,7 +33,6 @@ def activity_list(request):
             "chart": page.week_chart(selected, today),
             "stats": page.week_stats(selected, today),
             "activities": page.week_activities(selected, weight),
-            "families": page.families(),
             "steps": page.week_steps(selected, today),
             "bests": page.bests(),
             "month": page.month_by_kind(today),

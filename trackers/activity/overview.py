@@ -105,8 +105,9 @@ def heatmap(today: date, selected: date, keep: date | None = None) -> list[dict]
                     "gym": i["gym"][:1],
                     "out": i["out"][:1],
                     "both": bool(i["gym"] and i["out"]),
-                    # gym only at home that day (Ben, 8 Dec)
-                    "home": bool(i["gym"]) and not i["out"] and not i.get("away"),
+                    # the day's gym was only at home (Ben, 8 Dec): drawn hollow, and on a
+                    # day with an outing too, only the gym half is hollow
+                    "home": bool(i["gym"]) and not i.get("away"),
                     "min": m,
                     "level": level,
                     "future": d > today,
