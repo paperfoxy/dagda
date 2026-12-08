@@ -899,6 +899,9 @@ document.addEventListener("click", (e) => {
     });
   });
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(fill);
+  // On the swap itself, before the browser paints: the dashboard re-renders every few seconds
+  // while brigit works, and waiting for the settle let the hidden rows flash up (Ben, 8 Dec).
+  document.addEventListener("htmx:afterSwap", fill);
   document.addEventListener("htmx:afterSettle", fill);
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(fill, 120); });
 })();
