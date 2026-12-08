@@ -2050,7 +2050,7 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 .cal-allday { padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 15%, transparent); }
 /* the all-day row never grows (Ben, 8 Dec): more stickers overlap, spilling up over the day
    names and down over the top of the hours */
-.cal-allday { position: relative; z-index: 3; }
+.cal-allday { position: relative; z-index: 3; min-height: 28px; align-items: center; }
 .cal-allday .cal-hl { grid-column: 1; grid-row: 1; }
 .cal-allday > a.cal-chip { grid-row: 1; position: relative; translate: 0 calc(var(--shift, 0) * 11px); }
 .cal-allday > a.cal-chip:hover { z-index: 6; }

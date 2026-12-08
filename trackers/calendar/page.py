@@ -69,21 +69,9 @@ def _strip(week: date, this_week: date) -> list[dict]:
 def _grid(
     week: date, events, did, today: date, now: datetime, show_did: bool, off: set[date]
 ) -> dict:
+    # the LCD's layout is fixed (Ben, 8 Dec): the same hours every week; anything earlier
+    # or later sits at the top or bottom edge, still showing its real time
     lo, hi = GRID_FROM, GRID_TO
-    last = week + timedelta(days=6)
-    for e in events:
-        if e.all_day:
-            continue
-        s, f = timezone.localtime(e.start), timezone.localtime(e.end)
-        if e.first_day == e.last_day:
-            lo, hi = min(lo, s.hour), max(hi, f.hour + (1 if f.minute else 0))
-            continue
-        # over more than a day: room for where it starts and where it ends (Ben, 8 Dec)
-        if week <= e.first_day <= last:
-            lo, hi = min(lo, s.hour), max(hi, s.hour + 1)
-        if week <= e.last_day <= last and f.date() == e.last_day:
-            lo, hi = min(lo, max(f.hour - 1, 0)), max(hi, f.hour + (1 if f.minute else 0))
-    hi = min(hi, 24)
     span = (hi - lo) * 60
     cols = []
     for i in range(7):
@@ -101,8 +89,14 @@ def _grid(
             multi = e.first_day != e.last_day
             a = s.hour * 60 + s.minute if d == e.first_day else lo * 60
             z = (f.date() - d).days * 1440 + f.hour * 60 + f.minute if d == e.last_day else hi * 60
-            a, z = max(a, lo * 60), min(z, hi * 60)
-            mins = z - a if multi else max(e.minutes, 55)  # a sticker needs room for its words
+            if multi:
+                a, z = max(a, lo * 60), min(z, hi * 60)
+                if z - a < 40:  # all of this day's part is outside the hours shown
+                    a, z = (lo * 60, lo * 60 + 40) if z <= lo * 60 + 40 else (hi * 60 - 40, hi * 60)
+                mins = z - a
+            else:
+                mins = min(max(e.minutes, 55), span)  # a sticker needs room for its words
+                a = min(max(a, lo * 60), hi * 60 - mins)
             if not multi:
                 label = f"{s:%H:%M}"
             elif d == e.first_day:
@@ -284,7 +278,7 @@ def _month(first: date, today: date) -> dict:
     start = first - timedelta(days=first.weekday())
     y, m = divmod(first.month, 12)
     next_first = date(first.year + y, m + 1, 1)
-    end = next_first + timedelta(days=(6 - (next_first - timedelta(days=1)).weekday()) - 1)
+    end = start + timedelta(days=41)  # always six weeks across: the layout never changes
     events = services.between(start, end)
     off = services.holidays(start, end)
     did = _did(start, end)
