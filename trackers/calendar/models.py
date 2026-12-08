@@ -25,13 +25,17 @@ _UUID = re.compile(r"^[0-9a-f]{8}-?([0-9a-f]{4}-?){3}[0-9a-f]{12}$", re.I)
 
 def own_calendar_name() -> str:
     """The name of Dagda's own calendar: CALDAV_CALENDAR_NAME if set, else the last part
-    of CALDAV_URL with a capital first letter (.../ben/life/ is "Life"), else "Dagda".
+    of CALDAV_URL with - as a space and a capital first letter (.../ben/my-plans/ is
+    "My plans"), else "Dagda".
     Radicale's web page names calendars it makes with a random id; that gives "Dagda" too."""
     if settings.CALDAV_CALENDAR_NAME.strip():
         return settings.CALDAV_CALENDAR_NAME.strip()[:80]
     path = urlsplit(settings.CALDAV_URL or "").path.rstrip("/")
-    last = unquote(path.rsplit("/", 1)[-1]).strip() if path else ""
-    if not last or _UUID.match(last):
+    last = unquote(path.rsplit("/", 1)[-1]) if path else ""
+    if _UUID.match(last.strip()):
+        return "Dagda"
+    last = " ".join(last.replace("-", " ").split())  # a - is a space (Ben, 8 Dec)
+    if not last:
         return "Dagda"
     return (last[:1].upper() + last[1:])[:80]
 
