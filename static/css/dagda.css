@@ -2625,4 +2625,5 @@ a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::b
   .dock-app[aria-current="page"] { color: var(--accent); }
   .dock-log { position: relative; z-index: 1; display: grid; place-items: center; width: 60px; height: 60px; margin: -26px 6px 0; padding: 0; border-radius: 50%; font-size: 1.5rem; }
   .side-fab { bottom: calc(var(--dock-h) + 14px + env(safe-area-inset-bottom)); }
+  body.log-open .side-fab { visibility: hidden; } /* the log drawer sits where it floats */
 }
