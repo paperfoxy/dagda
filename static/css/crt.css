@@ -1,0 +1,65 @@
+/* CRT mock (Ben, 8 Dec): the "LCD" windows are really meant to be CRTs. Three looks to pick
+   from, switched with ?crt=a|b|c (kept in localStorage; ?crt=off clears it). Flat glass only:
+   no curved bulge, no fake glare or reflections. Ordinary glow levels are unchanged.
+   A  Scanlines: a fine dark raster over every screen, a faint mains flicker.
+   B  Aperture grille: vertical RGB phosphor stripes with faint scanlines, a neutral black
+      tube and a soft phosphor bloom round lit things.
+   C  Shadow mask: a dot-triad mask, a slow faint roll bar drifting down, and phosphor
+      persistence (lit segments and text fade out slowly instead of snapping off).
+   &ph=green swaps the readout text from amber (P3) to green (P1) phosphor; data colours stay. */
+
+@property --crt-roll { syntax: "<percentage>"; inherits: false; initial-value: -40%; }
+
+/* Every screen, counted once (a seven-seg inside an LCD isn't a second tube). */
+:where(html[data-crt]) :where(.lcd, .sevenseg, .meal-clock, .hm-window):not(:is(.lcd, .sevenseg, .meal-clock, .hm-window) *) { position: relative; }
+html[data-crt] :is(.lcd, .sevenseg, .meal-clock, .hm-window):not(:is(.lcd, .sevenseg, .meal-clock, .hm-window) *)::before {
+  content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none; border-radius: inherit;
+  background: var(--crt-mask); background-size: var(--crt-size); mix-blend-mode: var(--crt-blend, normal);
+  animation: var(--crt-anim, none); }
+/* Calendar stickers sit on the outside of the glass, so they stay above the raster. */
+html[data-crt] :is(.cal-grid, .cal-wgrid, .cld-notes).lcd.lcd.lcd::before { z-index: 1; }
+html[data-crt] .cld-row { position: relative; z-index: 2; }
+/* The log bar is a terminal screen too (a textarea can't hold an overlay, so it's painted on). */
+html[data-crt] .logbar textarea, html[data-crt] textarea { background-image: var(--crt-mask); background-size: var(--crt-size); background-color: var(--lcd); }
+
+/* ---- A: scanlines -------------------------------------------------------------------- */
+html[data-crt="a"] {
+  --crt-mask: repeating-linear-gradient(to bottom, rgba(0,0,0,.34) 0 1px, transparent 1px 3px);
+  --crt-size: auto;
+  --crt-anim: crt-flicker 4.2s steps(1, end) infinite; }
+@keyframes crt-flicker { 0%, 100% { opacity: 1; } 31% { opacity: .82; } 32% { opacity: 1; } 67% { opacity: .9; } 68% { opacity: 1; } 89% { opacity: .86; } 90% { opacity: 1; } }
+
+/* ---- B: aperture grille -------------------------------------------------------------- */
+html[data-crt="b"] {
+  --crt-mask:
+    repeating-linear-gradient(to bottom, rgba(0,0,0,.18) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(to right, rgba(255,70,70,.10) 0 1px, rgba(70,255,110,.10) 1px 2px, rgba(80,120,255,.10) 2px 3px, rgba(0,0,0,.22) 3px 4px);
+  --crt-size: auto, auto; }
+html[data-crt="b"] :is(.lcd, .sevenseg, .meal-clock):not(:is(.lcd, .sevenseg, .meal-clock, .hm-window) *),
+html[data-crt="b"] .rv.lcd, html[data-crt="b"] .acd-part.heatmap, html[data-crt="b"] .heatmap {
+  background: radial-gradient(120% 120% at 50% 45%, #1b1c1b, #0c0d0c); }
+/* Phosphor bloom: a wider, fainter halo on top of the standard 5px + 2px glow. */
+html[data-crt="b"] :is(.seg.lit, .reel .led.on, .wbar, .oa-stack i, .prog-line, .share-bar .this, .oa-sbar i, .sh-wbar i, .ring-arc,
+  .hm[class*="hm-"], .oa-hm, .sevenseg polygon.on, .lc-clock polygon.on, .db-track i) {
+  filter: drop-shadow(0 0 5px var(--gc)) drop-shadow(0 0 2px var(--gc)) drop-shadow(0 0 14px color-mix(in srgb, var(--gc) 45%, transparent)); }
+html[data-crt="b"] :is(.lcd strong, .meter-scale, .gauge-lcd .lcd-label, .meal-clock, .left-value, .left-label, .lc-v, .lc-l, .rec-val, .prog-now,
+  .vol-row, .sharelcd, .b1-v, .pr, .cal-wday, .cal-wnum, .cal-wmore) {
+  text-shadow: 0 0 5px var(--gc), 0 0 2px var(--gc), 0 0 14px color-mix(in srgb, var(--gc) 45%, transparent); }
+
+/* ---- C: shadow mask, roll bar, persistence ------------------------------------------- */
+html[data-crt="c"] {
+  --crt-mask: radial-gradient(circle at 1.5px 1.5px, transparent 0 .8px, rgba(0,0,0,.34) 1.4px);
+  --crt-size: 3px 3px; }
+html[data-crt="c"] :is(.lcd, .sevenseg, .meal-clock, .hm-window):not(:is(.lcd, .sevenseg, .meal-clock, .hm-window) *)::before {
+  background:
+    linear-gradient(to bottom, transparent 0, rgba(255,255,255,.04) 50%, transparent 100%) 0 var(--crt-roll) / 100% 30% no-repeat,
+    radial-gradient(circle at 1.5px 1.5px, transparent 0 .8px, rgba(0,0,0,.34) 1.4px) 0 0 / 3px 3px;
+  animation: crt-roll 9s linear infinite; }
+@keyframes crt-roll { from { --crt-roll: -40%; } to { --crt-roll: 140%; } }
+html[data-crt="c"] :is(.seg, .sevenseg polygon, .reel .led, .hm, .oa-hm, .rvw-bar i, .lc-pips i) { transition: fill .7s ease-out, background-color .7s ease-out, filter .7s ease-out, opacity .7s ease-out; }
+html[data-crt="c"] :is(.seg.lit, .sevenseg polygon.on, .reel .led.on, .rvw-bar i.on) { transition-duration: .05s; }
+
+/* ---- phosphor colour for readout text --------------------------------------------------- */
+html[data-crt][data-ph="green"] { --lcd-fg: #6dff8a; --amber: #6dff8a; --lcd-dim: #4f8a5a; }
+
+@media (prefers-reduced-motion: reduce) { html[data-crt] :is(.lcd, .sevenseg, .meal-clock, .hm-window)::before { animation: none; } }
