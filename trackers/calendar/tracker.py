@@ -27,6 +27,7 @@ from agent.contract import (
     ToolContext,
     ToolResult,
     Tracker,
+    Widget,
 )
 from agent.dates import FUTURE_DATE_WORDS, WEEKDAYS, AmbiguousDate, resolve_event_date
 from agent.prompts import ALL_DAY, ALL_DAY_RULE
@@ -480,6 +481,45 @@ class CalendarTracker(Tracker):
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 60
+
+    def dashboard_widget(self, request, today) -> Widget:
+        """The Calendar card. MOCK (Ben, 8 Dec): ?cal=a next up + the week's rows |
+        b a small week board with its stickers | c the next three stickers."""
+        from trackers.activity import page as out_page
+        from trackers.calendar import page
+
+        now = timezone.localtime()
+        week = out_page.week_start(today)
+        last = week + timedelta(days=6)
+        events = services.between(week, last)
+        did = page._did(week, last)
+        off = services.holidays(week, last)
+        side = page._side(today, now, week, off, did)
+        coming = [
+            e
+            for e in services.between(today, today + timedelta(days=60))
+            if e.end > now and e.kind != "gym"
+        ][:3]
+        v = request.GET.get("cal", "a")
+        return Widget(
+            template="calendar/_widget.html",
+            url=reverse("calendar:agenda"),
+            period="This week",
+            context={
+                "v": v if v in ("a", "b", "c") else "a",
+                "side": side,
+                "grid": page._grid(week, events, did, today, now, False, off),
+                "coming": [
+                    {
+                        "e": e,
+                        "away": page._away(e.first_day, today) if e.first_day > today else "today",
+                        "tilt": page._tilt(e.pk, e.first_day) // 2,
+                    }
+                    for e in coming
+                ],
+            },
+        )
+
     description = (
         "Calendar: appointments and plans at a date and time, usually still to come "
         '("dentist Tuesday 3pm", "dinner at Sam\'s Friday", "gym tomorrow 6pm"), moving '

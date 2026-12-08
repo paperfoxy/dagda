@@ -1,0 +1,43 @@
+{% comment %}Dashboard Calendar card. MOCK (Ben, 8 Dec): ?cal=a next up + the week's rows |
+b a small week board with its stickers | c the next three stickers.{% endcomment %}
+{% with s=w.side %}
+<div class="cld cld-{{ w.v }}">
+  {% if w.v == "a" %}
+    {% if s.next %}{% with n=s.next %}
+      <a class="lcd cld-next k-{{ n.kind }}" href="{% url 'calendar:agenda' %}?event={{ n.pk }}">
+        <span class="cld-away">{{ s.next_away }}</span>
+        <span class="cld-time">{% if n.all_day %}all day{% else %}{{ n.start|time:"H:i" }}{% endif %}</span>
+        <b class="cld-title">{{ n.title }}</b>
+        <span class="cld-where">{{ n.start|date:"D j M" }}{% if n.location %} · {{ n.location }}{% endif %}</span>
+      </a>
+    {% endwith %}{% else %}<div class="lcd cld-next"><span class="cld-where">Nothing coming up.</span></div>{% endif %}
+    <a class="lcd cal-glance cld-glance" href="{% url 'calendar:agenda' %}">
+      {% for g in s.glance %}<div class="cal-grow{% if g.today %} is-today{% endif %}{% if g.holiday %} is-holiday{% endif %}">
+        <span class="cal-gday">{{ g.day|date:"D" }} <small>{{ g.day|date:"j" }}</small></span>
+        <span class="cal-gdots">{% for e in g.events|slice:":6" %}<i class="cal-kdot k-{{ e.kind }}"></i>{% endfor %}</span>
+        <span class="cal-gbar"><i style="width: {{ g.busy_pct }}%"></i></span>
+        <span class="cal-gh">{% if g.busy_h %}{{ g.busy_h|floatformat:"-1" }}h{% else %}free{% endif %}</span>
+        <span class="cal-ggym{% if g.gym %} is-{{ g.gym }}{% endif %}">{% if g.gym == "done" %}<span class="ph-fill ph-barbell"></span>{% elif g.gym %}<span class="ph ph-barbell"></span>{% endif %}</span>
+      </div>{% endfor %}
+    </a>
+  {% elif w.v == "b" %}
+    <a class="lcd cld-board" href="{% url 'calendar:agenda' %}">
+      <div class="cld-heads">{% for c in w.grid.cols %}<span class="{% if c.today %}is-today{% endif %}{% if c.holiday %} is-holiday{% endif %}">{{ c.day|date:"D"|slice:":1" }}<small>{{ c.day|date:"j" }}</small></span>{% endfor %}</div>
+      <div class="cld-cols">{% for c in w.grid.cols %}<div class="cld-col{% if c.today %} is-today{% endif %}">
+        {% for b in c.blocks %}<i class="cal-sticker cld-st k-{{ b.e.kind }}" style="top: {{ b.top }}%; height: {{ b.height }}%; --tilt: {{ b.tilt }}" title="{{ b.e.title }}"><em>{{ b.e.title }}</em></i>{% endfor %}
+        {% if c.now_y is not None %}<i class="cal-now" style="top: {{ c.now_y }}%"></i>{% endif %}
+      </div>{% endfor %}</div>
+    </a>
+    {% if s.next %}<a class="lcd cld-line k-{{ s.next.kind }}" href="{% url 'calendar:agenda' %}?event={{ s.next.pk }}"><span class="cld-away">{{ s.next_away }}</span> <b>{{ s.next.title }}</b> <span class="cld-where">{% if s.next.all_day %}all day{% else %}{{ s.next.start|time:"H:i" }}{% endif %}</span></a>{% endif %}
+  {% else %}
+    <div class="lcd cld-notes">
+      {% for c in w.coming %}<a class="cal-sticker cld-note k-{{ c.e.kind }}" style="--tilt: {{ c.tilt }}" href="{% url 'calendar:agenda' %}?event={{ c.e.pk }}">
+        <span class="cld-nw">{{ c.away }}{% if not c.e.all_day %} · {{ c.e.start|time:"H:i" }}{% endif %}</span>
+        <b>{{ c.e.title }}</b>
+        {% if c.e.location %}<span class="cld-nl">{{ c.e.location }}</span>{% endif %}
+      </a>{% empty %}<p class="cld-where">Nothing coming up.</p>{% endfor %}
+    </div>
+    <div class="cld-lamps">{% for g in s.glance %}<span class="cld-lamp{% if g.gym %} is-{{ g.gym }}{% endif %}{% if g.today %} is-today{% endif %}{% if g.holiday %} is-holiday{% endif %}"><i class="ph{% if g.gym == 'done' %}-fill{% endif %} ph-barbell" aria-hidden="true"></i><small>{{ g.day|date:"D"|slice:":1" }}</small></span>{% endfor %}</div>
+  {% endif %}
+</div>
+{% endwith %}
