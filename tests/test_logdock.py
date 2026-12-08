@@ -1,4 +1,4 @@
-"""The log bar on every page (Ben, 8 Dec): a bottom drawer off the dashboard."""
+"""The log bar on every page (Ben, 8 Dec): a bottom drawer, dashboard included."""
 import pytest
 from django.urls import reverse
 
@@ -14,9 +14,11 @@ def test_other_pages_carry_the_log_drawer(logged_in, name):
     assert 'name="text"' in page and "data-enter-sends" in page
 
 
-def test_dashboard_keeps_its_own_bar_only(logged_in):
+def test_dashboard_uses_the_drawer_too(logged_in):
+    # Ben, 8 Dec: no log bar at the top of the dashboard any more; the drawer serves it.
     page = logged_in.get(reverse("dashboard")).content.decode()
-    assert 'class="logdock"' not in page
+    assert 'class="logdock"' in page
+    assert "<section class=\"card logcard\">" not in page
     assert page.count('name="text"') == 1
 
 

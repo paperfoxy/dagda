@@ -41,8 +41,8 @@ def test_the_page_renders_with_data(logged_in):
     assert "82.5" in page and "bd-trend" in page
     assert "Fat" in page and "kg now" in page
     assert 'class="bd-sbar"' in page
-    menu = page[page.index('class="dropdown appmenu"') : page.index("</details>")]
-    assert ">Body</a>" in menu
+    header = page[page.index("hdr-apps-l") : page.index("</header>")]
+    assert 'title="Body" aria-current="page"' in header
 
 
 def test_weight_change_and_trends():

@@ -1,14 +1,5 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="card logcard">
-<form method="post" class="logbar" hx-post="{% url 'dashboard' %}" hx-swap="none" hx-disabled-elt="find button">
-  {% csrf_token %}
-  {{ form.text }}
-  <button type="submit" class="send" title="Log it (Enter)" aria-label="Log it"><i class="ph ph-pen-nib" aria-hidden="true"></i></button>
-</form>
-{% if form.text.errors %}<p class="message error">{{ form.text.errors|join:" " }}</p>{% endif %}
-</section>
-
 {% include "journal/_dashboard_live.html" %}
 
 <div class="qdivider" role="separator" aria-label="Queue">
