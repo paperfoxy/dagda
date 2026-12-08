@@ -34,7 +34,6 @@ label per activity. The side third (a drawer below 1200px) has steps, bests and 
           <div class="oa-stats">{% for m in stats %}<div class="lcd lc-meter oa-stat{% if m.cls %} is-{{ m.cls }}{% endif %}"><span class="lc-v">{{ m.value }}</span><span class="lc-l">{{ m.label }}</span></div>{% endfor %}</div>
         </div>
       </div>
-      <ul class="ring-key ex-key oa-key">{% for key, label in families %}<li><i class="sw fam-{{ key }}"></i>{{ label }}</li>{% endfor %}</ul>
     </div></section>
 
     {% if not weight and activities %}
