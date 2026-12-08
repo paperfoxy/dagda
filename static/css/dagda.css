@@ -2532,18 +2532,39 @@ a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::b
 .cal-cats .cal-newcat { margin: 0; }
 .cal-kindtags { align-self: flex-start; display: inline-flex; flex-wrap: wrap; gap: 5px; }
 
-/* A stack lands in layers (Ben, 8 Dec): the stickers behind go down first, then the main one
-   (its face on ::after, and the words) sticks on top a beat later. Taking it off is the other
-   way round: the top one peels away, then the ones under it. */
-@keyframes cal-stick-face { 0% { opacity: 0; transform: translate(3px, -6px) scale(1.06) rotate(2deg); } 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-@keyframes cal-ink-in { from { color: transparent; } }
+/* A stack lands in layers (Ben, 8 Dec: "bam bam bam"): back to front, each sticker slapped
+   down hard on an even 150ms beat (no float, no bounce). The top one comes down already
+   written on: the whole sticker (face on ::after, words) slams as one, while the one behind
+   (::before) counter-scales so it stays put. With three categories the third (the back
+   sticker's shadow) hits first. Taking it off is the other way round: the top one peels
+   away, then the ones under it. */
+@keyframes cal-slam-top { 0% { transform: scale(1.16) rotate(calc(var(--tilt, 0) * .1deg + 1.5deg)); } 100% { transform: scale(1) rotate(calc(var(--tilt, 0) * .1deg)); } }
+@keyframes cal-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cal-ink-in { from { color: transparent; } to { color: transparent; } }
 @keyframes cal-ink-out { to { color: transparent; } }
-.cal-wall a.cal-sticker.is-multi::after { animation: cal-stick-face .34s cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(1110ms + var(--n, 0) * 22ms); }
-.cal-wall a.cal-sticker.is-multi { animation-name: cal-stick, cal-ink-in; animation-duration: .4s, .2s; animation-delay: calc(850ms + var(--n, 0) * 22ms), calc(1150ms + var(--n, 0) * 22ms); }
-.cal-page.is-arriving a.cal-sticker.is-multi::after { animation: cal-stick-face .34s cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(1160ms + var(--n, 0) * 22ms); }
-.cal-page.is-arriving a.cal-sticker.is-multi { animation-name: cal-stick, cal-ink-in; animation-duration: .4s, .2s; animation-delay: calc(900ms + var(--n, 0) * 22ms), calc(1200ms + var(--n, 0) * 22ms); }
-.cal-page.is-turning a.cal-sticker.is-multi::after { animation: cal-stick-face .34s cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(460ms + var(--n, 0) * 22ms); }
-.cal-page.is-turning a.cal-sticker.is-multi { animation-name: cal-stick, cal-ink-in; animation-duration: .4s, .2s; animation-delay: calc(200ms + var(--n, 0) * 22ms), calc(500ms + var(--n, 0) * 22ms); }
+@keyframes cal-back2 {
+  0% { opacity: 0; transform: scale(.862) rotate(-1.5deg) var(--twist) scale(1.16); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  .5% { opacity: 1; }
+  42.3%, 57.7% { opacity: 1; transform: scale(.862) rotate(-1.5deg) var(--twist) scale(1); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg) var(--twist) scale(1); } }
+@keyframes cal-back3 {
+  0% { opacity: 0; background-color: var(--st3); box-shadow: 0 1px 3px rgba(0,0,0,.4); transform: scale(.862) rotate(-1.5deg) var(--twist) translate(calc(-9px - var(--tilt, 0) * .3px), 3px) scale(1.16); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  .3% { opacity: 1; }
+  26.8%, 36.5% { opacity: 1; background-color: var(--st3); box-shadow: 0 1px 3px rgba(0,0,0,.4); transform: scale(.862) rotate(-1.5deg) var(--twist) translate(calc(-9px - var(--tilt, 0) * .3px), 3px) scale(1); }
+  36.6% { background-color: var(--st2); box-shadow: calc(-9px - var(--tilt, 0) * .3px) 3px 0 -1px var(--st3), calc(-9px - var(--tilt, 0) * .3px) 3px 3px -1px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.4); transform: scale(.862) rotate(-1.5deg) var(--twist) translate(0px, 0px) scale(1.16); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  63.4%, 73.2% { opacity: 1; background-color: var(--st2); box-shadow: calc(-9px - var(--tilt, 0) * .3px) 3px 0 -1px var(--st3), calc(-9px - var(--tilt, 0) * .3px) 3px 3px -1px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.4); transform: scale(.862) rotate(-1.5deg) var(--twist) translate(0px, 0px) scale(1); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  100% { opacity: 1; background-color: var(--st2); box-shadow: calc(-9px - var(--tilt, 0) * .3px) 3px 0 -1px var(--st3), calc(-9px - var(--tilt, 0) * .3px) 3px 3px -1px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.4); transform: scale(1) rotate(0deg) var(--twist) translate(0px, 0px) scale(1); } }
+a.cal-sticker.is-multi::before { --twist: translate(calc(5px + var(--tilt, 0) * .35px), calc(-4px - var(--tilt, 0) * .12px)) rotate(calc(4deg - var(--tilt, 0) * .45deg)); }
+a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::before { --twist: translate(calc(6px + var(--tilt, 0) * .4px), calc(-4px - var(--tilt, 0) * .1px)) rotate(calc(.8deg - var(--tilt, 0) * .08deg)); }
+.cal-wall a.cal-sticker.is-multi { --t0: calc(850ms + var(--n, 0) * 22ms); }
+.cal-page.is-arriving a.cal-sticker.is-multi { --t0: calc(900ms + var(--n, 0) * 22ms); }
+.cal-page.is-turning a.cal-sticker.is-multi { --t0: calc(200ms + var(--n, 0) * 22ms); }
+:is(.cal-wall, .cal-page.is-arriving, .cal-page.is-turning) a.cal-sticker.is-multi { --top: 150ms;
+  animation: cal-slam-top .11s cubic-bezier(.6, 0, 1, .5) backwards, cal-ink-in calc(var(--top) - 16ms) step-end backwards; animation-delay: calc(var(--t0) + var(--top)), var(--t0); }
+:is(.cal-wall, .cal-page.is-arriving, .cal-page.is-turning) a.cal-sticker.is-multi3 { --top: 300ms; }
+:is(.cal-wall, .cal-page.is-arriving, .cal-page.is-turning) a.cal-sticker.is-multi::after { animation: cal-show 1ms step-end backwards; animation-delay: calc(var(--t0) + var(--top)); }
+:is(.cal-wall, .cal-page.is-arriving, .cal-page.is-turning) a.cal-sticker.is-multi::before { animation: cal-back2 .26s linear backwards; animation-delay: var(--t0); }
+:is(.cal-wall, .cal-page.is-arriving, .cal-page.is-turning) a.cal-sticker.is-multi3::before { animation: cal-back3 .41s linear backwards; animation-delay: var(--t0); }
 .cal-page.is-peeling a.cal-sticker.is-multi { animation: cal-ink-out .16s ease-in forwards; animation-delay: calc(var(--n, 0) * 6ms); mask-image: none; }
 .cal-page.is-peeling a.cal-sticker.is-multi::after, .cal-page.is-peeling a.cal-sticker.is-multi::before {
   mask-image: linear-gradient(var(--pa, 90deg), transparent var(--peel), #000 var(--peel)); mask-clip: no-clip; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35));
