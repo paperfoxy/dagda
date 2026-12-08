@@ -1025,8 +1025,8 @@ document.addEventListener("click", (e) => {
     const once = async () => {
       if (!btn.classList.contains("is-busy") || document.hidden) { delete scr.dataset.on; scr.replaceChildren(); return; }
       const order = shows[n++ % shows.length]();
-      // Half speed, and one cube at a time: the next starts only once the last has landed (Ben, 8 Dec).
-      const fly = 520 * slow, step = fly;
+      // One cube at a time: the next starts only once the last has landed (Ben, 8 Dec).
+      const fly = 260 * slow, step = fly;
       const anims = order.map(({ r, c, from }, k) => {
         const dx = from === "left" ? -(c + 1) * cell : from === "right" ? (N - c) * cell : 0;
         const dy = from === "top" ? -(r + 1) * cell : from === "bottom" ? (N - r) * cell : 0;
@@ -1035,11 +1035,11 @@ document.addEventListener("click", (e) => {
           { duration: fly, delay: k * step, easing: from === "top" && order[0].from === "top" ? "cubic-bezier(.5,0,1,1)" : "cubic-bezier(.2,.7,.3,1)", fill: "both" });
       });
       await anims.at(-1).finished.catch(() => {});
-      await new Promise((ok) => setTimeout(ok, 700 * slow));
-      const fades = Object.values(cubes).map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1000 * slow, easing: "ease-out", fill: "both" }));
+      await new Promise((ok) => setTimeout(ok, 350 * slow));
+      const fades = Object.values(cubes).map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500 * slow, easing: "ease-out", fill: "both" }));
       await fades[0].finished.catch(() => {});
       anims.forEach((a) => a.cancel()); fades.forEach((a) => a.cancel());
-      setTimeout(once, 300);
+      setTimeout(once, 150);
     };
     once();
   };
