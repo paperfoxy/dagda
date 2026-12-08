@@ -7,6 +7,7 @@ from django.db import transaction
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from dagda import days
@@ -54,7 +55,6 @@ def workout_list(request):
             "is_this_week": selected == page.week_start(today),
             "strip": page.week_strip(selected, today),
             "heatmap": page.heatmap(today, selected, cats, days.heat_keep(request)),
-            "categories": [c for c in cats.values() if c["uses"]],
             "gym": page.gym_tracker(selected),
             "since": page.days_since(today),
             "workouts": workouts,
@@ -105,12 +105,29 @@ def workout_detail(request, pk):
     return render(request, "exercise/workout_detail.html", {"workout": workout, "weight": weight})
 
 
+def _saved_workout(workout: Workout) -> list[tuple[str, str]]:
+    """The edit page's side third: the workout as it is saved now (Ben, 8 Dec)."""
+    local = timezone.localtime(workout.started_at)
+    exercises = list(workout.exercises.all())
+    sets = sum(1 for we in exercises for s in we.sets.all() if s.kind != Set.Kind.WARMUP)
+    length = workout.duration_seconds
+    return [
+        ("day", f"{days.day_of(workout.started_at):%a %-d %b}"),
+        ("start", f"{local:%H:%M}"),
+        ("length", f"{round(length / 60)} min" if length else "–"),
+        ("where", "home" if workout.at_home else "gym"),
+        ("exercises", str(len(exercises))),
+        ("working sets", str(sets)),
+    ]
+
+
 @require_http_methods(["GET", "POST"])
 def workout_edit(request, pk):
     workout = get_object_or_404(
         Workout.objects.prefetch_related("exercises__exercise", "exercises__sets"), pk=pk
     )
     data = request.POST if request.method == "POST" else None
+    saved = _saved_workout(workout)  # before the form writes onto the instance
     form = WorkoutForm(data, instance=workout)
     blocks = [
         (we, SetFormSet(data, workout_exercise=we, prefix=f"we{we.pk}"))
@@ -152,6 +169,13 @@ def workout_edit(request, pk):
             "workout": workout,
             "form": form,
             "blocks": blocks,
+            "saved": saved,
+            "saved_note": (
+                "From Strong: importing a Strong export with the same set again puts Strong's "
+                "version back."
+                if workout.source == "strong"
+                else "Saving changes only what you change here."
+            ),
             "slot": slot,
             "kinds": Set.Kind.choices,
         },

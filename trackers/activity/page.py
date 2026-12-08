@@ -77,10 +77,6 @@ def family(kind: str) -> str:
     return "other"
 
 
-def families() -> list[tuple[str, str]]:
-    return list(LABELS.items())
-
-
 def week_url(start: date) -> str:
     return reverse("activity:activity_list") + f"?week={start.isoformat()}"
 

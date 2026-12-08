@@ -1,0 +1,50 @@
+{% comment %}
+The meal view's foods as one sunk LCD table (Ben picked B, 7 Dec): a column each for kcal,
+carbs, fat and protein. Each cell has a bar of its share of the meal's total, and the
+biggest source in each column is lit and marked. A dish heads its ingredients with its own
+totals, its rating keys and any differences from its recipe.
+{% endcomment %}
+<div class="lcd srct-wrap">
+  <table class="wd-table srct">
+    <thead><tr><th>food</th>{% for s in sources %}<th class="c-{{ s.key }}">{% if s.key == "kcal" %}kcal{% else %}<span class="th-long">{{ s.key }}</span><span class="th-short" aria-hidden="true">{{ s.key|first|upper }}</span>{% endif %}</th>{% endfor %}</tr></thead>
+    {% for g in groups %}
+      <tbody{% if g.dish %} class="srct-group"{% endif %}>
+        {% if g.dish %}
+          <tr class="srct-dish{% if g.dish.recipe %} has-stretch{% endif %}">
+            <td>{% if g.dish.recipe %}<a class="stretch" href="{% url 'meals:food' g.dish.recipe.pk %}" title="Open the {{ g.dish.recipe.name }} recipe">{{ g.dish.name }}</a> <span class="dish-chip"><i class="ph ph-book-open" aria-hidden="true"></i> recipe</span>{% else %}{{ g.dish.name }}{% endif %}</td>
+            {% for c in g.srcs %}<td class="c-{{ c.key }}"><span class="srct-v">{{ c.value|floatformat:0 }}</span><span class="srct-pct">{{ c.pct }}%</span></td>{% endfor %}
+          </tr>
+          {% if g.dish.recipe or g.diffs %}
+            <tr class="srct-extra"><td colspan="{{ sources|length|add:1 }}">
+              {% if g.dish.recipe %}{% with mine=g.dish.ratings.all.0 %}
+                <form method="post" action="{% url 'meals:recipe_rate' g.dish.recipe.pk %}" class="rt-quick">{% csrf_token %}
+                  <input type="hidden" name="dish" value="{{ g.dish.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <span class="rt-quick-label">{% if mine %}You rated it{% else %}Rate it{% endif %}</span>
+                  {% include "meals/_stars.html" with value=mine.stars|default:0 size="small" mode="send" %}
+                  {% if not mine and g.dish.recipe.ratings.all.0 %}<span class="muted small">usually {{ g.dish.recipe.ratings.all.0.stars }}/5</span>{% endif %}
+                </form>
+              {% endwith %}{% endif %}
+              {% if g.diffs %}
+                <div class="dish-diff">
+                  <p><i class="ph ph-git-diff" aria-hidden="true"></i> <b>Differs from the recipe</b> (scaled to this portion):
+                    {% for d in g.diffs %}<span class="dd dd-{{ d.kind }}">{% if d.kind == "changed" %}{{ d.food.name|lower }} {{ d.dish|floatformat:0 }}{% if d.unit == "grams" %} g{% else %}×{% endif %} <s>{{ d.recipe|floatformat:0 }}</s>{% elif d.kind == "missing" %}no {{ d.food.name|lower }}{% else %}+ {{ d.food.name|lower }}{% endif %}</span>{% endfor %}
+                  </p>
+                  <form method="post" action="{% url 'meals:dish_to_recipe' g.dish.pk %}" class="dish-update">{% csrf_token %}<button type="submit" class="btn small" title="Change the {{ g.dish.recipe.name }} recipe to this version; past meals keep theirs"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Update recipe to match</button></form>
+                </div>
+              {% endif %}
+            </td></tr>
+          {% endif %}
+        {% endif %}
+        {% for r in g.rows %}
+          <tr class="has-stretch{% if g.dish %} srct-in{% endif %}">
+            <td><a class="stretch" href="{% url 'meals:food' r.food.pk %}" title="Open {{ r.food.name }}">{{ r.name }}</a><span class="srct-amt">{{ r.amount }}</span></td>
+            {% for c in r.srcs %}
+              <td class="c-{{ c.key }}{% if c.top %} is-top{% endif %}"><span class="srct-v">{% if c.top %}<i class="ph-fill ph-caret-up srct-crown" title="Biggest source of {{ c.key }}"></i>{% endif %}{% if r.n.estimated %}~{% endif %}{{ c.value|floatformat:0 }}</span><span class="srct-bar"><i style="width: {{ c.pct }}%"></i></span><span class="srct-pct">{{ c.pct }}%</span></td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    {% endfor %}
+    <tfoot><tr><td>meal</td>{% for s in sources %}<td class="c-{{ s.key }}">{{ s.total|floatformat:0 }}{{ s.unit }}</td>{% endfor %}</tr></tfoot>
+  </table>
+</div>

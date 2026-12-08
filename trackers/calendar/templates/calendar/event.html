@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ e.title }} · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% include "includes/back.html" with url=back label="Calendar" %}{% endblock %}
+{% block content %}{% load calendar_tags %}{% category_css %}
+{% comment %}
+One event: its title on a kind-coloured edge, then an LCD with when, where, repeats, notes
+and where it came from. Side third: the shared Change card (Edit + flip Delete), or a lock
+note for a read-only calendar. A series is changed as a whole here (Ben, 7 Dec); one date
+of a series is changed on the phone.
+{% endcomment %}
+<div class="split-layout mv cal-ev">
+  <div class="split-main">
+    <section class="card daycard"><div class="panel">
+      {% include "calendar/_event_body.html" %}
+    </div></section>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="ev-side" aria-expanded="false" aria-label="Change this event"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="ev-side" aria-label="Change this event">
+    {% if read_only %}
+      <section class="card sidepanel mv-actions">
+        <h2>Change this event</h2>
+        <p class="mv-note"><i class="ph ph-lock-simple" aria-hidden="true"></i> {{ e.calendar.name }} is a read-only calendar, so change it where it comes from.</p>
+      </section>
+    {% else %}
+      {% url 'calendar:event_edit' e.pk as edit_u %}{% url 'calendar:event_delete' e.pk as del_u %}
+      {% if e.rrule %}{% include "includes/change_card.html" with title="Change this series" edit_url=edit_u edit_label="Edit series" delete_url=del_u delete_label="Delete series" %}
+      <p class="muted small cal-evhint">Edits here change every date. To change or skip just one date, do it on your phone.</p>
+      {% else %}{% include "includes/change_card.html" with title="Change this event" edit_url=edit_u edit_label="Edit event" delete_url=del_u delete_label="Delete" %}{% endif %}
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

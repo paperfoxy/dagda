@@ -2,7 +2,7 @@
 <html lang="en" data-theme="{{ theme.slug }}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>{% block title %}Dagda{% endblock %}</title>
   <link rel="icon" href="{% static 'brand/dagda-mark.svg' %}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{% static 'brand/dagda-mark-192.png' %}">
@@ -18,23 +18,20 @@
   {% block head %}{% endblock %}
 </head>
 <body>
-  <header class="topbar">
+  <header class="topbar{% if user.is_authenticated %} hdr{% endif %}">
     <div class="topbar-side topbar-left">
       {% block back %}{% endblock %}
     </div>
     {% if user.is_authenticated %}
-      <details class="dropdown appmenu">
-        <summary class="brand" title="Apps">{% include "brand/wordmark.svg" %}<i class="ph ph-caret-down caret" aria-hidden="true"></i></summary>
-        <nav class="nav menu" aria-label="Apps">
-          {% for item in menu %}<a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}><i class="ph ph-{{ item.icon }}" aria-hidden="true"></i>{{ item.name }}</a>{% endfor %}
-        </nav>
-      </details>
+      <nav class="hdr-apps hdr-apps-l" aria-label="Apps">{% for app in apps_left %}{% include "includes/header_app.html" %}{% endfor %}</nav>
+      <div class="brand-wrap">{% include "includes/proc.html" %}<a class="brand" href="{% url 'dashboard' %}" title="Dashboard" aria-label="Dagda: dashboard"{% if on_dashboard %} aria-current="page"{% endif %}>{% include "brand/wordmark.svg" %}</a></div>
+      <nav class="hdr-apps hdr-apps-r" aria-label="More apps">{% for app in apps_right %}{% include "includes/header_app.html" %}{% endfor %}</nav>
     {% else %}
       <a class="brand" href="{% url 'dashboard' %}">{% include "brand/wordmark.svg" %}</a>
     {% endif %}
     <div class="topbar-side topbar-right">
       {% if user.is_authenticated %}
-        <button type="button" class="roundkey bell-key{% if bell_count %} has-alert{% endif %}{% if new_alerts %} is-ping{% endif %}{% if alert_error %} has-error{% endif %}" data-q-open aria-controls="qpanel" title="Questions and alerts" aria-label="Questions and alerts{% if bell_count %}: {{ bell_count }} new{% endif %}">
+        <button type="button" class="roundkey bell-key{% if bell_count %} has-alert{% endif %}{% if new_alerts %} is-ping{% endif %}{% if alert_error %} has-error{% endif %}" data-q-open aria-controls="qpanel" title="Questions, alerts and entries" aria-label="Questions, alerts and entries{% if bell_count %}: {{ bell_count }} new{% endif %}">
           <i class="ph ph-bell" aria-hidden="true"></i><span class="alert-count" data-q-count data-alerts="{{ unread_alerts }}"{% if not bell_count %} hidden{% endif %}>{{ bell_count }}</span>
         </button>
         <details class="dropdown acctmenu">
@@ -57,5 +54,13 @@
     {% endfor %}
     {% block content %}{% endblock %}
   </main>
+  {% if user.is_authenticated %}{% include "includes/logdock.html" %}{% endif %}
+  {% if user.is_authenticated %}
+  <nav class="dock" aria-label="Apps">
+    <div class="dock-side">{% for app in apps_left %}{% include "includes/dock_app.html" %}{% endfor %}</div>
+    <button type="button" class="dock-log" data-logdock-toggle title="Log something" aria-label="Log something"><i class="ph ph-pen-nib" aria-hidden="true"></i></button>
+    <div class="dock-side">{% for app in apps_right %}{% include "includes/dock_app.html" %}{% endfor %}</div>
+  </nav>
+  {% endif %}
 </body>
 </html>

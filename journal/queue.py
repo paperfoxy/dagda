@@ -14,6 +14,7 @@ from django.db.models import F, Q
 from django.db.models.functions import Greatest
 from django.utils import timezone
 
+from agent.prompts import FALLBACKS, REMEMBER_HINT
 from journal.models import Clarification, Entry, Job
 
 # Longer than one LLM call can take (LLM_TIMEOUT_S, 5 minutes), so a slow call never
@@ -146,12 +147,17 @@ def answer(clarification: Clarification, text: str, now=None) -> None:
             # (agent.runner.entry_text), so nothing goes on the old conversation.
             job.messages = []
         else:
+            reply = {"ok": True, "message": f"The person answered: {text}"}
+            # Something to learn from: brigit gets the remember tool (agent.runner).
+            fallback = text.casefold() in {f.casefold() for f in FALLBACKS}
+            if job.mode == Job.Mode.CHANGE and not fallback:
+                reply["note"] = REMEMBER_HINT
             job.messages = [
                 *job.messages,
                 {
                     "role": "tool",
                     "tool_call_id": clarification.tool_call_id,
-                    "content": json.dumps({"ok": True, "message": f"The person answered: {text}"}),
+                    "content": json.dumps(reply),
                 },
             ]
         job.status = Job.Status.QUEUED
@@ -172,7 +178,7 @@ def dismiss(clarification: Clarification, now=None) -> None:
         clarification.answered_at = now
         clarification.save()
         job = clarification.job
-        done = list(job.tool_calls.filter(ok=True).exclude(tool="ask_user"))
+        done = list(job.tool_calls.filter(ok=True).exclude(tool__in=("ask_user", "remember")))
         result = "; ".join(c.message for c in done) or "Nothing recorded."
         complete(job, f"Question dismissed. {result}", now)
 
@@ -181,16 +187,6 @@ def dismiss(clarification: Clarification, now=None) -> None:
 # failed or skipped) leaves. One waiting on a dependency or an answer stays.
 IN_QUEUE = (Job.Status.QUEUED, Job.Status.RUNNING, Job.Status.BLOCKED, Job.Status.NEEDS_INPUT)
 WORKING = (Job.Status.QUEUED, Job.Status.RUNNING)
-
-
-def queued_jobs():
-    """Every job in the queue, analyse and task alike, oldest first."""
-    return list(
-        Job.objects.filter(status__in=IN_QUEUE)
-        .select_related("entry")
-        .prefetch_related("depends_on")
-        .order_by("id")
-    )
 
 
 def open_questions():
@@ -310,25 +306,32 @@ BUSY = "Dagda is working on this entry right now. Try again when it has finished
 
 def entry_records(entry: Entry):
     """What the entry added, per tracker: [(tracker, [EntryRecord, ...]), ...]."""
+    from agent.contract import EntryRecord
     from agent.registry import registry
+    from journal import revisions
 
+    changed = revisions.records(entry)
     found = []
     for tracker in registry.all():
         records = tracker.entry_records(entry)
+        records += [EntryRecord(label) for label in changed.get(tracker.slug, [])]
         if records:
             found.append((tracker, records))
     return found
 
 
 def _remove_records(entry: Entry) -> int:
+    """Remove what the entry added, then put back what it changed or deleted (Q4)."""
     from agent.registry import registry
+    from journal import revisions
 
-    return sum(tracker.undo_entry(entry) for tracker in registry.all())
+    removed = sum(tracker.undo_entry(entry) for tracker in registry.all())
+    return removed + revisions.undo_entry(entry)
 
 
 def undo(entry: Entry, now=None) -> int:
-    """Remove everything the entry added and stop its unfinished tasks. Changes it
-    made to older records (edits, deletions) stay. Returns how many records went."""
+    """Remove everything the entry added, put back what it changed or deleted, and stop
+    its unfinished tasks. Returns how many records went or came back."""
     now = now or timezone.now()
     with transaction.atomic():
         if entry.jobs.filter(status=Job.Status.RUNNING).exists():
@@ -440,6 +443,7 @@ def sweep_cancelled(entry: Entry, now=None) -> None:
 
 def _finish_stopped(job: Job, now) -> int:
     from agent.registry import registry
+    from journal import revisions
 
     _close_questions(job.clarifications.all(), now)
     job.status = Job.Status.CANCELLED
@@ -448,6 +452,7 @@ def _finish_stopped(job: Job, now) -> int:
     job.finished_at = now
     job.save()
     removed = sum(tracker.undo_job(job) for tracker in registry.all())
+    removed += revisions.undo_job(job)
     for dependent in job.dependents.filter(status__in=[Job.Status.BLOCKED, Job.Status.QUEUED]):
         dependent.status = Job.Status.SKIPPED
         dependent.error = f"Skipped because task #{job.plan_ref or job.id} was stopped."

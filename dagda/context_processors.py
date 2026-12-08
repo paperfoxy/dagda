@@ -8,10 +8,11 @@ from dagda import __version__, themes
 
 def site(request):
     """What every page needs: the version (shown in Settings), the theme, the
-    open-questions count and the Dagda menu."""
+    open-questions count and the header's apps."""
     context = {"dagda_version": __version__, "theme": themes.get(user_theme(request))}
     user = getattr(request, "user", None)
     if user is not None and user.is_authenticated:
+        from journal.bell import entries_tab
         from journal.models import Clarification
 
         questions = Clarification.objects.filter(status=Clarification.Status.OPEN).select_related(
@@ -21,7 +22,9 @@ def site(request):
         context["question_list"] = list(questions)
         context.update(alerts(request))
         context["bell_count"] = context["open_questions"] + context["unread_alerts"]
-        context["menu"] = menu(request)
+        context.update(header_apps(request))
+        # The bell's Entries tab; its count is not part of the bell's number (Ben, 8 Dec).
+        context.update(entries_tab())
         context["account_menu"] = account_menu(request)
         context["back_from"] = back_from(request)
     return context
@@ -58,10 +61,16 @@ class MenuItem:
     current: bool = False
 
 
-def menu(request) -> list[MenuItem]:
-    """The apps behind "Dagda" in the header: the dashboard, then each enabled tracker
-    that has pages (Tracker.menu_url)."""
-    items = [MenuItem("Dashboard", reverse("dashboard"), "house")]
+# The header bar (Ben, 8 Dec): every app's title in the bar, no dropdown; Dagda sits in
+# the middle and opens the dashboard. Apps not named here go on the right, after these.
+HEADER_LEFT = ("Calendar", "Meals", "Body")
+HEADER_RIGHT = ("Activity", "Gym", "Out and about")
+
+
+def apps(request) -> list[MenuItem]:
+    """Every app with pages: the Activity and Body pages, then each enabled tracker that
+    has pages (Tracker.menu_url). The one you're on is current."""
+    items = []
     # The Activity page sits over Gym and Out and about (Ben, 5 Dec).
     if registry.get("activity") in registry.enabled():
         items.append(MenuItem("Activity", reverse("activity_overview"), "heartbeat"))
@@ -78,6 +87,19 @@ def menu(request) -> list[MenuItem]:
     for item in items:
         item.current = item.url == here
     return items
+
+
+def header_apps(request) -> dict:
+    """The apps either side of Dagda in the header, plus whether this is the dashboard."""
+    items = apps(request)
+    by_name = {item.name: item for item in items}
+    left = [by_name[n] for n in HEADER_LEFT if n in by_name]
+    right = [by_name[n] for n in HEADER_RIGHT if n in by_name]
+    right += [item for item in items if item not in left and item not in right]
+    for item in items:
+        item.name = item.name.replace(" and ", " & ")
+    on_dashboard = request.path == reverse("dashboard")
+    return {"apps_left": left, "apps_right": right, "on_dashboard": on_dashboard}
 
 
 def account_menu(request) -> list[MenuItem]:

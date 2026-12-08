@@ -1,0 +1,9 @@
+{% comment %}Save and Cancel in an edit page's side third on wide screens (Ben, 8 Dec). The page
+keeps its own keys under the form, class "is-narrow", for the Fold and phone where the side
+third is a drawer. form_id names the form the Save key submits.{% endcomment %}
+<section class="card sidepanel we-sidekeys">
+  <div class="mv-bigkeys fe-keys">
+    <button type="submit" form="{{ form_id }}" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> {{ save_label }}</button>
+    <a class="btn mv-key" href="{{ cancel_url }}">Cancel</a>
+  </div>
+</section>

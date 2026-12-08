@@ -1,0 +1,35 @@
+{% comment %}
+Edit an event (a series as a whole): the title, then when in sunk LCD boxes (the
+All day key swaps the times for a last day), where and notes, then its categories (several can be picked, new ones typed). Shared by the left drawer and
+the edit page. Saving sends it to the phone straight away.
+{% endcomment %}
+    {% csrf_token %}
+    {% for err in form.non_field_errors %}<p class="message error">{{ err }}</p>{% endfor %}
+    {% for field in form %}{% for err in field.errors %}<p class="message error">{{ field.label }}: {{ err }}</p>{% endfor %}{% endfor %}
+    <label class="lcd fe-box cal-ftitle"><span class="lcd-label">what</span><input type="text" name="title" value="{{ form.title.value|default:'' }}" maxlength="200" required></label>
+    <div class="me-when cal-fwhen{% if form.all_day.value %} is-allday{% endif %}">
+      <label class="lcd fe-box"><span class="lcd-label">{% if e.rrule %}first day{% else %}day{% endif %}</span><input type="date" name="date" value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" required></label>
+      <label class="lcd fe-box me-clock cal-timed"><span class="lcd-label">start</span><input type="time" name="start" value="{% if form.start.value %}{{ form.start.value|time:'H:i'|default:form.start.value }}{% endif %}"></label>
+      <label class="lcd fe-box me-clock cal-timed"><span class="lcd-label">end</span><input type="time" name="end" value="{% if form.end.value %}{{ form.end.value|time:'H:i'|default:form.end.value }}{% endif %}"></label>
+      <label class="lcd fe-box cal-untimed"><span class="lcd-label">last day</span><input type="date" name="last_date" value="{{ form.last_date.value|date:'Y-m-d'|default:form.last_date.value|default:'' }}"></label>
+      <label class="key fl-key fe-radio cal-allkey"><input type="checkbox" name="all_day"{% if form.all_day.value %} checked{% endif %} data-cal-allday> All day</label>
+    </div>
+    <label class="lcd fe-box"><span class="lcd-label">where</span><input type="text" name="location" value="{{ form.location.value|default:'' }}" maxlength="200"></label>
+    <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea data-grow name="notes" rows="3">{{ form.notes.value|default:'' }}</textarea></label>
+    {# categories sit last, above Save: the list only grows (Ben, 8 Dec). #}
+    <div class="cal-cats" role="group" aria-label="Categories (pick one or more; none = Uncategorised)">
+      <span class="lcd-label cal-cats-h">categories</span>
+      <div class="cal-catset">
+        {% for c in categories %}{% include "calendar/_catkey.html" %}{% endfor %}
+      </div>
+      {# + makes it now (its own colour) and latches it, so several can be added before Save (Ben, 8 Dec) #}
+      <div class="lcd fe-box cal-newcat">
+        <label class="lcd-label" for="cal-newcat-{{ e.pk }}">new category</label>
+        <div class="cal-newin"><input type="text" id="cal-newcat-{{ e.pk }}" name="new_category" maxlength="200" placeholder="Gigs" data-cat-new><button type="button" class="cal-catadd" data-cat-add="{% url 'calendar:category_add' %}" aria-label="Add this category"><i class="ph ph-plus" aria-hidden="true"></i></button></div>
+      </div>
+    </div>
+    {% if e.rrule %}<p class="muted small">This changes every date in the series. Moving the first day moves them all.</p>{% endif %}
+    <div class="mv-bigkeys fe-keys{% if side_keys %} is-narrow{% endif %}">
+      <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save</button>
+      <a class="btn mv-key" href="{% url 'calendar:event' e.pk %}" data-cal-open>Cancel</a>
+    </div>

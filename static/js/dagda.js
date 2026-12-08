@@ -20,127 +20,41 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// The log bar: one line tall, growing as you type; Enter sends, Shift+Enter starts a new line.
+// Text boxes that grow as you type ([data-grow]: the log bar, question answers, notes),
+// so everything written stays in view. A box stops at its CSS max-height (if any) and
+// scrolls from there. Enter sends where [data-enter-sends]; Shift+Enter starts a new line.
 function grow(box) {
+  if (!box || !box.clientWidth) return; // hidden (a closed drawer): sized when it shows
+  const frame = box.offsetHeight - box.clientHeight; // borders, as box-sizing is border-box
   box.style.height = "auto";
-  box.style.height = box.scrollHeight + "px";
+  const want = box.scrollHeight + frame;
+  box.style.height = want + "px";
+  box.style.overflowY = box.offsetHeight < want - 1 ? "auto" : "hidden";
+  if (box.style.overflowY === "auto" && document.activeElement === box && box.selectionEnd === box.value.length) box.scrollTop = box.scrollHeight;
 }
 document.addEventListener("input", (event) => {
   if (event.target.matches("textarea[data-grow]")) grow(event.target);
 });
+// Sized again when one comes into view or the page is reflowed: drawers, htmx swaps, rotating.
+document.addEventListener("focusin", (event) => {
+  if (event.target.matches?.("textarea[data-grow]")) grow(event.target);
+});
+// A box is watched for width changes: shown from a closed drawer, rotated, page reflowed.
+const growWidths = new WeakMap();
+const growWatch = window.ResizeObserver && new ResizeObserver((seen) => seen.forEach(({ target }) => {
+  if (growWidths.get(target) === target.clientWidth) return; // its own height change
+  growWidths.set(target, target.clientWidth); grow(target);
+}));
+const growAll = (root = document) => root.querySelectorAll?.("textarea[data-grow]").forEach((box) => { grow(box); growWatch?.observe(box); });
+document.addEventListener("htmx:load", (event) => growAll(event.target));
 document.addEventListener("keydown", (event) => {
   const box = event.target;
   if (!box.matches("textarea[data-enter-sends]")) return;
   if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
   event.preventDefault();
-  if (box.value.trim()) box.form.requestSubmit();
+  if (box.value.trim()) box.form.requestSubmit(box.form.querySelector(".qc-send") || undefined);
 });
-document.addEventListener("DOMContentLoaded", () => {
-  document.querySelectorAll("textarea[data-grow]").forEach(grow);
-});
-
-// The dashboard queue: one card per job, in the order they joined. Polls the server,
-// then bumps finished jobs away, slides the rest left (FLIP) and drops new ones in.
-(() => {
-  const POLL_MS = 2500;
-  const LEAVE_MS = 380;
-  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduced() ? 0 : ms));
-
-  function rects(list) {
-    const out = new Map();
-    for (const card of list.children) out.set(card.dataset.job, card.getBoundingClientRect());
-    return out;
-  }
-
-  async function apply(list, incoming) {
-    const next = new Map([...incoming.children].map((card) => [card.dataset.job, card]));
-    let changed = false;
-
-    // 1. Finished jobs get bumped away, then removed.
-    const leaving = [...list.children].filter((card) => !next.has(card.dataset.job));
-    if (leaving.length) {
-      changed = true;
-      leaving.forEach((card) => card.classList.add("leaving"));
-      await wait(LEAVE_MS);
-      leaving.forEach((card) => card.remove());
-    }
-
-    // 2. Everything else moves to its new place, animated from where it was.
-    const before = rects(list);
-    const current = new Map([...list.children].map((card) => [card.dataset.job, card]));
-    for (const [id, fresh] of next) {
-      let card = current.get(id);
-      if (card) {
-        if (card.dataset.state !== fresh.dataset.state) changed = true;
-        if (card.innerHTML !== fresh.innerHTML) card.innerHTML = fresh.innerHTML;
-        card.className = fresh.className;
-        card.dataset.state = fresh.dataset.state;
-      } else {
-        card = fresh;
-        card.classList.add("entering");
-        card.addEventListener("animationend", () => card.classList.remove("entering"), { once: true });
-        changed = true;
-      }
-      list.appendChild(card); // keeps arrival order
-    }
-    if (!reduced()) {
-      for (const card of list.children) {
-        const was = before.get(card.dataset.job);
-        if (!was) continue;
-        const now = card.getBoundingClientRect();
-        const dx = was.left - now.left;
-        const dy = was.top - now.top;
-        if (!dx && !dy) continue;
-        card.animate(
-          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
-          { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" },
-        );
-      }
-    }
-    return changed;
-  }
-
-  function start(wrap) {
-    const url = wrap.dataset.queueUrl;
-    const liveUrl = wrap.dataset.liveUrl;
-    let busy = false;
-    async function poll() {
-      if (busy || document.hidden) return;
-      busy = true;
-      try {
-        const response = await fetch(url, { headers: { "HX-Request": "true" } });
-        if (!response.ok) return;
-        const holder = document.createElement("div");
-        holder.innerHTML = await response.text();
-        const incoming = holder.querySelector("#queue");
-        const list = wrap.querySelector("#queue");
-        if (!incoming || !list) return;
-        const changed = await apply(list, incoming);
-        list.dataset.count = incoming.dataset.count;
-        const count = document.getElementById("queue-count");
-        if (count) count.textContent = incoming.dataset.count;
-        // Something moved: refresh the cards above too, unless you're typing in them.
-        const live = document.getElementById("dashboard-live");
-        if (changed && live && window.htmx && !live.querySelector(":focus")) {
-          htmx.ajax("GET", liveUrl, { target: "#dashboard-live", swap: "outerHTML" });
-        }
-      } catch (error) {
-        // The server is restarting or unreachable; try again next time.
-      } finally {
-        busy = false;
-      }
-    }
-    setInterval(poll, POLL_MS);
-    document.addEventListener("dagda:logged", poll);
-    document.addEventListener("visibilitychange", poll);
-  }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    const wrap = document.querySelector(".queue-wrap[data-queue-url]");
-    if (wrap) start(wrap);
-  });
-})();
+document.addEventListener("DOMContentLoaded", () => growAll());
 
 // Logging from the dashboard stays on the dashboard: once the entry is saved the
 // bar empties and shrinks back to one line, ready for the next one.
@@ -509,11 +423,13 @@ document.addEventListener("change", (e) => {
 (() => {
   const panel = () => document.getElementById("qpanel");
   const csrf = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] || document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+  // The processing screen left of the wordmark: cubes run while brigit is on a job.
+  const setProc = (on) => document.querySelectorAll("[data-proc]").forEach((b) => b.classList.toggle("is-busy", on));
   const setBell = () => {
     const c = document.querySelector("[data-q-count]"); if (!c) return;
     const q = parseInt(document.querySelector("[data-q-n]")?.textContent) || 0, a = parseInt(c.dataset.alerts) || 0;
     c.textContent = q + a; c.hidden = !(q + a);
-    document.querySelectorAll("[data-q-open]").forEach((b) => b.classList.toggle("has-alert", !!(q + a)));
+    document.querySelectorAll("[data-q-open]:not([data-proc])").forEach((b) => b.classList.toggle("has-alert", !!(q + a)));
   };
   const markRead = (p) => {
     const c = document.querySelector("[data-q-count]");
@@ -527,6 +443,7 @@ document.addEventListener("change", (e) => {
     const opener = e.target.closest("[data-q-open]");
     if (opener) {
       if (opener.dataset.qFocus) p.dataset.tab = "questions";
+      if ("proc" in opener.dataset) p.dataset.tab = "entries";
       p.showModal(); p.classList.add("is-in");
       if (p.dataset.tab === "alerts") markRead(p);
       // From an entry page's question: that question's card, lit up, cursor in its answer line.
@@ -534,7 +451,7 @@ document.addEventListener("change", (e) => {
       if (card) {
         p.querySelectorAll(".qc.is-focus").forEach((c) => c.classList.remove("is-focus"));
         card.classList.add("is-focus"); card.scrollIntoView({ block: "start" });
-        setTimeout(() => card.querySelector(".qc-type input")?.focus({ preventScroll: true }), 350);
+        setTimeout(() => card.querySelector(".qc-type textarea")?.focus({ preventScroll: true }), 350);
       }
       return;
     }
@@ -586,22 +503,24 @@ document.addEventListener("change", (e) => {
       document.querySelectorAll(".bell-key").forEach((b) => b.classList.toggle("has-error", !!s.error));
       if (p.open && p.dataset.tab === "alerts") markRead(p);
     }
+    // Entries tab: swapped when an entry joins, moves on or finishes. The dashboard's
+    // cards follow, since a finished entry has usually changed one of them.
+    const ql = document.getElementById("qe-list");
+    if (ql && s.entries !== ql.dataset.sig) {
+      swap("qe-list", s.entries_html);
+      const live = document.getElementById("dashboard-live");
+      if (live && window.htmx && !live.querySelector(":focus")) htmx.ajax("GET", live.dataset.liveUrl, { target: "#dashboard-live", swap: "outerHTML" });
+    }
+    busy = !!s.busy;
+    setProc(!!s.running);
     setBell();
   };
-  setInterval(poll, 8000);
+  // Every 8 s; every 3 s while brigit has something in hand, so the Entries tab keeps up.
+  let busy = !!document.querySelector("#qe-list .qp-lamp.is-busy"), last = 0;
+  setInterval(() => { const now = Date.now(); if (now - last >= (busy ? 3000 : 8000) - 100) { last = now; poll(); } }, 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+  document.addEventListener("dagda:logged", () => { busy = true; setTimeout(poll, 600); });
 })();
-
-/* Question cards: Enter in the typed answer line sends what you typed, not the first
-   choice key (which the browser would otherwise treat as the form's default button). */
-document.addEventListener("keydown", (e) => {
-  if (e.key !== "Enter" || e.isComposing || !e.target.matches?.(".qc-type input, .answer .logbox input")) return;
-  const form = e.target.form; if (!form) return;
-  e.preventDefault();
-  if (!e.target.value.trim()) return;
-  const send = form.querySelector(".qc-send, .logbox button[type=submit]");
-  form.requestSubmit(send || undefined);
-});
 
 /* Recipe rating: picking a star lights it and those before it, and the LCD score follows. */
 document.addEventListener("change", (e) => {
@@ -744,4 +663,402 @@ document.addEventListener("click", (e) => {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan);
   else scan();
   document.addEventListener("htmx:afterSwap", scan);
+})();
+
+/* Calendar: an event's view and edit slide in from the left in a drawer (Ben, 7 Dec).
+   [data-cal-open] links load into it; the edit form posts from it and a save reloads the
+   week. No close key: a tap outside it or Escape shuts it. Without the drawer (an event's
+   own page) the links just go to their pages. */
+(() => {
+  const drawer = () => document.getElementById("cal-drawer");
+  const shut = (d) => { d.classList.remove("is-in"); d.classList.add("is-out"); setTimeout(() => { d.close(); d.classList.remove("is-out"); }, 180); };
+  const fill = (d, html) => {
+    const body = d.querySelector("[data-cal-body]");
+    body.innerHTML = html; body.scrollTop = 0;
+    if (window.htmx) htmx.process(body);
+    if (!d.open) { d.showModal(); d.classList.add("is-in"); }
+  };
+  const load = async (d, href) => {
+    const url = new URL(href, location.href); url.searchParams.set("drawer", "1");
+    const r = await fetch(url, { headers: { "X-Requested-With": "fetch" } });
+    if (r.ok) fill(d, await r.text()); else location.href = href;
+  };
+  document.addEventListener("click", (e) => {
+    const d = drawer(); if (!d) return;
+    const link = e.target.closest("[data-cal-open]");
+    if (link) { e.preventDefault(); load(d, link.href); return; }
+    if (e.target === d) shut(d);
+  });
+  document.addEventListener("submit", async (e) => {
+    const form = e.target.closest("[data-cal-form]"), d = drawer();
+    if (!form || !d) return;
+    e.preventDefault();
+    const r = await fetch(form.action, { method: "POST", body: new FormData(form) });
+    if (r.redirected) location.href = r.url; else fill(d, await r.text());
+  });
+  document.addEventListener("keydown", (e) => { const d = drawer(); if (e.key === "Escape" && d?.open) { e.preventDefault(); shut(d); } });
+  document.addEventListener("DOMContentLoaded", () => { const d = drawer(); if (d?.dataset.openUrl) load(d, d.dataset.openUrl); });
+})();
+
+/* Calendar stickers (Ben, 7 Dec): a title shrinks until it fits its sticky note, whole words
+   kept. A block too short for its place line drops the place first. Floor 8px. */
+(() => {
+  const SEL = ".cal-block.cal-sticker, .cal-chip.cal-sticker, .cal-wstick a.cal-sticker:not(.cal-gymst)";
+  const over = (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+  const fit = (el) => {
+    el.classList.add("is-fitting");  // a sticker stacked behind must not count as overflow
+    try { fit1(el); } finally { el.classList.remove("is-fitting"); }
+  };
+  const fit1 = (el) => {
+    el.style.fontSize = "";
+    const place = el.querySelector(".cal-bl");
+    if (place) place.hidden = false;
+    if (!over(el)) return;
+    if (place) { place.hidden = true; if (!over(el)) return; }
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (over(el) && size > 8) { size -= 0.5; el.style.fontSize = size + "px"; }
+  };
+  const all = () => document.querySelectorAll(SEL).forEach(fit);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(all);
+  document.addEventListener("htmx:afterSettle", all);
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(all, 120); });
+})();
+
+/* Month wall (Ben, 7 Dec): the grid fills the window below its top edge, never taller, and
+   each day's stickers overlap just enough to stay inside their box. */
+(() => {
+  let grid;
+  // A gym sticker on a day with notes goes in the free space under them, or beside the
+  // date when the notes fill the box (Ben, 7 Dec: anywhere in the box, never forced).
+  const gym = () => grid.querySelectorAll(".cal-wcell a.cal-gymst:not(.is-alone)").forEach((g) => {
+    const cell = g.closest(".cal-wcell"), notes = [...cell.querySelectorAll(".cal-wstick a.cal-sticker")];
+    g.style.left = g.style.top = g.style.right = "";
+    if (!notes.length) return;
+    // layout offsets, not screen boxes: the notes may still be mid stick-down animation
+    const box = cell.querySelector(".cal-wstick");
+    const low = box.offsetTop + Math.max(...notes.map((n) => n.offsetTop + n.offsetHeight));
+    const room = cell.clientHeight - low, size = g.offsetHeight;
+    if (room >= size + 4) g.style.top = low + (room - size) * 0.5 + "px";
+    else { g.style.top = "2px"; g.style.left = "auto"; g.style.right = 8 + ((parseFloat(getComputedStyle(g).getPropertyValue("--gx")) || 0) % 30) + "px"; }
+  });
+  const lap = () => grid.querySelectorAll(".cal-wstick").forEach((box) => {
+    const notes = [...box.querySelectorAll("a.cal-sticker")];
+    notes.forEach((n) => n.style.removeProperty("--lap"));
+    if (notes.length < 2) return;
+    const room = box.clientHeight, used = notes.reduce((t, n) => t + n.offsetHeight, 0);
+    const gap = used + 3 * (notes.length - 1) > room ? (room - used) / (notes.length - 1) : 3;
+    notes.forEach((n) => n.style.setProperty("--lap", gap + "px"));
+  });
+  // the day card is zoomed to fit on the fold, so screen px are divided by that zoom (Ben, 8 Dec)
+  const zoom = (el) => { let z = 1; for (let e = el; e; e = e.parentElement) z *= parseFloat(getComputedStyle(e).zoom) || 1; return z; };
+  const size = () => {
+    // the week fills the screen to the same bottom edge as the month (Ben, 8 Dec)
+    const body = document.querySelector(".cal-grid .cal-gbody");
+    if (body && body.offsetParent) {
+      const top = body.getBoundingClientRect().top + scrollY;
+      body.style.height = Math.max(360, (innerHeight - top - 40) / zoom(body) - 13) + "px";
+    }
+    grid = document.querySelector(".cal-wgrid");
+    if (!grid) return;
+    const top = grid.getBoundingClientRect().top + scrollY;
+    grid.style.height = Math.max(460, (innerHeight - top - 40) / zoom(grid)) + "px";
+    lap(); gym();
+  };
+  // Size it at once and again in the same frame as an htmx swap, so a turning month never
+  // shows a collapsed grid for a frame (Ben, 8 Dec: it flashed between months).
+  size();
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(size);
+  document.addEventListener("htmx:afterSwap", size);
+  document.addEventListener("htmx:afterSettle", size);
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(size, 120); });
+})();
+
+/* Calendar changes (Ben, 7 Dec): turning the month, or switching week and month, peels every
+   sticker off first. The month drum then swaps the page and the new month's stickers stick
+   down; a switch also has the LCD flicker back on before the stickers come in. The closed
+   phone (640px and under) has no month view: it goes to the week. */
+(() => {
+  const PEEL = 640;
+  const page = () => document.querySelector(".cal-page");
+  const wall = document.querySelector(".cal-wall[data-week-url]");
+  if (wall && matchMedia("(max-width: 640px)").matches) { location.replace(wall.dataset.weekUrl); return; }
+  // random order, not left to right (Ben, 8 Dec)
+  const number = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--n", Math.floor(Math.random() * 24)));
+  // each sticker peels from an edge picked at random (Ben, 8 Dec)
+  const edges = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--pa", `${Math.floor(Math.random() * 360)}deg`));
+  // turning the week (Ben, 8 Dec): the new week's stickers go on once the swap lands
+  // days whose colour changes (holiday, today, outside the month) redraw it (Ben, 8 Dec)
+  let turning = false, arriving = false, rehour = false, strip = null, before = [], names = [];
+  const roll = (p, was) => {
+    const drum = p.querySelector("nav[data-drum] .drum"), days = drum && drum.querySelector(".days");
+    if (!days) return;
+    const t = document.createElement("template");
+    t.innerHTML = was.html.trim();
+    const ghost = t.content.firstElementChild;
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.querySelectorAll("a").forEach((k) => { k.removeAttribute("href"); k.removeAttribute("hx-get"); });
+    Object.assign(ghost.style, { position: "absolute", inset: "0", pointerEvents: "none" });
+    drum.appendChild(ghost);
+    const d = was.down ? 1 : -1, ease = { duration: 420, easing: "cubic-bezier(.3,.7,.3,1)" };
+    days.animate([{ transform: `translateY(${-d * 100}%)` }, { transform: "none" }], ease);
+    ghost.animate([{ transform: "none" }, { transform: `translateY(${d * 100}%)` }], { ...ease, fill: "forwards" }).finished.then(() => ghost.remove());
+  };
+  const KEYS = ["is-holiday", "is-today", "is-out"];
+  const cells = (p) => [...p.querySelectorAll(".cal-col, .cal-wcell, .cal-ghead .cal-dh")];
+  // a day name only changes colour for a holiday; today just lights the column (Ben, 8 Dec)
+  const state = (c) => KEYS.filter((k) => c.classList.contains(k) && (k === "is-holiday" || !c.classList.contains("cal-dh"))).join(" ");
+  document.addEventListener("htmx:afterSwap", () => {
+    if (rehour) {
+      rehour = false;
+      const p = page();
+      if (p) { number(p); p.classList.add("is-hourdraw"); }
+      return;
+    }
+    if (arriving) {
+      arriving = false;
+      const p = page();
+      if (p) { number(p); p.classList.add("is-arriving"); if (strip) roll(p, strip); }
+      strip = null;
+      return;
+    }
+    if (!turning) return;
+    turning = false;
+    const p = page();
+    if (!p) return;
+    cells(p).forEach((c, i) => {
+      const was = before[i];
+      if (was === undefined || was === state(c)) return;
+      c.classList.add("is-recolour", ...was.split(" ").filter(Boolean).map((k) => k.replace("is-", "was-")));
+    });
+    if (!p.querySelector(".cal-wall")) { number(p); p.classList.add("is-turning"); }
+    // a day name changing colour fades out in its old colour first (Ben, 8 Dec)
+    p.querySelectorAll(".cal-ghead .cal-dh").forEach((h, i) => {
+      const old = names[i], b = h.querySelector("b");
+      if (!old || !b || !h.classList.contains("is-recolour")) return;
+      const g = document.createElement("b");
+      g.className = "cal-dh-was"; g.setAttribute("aria-hidden", "true"); g.textContent = old.t;
+      g.style.color = old.c; g.style.textShadow = old.s; g.style.left = `${b.offsetLeft}px`; g.style.top = `${b.offsetTop}px`;
+      h.appendChild(g);
+      const rb = b.getBoundingClientRect(), rg = g.getBoundingClientRect();
+      g.style.left = `${b.offsetLeft + rb.left - rg.left}px`; g.style.top = `${b.offsetTop + rb.top - rg.top}px`;
+      g.addEventListener("animationend", () => g.remove());
+    });
+
+  });
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .weekstrip a[href], a.cal-fullkey[href]");
+    const view = a && !!a.closest(".cal-viewkeys"), hours = a && a.classList.contains("cal-fullkey");
+    if (!a || a.dataset.peeled || (view && a.classList.contains("is-down")) || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    const p = page();
+    if (!p || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    number(p); edges(p); p.classList.add("is-peeling");
+    // the 24h key redraws the grid like a switch: stickers off, LCD redrawn, new ones on (Ben, 8 Dec)
+    if (view) p.classList.add("is-switching");
+    if (hours) p.classList.add("is-rehour");  // only the hours and their lines redraw
+    a.closest(".vs")?.classList.add("is-flip");
+    if (hours) a.classList.toggle("is-down");
+    const swap = view || hours;
+    if (swap && a.href.includes("month=")) p.querySelector(".cal-didslot")?.classList.add("is-closing");
+    setTimeout(() => {
+      // swapped in place, no reload (Ben, 8 Dec); the other view redraws on arrival
+      if (swap && window.htmx) {
+        if (view) arriving = true;
+        else rehour = true;
+        // the drum's segments are pushed out by the other view's coming in (Ben, 8 Dec):
+        // to the week they come down from above, back to the month up from below
+        const old = view && p.querySelector("nav[data-drum] .days");
+        strip = old ? { html: old.outerHTML, down: !a.href.includes("month=") } : null;
+        htmx.ajax("GET", a.href, { target: "#page", select: "#page", swap: "outerHTML" })
+          .then(() => history.pushState({ htmx: true }, "", a.href));
+        return;
+      }
+      if (swap) { location.href = a.href; return; }
+      turning = true; before = cells(p).map(state);
+      names = [...p.querySelectorAll(".cal-ghead .cal-dh b")].map((b) => { const cs = getComputedStyle(b); return { t: b.textContent, c: cs.color, s: cs.textShadow }; }); a.dataset.peeled = "1"; a.click(); delete a.dataset.peeled;
+    }, PEEL);
+  }, true);
+})();
+
+/* Dashboard Calendar card (Ben, 8 Dec): as many rows of notes as fill the window. They are
+   stickers on a screen, so a last one that would run past the bottom is shunted up to
+   overlap the one above a little (never more than half of itself), else it isn't shown. */
+(() => {
+  const fill = () => document.querySelectorAll(".cld-notes").forEach((box) => {
+    const rows = [...box.querySelectorAll(".cld-row")];
+    rows.forEach((r) => { r.hidden = false; r.style.marginTop = ""; });
+    const room = box.clientHeight - parseFloat(getComputedStyle(box).paddingBottom);
+    let full = false;
+    rows.forEach((r) => {
+      if (full) { r.hidden = true; return; }
+      const over = r.offsetTop + r.offsetHeight - room;
+      if (over <= 0) return;
+      full = true;
+      if (r === rows[0] || over > r.offsetHeight / 2) { r.hidden = true; return; }
+      r.style.marginTop = `-${over}px`;
+    });
+  });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(fill);
+  // On the swap itself, before the browser paints: the dashboard re-renders every few seconds
+  // while brigit works, and waiting for the settle let the hidden rows flash up (Ben, 8 Dec).
+  document.addEventListener("htmx:afterSwap", fill);
+  document.addEventListener("htmx:afterSettle", fill);
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(fill, 120); });
+})();
+
+/* Event form: the + key beside "new category" makes it now and latches its key, so several
+   can be added before Save (Ben, 8 Dec). Enter in the box does the same. */
+(() => {
+  const csrf = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] || document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+  const add = async (key) => {
+    const box = key.closest(".cal-cats"), input = box.querySelector("[data-cat-new]");
+    const name = input.value.trim();
+    if (!name) { input.focus(); return; }
+    const r = await fetch(key.dataset.catAdd, { method: "POST", headers: { "X-CSRFToken": csrf() }, body: new URLSearchParams({ name }) });
+    if (!r.ok) return;
+    const t = document.createElement("template"); t.innerHTML = await r.text();
+    const set = box.querySelector(".cal-catset");
+    t.content.querySelectorAll(".cal-cat").forEach((made) => {
+      const v = made.querySelector("input").value.toLowerCase();
+      const have = [...set.querySelectorAll("input[name=category]")].find((i) => i.value.toLowerCase() === v);
+      if (have) have.checked = true; else set.append(made);
+    });
+    input.value = "";
+  };
+  document.addEventListener("click", (e) => { const k = e.target.closest("[data-cat-add]"); if (k) { e.preventDefault(); add(k); } });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !e.target.matches("[data-cat-new]")) return;
+    e.preventDefault(); add(e.target.closest(".cal-cats").querySelector("[data-cat-add]"));
+  });
+})();
+
+// The log bar drawer on every page but the dashboard. Anything marked
+// [data-logdock-toggle] (the bottom tab, the phone dock's log key) opens it; tapping
+// outside or Escape closes it; after a send it flashes and tucks itself away.
+(() => {
+  const set = (open) => {
+    if (!document.querySelector(".logdock")) return;
+    document.body.classList.toggle("log-open", open);
+    document.querySelectorAll(".logdock-tab").forEach((b) => b.setAttribute("aria-expanded", String(open)));
+    const box = document.querySelector(".logdock textarea");
+    if (open && box) setTimeout(() => box.focus({ preventScroll: true }), 150);
+  };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-logdock-toggle]")) set(!document.body.classList.contains("log-open"));
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("log-open")) set(false); });
+  document.addEventListener("dagda:logged", (e) => {
+    if (e.target.closest && e.target.closest(".logdock")) setTimeout(() => set(false), 650);
+  });
+})();
+
+// The on-screen keyboard. Marks body.kb-open while it's up over a text box, and where the
+// browser only shrinks the visible area (not the page), sets --kb to the keyboard's height
+// so drawers can sit above it.
+(() => {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const typing = () => document.activeElement && document.activeElement.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, [contenteditable]");
+  let tallest = Math.max(window.innerHeight, vv.height);
+  const update = () => {
+    if (!typing()) tallest = Math.max(window.innerHeight, vv.height);
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    document.documentElement.style.setProperty("--kb", `${kb}px`);
+    document.body.classList.toggle("kb-open", Boolean(typing() && tallest - vv.height > 120));
+  };
+  vv.addEventListener("resize", update);
+  vv.addEventListener("scroll", update);
+  window.addEventListener("resize", update);
+  document.addEventListener("focusin", () => setTimeout(update, 50));
+  document.addEventListener("focusout", () => setTimeout(update, 50));
+  update();
+})();
+
+/* Processing screen (Ben, 8 Dec): pixel cubes in the little square CRT left of the wordmark,
+   only while brigit is running a job. Three animations in turn: 1 rain, cubes drop in from
+   the top filling the rows from the bottom; 2 spiral, cubes come in square to each arm from
+   outside, spiralling out from the centre; 3 columns, cubes come in from the sides building
+   columns out from the centre. Each fills the screen, holds, fades, and the next begins.
+   Every cube moves at one steady speed and they launch on an even beat. When brigit stops
+   (queue empty, or everything waiting on a question), no more launch: the last one lands,
+   whatever is on screen fades, and the next start is a random one of the three. */
+(() => {
+  const N = 5;
+  const all = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) all.push({ r, c });
+  const rain = () => {
+    const out = [];
+    for (let r = N - 1; r >= 0; r--) for (let c = 0; c < N; c++) out.push({ r, c, from: "top" });
+    return out;
+  };
+  const spiral = () => {
+    const out = []; let t = 0, b = N - 1, l = 0, rt = N - 1;
+    while (t <= b && l <= rt) {
+      // Each cube comes in square to the arm it lands on, from the outside (Ben, 8 Dec).
+      for (let c = l; c <= rt; c++) out.push({ r: t, c, from: "top" });
+      for (let r = t + 1; r <= b; r++) out.push({ r, c: rt, from: "right" });
+      if (t < b) for (let c = rt - 1; c >= l; c--) out.push({ r: b, c, from: "bottom" });
+      if (l < rt) for (let r = b - 1; r > t; r--) out.push({ r, c: l, from: "left" });
+      t++; b--; l++; rt--;
+    }
+    return out.reverse(); // Ben: built from the centre outwards
+  };
+  const columns = () => {
+    const mid = (N - 1) / 2, out = [];
+    const cols = [...Array(N).keys()].sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b);
+    // Paired columns either side of the centre build together, a cube from each side in turn.
+    for (let i = 0; i < cols.length; ) {
+      const pair = cols[i + 1] !== undefined && Math.abs(cols[i + 1] - mid) === Math.abs(cols[i] - mid) ? [cols[i], cols[i + 1]] : [cols[i]];
+      for (let r = N - 1; r >= 0; r--) pair.forEach((c, k) => out.push({ r, c, from: c < mid || (c === mid && r % 2) ? "left" : "right" }));
+      i += pair.length;
+    }
+    return out;
+  };
+  const shows = [rain, spiral, columns];
+  const slow = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1.5 : 1;
+  const perCell = 140 * slow, beat = 420 * slow, hold = 350 * slow, fade = 500 * slow;
+  // One cell = two raster tiles (the CRT mask is 3px), so every cube covers 2x2 dots.
+  const cell = 6, cube = 5;
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const run = async (btn) => {
+    const scr = btn.querySelector(".proc-scr"); if (!scr || scr.dataset.on) return;
+    scr.dataset.on = "1";
+    const on = () => btn.classList.contains("is-busy") && !document.hidden;
+    scr.style.setProperty("--cube", cube + "px");
+    const pad = (cell - cube) / 2;
+    if (!scr.querySelector(".pc")) all.forEach(({ r, c }) => {
+      const i = document.createElement("i"); i.className = "pc"; i.dataset.rc = r + "," + c;
+      i.style.left = c * cell + pad + "px"; i.style.top = r * cell + pad + "px";
+      scr.append(i);
+    });
+    const cubes = {}; scr.querySelectorAll(".pc").forEach((i) => { cubes[i.dataset.rc] = i; });
+    let n = Math.floor(Math.random() * shows.length);
+    while (on()) {
+      const anims = [];
+      for (const { r, c, from } of shows[n % shows.length]()) {
+        if (!on()) break; // stopped: launch nothing more
+        const dx = from === "left" ? -(c + 1) * cell : from === "right" ? (N - c) * cell : 0;
+        const dy = from === "top" ? -(r + 1) * cell : from === "bottom" ? (N - r) * cell : 0;
+        const fly = (Math.max(Math.abs(dx), Math.abs(dy)) / cell) * perCell;
+        anims.push(cubes[r + "," + c].animate(
+          [{ transform: `translate(${dx}px, ${dy}px)`, opacity: 1 }, { transform: "none", opacity: 1 }],
+          { duration: fly, easing: "linear", fill: "forwards" }));
+        await wait(beat);
+      }
+      const stopped = !on();
+      await Promise.all(anims.map((a) => a.finished.catch(() => {}))); // the last launched lands
+      if (on()) await wait(hold);
+      const fades = anims.map((a) => a.effect.target.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, easing: "ease-out", fill: "forwards" }));
+      await Promise.all(fades.map((f) => f.finished.catch(() => {})));
+      anims.forEach((a) => a.cancel()); fades.forEach((f) => f.cancel());
+      n = stopped ? Math.floor(Math.random() * shows.length) : n + 1; // a fresh start is random
+      await wait(150);
+    }
+    delete scr.dataset.on;
+  };
+  const check = () => document.querySelectorAll("[data-proc].is-busy").forEach(run);
+  const mo = new MutationObserver(check);
+  document.querySelectorAll("[data-proc]").forEach((b) => mo.observe(b, { attributes: true, attributeFilter: ["class"] }));
+  document.addEventListener("visibilitychange", check);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check); else check();
 })();

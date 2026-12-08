@@ -60,56 +60,33 @@ def test_login_page_uses_the_remembered_theme(client):
     assert "css/themes/frosted.css" in client.get(reverse("login")).content.decode()
 
 
-def test_dagda_menu_lists_the_apps(logged_in):
-    page = logged_in.get(reverse("meals:today")).content.decode()
-    menu = page[page.index('class="dropdown appmenu"') : page.index("</details>")]
-    for name in ("Dashboard", "Meals", "Gym"):
-        assert f">{name}</a>" in menu
+def _header(page):
+    return page[page.index('<header class="topbar') : page.index("</header>")]
+
+
+def test_header_lists_the_apps_either_side_of_dagda(logged_in):
+    page = _header(logged_in.get(reverse("meals:today")).content.decode())
+    assert '<details class="dropdown appmenu"' not in page
+    left = page[page.index("hdr-apps-l") : page.index('class="brand"')]
+    right = page[page.index("hdr-apps-r") :]
+    for name in ("Calendar", "Meals", "Body"):
+        assert f'title="{name}"' in left
+    for name in ("Activity", "Gym", "Out &amp; about"):
+        assert f'title="{name}"' in right
     for name in ("History", "Settings"):
-        assert f">{name}</a>" not in menu
-    assert f'href="{reverse("meals:today")}" aria-current="page"' in menu
-    day = logged_in.get(reverse("meals:day", args=["2026-12-01"])).content.decode()
-    assert f'href="{reverse("meals:today")}" aria-current="page"' in day
-    home = logged_in.get(reverse("dashboard")).content.decode()
-    assert f'href="{reverse("dashboard")}" aria-current="page"' in home
-
-
-def test_menu_button_has_history_settings_and_log_out(logged_in):
-    page = logged_in.get(reverse("dashboard")).content.decode()
-    menu = page[page.index('class="dropdown acctmenu"') :]
-    menu = menu[: menu.index("</details>")]
-    assert ">History</a>" in menu and ">Settings</a>" in menu and "Log out" in menu
-    assert f'action="{reverse("logout")}"' in menu
-
-
-def test_bell_lists_open_questions(logged_in, enqueue):
-    from journal.models import Clarification, Job
-
-    entry = enqueue("pasta for tea")
-    job = Job.objects.create(entry=entry, kind=Job.Kind.TASK, status=Job.Status.NEEDS_INPUT)
-    q = Clarification.objects.create(job=job, question="How much pasta?", tool_call_id="c1")
-    page = logged_in.get(reverse("history")).content.decode()
-    start = page.index("bell-key")
-    bell = page[start : page.index("</button>", start)]
-    assert "has-alert" in bell and ">1</span>" in bell
-    drawer = page[page.index('id="qpanel"') : page.index("</dialog>")]
-    assert f'id="qc-{q.pk}"' in drawer and "How much pasta?" in drawer
-
-
-def test_confirmations_go_to_the_alerts_tab_not_the_page(logged_in):
-    response = logged_in.post(reverse("settings"), {"theme": "cassette"}, follow=True)
-    page = response.content.decode()
-    assert 'class="message success"' not in page
-    alerts = page[page.index("qp-pane-alerts") : page.index("</dialog>")]
-    assert "Settings saved." in alerts and "is-ping" in page
-    assert logged_in.post(reverse("alerts_read")).status_code == 204
-    again = logged_in.get(reverse("dashboard")).content.decode()
-    assert 'data-alerts="0"' in again and "Settings saved." in again
+        assert f'title="{name}"' not in left + right
+    assert f'href="{reverse("meals:today")}" title="Meals" aria-current="page"' in page
+    day = _header(logged_in.get(reverse("meals:day", args=["2026-12-01"])).content.decode())
+    assert f'href="{reverse("meals:today")}" title="Meals" aria-current="page"' in day
+    home = _header(logged_in.get(reverse("dashboard")).content.decode())
+    brand = 'aria-label="Dagda: dashboard" aria-current="page"'
+    assert brand in home
+    assert 'aria-current="page"' not in home.replace(brand, "")
 
 
 def test_back_key_is_in_the_header(logged_in):
     page = logged_in.get(reverse("history")).content.decode()
-    header = page[page.index('<header class="topbar">') : page.index("</header>")]
+    header = _header(page)
     assert 'class="back roundkey"' in header
     home = logged_in.get(reverse("dashboard")).content.decode()
     assert "back roundkey" not in home
@@ -117,7 +94,7 @@ def test_back_key_is_in_the_header(logged_in):
 
 def test_no_menu_when_logged_out(client):
     page = client.get(reverse("login")).content.decode()
-    assert "appmenu" not in page and 'class="brand"' in page
+    assert "hdr-apps" not in page and 'class="brand"' in page
 
 
 def test_css_variables_are_not_defined_in_terms_of_themselves():
@@ -156,9 +133,9 @@ def test_every_tracker_has_an_icon(logged_in):
 
 def test_full_width_blocks_reach_both_edges_at_any_size():
     css = (STATIC / "css" / "dagda.css").read_text()
-    # no cap that stops the log bar, divider or queue short on a wide screen
+    # no cap that stops the log bar or a divider short on a wide screen
     assert "max-width: 1400px" not in css
-    for block in (".logcard", ".qdivider", ".queue-wrap"):
+    for block in (".logcard", ".qdivider"):
         rule = css.split(block + " {", 1)[1].split("}", 1)[0]
         assert "width: var(--page-width)" in rule
 
@@ -229,3 +206,17 @@ def test_login_page_uses_lcd_inputs(client):
     page = client.get("/login/").content.decode()
     assert 'class="lcd fe-box lg-box"' in page
     assert 'name="next"' in page
+
+
+def test_phone_dock_carries_the_apps_and_a_log_key(logged_in):
+    page = logged_in.get(reverse("exercise:workout_list")).content.decode()
+    dock = page[page.index('<nav class="dock"') :]
+    dock = dock[: dock.index("</nav>")]
+    for name in ("Calendar", "Meals", "Body", "Activity", "Gym", "Out &amp; about"):
+        assert f'aria-label="{name}"' in dock
+    assert "data-logdock-toggle" in dock
+    assert 'aria-label="Gym" aria-current="page"' in dock
+
+
+def test_no_dock_when_logged_out(client):
+    assert 'class="dock"' not in client.get(reverse("login")).content.decode()

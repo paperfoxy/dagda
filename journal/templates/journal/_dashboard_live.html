@@ -1,4 +1,4 @@
-{% url 'dashboard' as dashboard_url %}<div id="dashboard-live"{% if working %} hx-get="{% url 'dashboard_live' %}" hx-trigger="every 3s [!document.querySelector('#dashboard-live :focus')]" hx-swap="outerHTML"{% endif %}>
+{% url 'dashboard' as dashboard_url %}<div id="dashboard-live" data-live-url="{% url 'dashboard_live' %}"{% if working %} hx-get="{% url 'dashboard_live' %}" hx-trigger="every 3s [!document.querySelector('#dashboard-live :focus')]" hx-swap="outerHTML"{% endif %}>
 
 {% if widgets %}
 <div class="widgets"><div class="widgets-row" data-fit="1408" data-fit-wrap>

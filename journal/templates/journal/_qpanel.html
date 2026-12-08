@@ -1,9 +1,11 @@
 {% comment %}
-The bell's panel on every page, two tabs. Questions: each open question its own card (choice
+The bell's panel on every page, three tabs. Questions: each open question its own card (choice
 keys, LCD answer line); answering or dismissing swaps the list in place (htmx), the card folds
 away and the bell count follows. Alerts: the confirmations that used to pop up on the page
-("Meal saved."), newest first; opening the tab marks them read.
-Both lists and the counts keep up without a reload: dagda.js asks bell_state every few
+("Meal saved."), newest first; opening the tab marks them read. Entries: what's queued or
+running and what finished in the last day (journal/bell.py); it has no count, on its tab or
+in the bell's number (Ben, 8 Dec).
+The lists and the counts keep up without a reload: dagda.js asks bell_state every few
 seconds and swaps in a list when it changed (not while you are typing an answer).
 The bell throws it out as a drawer from the right edge (Ben, 5 Dec); no close key, a tap
 outside it (on the backdrop) or Escape shuts it.
@@ -15,11 +17,13 @@ outside it (on the backdrop) or Escape shuts it.
       <div class="qp-tabs" role="tablist">
         <button type="button" class="key fl-key qp-tab" role="tab" data-q-tab="questions"><i class="ph ph-question" aria-hidden="true"></i> Questions <span class="qp-n" data-q-n>{{ open_questions }}</span></button>
         <button type="button" class="key fl-key qp-tab" role="tab" data-q-tab="alerts"><i class="ph ph-bell" aria-hidden="true"></i> Alerts{% if unread_alerts %} <span class="qp-n is-new" data-a-n>{{ unread_alerts }}</span>{% endif %}</button>
+        <button type="button" class="key fl-key qp-tab" role="tab" data-q-tab="entries"><i class="ph ph-stack" aria-hidden="true"></i> Entries</button>
       </div>
     </header>
     <div class="qp-pane qp-pane-questions" role="tabpanel">{% include "journal/_qpanel_list.html" with questions=question_list %}</div>
     <div class="qp-pane qp-pane-alerts" role="tabpanel">
       {% include "journal/_qpanel_alerts.html" %}
     </div>
+    <div class="qp-pane qp-pane-entries" role="tabpanel">{% include "journal/_qpanel_entries.html" %}</div>
   </div>
 </dialog>

@@ -19,8 +19,19 @@ from dagda.context_processors import ALERTS_SHOWN, back_from
 from dagda.security import access_status, safe_next
 from devices import views as device_views
 from journal import queue
+from journal.bell import entries_tab
 from journal.forms import EntryForm, ProfileForm
-from journal.models import GOAL_FIELDS, TARGET_FIELDS, Alert, Clarification, Entry, Job, Profile
+from journal.models import (
+    GOAL_FIELDS,
+    TARGET_FIELDS,
+    Alert,
+    Clarification,
+    Entry,
+    Job,
+    Note,
+    Profile,
+)
+from trackers.calendar import views as calendar_views
 
 logger = logging.getLogger(__name__)
 
@@ -44,31 +55,15 @@ def dashboard(request: HttpRequest) -> HttpResponse:
 
 def _dashboard_live(request: HttpRequest) -> dict:
     """The part of the dashboard that changes as Dagda works."""
-    jobs = _queue()
     return {
         "widgets": _widgets(request),
-        "jobs": jobs,
-        "working": any(job.status in queue.WORKING for job in jobs),
+        "working": Job.objects.filter(status__in=queue.WORKING).exists(),
     }
 
 
 @require_GET
 def dashboard_live(request: HttpRequest) -> HttpResponse:
     return render(request, "journal/_dashboard_live.html", _dashboard_live(request))
-
-
-@require_GET
-def queue_live(request: HttpRequest) -> HttpResponse:
-    """The queue's cards on their own, polled by the dashboard to animate changes."""
-    return render(request, "journal/_queue.html", {"jobs": _queue()})
-
-
-def _queue() -> list:
-    """The queue's jobs, each with the tracker it is for (None for analyse jobs)."""
-    jobs = queue.queued_jobs()
-    for job in jobs:
-        job.tracker_info = registry.get(job.tracker) if job.tracker else None
-    return jobs
 
 
 def _widgets(request: HttpRequest) -> list[tuple[Tracker, Widget]]:
@@ -201,6 +196,7 @@ def _entry_context(pk: int) -> dict:
         "restartable": any(j.can_restart for j in tasks),
         "records": records,
         "n_records": sum(len(items) for _, items in records),
+        "notes_used": list(entry.notes_used.all()),
         "n_calls": len(calls),
         "n_errors": sum(1 for c in calls if not c.ok),
         "n_questions": sum(len(j.questions) for j in jobs),
@@ -478,8 +474,10 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
                 ("water", "Water", "drop"),
                 ("look", "Look", "palette"),
                 ("alerts", "Alerts", "bell-ringing"),
+                ("brigit", "What brigit knows", "brain"),
                 ("devices", "Devices", "plugs-connected"),
                 ("access", "Outside access", "globe-hemisphere-west"),
+                ("calendar", "Calendar sync", "calendar-dots"),
                 ("import", "Import", "upload-simple"),
                 ("about", "About", "cpu"),
             ],
@@ -487,11 +485,13 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             "enabled": registry.enabled(),
             "weigh_in": _latest_weigh_in(request.user, profile),
             "containers": _containers(),
+            "notes_count": Note.objects.count(),
             "container_errors": container_errors,
             "alert_errors": alert_errors,
             **alert_settings.context(),
             **device_views.context(request),
             "access": access_status(request),
+            "cal": calendar_views.settings_context(),
         },
     )
 
@@ -507,8 +507,9 @@ def healthz(request: HttpRequest) -> JsonResponse:
 
 @require_GET
 def bell_state(request: HttpRequest) -> JsonResponse:
-    """What the bell and its drawer show, polled so a new question or alert turns up
-    without a reload: open question ids, unread alerts, and both lists ready to swap in."""
+    """What the bell and its drawer show, polled so a new question, alert or entry turns
+    up without a reload: open question ids, unread alerts, the entries' state, and each
+    tab's list ready to swap in."""
     questions = list(
         Clarification.objects.filter(status=Clarification.Status.OPEN).select_related("job__entry")
     )
@@ -518,9 +519,16 @@ def bell_state(request: HttpRequest) -> JsonResponse:
         "unread_alerts": Alert.bell().filter(read=False).count(),
         "alert_error": Alert.bell().filter(read=False, level=Alert.Level.ERROR).exists(),
     }
+    entries = entries_tab()
     return JsonResponse(
         {
             "questions": [q.pk for q in questions],
+            "entries": entries["entries_sig"],
+            "busy": entries["entries_busy"],
+            "running": entries["entries_running"],
+            "entries_html": render(
+                request, "journal/_qpanel_entries.html", entries
+            ).content.decode(),
             "alerts": state["unread_alerts"],
             "error": state["alert_error"],
             "questions_html": render(

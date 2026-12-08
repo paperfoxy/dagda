@@ -41,8 +41,8 @@ def test_the_page_renders_with_data(logged_in):
     assert "82.5" in page and "bd-trend" in page
     assert "Fat" in page and "kg now" in page
     assert 'class="bd-sbar"' in page
-    menu = page[page.index('class="dropdown appmenu"') : page.index("</details>")]
-    assert ">Body</a>" in menu
+    header = page[page.index("hdr-apps-l") : page.index("</header>")]
+    assert 'title="Body" aria-current="page"' in header
 
 
 def test_weight_change_and_trends():
@@ -68,9 +68,26 @@ def test_a_night_sits_on_the_timeline():
     Night.objects.create(asleep_at=_at(monday, 0) - timedelta(hours=1), woke_at=_at(monday, 7))
     s = body.sleep(monday, TODAY, 8)
     row = s["rows"][0]
-    # 23:00 is 3 h into a 16 h timeline from 20:00, and 8 h long.
-    assert row["left"] == 18.75 and row["width"] == 50.0 and row["hit"]
+    # 23:00 is 5 h into a 24 h timeline from 18:00, and 8 h long.
+    bar = row["bars"][0]
+    assert bar["left"] == 20.83 and bar["width"] == 33.33 and row["hit"]
     assert s["avg"] == 8.0 and s["count"] == 1
+
+
+def test_an_evening_nap_joins_the_night_after_it():
+    """Ben (7 Dec): "napped 2030 to 2330" then bed: both pieces are Tuesday's night."""
+    monday, tuesday = date(2026, 11, 30), date(2026, 12, 1)
+    Night.objects.create(asleep_at=_at(monday, 20, 30), woke_at=_at(monday, 23, 30))
+    Night.objects.create(asleep_at=_at(tuesday, 1), woke_at=_at(tuesday, 7))
+    # An afternoon nap stays on its own day, apart from the night.
+    Night.objects.create(asleep_at=_at(tuesday, 15), woke_at=_at(tuesday, 16))
+    s = body.sleep(monday, TODAY, 8)
+    mon, tue = s["rows"][0], s["rows"][1]
+    assert mon["night"] is None and not mon.get("bars")
+    assert tue["hours"] == 9.0 and len(tue["bars"]) == 2 and tue["hit"]
+    assert [b["left"] for b in tue["bars"]] == [10.42, 29.17]  # 20:30, 01:00 from 18:00
+    assert len(tue["naps"]) == 1 and tue["nap_length"] == "1 h"
+    assert body.latest_night().hours == 9.0
 
 
 def test_water_counts_each_drink_once():

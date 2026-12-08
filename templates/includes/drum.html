@@ -6,19 +6,23 @@ in at one end, the far end shrinks out and the selected one widens in the middle
 
   strip  seven items: url, selected, today, filled, and date (days) or start/end/num (weeks)
   drum   a name for this drum, so a turn only animates against the same drum
-  unit   "day" or "week"
+  unit   "day", "week" or "month" (items carry date = the 1st)
   hx     optional: the page's htmx swap prefix ("meals" swaps #meals-main and #meals-side);
          without it the whole page body (#page) is swapped in place. Either way the page is
          never reloaded, so it doesn't flash or redraw as the drum turns (Ben, 7 Dec).
 {% endcomment %}
 {% with prev=strip.2 next=strip.4 %}
-<nav class="daystrip{% if unit == 'week' %} weekstrip{% endif %}" data-drum="{{ drum }}" aria-label="Choose a {{ unit }}">
+<nav class="daystrip{% if unit == 'week' %} weekstrip{% elif unit == 'month' %} weekstrip monthstrip{% endif %}" data-drum="{{ drum }}" aria-label="Choose a {{ unit }}">
   <a class="daykey arrow" href="{{ prev.url }}"{% include "includes/drum_hx.html" with url=prev.url %} aria-label="Previous {{ unit }}"><i class="ph ph-caret-left" aria-hidden="true"></i></a>
   <div class="drum"><div class="days">
     {% for d in strip %}
       {% if unit == "week" %}
         <a class="daykey day{% if d.today %} is-today{% endif %}{% if d.filled %} is-filled{% endif %}{% if d.selected %} is-selected{% endif %}" data-key="{{ d.start.isoformat }}" href="{{ d.url }}"{% include "includes/drum_hx.html" with url=d.url %}{% if d.selected %} aria-current="date"{% endif %} title="Week of {{ d.start|date:'j F' }}{% if d.today %} (this week){% endif %}">
           <span class="dhead"><span class="dwk">wk</span><span class="dnum">{{ d.num }}</span></span><span class="dmon">{% if d.start.month == d.end.month %}{{ d.start|date:"j" }}{% else %}{{ d.start|date:"j M" }}{% endif %}–{{ d.end|date:"j M" }}</span>
+        </a>
+      {% elif unit == "month" %}
+        <a class="daykey day{% if d.today %} is-today{% endif %}{% if d.filled %} is-filled{% endif %}{% if d.selected %} is-selected{% endif %}" data-key="{{ d.date.isoformat }}" href="{{ d.url }}"{% include "includes/drum_hx.html" with url=d.url %}{% if d.selected %} aria-current="date"{% endif %} title="{{ d.date|date:'F Y' }}{% if d.today %} (this month){% endif %}">
+          <span class="dwk">{{ d.date|date:"Y" }}</span><span class="dnum">{{ d.date|date:"M" }}</span>
         </a>
       {% else %}
         <a class="daykey day{% if d.today %} is-today{% endif %}{% if d.filled %} is-filled{% endif %}{% if d.selected %} is-selected{% endif %}" data-key="{{ d.date.isoformat }}" href="{{ d.url }}"{% include "includes/drum_hx.html" with url=d.url %}{% if d.selected %} aria-current="date"{% endif %} title="{{ d.date|date:'l j F' }}{% if d.today %} (today){% endif %}">

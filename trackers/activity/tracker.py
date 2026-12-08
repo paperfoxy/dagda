@@ -12,6 +12,7 @@ from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResul
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
 from dagda import days
+from journal.revisions import keep
 from trackers.activity import pace, services
 from trackers.activity.models import Activity, normalise_kind
 
@@ -184,12 +185,14 @@ def _find_activities(ctx: ToolContext, args: FindActivitiesArgs) -> ToolResult:
 def _delete_activity(ctx: ToolContext, args: ActivityIdArgs) -> ToolResult:
     activity = _get(args.activity_id)
     description = services.describe(activity)
+    keep(ctx, activity, activity.parts.all(), label=f"Deleted: {description}")
     activity.delete()
     return ToolResult(True, f"Deleted {description}", {"activity_id": args.activity_id})
 
 
 def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
     activity = _get(args.activity_id)
+    keep(ctx, activity, label=f"Changed: {services.describe(activity)}")
     local = timezone.localtime(activity.started_at)
     day = resolve_date(args.date, ctx.today) if args.date else days.day_of(local)
     start = _parse_time(args.start_time) or local.time()
@@ -222,7 +225,7 @@ def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
 class ActivityTracker(Tracker):
     slug = "activity"
     name = "Out and about"
-    version = "0.13.3"
+    version = "0.14.3"
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30

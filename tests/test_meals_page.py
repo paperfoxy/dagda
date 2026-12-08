@@ -229,7 +229,7 @@ def test_meal_view_page(logged_in):
     MealItem.objects.create(meal=lunch, food=Food.objects.get(), grams=200)
     page = logged_in.get(reverse("meals:meal", args=[breakfast.pk])).content.decode()
     assert "Oats" in page and "100 g" in page and 'class="ring"' in page
-    assert page.count('class="mvl-bar"') == 1
+    assert page.count('class="srct-bar"') == 4  # one food, a cell per macro
     assert "Share of the day" in page and page.count('class="share-row') == 4
     assert reverse("meals:meal_edit", args=[breakfast.pk]) in page
     assert reverse("meals:meal_delete", args=[breakfast.pk]) in page
@@ -258,6 +258,34 @@ def test_meal_share_splits_the_day():
     assert kcal["meal_w"] == 20 and kcal["rest_w"] == 80 and kcal["target_at"] == 80
     # Under target: the bar runs to the target.
     assert protein["meal_w"] == 26.7 and protein["target_at"] == 100
+
+
+def test_meal_view_marks_the_biggest_source_of_each_macro(logged_in):
+    meal = Meal.objects.create(date=date(2026, 12, 3), meal_type=Meal.Type.LUNCH)
+    pasta = Food.objects.create(name="Pasta", kcal=150, protein_g=5, carbs_g=30, fat_g=1)
+    mince = Food.objects.create(name="Mince", kcal=140, protein_g=21, carbs_g=0, fat_g=6)
+    MealItem.objects.create(meal=meal, food=pasta, grams=200)  # 300 kcal, 10 P, 60 C, 2 F
+    MealItem.objects.create(meal=meal, food=mince, grams=100)  # 140 kcal, 21 P, 0 C, 6 F
+    page = logged_in.get(reverse("meals:meal", args=[meal.pk])).content.decode()
+    tops = re.findall(r'<td class="c-(\w+) is-top">', page)
+    assert sorted(tops) == ["carbs", "fat", "kcal", "protein"]
+    rows = page.split("srct-amt")
+    pasta_row, mince_row = rows[1], rows[2]
+    assert pasta_row.count("is-top") == 2 and mince_row.count("is-top") == 2
+    # Pasta gave 300 of the meal's 440 kcal; mince 21 of its 31 g of protein.
+    assert "68%" in pasta_row and "68%" in mince_row
+
+
+def test_macro_sources_crowns_one_food_on_a_tie():
+    from trackers.meals.views import macro_sources
+
+    n = Nutrition(kcal=100, protein_g=5, carbs_g=10, fat_g=2)
+    groups = [{"dish": None, "rows": [{"n": n}, {"n": n}], "n": n + n}]
+    columns = macro_sources(groups, n + n)
+    a, b = groups[0]["rows"]
+    assert [c["top"] for c in a["srcs"]] == [True] * 4 and not any(c["top"] for c in b["srcs"])
+    assert [c["pct"] for c in b["srcs"]] == [50] * 4
+    assert [c["key"] for c in columns] == ["kcal", "carbs", "fat", "protein"]
 
 
 def test_raw_name_drops_empty_brackets():

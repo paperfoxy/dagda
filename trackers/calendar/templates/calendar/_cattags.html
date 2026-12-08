@@ -1,0 +1,2 @@
+{# one tag per category, each in its own colour (Ben, 8 Dec); grey Uncategorised when none #}
+<span class="cal-kindtags">{% for c in e.cats %}<span class="cal-kindtag {{ c.kclass }}"><i class="cal-kdot" aria-hidden="true"></i>{{ c.name }}</span>{% empty %}<span class="cal-kindtag k-none"><i class="cal-kdot" aria-hidden="true"></i>Uncategorised</span>{% endfor %}</span>

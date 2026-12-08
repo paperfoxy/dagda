@@ -11,6 +11,7 @@ from agent.amounts import gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
+from journal.revisions import keep
 from trackers.meals import services
 from trackers.meals.models import Food, Meal
 
@@ -373,15 +374,28 @@ def _find_foods(ctx: ToolContext, args: FindFoodsArgs) -> ToolResult:
     return ToolResult(True, f"{len(foods)} food(s).", {"foods": [_food_line(f) for f in foods]})
 
 
+def _keep_meal(ctx: ToolContext, meal: Meal, verb: str) -> None:
+    """The meal with its dishes and foods, to put back on undo (review 5, Q4)."""
+    keep(
+        ctx,
+        meal,
+        meal.dishes.all(),
+        meal.items.all(),
+        label=f"{verb}: {services.describe_meal(meal)}",
+    )
+
+
 def _delete_meal(ctx: ToolContext, args: MealIdArgs) -> ToolResult:
     meal = _get_meal(args.meal_id)
     description = services.describe_meal(meal)
+    _keep_meal(ctx, meal, "Deleted")
     meal.delete()
     return ToolResult(True, f"Deleted {description}", {"meal_id": args.meal_id})
 
 
 def _update_meal(ctx: ToolContext, args: UpdateMealArgs) -> ToolResult:
     meal = _get_meal(args.meal_id)
+    _keep_meal(ctx, meal, "Changed")
     if args.meal:
         meal.meal_type = args.meal
     if args.date:
@@ -398,6 +412,7 @@ def _update_meal(ctx: ToolContext, args: UpdateMealArgs) -> ToolResult:
 
 def _change_item(ctx: ToolContext, args: ChangeItemArgs) -> ToolResult:
     meal = _get_meal(args.meal_id)
+    _keep_meal(ctx, meal, "Changed")
     services.set_item_amount(
         meal,
         args.food,
@@ -412,6 +427,7 @@ def _change_item(ctx: ToolContext, args: ChangeItemArgs) -> ToolResult:
 
 def _remove_item(ctx: ToolContext, args: RemoveItemArgs) -> ToolResult:
     meal = _get_meal(args.meal_id)
+    _keep_meal(ctx, meal, f"Removed {args.food} from")
     if services.remove_item(meal, args.food, args.dish):
         return ToolResult(True, f"Removed {args.food}; the meal was empty, so it was deleted.")
     return ToolResult(True, f"Removed {args.food}. Now: {services.describe_meal(meal)}")
@@ -419,12 +435,14 @@ def _remove_item(ctx: ToolContext, args: RemoveItemArgs) -> ToolResult:
 
 def _rename_dish(ctx: ToolContext, args: RenameDishArgs) -> ToolResult:
     meal = _get_meal(args.meal_id)
+    _keep_meal(ctx, meal, f"Renamed {args.dish} in")
     services.rename_dish(meal, args.dish, args.new_name)
     return ToolResult(True, f"Renamed. Now: {services.describe_meal(meal)}", {"meal_id": meal.pk})
 
 
 def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
     meal = _get_meal(args.meal_id)
+    _keep_meal(ctx, meal, f"Removed {args.dish} from")
     if services.remove_dish(meal, args.dish):
         return ToolResult(True, f"Removed {args.dish}; the meal was empty, so it was deleted.")
     return ToolResult(True, f"Removed {args.dish}. Now: {services.describe_meal(meal)}")
@@ -433,7 +451,8 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.28.1"
+    version = "0.31.1"
+    note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"
     dashboard_order = 10  # first card, on the left

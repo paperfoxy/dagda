@@ -21,6 +21,9 @@ ALIASES = {"cup": "mug", "cups": "mug", "cuppa": "mug"}
 def find_container(name: str) -> Container | None:
     """A saved container by name, forgiving plurals: "glasses", "big mugs"."""
     key = normalise(name)
+    for lead in ("my ", "the ", "a ", "water "):  # "my water bottle" is the bottle
+        if key.startswith(lead) and len(key) > len(lead):
+            key = key[len(lead) :]
     key = ALIASES.get(key, key)
     for candidate in (key, key.removesuffix("es"), key.removesuffix("s")):
         found = Container.objects.filter(name=candidate).first()

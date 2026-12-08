@@ -30,7 +30,7 @@ steps side by side under sleep. Side third: last night, then 12-week fat and mus
             {% for m in weight.months %}<span class="bd-month" style="left: {{ m.x }}%">{{ m.label }}</span>{% endfor %}
           </div></div>
         {% else %}
-          <div class="lcd bd-chart bd-nochart"><p>No weigh-ins in the last 12 weeks. Log one in the box on the dashboard, e.g. "weighed 82.4kg", with any body fat or muscle figures from the scales.</p></div>
+          <div class="lcd bd-chart bd-nochart"><p>No weigh-ins in the last 12 weeks. Log one in the log bar, e.g. "weighed 82.4kg", with any body fat or muscle figures from the scales.</p></div>
         {% endif %}
         <div class="bd-read">
           <div class="lcd bd-now"><span class="bd-big">{% if weight.latest %}{{ weight.latest.weight_kg }}{% else %}–{% endif %}</span><span class="bd-unit">kg</span><span class="bd-when">{% if weight.latest %}{{ weight.latest.day|date:"D j M" }}{% else %}no weigh-in yet{% endif %}</span></div>
@@ -60,12 +60,12 @@ steps side by side under sleep. Side third: last night, then 12-week fat and mus
           {% for r in sleep.rows %}
             <div class="bd-srow{% if r.today %} is-today{% endif %}{% if r.future %} is-future{% endif %}{% if r.hit %} is-hit{% endif %}">
               <span class="bd-sd">{{ r.day|date:"D" }}</span>
-              <div class="bd-strack">{% for t in sleep.ticks %}<i class="bd-stick" style="left: {{ t.x }}%"></i>{% endfor %}{% if r.night %}<i class="bd-sbar" style="left: {{ r.left }}%; width: {{ r.width }}%" title="{{ r.asleep|time:'H:i' }}–{{ r.woke|time:'H:i' }}"></i>{% endif %}</div>
-              <span class="bd-sh">{% if r.night %}{{ r.hours }} h{% elif not r.future %}–{% endif %}</span>
+              <div class="bd-strack">{% for t in sleep.ticks %}<i class="bd-stick" style="left: {{ t.x }}%"></i>{% endfor %}{% for b in r.bars %}<i class="bd-sbar" style="left: {{ b.left }}%; width: {{ b.width }}%" title="{{ b.asleep|time:'H:i' }}–{{ b.woke|time:'H:i' }}"></i>{% endfor %}{% for b in r.naps %}<i class="bd-sbar bd-snap" style="left: {{ b.left }}%; width: {{ b.width }}%" title="Nap {{ b.asleep|time:'H:i' }}–{{ b.woke|time:'H:i' }}"></i>{% endfor %}</div>
+              <span class="bd-sh">{% if r.night %}{{ r.hours }} h{% elif not r.future and not r.naps %}–{% endif %}{% if r.naps %}<small class="bd-snaph">+{{ r.nap_length }} nap</small>{% endif %}</span>
             </div>
           {% endfor %}
         </div>
-      <p class="muted small">Nights count to the day you woke. Sleep as Android sends them through Health Connect; type any you missed (e.g. "slept 11 till 7").</p>
+      <p class="muted small">Nights count to the morning you woke; any sleep from 18:00 the evening before adds to it, and afternoon naps (shaded) sit at the end of their day. Sleep as Android sends them through Health Connect; type any you missed (e.g. "slept 11 till 7").</p>
     </div></section>{% endif %}
     <div class="bd-pair">
     {% if show.water %}<section class="card bd-under">

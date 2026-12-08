@@ -175,10 +175,27 @@ def claim_recent(now: datetime) -> int:
 
 def release(sessions) -> int:
     """Watch sessions whose workout is going back to Out and about."""
-    from trackers.activity.models import Activity
+    from trackers.activity.models import Activity, UnknownSession
 
     moved = 0
     for s in list(sessions):
+        if s.kind == OTHER_AT_GYM:
+            # the watch's "other workout": without the workout it is unknown again, so it
+            # goes back to the what-was-it question, never to Out and about (review 5)
+            UnknownSession.objects.update_or_create(
+                external_key=s.external_key,
+                defaults={
+                    "started_at": s.started_at,
+                    "ended_at": s.ended_at,
+                    "distance_m": s.distance_m,
+                    "user": s.workout.user if s.workout_id else None,
+                    "done": False,
+                    "asked": None,
+                },
+            )
+            s.delete()
+            moved += 1
+            continue
         Activity.objects.update_or_create(
             external_key=s.external_key,
             defaults={

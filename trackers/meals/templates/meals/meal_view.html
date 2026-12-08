@@ -4,8 +4,9 @@
 {% block back %}{% url 'meals:day' meal.date.isoformat as u %}{% with d=meal.date|date:"D j M" %}{% include "includes/back.html" with url=u label=d %}{% endwith %}{% endblock %}
 {% block content %}
 {% comment %}
-The meal in full. A drum turns between the day's meals; each food has a thin bar of its
-   energy split; the ring and the kcal digits sit to the side; the right third (a drawer on
+The meal in full. A drum turns between the day's meals; the foods sit in one LCD table
+   with a column each for kcal, carbs, fat and protein, so the biggest source of each shows
+   (Ben picked this, 7 Dec); the ring and the kcal digits sit to the side; the right third (a drawer on
    Fold and phone) shows the meal's share of the day, with the edit and delete keys below it.
 {% endcomment %}
 <div class="split-layout mv mv-c">
@@ -25,39 +26,7 @@ The meal in full. A drum turns between the day's meals; each food has a thin bar
     <script>dagdaDrum.arrive(document.currentScript.previousElementSibling)</script>
     <h1 class="day-title">{{ meal.get_meal_type_display }} <span class="muted small">{{ meal.date|date:"l j F" }}</span></h1>
     <div class="mv-body">
-      <div class="mv-list">
-        {% for g in groups %}
-          {% if g.dish %}
-            <div class="mvl-row mvl-dish{% if g.dish.recipe %} has-stretch{% endif %}">
-              <span class="mvl-name">{% if g.dish.recipe %}<a class="stretch" href="{% url 'meals:food' g.dish.recipe.pk %}" title="Open the {{ g.dish.recipe.name }} recipe">{{ g.dish.name }}</a> <span class="dish-chip"><i class="ph ph-book-open" aria-hidden="true"></i> recipe</span>{% else %}{{ g.dish.name }}{% endif %}</span>
-              <span class="mvl-kcal">{{ g.n.kcal|floatformat:0 }}</span>
-            </div>
-            {% if g.dish.recipe %}{% with mine=g.dish.ratings.all.0 %}
-              <form method="post" action="{% url 'meals:recipe_rate' g.dish.recipe.pk %}" class="rt-quick">{% csrf_token %}
-                <input type="hidden" name="dish" value="{{ g.dish.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <span class="rt-quick-label">{% if mine %}You rated it{% else %}Rate it{% endif %}</span>
-                {% include "meals/_stars.html" with value=mine.stars|default:0 size="small" mode="send" %}
-                {% if not mine and g.dish.recipe.ratings.all.0 %}<span class="muted small">usually {{ g.dish.recipe.ratings.all.0.stars }}/5</span>{% endif %}
-              </form>
-            {% endwith %}{% endif %}
-            {% if g.diffs %}
-              <div class="dish-diff">
-                <p><i class="ph ph-git-diff" aria-hidden="true"></i> <b>Differs from the recipe</b> (scaled to this portion):
-                  {% for d in g.diffs %}<span class="dd dd-{{ d.kind }}">{% if d.kind == "changed" %}{{ d.food.name|lower }} {{ d.dish|floatformat:0 }}{% if d.unit == "grams" %} g{% else %}×{% endif %} <s>{{ d.recipe|floatformat:0 }}</s>{% elif d.kind == "missing" %}no {{ d.food.name|lower }}{% else %}+ {{ d.food.name|lower }}{% endif %}</span>{% endfor %}
-                </p>
-                <form method="post" action="{% url 'meals:dish_to_recipe' g.dish.pk %}" class="dish-update">{% csrf_token %}<button type="submit" class="btn small" title="Change the {{ g.dish.recipe.name }} recipe to this version; past meals keep theirs"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Update recipe to match</button></form>
-              </div>
-            {% endif %}
-          {% endif %}
-          {% for r in g.rows %}
-            <div class="mvl-row has-stretch{% if g.dish %} mvl-in{% endif %}">
-              <span class="mvl-name"><a class="stretch" href="{% url 'meals:food' r.food.pk %}" title="Open {{ r.food.name }}">{{ r.name }}</a> <span class="muted small">{{ r.amount }}</span></span>
-              <span class="mvl-kcal">{% if r.n.estimated %}~{% endif %}{{ r.n.kcal|floatformat:0 }}</span>
-              <span class="mvl-bar" title="P {{ r.n.protein_g|floatformat:0 }}g · C {{ r.n.carbs_g|floatformat:0 }}g · F {{ r.n.fat_g|floatformat:0 }}g">{% for b in r.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span>
-            </div>
-          {% endfor %}
-        {% endfor %}
-      </div>
+      {% include "meals/_sources_table.html" %}
       <div class="mv-readout">
         <div class="lcd meal-lcd mv-ring">{% include "meals/_ring.html" %}</div>
         <div class="mv-digits">

@@ -45,7 +45,7 @@ def test_tool_schemas_are_compact():
     text = json.dumps(specs)
     assert '"title"' not in text
     assert '"anyOf"' not in text
-    assert len(text) < 5000  # about 6,700 characters before compacting
+    assert len(text) < 5100  # about 6,700 characters before compacting; +at_home (8 Dec)
     log = next(s for s in specs if s["function"]["name"] == "log_workout")
     props = log["function"]["parameters"]["properties"]
     assert props["start_time"]["description"].startswith("HH:MM, 24-hour. Leave out unless")
