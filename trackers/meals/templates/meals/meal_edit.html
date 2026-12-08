@@ -11,7 +11,7 @@ the amounts as you type (static/js/dagda.js, [data-meal-form]). Dishes group the
 {% endcomment %}
 <div class="split-layout mv fe me">
   <div class="split-main">
-  <form method="post" class="card mealcard-full" data-meal-form><div class="panel">
+  <form method="post" class="card mealcard-full" id="me-form" data-meal-form><div class="panel">
     {% csrf_token %}
     {% for e in form.non_field_errors %}<p class="message error">{{ e }}</p>{% endfor %}
     {% for e in items.non_form_errors %}<p class="message error">{{ e }}</p>{% endfor %}
@@ -55,11 +55,13 @@ the amounts as you type (static/js/dagda.js, [data-meal-form]). Dishes group the
       </div>
     </div>
 
-    <div class="mv-bigkeys fe-keys">
+    <div class="mv-bigkeys fe-keys is-narrow">
       <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save meal</button>
       <a class="btn mv-key" href="{% url 'meals:meal' meal.pk %}">Cancel</a>
     </div>
   </div></form>
   </div>
+{% url 'meals:meal' meal.pk as cancel %}
+  {% include "includes/edit_side.html" with id="me-side" title="Meal as saved" rows=saved note=saved_note form_id="me-form" save_label="Save meal" cancel_url=cancel %}
 </div>
 {% endblock %}
