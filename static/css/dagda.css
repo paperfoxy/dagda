@@ -2413,7 +2413,7 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 @keyframes cal-recol-new { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @media (prefers-reduced-motion: reduce) { .cal-page .cal-ghead .cal-dn, .cal-page .cal-ghead .cal-dh b, .cal-col.is-recolour::before, .cal-col.is-recolour::after, .cal-wcell.is-recolour::before, .cal-wcell.is-recolour::after { animation: none; } .is-recolour::before { content: none; } }
 @media (prefers-reduced-motion: reduce) { .cal-page a.cal-sticker, .cal-page.is-peeling a.cal-sticker, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid) > * { animation: none; display: revert; } .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after { content: none; } }
-@media (max-width: 640px) { .cal-viewkeys { display: none; } }
+@media (max-width: 640px) { .cal-viewkeys { display: none; } .cal-didslot.is-fullslot { display: none; } }  /* no hour grid on a phone (Ben, 8 Dec) */
 /* Week/Month switch (Ben, 7 Dec picked B): tape-deck piano keys. */
 .vs { align-items: center; font-family: var(--head); text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; }
 .vs a { text-decoration: none; }
