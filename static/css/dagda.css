@@ -2460,7 +2460,8 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .cld { display: flex; flex-direction: column; gap: 8px; flex: 1; --marker: "Permanent Marker", "Comic Sans MS", cursive; }
 .cld a:not(.cal-sticker) { color: inherit; text-decoration: none; }
 .cld .cal-sticker, .cld .cal-sticker * { text-shadow: none; filter: none; }
-.cld-notes { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; font-family: var(--font); }
+/* a fixed window: the card is the height of the others whether the week is full or empty (Ben, 8 Dec) */
+.cld-notes { flex: none; height: 275px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; font-family: var(--font); }
 a.cld-note { display: block; padding: 7px 10px 8px; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cld-row { display: flex; min-width: 0; }
 .cld-row:nth-child(2) { margin-left: 18px; } .cld-row:nth-child(3) { margin-left: 6px; margin-right: 12px; }
@@ -2470,7 +2471,7 @@ a.cld-note { display: block; padding: 7px 10px 8px; font-size: 1rem; white-space
 .cld-row.is-clash a.cld-note { z-index: calc(1 + var(--i, 0)); transform: rotate(calc(var(--tilt, 0) * .1deg + (var(--i, 0) - .5) * 2deg)); }
 .cld-nw { display: block; font-family: var(--font); font-weight: 700; font-size: .72rem; text-transform: none; opacity: .7; }
 .cld-nl { display: block; font-family: var(--font); font-size: .72rem; text-transform: none; opacity: .7; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
-.cld-empty { margin: auto 0; color: var(--lcd-dim); font-size: .85rem; }
+.cld-empty { margin: auto 0; text-align: center; color: var(--lcd-dim); font-size: .85rem; }
 .cld-lamps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .cld-lamp { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0 3px; border-radius: 6px; background: var(--lcd-bg, #141712); color: color-mix(in srgb, var(--lcd-fg) 25%, transparent); font-size: 1rem; }
 .cld-lamp small { font-size: .62rem; color: var(--lcd-dim); font-weight: 700; }
