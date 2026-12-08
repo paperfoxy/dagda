@@ -106,7 +106,9 @@ def _grid(
                     a, z = (a, a + 80) if a < hi * 60 - 80 else (hi * 60 - 80, hi * 60)
                 mins = z - a
             else:
-                mins = min(max(e.minutes, 55), span)  # a sticker needs room for its words
+                # a sticker needs room for its words, and one past the edge for its sharpie
+                least = 80 if not full and (early or late) else 55
+                mins = min(max(e.minutes, least), span)
                 a = min(max(a, lo * 60), hi * 60 - mins)
             if not multi:
                 label = f"{s:%H:%M}"
@@ -131,9 +133,17 @@ def _grid(
                     "goes_on": multi and d != e.last_day,
                     "off": "" if full else ("up" if early else "down" if late else ""),
                     # the time beyond the edge, in sharpie by the arrow (Ben, 8 Dec)
-                    "off_at": f"{s:%H%M}" if early else f"{f:%H%M}",
+                    # a piece carried on from the day before already says "→ 01:30"
+                    "off_at": ""
+                    if early and multi and d != e.first_day
+                    else f"{s:%H%M}"
+                    if early
+                    else f"{f:%H%M}",
+                    "a": a,
+                    "z": a + mins,
                 }
             )
+        _lanes(blocks)
         ghosts = []
         if show_did:
             for g in did.get(d, []):
@@ -167,6 +177,26 @@ def _grid(
         "any_allday": any(c["allday"] for c in cols),
         "allday": _allday_row(week, events),
     }
+
+
+def _lanes(blocks: list[dict]) -> None:
+    """Stickers that overlap on the grid must all stay readable and tappable: ones that start
+    within half an hour of each other go side by side, and one that starts later inside
+    another is stuck on a little in from the left, so the one under it still shows."""
+    blocks.sort(key=lambda b: (b["a"], -(b["z"] - b["a"])))
+    groups: list[list[dict]] = []
+    for b in blocks:
+        g = groups[-1] if groups else None
+        if g and b["a"] < g[0]["a"] + 30 and b["a"] < max(x["z"] for x in g):
+            g.append(b)
+        else:
+            groups.append([b])
+    placed: list[list[dict]] = []
+    for g in groups:
+        depth = sum(1 for p in placed if max(x["z"] for x in p) > g[0]["a"])
+        for i, b in enumerate(g):
+            b["lane"], b["lanes"], b["indent"] = i, len(g), depth
+        placed.append(g)
 
 
 def _allday_row(week: date, events) -> list[dict]:

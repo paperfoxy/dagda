@@ -2426,10 +2426,13 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .cal-ghost { animation: cal-ghost-in .35s ease-out backwards; }
 @keyframes cal-ghost-in { from { opacity: 0; } }
 /* a sticker partly or wholly outside 07-23 gets a bold sharpie /\ (earlier) or \/ (later)
-   on its right (Ben, 8 Dec) */
-.cal-block.cal-sticker .cal-offmark { position: absolute; right: 5px; top: 50%; translate: 0 -50%; font-family: var(--marker); font-size: 1.6rem; line-height: 1;
+   (Ben, 8 Dec), on its own line at the edge it points past so it never covers the title:
+   in place of the start time at the top, or under the title at the bottom */
+.cal-block.cal-sticker .cal-offrow { display: flex; align-items: center; justify-content: space-between; gap: 2px; flex: none; padding-block: 3px; opacity: 1; }
+.cal-block.cal-sticker .cal-offrow.is-down { justify-content: flex-end; margin-top: auto; }
+.cal-block.cal-sticker .cal-offmark { margin-left: auto; white-space: nowrap; font-family: var(--marker); font-size: 1.6rem; line-height: 1;
   letter-spacing: -.1em; color: #1c1816; opacity: .9; -webkit-text-stroke: 2.5px #1c1816; paint-order: stroke fill; transform: rotate(-4deg); pointer-events: none; }
-.cal-block.cal-sticker .cal-offmark b { font: inherit; font-size: 1.15rem; letter-spacing: .04em; -webkit-text-stroke: .4px #1c1816; margin-right: .2em; text-shadow: 0 0 2px rgb(255 255 255 / .9), 0 0 4px rgb(255 255 255 / .7); vertical-align: .12em; }
+.cal-block.cal-sticker .cal-offmark b { font: inherit; font-size: .72em; letter-spacing: .04em; -webkit-text-stroke: .4px #1c1816; margin-right: .2em; text-shadow: 0 0 2px rgb(255 255 255 / .9), 0 0 4px rgb(255 255 255 / .7); vertical-align: .12em; }
 /* 24h (Ben, 8 Dec): only the hour labels and their lines redraw, top down like an old LCD;
    the stickers peel off first and go back on at their new places */
 .cal-page.is-rehour :is(.cal-hours span, .cal-hline) { animation: cal-num-out .32s ease-in forwards; }
@@ -2445,7 +2448,7 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 /* week stickers (Ben, 8 Dec): the place always sits at the bottom, the title floats in the
    free space between the time and the place */
 .cal-block.cal-sticker { display: flex; flex-direction: column; }
-.cal-block.cal-sticker .cal-btl { margin-block: auto; padding-left: var(--tx, 0); rotate: var(--tt, 0deg); transform-origin: left center; }
+.cal-block.cal-sticker .cal-btl { margin-block: auto; min-height: 0; padding-left: var(--tx, 0); rotate: var(--tt, 0deg); transform-origin: left center; }
 .cal-block.cal-sticker .cal-bl { flex: none; }
 /* Dashboard Calendar card (Ben picked C, 8 Dec): the next three stickers, then the week's gym lamps */
 .cld { display: flex; flex-direction: column; gap: 8px; flex: 1; --marker: "Permanent Marker", "Comic Sans MS", cursive; }
@@ -2758,3 +2761,12 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
   .hdr .brand { padding: 0 0 0 4px; }
   .hdr-app { padding: 8px 6px; }
 }
+/* stickers that overlap (8 Dec): ones starting within half an hour of each other sit side by
+   side; one starting later inside another goes on 14px in per level, so the one under shows */
+.cal-block.cal-sticker { --gap: calc(8px + var(--in, 0) * 14px); left: calc(4px + var(--in, 0) * 14px + (100% - var(--gap)) * var(--lane, 0) / var(--lanes, 1)); right: auto;
+  width: calc((100% - var(--gap)) / var(--lanes, 1) - (var(--lanes, 1) - 1) * 2px); }
+.cal-block.cal-sticker.is-split { padding-inline: 4px; font-size: .7rem; }
+/* where stickers cross (Ben, 8 Dec): the one on top casts a hard shadow edge onto the one
+   under it, so you can see where one ends and the other begins */
+.cal-block.cal-sticker.is-over { box-shadow: -3px 0 0 -1px rgb(0 0 0 / .45), -5px 4px 8px rgb(0 0 0 / .55), 0 -2px 5px rgb(0 0 0 / .3), inset 0 -10px 14px -12px rgba(0,0,0,.25); }
+.cal-block.cal-sticker.is-split.is-over { box-shadow: -2px 0 0 0 rgb(0 0 0 / .35), -4px 3px 6px rgb(0 0 0 / .5), inset 0 -10px 14px -12px rgba(0,0,0,.25); }
