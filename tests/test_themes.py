@@ -79,8 +79,9 @@ def test_header_lists_the_apps_either_side_of_dagda(logged_in):
     day = _header(logged_in.get(reverse("meals:day", args=["2026-12-01"])).content.decode())
     assert f'href="{reverse("meals:today")}" title="Meals" aria-current="page"' in day
     home = _header(logged_in.get(reverse("dashboard")).content.decode())
-    assert 'aria-label="Dagda: dashboard" aria-current="page"' in home
-    assert 'aria-current="page"' not in home.replace('aria-label="Dagda: dashboard" aria-current="page"', "")
+    brand = 'aria-label="Dagda: dashboard" aria-current="page"'
+    assert brand in home
+    assert 'aria-current="page"' not in home.replace(brand, "")
 
 
 def test_back_key_is_in_the_header(logged_in):

@@ -95,7 +95,8 @@ def header_apps(request) -> dict:
     right += [item for item in items if item not in left and item not in right]
     for item in items:
         item.name = item.name.replace(" and ", " & ")
-    return {"apps_left": left, "apps_right": right, "on_dashboard": request.path == reverse("dashboard")}
+    on_dashboard = request.path == reverse("dashboard")
+    return {"apps_left": left, "apps_right": right, "on_dashboard": on_dashboard}
 
 
 def account_menu(request) -> list[MenuItem]:
