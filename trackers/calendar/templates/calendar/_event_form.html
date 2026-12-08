@@ -23,9 +23,9 @@ the edit page. Saving sends it to the phone straight away.
         {% for c in categories %}{% include "calendar/_catkey.html" %}{% endfor %}
       </div>
       {# + makes it now (its own colour) and latches it, so several can be added before Save (Ben, 8 Dec) #}
-      <div class="cal-newrow">
-        <label class="lcd fe-box cal-newcat"><span class="lcd-label">new category</span><input type="text" name="new_category" maxlength="200" placeholder="Gigs" data-cat-new></label>
-        <button type="button" class="cal-cat cal-catadd" data-cat-add="{% url 'calendar:category_add' %}" aria-label="Add this category"><i class="ph ph-plus" aria-hidden="true"></i></button>
+      <div class="lcd fe-box cal-newcat">
+        <label class="lcd-label" for="cal-newcat-{{ e.pk }}">new category</label>
+        <div class="cal-newin"><input type="text" id="cal-newcat-{{ e.pk }}" name="new_category" maxlength="200" placeholder="Gigs" data-cat-new><button type="button" class="cal-catadd" data-cat-add="{% url 'calendar:category_add' %}" aria-label="Add this category"><i class="ph ph-plus" aria-hidden="true"></i></button></div>
       </div>
     </div>
     {% if e.rrule %}<p class="muted small">This changes every date in the series. Moving the first day moves them all.</p>{% endif %}
