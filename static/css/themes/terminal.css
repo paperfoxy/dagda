@@ -33,8 +33,7 @@ button.link { text-transform: none; letter-spacing: 0; }
 button.danger { background: transparent; border-color: var(--error); color: var(--error); }
 button.danger:hover { background: var(--error); color: #000; }
 /* Dagda menu: an outlined list, the current page marked with > */
-.appmenu .caret { display: none; }
-.appmenu > summary::after { content: "_"; animation: blink 1s steps(1) infinite; color: var(--accent); }
+.hdr .brand::after { content: "_"; animation: blink 1s steps(1) infinite; color: var(--accent); }
 @keyframes blink { 50% { opacity: 0; } }
 .menu { background: #000; border: 1px solid var(--text); border-radius: 0; box-shadow: 0 0 12px rgba(61,255,122,.25); }
 .menu a { color: var(--muted); border-radius: 0; }
@@ -102,3 +101,7 @@ button.danger:hover { background: var(--error); color: #000; }
 .statkey:hover:not([aria-checked="true"]), .statkey:focus-visible { color: var(--accent); }
 .statkeys { border: 1px solid var(--border); }
 .statkeys .statkey + .statkey { border-left: 1px solid var(--border); margin-left: 0; }
+/* Header apps: dim until hovered; the page you're on is full bright and glows. */
+.hdr-app { color: var(--muted); } .hdr-app:hover, .hdr-app:focus-visible { color: var(--text); }
+.hdr-app[aria-current="page"] { color: var(--accent); text-shadow: 0 0 8px var(--accent); }
+.hdr-app[aria-current="page"] .hdr-name::before { content: "> "; }

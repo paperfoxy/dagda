@@ -36,7 +36,6 @@ button.link { background: none; box-shadow: none; color: var(--teal); text-trans
 button { white-space: nowrap; }
 /* Dagda menu: a dark panel hanging under the stripes */
 .brand { font-size: 1.2rem; }
-.appmenu .caret { border-top-color: var(--mustard); opacity: 1; }
 .menu { top: calc(100% + 24px); background: #2b2420; border: 2px solid #4a3f37; border-radius: 8px; box-shadow: 0 4px 0 #1a1512, 0 12px 24px rgba(40,25,10,.35); }
 .menu a { color: #e8dcc0; text-transform: uppercase; letter-spacing: .14em; font-size: .8rem; font-weight: 700; }
 .menu a:hover, .menu a:focus-visible { background: #3d332b; color: var(--mustard); }
@@ -333,3 +332,9 @@ textarea { background-image: var(--crt-mask); background-size: 3px 3px; backgrou
 :is(.seg, .sevenseg polygon, .reel .led, .hm, .oa-hm, .rvw-bar i, .lc-pips i) { transition: fill .7s ease-out, background-color .7s ease-out, filter .7s ease-out, opacity .7s ease-out; }
 :is(.seg.lit, .sevenseg polygon.on, .reel .led.on, .rvw-bar i.on) { transition-duration: .05s; }
 @media (prefers-reduced-motion: reduce) { :is(.lcd, .sevenseg, .meal-clock, .hm-window)::before { animation: none; } }
+
+/* Header apps: printed labels on the dark deck; the page you're on glows amber. */
+.hdr-app { color: #b9ab8c; font-weight: 800; font-family: var(--head); }
+.hdr-app:hover, .hdr-app:focus-visible { color: var(--mustard); }
+.hdr-app[aria-current="page"] { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); }
+.hdr-app[aria-current="page"] .ph { filter: drop-shadow(0 0 5px rgba(255,179,64,.6)); }

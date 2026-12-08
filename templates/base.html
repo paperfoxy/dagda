@@ -18,17 +18,14 @@
   {% block head %}{% endblock %}
 </head>
 <body>
-  <header class="topbar">
+  <header class="topbar{% if user.is_authenticated %} hdr{% endif %}">
     <div class="topbar-side topbar-left">
       {% block back %}{% endblock %}
     </div>
     {% if user.is_authenticated %}
-      <details class="dropdown appmenu">
-        <summary class="brand" title="Apps">{% include "brand/wordmark.svg" %}<i class="ph ph-caret-down caret" aria-hidden="true"></i></summary>
-        <nav class="nav menu" aria-label="Apps">
-          {% for item in menu %}<a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}><i class="ph ph-{{ item.icon }}" aria-hidden="true"></i>{{ item.name }}</a>{% endfor %}
-        </nav>
-      </details>
+      <nav class="hdr-apps hdr-apps-l" aria-label="Apps">{% for app in apps_left %}{% include "includes/header_app.html" %}{% endfor %}</nav>
+      <a class="brand" href="{% url 'dashboard' %}" title="Dashboard" aria-label="Dagda: dashboard"{% if on_dashboard %} aria-current="page"{% endif %}>{% include "brand/wordmark.svg" %}</a>
+      <nav class="hdr-apps hdr-apps-r" aria-label="More apps">{% for app in apps_right %}{% include "includes/header_app.html" %}{% endfor %}</nav>
     {% else %}
       <a class="brand" href="{% url 'dashboard' %}">{% include "brand/wordmark.svg" %}</a>
     {% endif %}
