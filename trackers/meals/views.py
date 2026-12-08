@@ -9,6 +9,7 @@ from django.db.models import Count
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from dagda import days
@@ -514,35 +515,43 @@ def meal_share(meal, day, targets: dict[str, int]) -> list[dict]:
     return out
 
 
-@require_http_methods(["GET", "POST"])
-def meal_edit(request, pk: int):
-    meal = get_object_or_404(Meal, pk=pk)
-    data = request.POST if request.method == "POST" else None
-    saved = _saved_meal(meal)  # before the form writes onto the instance
-    form = MealForm(data, instance=meal)
-    items = MealItemFormSet(
-        data, queryset=meal.items.select_related("food", "dish"), prefix="items"
-    )
-    if request.method == "POST" and form.is_valid() and items.is_valid():
-        with transaction.atomic():
-            meal = form.save()
-            items.save()
-            meal.dishes.filter(items__isnull=True).delete()  # dishes left with no food
-            if not meal.items.exists():
-                day = meal.date
-                meal.delete()
-                messages.success(request, "Removed every food, so the meal was deleted.")
-                return redirect("meals:day", day.isoformat())
-            kept = services.merge_into_open_meal(meal)
-        if kept is not meal:
-            messages.success(
-                request, f"Saved, and joined that day's {kept.get_meal_type_display().lower()}."
-            )
-            return redirect("meals:meal", kept.pk)
-        messages.success(request, "Meal saved.")
-        return redirect("meals:meal", meal.pk)
-    # Each row's nutrition per gram and per serving (where known), so the page can
-    # total the meal as amounts change; rows grouped by dish as on the meal view.
+def _read_adds(request) -> tuple[list[tuple[Food, float]], list[str]]:
+    """The add rows of a meal form: add_food-N (a food or recipe pk) and add_amount-N.
+    Rows with no food picked are skipped."""
+    adds, errors = [], []
+    for key in sorted(k for k in request.POST if k.startswith("add_food-")):
+        pk = request.POST.get(key, "")
+        if not pk.isdigit():
+            continue
+        food = Food.objects.filter(pk=int(pk)).first()
+        if food is None:
+            errors.append("A picked food no longer exists.")
+            continue
+        raw = (request.POST.get("add_amount-" + key.removeprefix("add_food-")) or "").strip()
+        try:
+            amount = float(raw)
+        except ValueError:
+            amount = 0
+        if amount <= 0:
+            errors.append(f"{food.name}: give an amount.")
+            continue
+        try:
+            if food.is_recipe:
+                services.recipe_share(food, None, amount)
+            elif food.basis == Food.Basis.PER_SERVING:
+                food.nutrition_for(servings=amount)
+            else:
+                food.nutrition_for(grams=amount)
+        except ValueError as exc:
+            errors.append(str(exc))
+            continue
+        adds.append((food, amount))
+    return adds, errors
+
+
+def _edit_rows(items) -> list[dict]:
+    """Each row's nutrition per gram and per serving (where known), so the page can
+    total the meal as amounts change; rows grouped by dish as on the meal view."""
     groups: list[dict] = []
     for f in items:
         food = f.instance.food
@@ -561,6 +570,131 @@ def meal_edit(request, pk: int):
             groups[-1]["forms"].append(f)
         else:
             groups.append({"dish": dish, "forms": [f]})
+    return groups
+
+
+def _picked(request) -> list[dict]:
+    """Add rows to show again after a failed save, with their food still picked."""
+    rows = []
+    for key in sorted(k for k in request.POST if k.startswith("add_food-")):
+        pk = request.POST.get(key, "")
+        food = Food.objects.filter(pk=int(pk)).first() if pk.isdigit() else None
+        if food is not None:
+            row = _search_row(food)
+            row["amount"] = request.POST.get("add_amount-" + key.removeprefix("add_food-"), "")
+            rows.append(row)
+    return rows
+
+
+@require_http_methods(["GET", "POST"])
+def meal_new(request):
+    """Make a meal by hand: its type, day and time, then foods and recipes picked with
+    the LCD search box. No brigit. A breakfast, lunch or dinner that day already has
+    joins it, as when one is moved there."""
+    try:
+        day = date.fromisoformat(request.GET.get("day", ""))
+    except ValueError:
+        day = days.today()
+    # Today's meal is assumed to be now, like a logged one with no time.
+    now = (
+        timezone.localtime().time().replace(second=0, microsecond=0)
+        if day == days.today()
+        else None
+    )
+    meal_type = request.GET.get("type")
+    if meal_type not in Meal.Type.values:
+        meal_type = services.infer_meal_type(now)
+    meal = Meal(date=day, meal_type=meal_type, user=request.user, time=now)
+    form = MealForm(request.POST or None, instance=meal)
+    adds, add_errors = ([], [])
+    if request.method == "POST":
+        adds, add_errors = _read_adds(request)
+        if not adds and not add_errors:
+            add_errors.append("Add at least one food.")
+        if form.is_valid() and not add_errors:
+            with transaction.atomic():
+                meal = form.save(commit=False)
+                meal.user = request.user
+                meal.save()
+                for food, amount in adds:
+                    services.add_to_meal(meal, food, amount)
+                kept = services.merge_into_open_meal(meal)
+            if kept is not meal:
+                messages.success(
+                    request, f"Added to that day's {kept.get_meal_type_display().lower()}."
+                )
+            else:
+                messages.success(request, f"Saved {kept.get_meal_type_display().lower()}.")
+            return redirect("meals:meal", kept.pk)
+    items = MealItemFormSet(None, queryset=MealItem.objects.none(), prefix="items")
+    totals = Nutrition()
+    return render(
+        request,
+        "meals/meal_edit.html",
+        {
+            "meal": meal,
+            "is_new": True,
+            "form": form,
+            "items": items,
+            "groups": [],
+            "totals": totals,
+            "ring": ring(totals),
+            "types": Meal.Type.choices,
+            "add_errors": add_errors,
+            "picked": _picked(request) if request.method == "POST" else [],
+            "saved": _day_so_far(day),
+            "saved_note": (
+                "A breakfast, lunch or dinner the day already has takes these foods in. "
+                "Snacks stay separate."
+            ),
+            "cancel_url": reverse("meals:day", args=[day.isoformat()]),
+        },
+    )
+
+
+def _day_so_far(day: date) -> list[tuple[str, str]]:
+    """The new meal page's side third: the day's meals and totals so far."""
+    totals = services.day_totals(day)
+    rows = [(f"{day:%a %-d %b}", "")]
+    for m in totals.meals:
+        rows.append((m.get_meal_type_display().lower(), f"{m.nutrition().kcal:.0f} kcal"))
+    n = totals.total
+    rows += [("day kcal", f"{n.kcal:.0f}"), ("protein", f"{n.protein_g:.0f} g")]
+    return rows
+
+
+@require_http_methods(["GET", "POST"])
+def meal_edit(request, pk: int):
+    meal = get_object_or_404(Meal, pk=pk)
+    data = request.POST if request.method == "POST" else None
+    saved = _saved_meal(meal)  # before the form writes onto the instance
+    form = MealForm(data, instance=meal)
+    items = MealItemFormSet(
+        data, queryset=meal.items.select_related("food", "dish"), prefix="items"
+    )
+    add_errors = []
+    if request.method == "POST":
+        adds, add_errors = _read_adds(request)
+    if request.method == "POST" and form.is_valid() and items.is_valid() and not add_errors:
+        with transaction.atomic():
+            meal = form.save()
+            items.save()
+            for food, amount in adds:
+                services.add_to_meal(meal, food, amount)
+            meal.dishes.filter(items__isnull=True).delete()  # dishes left with no food
+            if not meal.items.exists():
+                day = meal.date
+                meal.delete()
+                messages.success(request, "Removed every food, so the meal was deleted.")
+                return redirect("meals:day", day.isoformat())
+            kept = services.merge_into_open_meal(meal)
+        if kept is not meal:
+            messages.success(
+                request, f"Saved, and joined that day's {kept.get_meal_type_display().lower()}."
+            )
+            return redirect("meals:meal", kept.pk)
+        messages.success(request, "Meal saved.")
+        return redirect("meals:meal", meal.pk)
     totals = meal.nutrition()
     return render(
         request,
@@ -569,12 +703,15 @@ def meal_edit(request, pk: int):
             "meal": meal,
             "form": form,
             "items": items,
-            "groups": groups,
+            "groups": _edit_rows(items),
             "totals": totals,
             "ring": ring(totals),
             "types": Meal.Type.choices,
+            "add_errors": add_errors,
+            "picked": _picked(request) if request.method == "POST" else [],
             "saved": saved,
             "saved_note": "Saving changes only what you change here. The day's totals follow.",
+            "cancel_url": reverse("meals:meal", args=[meal.pk]),
         },
     )
 
@@ -720,6 +857,63 @@ def food_edit(request, pk: int):
             "num_fields": ["kcal", "protein_g", "carbs_g", "fat_g", "fibre_g"],
         },
     )
+
+
+@require_http_methods(["GET", "POST"])
+def food_new(request):
+    """Make a food by hand: type its values in (saved as checked), or give only its name
+    and basis and let brigit estimate the rest in the background (marked to check)."""
+    estimate = request.POST.get("how") == "estimate"
+    data = request.POST.copy() if request.method == "POST" else None
+    if data is not None and estimate:
+        for field in ("kcal", "protein_g", "carbs_g", "fat_g"):
+            data[field] = data.get(field) or "0"
+    form = FoodForm(
+        data, initial={"basis": Food.Basis.PER_100G, "name": request.GET.get("name", "")}
+    )
+    if request.method == "POST" and form.is_valid():
+        food = form.save(commit=False)
+        food.is_estimate = estimate  # a new food has nothing logged with it to check
+        food.save()
+        if estimate:
+            _queue_estimate(food, request.user)
+            messages.success(request, f"Saved {food.name}. brigit is estimating its values.")
+        else:
+            messages.success(request, f"Saved {food.name}.")
+        return redirect("meals:food", food.pk)
+    return render(
+        request,
+        "meals/food_edit.html",
+        {
+            "is_new": True,
+            "food": Food(),
+            "saved": Food(),
+            "form": form,
+            "ring": ring(Nutrition()),
+            "num_fields": ["kcal", "protein_g", "carbs_g", "fat_g", "fibre_g"],
+        },
+    )
+
+
+@require_http_methods(["POST"])
+def recipe_new(request):
+    """Start a recipe by hand from the Recipes list: a name and how many servings it
+    makes, then on to its edit page to add the ingredients."""
+    name = " ".join((request.POST.get("name") or "").split())
+    if not name:
+        messages.error(request, "Give the recipe a name.")
+        return redirect("meals:recipe_list")
+    if services.find_food(name) is not None:
+        messages.error(request, f"Something called {name} is already saved.")
+        return redirect("meals:recipe_list")
+    try:
+        servings = float(request.POST.get("servings") or 0) or None
+    except ValueError:
+        servings = None
+    recipe = Food.objects.create(
+        name=name, is_recipe=True, recipe_servings=servings, basis=Food.Basis.PER_SERVING
+    )
+    return redirect("meals:recipe_edit", recipe.pk)
 
 
 FOOD_PORTIONS = 3  # usual amounts offered as keys on the food page
@@ -1052,49 +1246,76 @@ def dish_to_recipe(request, pk: int):
     return redirect("meals:meal", dish.meal_id)
 
 
-@require_http_methods(["POST"])
-def recipe_add_food(request, pk: int):
-    """Create a new food from the recipe edit dialog and add it to the recipe:
-    with values typed in (checked), or blank and marked to check while brigit
-    estimates it in the background."""
-    from journal.queue import enqueue_entry
-
-    recipe = get_object_or_404(Food, pk=pk, is_recipe=True)
+def _dialog_food(request) -> tuple[Food | None, str]:
+    """Create a food from a New food dialog (recipe edit, meal edit, new meal): with
+    values typed in (checked), or blank and marked to check while brigit estimates it
+    in the background (the caller queues that, after its transaction). Returns
+    (food, "") or (None, the problem)."""
     name = " ".join((request.POST.get("name") or "").split())
-    back = redirect("meals:recipe_edit", recipe.pk)
 
-    def number(key, required=True):
+    def number(key):
         raw = (request.POST.get(key) or "").strip()
         if not raw:
-            return None if not required else 0.0
+            return 0.0
         try:
             return max(float(raw), 0.0)
         except ValueError:
             return None
 
-    amount = number("nf_amount", required=False)
+    estimate = request.POST.get("how") == "estimate"
     values = {field: number(field) for field in ("kcal", "carbs_g", "fat_g", "protein_g")}
-    if None in values.values() and request.POST.get("how") != "estimate":
-        messages.error(request, "Every value must be a number (or leave it blank for 0).")
-        return back
-    if not name or not amount:
+    if None in values.values() and not estimate:
+        return None, "Every value must be a number (or leave it blank for 0)."
+    if not name:
+        return None, "Give the new food a name."
+    if services.find_food(name) is not None:
+        return None, f"{name} is already saved; pick it from the list."
+    per_serving = request.POST.get("nf_basis") == "serving"
+    food = Food(
+        name=name,
+        basis=Food.Basis.PER_SERVING if per_serving else Food.Basis.PER_100G,
+        is_estimate=estimate,
+    )
+    if per_serving:
+        food.serving_label = " ".join((request.POST.get("serving_label") or "").split())
+    if not estimate:
+        for field, value in values.items():
+            setattr(food, field, value or 0.0)
+    food.save()
+    return food, ""
+
+
+def _queue_estimate(food: Food, user) -> None:
+    """Ask brigit for the values of a food saved blank (marked to check)."""
+    from journal.queue import enqueue_entry
+
+    basis = "per serving" if food.basis == Food.Basis.PER_SERVING else "per 100 g"
+    enqueue_entry(
+        f"Estimate the nutrition of {food.name} ({basis}) and save it as a food. "
+        "It is already saved with blank values, so replace them.",
+        user=user,
+    )
+
+
+@require_http_methods(["POST"])
+def recipe_add_food(request, pk: int):
+    """Create a new food from the recipe edit dialog and add it to the recipe."""
+    recipe = get_object_or_404(Food, pk=pk, is_recipe=True)
+    back = redirect("meals:recipe_edit", recipe.pk)
+    raw = (request.POST.get("nf_amount") or "").strip()
+    try:
+        amount = float(raw) if raw else None
+    except ValueError:
+        amount = None
+    if not amount or amount <= 0:
         messages.error(request, "Give the new food a name and an amount in this recipe.")
         return back
-    if services.find_food(name) is not None:
-        messages.error(request, f"{name} is already saved; pick it from the list.")
-        return back
-    per_serving = request.POST.get("nf_basis") == "serving"
-    estimate = request.POST.get("how") == "estimate"
     with transaction.atomic():
-        food = Food(
-            name=name,
-            basis=Food.Basis.PER_SERVING if per_serving else Food.Basis.PER_100G,
-            is_estimate=estimate,
-        )
-        if not estimate:
-            for field, value in values.items():
-                setattr(food, field, value or 0.0)
-        food.save()
+        food, problem = _dialog_food(request)
+        if food is None:
+            messages.error(request, problem)
+            return back
+        per_serving = food.basis == Food.Basis.PER_SERVING
         recipe.ingredients.create(
             food=food,
             grams=None if per_serving else amount,
@@ -1102,27 +1323,68 @@ def recipe_add_food(request, pk: int):
         )
         services.recompute_recipe(recipe)
         services.refresh_recipes_using(recipe)
-    if estimate:
-        basis = "per serving" if per_serving else "per 100 g"
-        enqueue_entry(
-            f"Estimate the nutrition of {name} ({basis}) and save it as a food. "
-            "It is already saved with blank values, so replace them.",
-            user=request.user,
-        )
-        messages.success(request, f"Added {name}. brigit is estimating its values.")
+    if food.is_estimate:
+        _queue_estimate(food, request.user)
+        messages.success(request, f"Added {food.name}. brigit is estimating its values.")
     else:
-        messages.success(request, f"Added {name}.")
+        messages.success(request, f"Added {food.name}.")
     return back
+
+
+@require_http_methods(["POST"])
+def food_quick_new(request):
+    """The New food dialog on the meal pages: make the food and hand it back as JSON,
+    so the page drops it into the add row it was opened from."""
+    with transaction.atomic():
+        food, problem = _dialog_food(request)
+    if food is None:
+        return JsonResponse({"error": problem}, status=400)
+    if food.is_estimate:
+        _queue_estimate(food, request.user)
+    return JsonResponse(_search_row(food))
+
+
+def _search_row(food: Food) -> dict:
+    """One food as the LCD search box lists it."""
+    usual = services.usual_amount(food)
+    per_serving = food.is_recipe or food.basis != Food.Basis.PER_100G
+    try:  # one unit's worth (a gram, or a serving), so a meal page can total as you type
+        one = food.nutrition_for(servings=1) if per_serving else food.nutrition_for(grams=1)
+    except ValueError:
+        one = Nutrition()
+    return {
+        "one": [
+            round(one.kcal, 4),
+            round(one.protein_g, 4),
+            round(one.carbs_g, 4),
+            round(one.fat_g, 4),
+        ],
+        "pk": food.pk,
+        "name": food.name,
+        "kcal": round(food.kcal),
+        "per": "100 g" if food.basis == Food.Basis.PER_100G else (food.serving_label or "serving"),
+        "est": food.is_estimate,
+        "recipe": food.is_recipe,
+        # The unit an amount of it is given in: recipes and per-serving foods in
+        # servings, anything else in grams.
+        "unit": "g" if food.basis == Food.Basis.PER_100G and not food.is_recipe else "\u00d7",
+        "usual": round(usual, 2) if usual else None,
+    }
 
 
 @require_GET
 def food_search(request):
     """Foods for the LCD search box: names containing every typed word, names that start
-    with the text first, then the most used. Recipes are left out; ?exclude=<pk> drops one."""
+    with the text first, then the most used. Recipes only with ?recipes=1 (the meal
+    pages); ?exclude=<pk> drops one."""
     q = request.GET.get("q", "").strip()
-    foods = Food.objects.filter(is_recipe=False).annotate(
-        n_used=Count("meal_items", distinct=True) + Count("used_in", distinct=True)
+    foods = Food.objects.annotate(
+        n_used=Count("meal_items", distinct=True)
+        + Count("used_in", distinct=True)
+        + Count("dishes", distinct=True)
     )
+    if request.GET.get("recipes") != "1":
+        foods = foods.filter(is_recipe=False)
     for word in q.split():
         foods = foods.filter(name__icontains=word)
     if request.GET.get("exclude", "").isdigit():
@@ -1133,20 +1395,7 @@ def food_search(request):
     )
     return JsonResponse(
         {
-            "results": [
-                {
-                    "pk": f.pk,
-                    "name": f.name,
-                    "kcal": round(f.kcal),
-                    "per": "100 g"
-                    if f.basis == Food.Basis.PER_100G
-                    else (f.serving_label or "serving"),
-                    "est": f.is_estimate,
-                    # The unit an amount of it is given in (a recipe stores it that way).
-                    "unit": "g" if f.basis == Food.Basis.PER_100G else "\u00d7",
-                }
-                for f in found[:12]
-            ],
+            "results": [_search_row(f) for f in found[:12]],
             "more": max(len(found) - 12, 0),
         }
     )

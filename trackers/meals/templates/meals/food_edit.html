@@ -1,12 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Edit {{ food.name }} · Dagda{% endblock %}
+{% block title %}{% if is_new %}New food{% else %}Edit {{ food.name }}{% endif %} · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
-{% block back %}{% url 'meals:food' food.pk as u %}{% include "includes/back.html" with url=u label=food.name %}{% endblock %}
+{% block back %}{% if is_new %}{% url 'meals:food_list' as u %}{% include "includes/back.html" with url=u label="Foods" %}{% else %}{% url 'meals:food' food.pk as u %}{% include "includes/back.html" with url=u label=food.name %}{% endif %}{% endblock %}
 {% block content %}
 {% comment %}
 Edit a food: each number typed into its own sunk LCD box; the ring and split bar follow as
 you type (static/js/dagda.js, [data-live-ring]). The side third (a drawer on Fold and phone)
-shows the values as saved, and what saving changes.
+shows the values as saved, and what saving changes. With is_new it makes a food: typed
+values save as checked, or "Ask brigit" saves the name and basis and brigit fills the rest.
 {% endcomment %}
 <div class="split-layout mv fv fe">
   <div class="split-main">
@@ -18,8 +19,9 @@ shows the values as saved, and what saving changes.
   {% else %}
   <form method="post" id="food-form" class="card mealcard-full" data-live-ring><div class="panel">
     {% csrf_token %}
+    {% if is_new %}<h1 class="day-title">New food</h1>{% endif %}
     {% if form.non_field_errors %}{% for e in form.non_field_errors %}<p class="message error">{{ e }}</p>{% endfor %}{% endif %}
-    <label class="fe-namebox lcd"><span class="lcd-label">name</span><input type="text" name="name" value="{{ form.name.value|default:'' }}" maxlength="120" required></label>
+    <label class="fe-namebox lcd"><span class="lcd-label">name</span><input type="text" name="name" value="{{ form.name.value|default:'' }}" maxlength="120" required{% if is_new %} autofocus placeholder="e.g. Greek yoghurt"{% endif %}></label>
     {% for e in form.name.errors %}<p class="message error">{{ e }}</p>{% endfor %}
 
     <div class="fe-row">
@@ -52,14 +54,43 @@ shows the values as saved, and what saving changes.
       </div>
     </div>
 
+    {% if is_new %}
+    <div class="mv-bigkeys fe-keys is-narrow fn-keys">
+      <button type="submit" name="how" value="save" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save food</button>
+      <button type="submit" name="how" value="estimate" class="btn mv-key big" formnovalidate title="Save the name and basis now; brigit fills in the values and they're marked to check"><i class="ph ph-sparkle" aria-hidden="true"></i> Ask brigit</button>
+      <a class="btn mv-key" href="{% url 'meals:food_list' %}">Cancel</a>
+    </div>
+    {% else %}
     <div class="mv-bigkeys fe-keys is-narrow">
       <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> {% if saved.is_estimate %}Save and mark checked{% else %}Save{% endif %}</button>
       <a class="btn mv-key" href="{% url 'meals:food' food.pk %}">Cancel</a>
     </div>
+    {% endif %}
   </div></form>
   {% endif %}
   </div>
 
+  {% if is_new %}
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="fe-side" aria-expanded="false" aria-label="Two ways to fill it in"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="fe-side" aria-label="Two ways to fill it in">
+    <section class="card sidepanel">
+      <h2>Two ways to fill it in</h2>
+      <div class="lcd fl-side-lcd fe-impact">
+        <div class="fl-side-row"><span>Save food</span><span>checked</span></div>
+        <div class="fl-side-row"><span>Ask brigit</span><span>~ to check</span></div>
+      </div>
+      <p class="muted small">Type the values from the packet and Save food. Or give just the name and whether it's per 100 g or per serving, and Ask brigit: it's saved now with blank values and brigit fills them in the background. It then shows under "~ To check" on the Foods list.</p>
+    </section>
+    <section class="card sidepanel we-sidekeys">
+      <div class="mv-bigkeys fe-keys">
+        <button type="submit" form="food-form" name="how" value="save" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save food</button>
+        <button type="submit" form="food-form" name="how" value="estimate" formnovalidate class="btn mv-key big"><i class="ph ph-sparkle" aria-hidden="true"></i> Ask brigit</button>
+        <a class="btn mv-key" href="{% url 'meals:food_list' %}">Cancel</a>
+      </div>
+    </section>
+  </aside>
+  {% else %}
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="fe-side" aria-expanded="false" aria-label="As saved, and what saving changes"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
   <aside class="split-side mv-side" id="fe-side" aria-label="As saved, and what saving changes">
@@ -85,5 +116,6 @@ shows the values as saved, and what saving changes.
     {% if saved.is_estimate %}{% firstof "Save and mark checked" as save_label %}{% else %}{% firstof "Save" as save_label %}{% endif %}
     {% url 'meals:food' food.pk as cancel %}{% include "includes/save_card.html" with form_id="food-form" save_label=save_label cancel_url=cancel %}
   </aside>
+  {% endif %}
 </div>
 {% endblock %}

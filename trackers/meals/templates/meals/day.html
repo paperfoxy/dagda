@@ -33,9 +33,13 @@
             </div>
           </section>
         {% endfor %}
+        {% include "meals/_add_meal_card.html" %}
       </div>
     {% else %}
-      <section class="card"><p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Tell brigit what you ate in the log bar.</p></section>
+      <div class="mealgrid">
+        <section class="card"><p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Tell brigit what you ate in the log bar, or add a meal by hand.</p></section>
+        {% include "meals/_add_meal_card.html" %}
+      </div>
     {% endif %}
   </div>
 
