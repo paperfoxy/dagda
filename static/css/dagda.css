@@ -2750,3 +2750,11 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .proc-scr .pc { position: absolute; width: var(--cube); height: var(--cube); border-radius: 1px; opacity: 0;
   background: var(--lcd-fg); box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.35), 0 0 4px color-mix(in srgb, var(--lcd-fg) 70%, transparent); }
 @media (max-width: 640px) { .brand-wrap { padding: 0 0 0 calc(var(--proc) + 8px); } }
+/* Fold (Ben, 8 Dec): the screen and the wordmark are centred together as one unit, with no
+   empty room kept on the wordmark's right, so the icons on each side sit the same distance
+   from it and are spread the same way. Tighter keys so all six fit down to 641px. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .hdr .brand-wrap { padding: 0 0 0 calc(var(--proc) + 8px); }
+  .hdr .brand { padding: 0 0 0 4px; }
+  .hdr-app { padding: 8px 6px; }
+}
