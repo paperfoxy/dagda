@@ -2302,20 +2302,11 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
    just above, a little larger with a soft lifted shadow, and settles flat onto the glass. */
 @keyframes cal-stick { 0% { opacity: 0; transform: translate(3px, -6px) scale(1.08) rotate(calc(var(--tilt, 0) * .1deg + 2deg)); box-shadow: 0 12px 16px rgba(0,0,0,.3); }
   25% { opacity: 1; } 100% { opacity: 1; transform: rotate(calc(var(--tilt, 0) * .1deg)); } }
-/* Taking a sticker off (Ben, 8 Dec): peeled from one edge, picked at random. That edge lifts
-   up off the glass towards you while the far edge still holds, then it comes away. */
-@keyframes cal-peel-l { 0% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)); }
-  55% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)) rotateY(62deg); opacity: 1; box-shadow: -8px 6px 12px rgba(0,0,0,.4); }
-  100% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)) translate(18px, -6px) rotateY(95deg); opacity: 0; } }
-@keyframes cal-peel-r { 0% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)); }
-  55% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)) rotateY(-62deg); opacity: 1; box-shadow: 8px 6px 12px rgba(0,0,0,.4); }
-  100% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)) translate(-18px, -6px) rotateY(-95deg); opacity: 0; } }
-@keyframes cal-peel-t { 0% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)); }
-  55% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)) rotateX(-62deg); opacity: 1; box-shadow: 0 -6px 12px rgba(0,0,0,.4); }
-  100% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)) translate(0, 14px) rotateX(-95deg); opacity: 0; } }
-@keyframes cal-peel-b { 0% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)); }
-  55% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)) rotateX(62deg); opacity: 1; box-shadow: 0 8px 12px rgba(0,0,0,.4); }
-  100% { transform: perspective(260px) rotate(calc(var(--tilt, 0) * .1deg)) translate(0, -14px) rotateX(95deg); opacity: 0; } }
+/* Taking a sticker off (Ben, 8 Dec): peeled from an edge picked at random. The fold line
+   runs across from that edge and the peeled part curls back over the sticker as a flap, the
+   pale back of the paper with a shadow at the fold, until the whole sticker has come away. */
+@property --peel { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+@keyframes cal-peel-go { 0% { --peel: 0%; } 100% { --peel: 100%; opacity: 1; } }
 /* Switching week and month (Ben, 7 Dec): stickers peel, the LCD flickers back on, then the
    other view's stickers stick down. */
 /* Old LCD redraw (Ben, 8 Dec): the glass clears, then the picture is redrawn line by line
@@ -2324,18 +2315,32 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 @keyframes cal-lcd-wipe { from { transform: scaleY(1); } to { transform: scaleY(0); } }
 @keyframes cal-lcd-settle { 0% { filter: brightness(.55) contrast(.7) blur(.4px); } 100% { filter: none; } }
 .cal-page a.cal-sticker { transform-origin: 85% 90%; }
-.cal-wall a.cal-sticker, .cal-page.is-arriving a.cal-sticker { animation: cal-stick .4s cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(var(--n, 0) * 22ms); }
+/* stickers go on once the numbers are drawn (Ben, 8 Dec) */
+.cal-wall a.cal-sticker, .cal-page.is-arriving a.cal-sticker { animation: cal-stick .4s cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(850ms + var(--n, 0) * 22ms); }
 .cal-grid, .cal-wgrid { position: relative; }
 .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after { content: ""; position: absolute; inset: 0; z-index: 8; pointer-events: none; transform-origin: 50% 100%;
   background: linear-gradient(to bottom, rgba(20, 23, 18, .55), #171a15 14px), #171a15; border-radius: 7px;
   animation: cal-lcd-wipe .55s .08s steps(14, end) both; }
 .cal-page.is-arriving :is(.cal-grid, .cal-wgrid) > * { animation: cal-lcd-settle .7s .1s ease-out backwards; }
 .cal-page.is-switching :is(.cal-grid, .cal-wgrid) > :not(a) { animation: cal-lcd-clear .3s .15s ease-in forwards; }
-.cal-page.is-arriving a.cal-sticker { animation-delay: calc(640ms + var(--n, 0) * 22ms); }
-.cal-page.is-peeling a.cal-sticker { animation: cal-peel-l .34s ease-in forwards; animation-delay: calc(var(--n, 0) * 5ms); pointer-events: none; transform-origin: 100% 50%; }
-.cal-page.is-peeling a.cal-sticker.pe-r { animation-name: cal-peel-r; transform-origin: 0 50%; }
-.cal-page.is-peeling a.cal-sticker.pe-t { animation-name: cal-peel-t; transform-origin: 50% 100%; }
-.cal-page.is-peeling a.cal-sticker.pe-b { animation-name: cal-peel-b; transform-origin: 50% 0; }
+.cal-page.is-arriving a.cal-sticker { animation-delay: calc(900ms + var(--n, 0) * 22ms); }
+.cal-chip.cal-sticker, a.cal-ticket.cal-sticker { position: relative; }
+.cal-page.is-peeling a.cal-sticker { animation: cal-peel-go .5s cubic-bezier(.5, 0, .8, .6) forwards; animation-delay: calc(var(--n, 0) * 6ms); pointer-events: none; overflow: visible; }
+.cal-page.is-peeling a.cal-sticker::after { content: ""; position: absolute; pointer-events: none; z-index: 3; border-radius: 3px;
+  --back: color-mix(in srgb, var(--st, #fff0a8) 45%, #fffdf6); }
+.cal-page.is-peeling a.cal-sticker.pe-l { clip-path: inset(-20px -20px -20px var(--peel)); }
+.cal-page.is-peeling a.cal-sticker.pe-l::after { top: 0; bottom: 0; left: var(--peel); width: min(var(--peel), 46%);
+  background: linear-gradient(to right, rgba(0,0,0,.3), var(--back) 22%, var(--back) 80%, color-mix(in srgb, var(--back) 80%, #fff)); box-shadow: 4px 2px 6px rgba(0,0,0,.35); }
+.cal-page.is-peeling a.cal-sticker.pe-r { clip-path: inset(-20px var(--peel) -20px -20px); }
+.cal-page.is-peeling a.cal-sticker.pe-r::after { top: 0; bottom: 0; right: var(--peel); width: min(var(--peel), 46%);
+  background: linear-gradient(to left, rgba(0,0,0,.3), var(--back) 22%, var(--back) 80%, color-mix(in srgb, var(--back) 80%, #fff)); box-shadow: -4px 2px 6px rgba(0,0,0,.35); }
+.cal-page.is-peeling a.cal-sticker.pe-t { clip-path: inset(var(--peel) -20px -20px -20px); }
+.cal-page.is-peeling a.cal-sticker.pe-t::after { left: 0; right: 0; top: var(--peel); height: min(var(--peel), 46%);
+  background: linear-gradient(to bottom, rgba(0,0,0,.3), var(--back) 22%, var(--back) 80%, color-mix(in srgb, var(--back) 80%, #fff)); box-shadow: 1px 4px 6px rgba(0,0,0,.35); }
+.cal-page.is-peeling a.cal-sticker.pe-b { clip-path: inset(-20px -20px var(--peel) -20px); }
+.cal-page.is-peeling a.cal-sticker.pe-b::after { left: 0; right: 0; bottom: var(--peel); height: min(var(--peel), 46%);
+  background: linear-gradient(to top, rgba(0,0,0,.3), var(--back) 22%, var(--back) 80%, color-mix(in srgb, var(--back) 80%, #fff)); box-shadow: 1px -4px 6px rgba(0,0,0,.35); }
+.cal-page.is-peeling a.cal-gymst::after { border-radius: 50%; --back: rgba(235, 245, 255, .32); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 /* Turning the month (Ben, 8 Dec): the date numbers redraw like an old LCD. The old ones
    fade slowly away while the stickers peel; the new ones come up faint and settle, a row at a
    time from the top. */

@@ -847,7 +847,7 @@ document.addEventListener("click", (e) => {
    down; a switch also has the LCD flicker back on before the stickers come in. The closed
    phone (640px and under) has no month view: it goes to the week. */
 (() => {
-  const PEEL = 450;
+  const PEEL = 640;
   const page = () => document.querySelector(".cal-page");
   const wall = document.querySelector(".cal-wall[data-week-url]");
   if (wall && matchMedia("(max-width: 640px)").matches) { location.replace(wall.dataset.weekUrl); return; }
