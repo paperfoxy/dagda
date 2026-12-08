@@ -477,14 +477,14 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.7.0"
+    version = "0.7.1"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
-    dashboard_order = 60
+    dashboard_order = 5  # the leftmost card (Ben, 8 Dec)
 
     def dashboard_widget(self, request, today) -> Widget:
-        """The Calendar card (Ben picked C, 8 Dec): the next three events as sticky notes with
-        their countdowns, then this week's gym lamps (planned, done or missed)."""
+        """The Calendar card (Ben picked C, 8 Dec): the next events as sticky notes with
+        their countdowns, as many as fill the window, then this week's gym lamps."""
         from trackers.activity import page as out_page
         from trackers.calendar import page
 
@@ -498,13 +498,13 @@ class CalendarTracker(Tracker):
             for e in services.between(today, today + timedelta(days=60))
             if e.end > now and e.kind != "gym"
         ]
-        # the next three, where events that clash share one row, laid side by side and
+        # the next ones, where events that clash share one row, laid side by side and
         # lapping each other; they don't count towards the three (Ben, 8 Dec)
         rows: list[list] = []
         for e in ahead:
             if rows and any(e.start < c.end and c.start < e.end for c in rows[-1]):
                 rows[-1].append(e)
-            elif len(rows) < 3:
+            elif len(rows) < 10:  # the page shows as many as fill the window (Ben, 8 Dec)
                 rows.append([e])
             else:
                 break

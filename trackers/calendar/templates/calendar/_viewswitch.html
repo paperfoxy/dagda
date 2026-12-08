@@ -14,7 +14,7 @@ of the hole and the key rises up ready to press.
     <svg class="cal-seam" viewBox="0 0 64 38" preserveAspectRatio="none" aria-hidden="true"><polyline points="35,0 35,9 28,15.2 28,22.8 36,29 36,38"/></svg>
   </span>
   {# 24h (Ben, 8 Dec): the week grid redraws over the whole day; behind its own doors on the month #}
-  <span class="cal-didslot is-short{% if view == 'month' %} is-covered{% endif %}">
+  <span class="cal-didslot is-short is-fullslot{% if view == 'month' %} is-covered{% endif %}">
     {% if view == "week" %}<a class="cal-didkey cal-fullkey{% if show_full %} is-down{% endif %}" href="{{ full_toggle }}" title="{% if show_full %}Back to 07 to 23{% else %}Show the whole day, 00 to 24{% endif %}"><span class="did-cap">24h</span></a>
     {% else %}<span class="cal-didkey" aria-hidden="true"><span class="did-cap">24h</span></span>{% endif %}
     <i class="cal-door cal-door-l" aria-hidden="true"></i><i class="cal-door cal-door-r" aria-hidden="true"></i>
