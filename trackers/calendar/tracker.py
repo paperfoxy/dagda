@@ -175,25 +175,68 @@ def _parse(value: str) -> time:
     return time(hours, minutes)
 
 
+_MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+# Numbers that name a day, not a time (review 5: "dentist on the 9th" is not 09:00).
+_DATE_NUMBERS = re.compile(
+    r"\d{4}-\d{1,2}-\d{1,2}"
+    r"|\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b"
+    r"|(?<!\d)\d{1,2}(?:st|nd|rd|th)\b"
+    rf"|\b\d{{1,2}}\s+(?:of\s+)?{_MONTH}(?:\s+\d{{4}})?"
+    rf"|\b{_MONTH}\s+\d{{1,2}}\b(?:\s+\d{{4}})?"
+    r"|\bin\s+\d+\s+(?:days?|weeks?|months?)\b",
+    re.IGNORECASE,
+)
+
+
+def _clock_times(text: str) -> set[tuple[int, int]]:
+    """Every (hour, minute) the text could name: 15:30, 3.30pm, 3pm, half 3, quarter to
+    4, "at 7", 2030, noon. Hours are as typed (3 may be 03:00 or 15:00)."""
+    text = _DATE_NUMBERS.sub(" ", text.lower())
+    out: set[tuple[int, int]] = set()
+    for h, m in re.findall(r"(?<!\d)(\d{1,2})[:.](\d{2})(?!\d)", text):
+        out.add((int(h), int(m)))
+    text = re.sub(r"(?<!\d)\d{1,2}[:.]\d{2}(?!\d)", " ", text)
+    for h in re.findall(r"\bhalf\s+(?:past\s+)?(\d{1,2})\b", text):
+        out.add((int(h), 30))
+    for h in re.findall(r"\bquarter\s+past\s+(\d{1,2})\b", text):
+        out.add((int(h), 15))
+    for h in re.findall(r"\bquarter\s+to\s+(\d{1,2})\b", text):
+        out.add(((int(h) - 1) % 24, 45))
+    for n in re.findall(r"(?<![\d.])(\d{1,4})(?![\d])", text):
+        n = int(n)
+        if n <= 24:
+            out.add((n % 24, 0))
+        elif 100 <= n < 2400 and n % 100 < 60:  # "2030" typed for 20:30
+            out.add((n // 100, n % 100))
+    for word, hour in _WORD_TIMES.items():
+        if re.search(rf"\b{word}\b", text):
+            out.add((hour, 0))
+    return out
+
+
 def _time_typed(ctx: ToolContext, value: str) -> bool:
-    """Whether the person gave this time: its hour on either clock (3 for 15:00), or
-    noon / midday / midnight."""
-    numbers = typed_numbers(ctx)
-    if numbers is None:
+    """Whether the person gave this time: its hour on either clock (3 for 15:00) with the
+    same minutes, or noon / midday / midnight. A number that is part of a date ("the 9th",
+    "14 Jan") doesn't count."""
+    if typed_numbers(ctx) is None:
         return True
-    hour = _parse(value).hour
-    hours = {hour, hour % 12, (hour % 12) or 12}
-    said = _said(ctx).lower()
-    if any(word in said and n == hour for word, n in _WORD_TIMES.items()):
-        return True
-    return any(int(n) in hours for n in numbers)
+    wanted = _parse(value)
+    for hour, minute in _clock_times(_said(ctx)):
+        if minute == wanted.minute and wanted.hour in {hour, (hour + 12) % 24}:
+            return True
+    return False
 
 
 def _minutes_typed(ctx: ToolContext, minutes: int) -> bool:
     if was_typed(ctx, minutes) or was_typed(ctx, minutes / 60):
         return True
     said = _said(ctx).lower()
-    return (minutes == 30 and "half an hour" in said) or (minutes == 60 and "an hour" in said)
+    if minutes == 30 and re.search(r"\bhalf an? hour\b", said):
+        return True
+    if minutes == 90 and re.search(r"\ban hour and a half\b", said):
+        return True
+    # "an hour", but not the one inside "half an hour" (review 5)
+    return minutes == 60 and bool(re.search(r"(?<!half )\ban hour\b", said))
 
 
 def _untyped(ctx: ToolContext, args) -> str | None:
@@ -238,17 +281,43 @@ def _category(ctx: ToolContext, name: str, title: str) -> tuple[list, ToolResult
             found.append(categories.get_or_make(n)[0])
             continue
         known = categories.find(n)
-        if known is None or categories.with_uses().get(pk=known.pk).uses < SETTLED:
-            top = [c.name for c in categories.top()]
-            hint = f" with choices {', '.join(top)}" if top else " with no choices"
-            return [], ToolResult(
-                False,
-                f'Ask which category it is: call ask_user "Which category is {title}?"{hint}. '
-                "Then pass their answer as category exactly as they gave it (several are "
-                "fine, separated by commas).",
-            )
-        found.append(known)
+        if known is not None and (
+            categories.with_uses().get(pk=known.pk).uses >= SETTLED or _vouched(ctx, known, title)
+        ):
+            found.append(known)
+            continue
+        # brigit's own pick first, so the button is there (review 5)
+        top: list[str] = []
+        for c in [known.name if known else n, *(c.name for c in categories.top())]:
+            if c.casefold() not in {t.casefold() for t in top}:
+                top.append(c)
+        top = top[:3]
+        hint = f" with choices {', '.join(top)}"
+        return [], ToolResult(
+            False,
+            f'Ask which category it is: call ask_user "Which category is {title}?"{hint}. '
+            "Then pass their answer as category exactly as they gave it (several are "
+            "fine, separated by commas).",
+        )
     return found, None
+
+
+def _vouched(ctx: ToolContext, cat, title: str) -> bool:
+    """Whether the person already filed this kind of event under this category: an
+    earlier event with the same title is in it, or a note brigit learned from their
+    answer names it (Ben, 7 Dec: never ask the same question twice; review 5)."""
+    from django.db.models import Q
+
+    same = Event.objects.live().filter(title__iexact=title.strip())
+    if same.filter(Q(category=cat) | Q(also=cat)).exists():
+        return True
+    if ctx.entry is None or not ctx.entry.pk:
+        return False
+    meanings = ctx.entry.notes_used.filter(tracker__in=("", "calendar")).values_list(
+        "meaning", flat=True
+    )
+    name = re.compile(rf"\b{re.escape(cat.name.casefold())}\b")
+    return any(name.search(m.casefold()) for m in meanings)
 
 
 def _ask_time(title: str) -> ToolResult:
@@ -337,6 +406,8 @@ def _repeat_rule(ctx: ToolContext, args, day: date) -> tuple[str, ToolResult | N
 
 
 def _clash_text(e: Event) -> str:
+    if e.all_day:  # a day off or a trip doesn't clash with that day's plans (review 5)
+        return ""
     found = services.clashes(e.start, e.end, exclude=e.pk)
     if not found:
         return ""
@@ -570,7 +641,7 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.9.0"
+    version = "0.9.1"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 5  # the leftmost card (Ben, 8 Dec)
@@ -623,8 +694,10 @@ class CalendarTracker(Tracker):
         "workout, walk or meal that happened goes to its own tracker."
     )
     analyse_hint = (
-        "one task per event. Keep the person's date and time words exactly as typed "
-        '("next Tuesday", "the 14th"): never turn them into a date yourself.'
+        'one task per event. A plan for later ("dinner at Sam\'s Friday", "gym tomorrow '
+        '6pm") is only a calendar task: never also a meal, workout or activity task. Keep '
+        'the person\'s date and time words exactly as typed ("next Tuesday", "the 14th"): '
+        "never turn them into a date yourself."
     )
     fallback_choice = ALL_DAY
     fallback_rule = ALL_DAY_RULE
@@ -649,7 +722,9 @@ Pass one they named, or one listed that it clearly is; if add_event says to ask,
 exactly as it says. An event can be in several categories: pass them separated by \
 commas, the main one first. set_event_category sets only the category (for events that came \
 in from the phone or another calendar). Never make up a new category name yourself: new \
-ones come only from the person's words. "Uncategorised" means leave it without one.
+ones come only from the person's words. "Uncategorised" means leave it without one. A \
+category question ends with "Leave uncategorised", not "Make it all-day": pass whatever they \
+answer as category.
 - Put extras in notes ("bring passport"). Put a place in location only if they named one.
 - repeat only when they said it repeats ("every Thursday", "fortnightly"). For several \
 weekdays ("Mon, Wed and Fri") add one weekly event per day. Changing or cancelling a \

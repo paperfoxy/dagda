@@ -394,8 +394,10 @@ def run(now: datetime | None = None) -> dict:
     home = Calendar.default()
     try:
         dav = client()
+        # each push is saved as it lands, so a pull that fails afterwards can't roll back
+        # the record of what the server already has (review 5: false conflict alerts)
+        pushed = flush(dav)
         with transaction.atomic():
-            pushed = flush(dav)
             pulled = pull(dav)
     except Exception as exc:  # noqa: BLE001 - shown in Settings and alerted on
         message = str(exc) or type(exc).__name__

@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from django import forms
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -143,12 +143,18 @@ def _apply(e: Event, data: dict) -> None:
     if e.rrule and day != e.first_day:  # a monthly rule names its date: move it too
         e.rrule = repeats.moved_rule(e.rrule, day)
     tz = timezone.get_current_timezone()
+    was_start, was_end = timezone.localtime(e.start), timezone.localtime(e.end)
     if data["all_day"]:
         e.start = services.midnight(day)
         e.end = services.midnight(data["last_date"] + timedelta(days=1))
     else:
         e.start = datetime.combine(day, data["start"], tz)
-        e.end = datetime.combine(day, data["end"], tz)
+        end_day = day
+        if not e.all_day and data["end"] == was_end.time().replace(second=0, microsecond=0):
+            # end time untouched: keep how many days it runs over, so Fri 22:00 to Sun
+            # 02:00 stays that way (the form only has one date for timed events; review 5)
+            end_day = day + (was_end.date() - was_start.date())
+        e.end = datetime.combine(end_day, data["end"], tz)
         if e.end <= e.start:
             e.end += timedelta(days=1)  # 22:00 to 01:00 runs past midnight
     e.all_day = data["all_day"]
@@ -327,6 +333,7 @@ def category_list(request):
     if request.method == "POST":
         taken = {c.name.casefold(): c.pk for c in cats}
         changed = 0
+        renamed: list[int] = []
         for c in cats:
             name = " ".join(request.POST.get(f"name-{c.pk}", c.name).split())[:40] or c.name
             if taken.get(name.casefold(), c.pk) != c.pk:
@@ -338,11 +345,18 @@ def category_list(request):
                 hue = c.hue
             gym = request.POST.get(f"gym-{c.pk}") == "on"
             if (name, hue, gym) != (c.name, c.hue, c.is_gym):
+                if name != c.name:  # the phone must get the new name too (review 5)
+                    renamed.append(c.pk)
                 taken.pop(c.name.casefold(), None)
                 taken[name.casefold()] = c.pk
                 c.name, c.hue, c.is_gym = name, hue, gym
                 c.save(update_fields=["name", "hue", "is_gym"])
                 changed += 1
+        if renamed:
+            Event.objects.filter(
+                Q(category__in=renamed) | Q(also__in=renamed), calendar__is_default=True
+            ).update(dirty=True)
+            sync.flush_quietly()
         if changed:
             messages.success(request, f"Saved {changed} categor{'y' if changed == 1 else 'ies'}.")
         return redirect("calendar:categories")

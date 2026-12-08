@@ -41,8 +41,8 @@ def waiting():
 
 
 def _text(e: Event) -> str:
-    where = "your phone" if e.source == Event.Source.PHONE else e.calendar.name
-    return f"Event with no category, in {where}: {services.describe(e)}. Which category is it?"
+    where = "on your phone" if e.source == Event.Source.PHONE else f"in {e.calendar.name}"
+    return f"Event with no category, {where}: {services.describe(e)}. Which category is it?"
 
 
 def queue(now: datetime | None = None) -> int:
