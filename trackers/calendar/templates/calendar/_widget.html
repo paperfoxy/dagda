@@ -2,7 +2,7 @@
 notes with their countdowns, then this week's gym lamps.{% endcomment %}
 <div class="cld">
   <div class="lcd cld-notes">
-    {% for row in w.rows %}<div class="cld-row{% if row|length > 1 %} is-clash{% endif %}" style="--n: {{ row|length }}">{% for c in row %}<a class="cal-sticker cld-note k-{{ c.e.kind }}" style="--tilt: {{ c.tilt }}; --i: {{ forloop.counter0 }}" href="{% url 'calendar:agenda' %}?week={{ c.e.first_day|date:'Y-m-d' }}&amp;event={{ c.e.pk }}">
+    {% for row in w.rows %}<div class="cld-row{% if row|length > 1 %} is-clash{% endif %}" style="--n: {{ row|length }}; --r: {{ forloop.counter }}">{% for c in row %}<a class="cal-sticker cld-note k-{{ c.e.kind }}" style="--tilt: {{ c.tilt }}; --i: {{ forloop.counter0 }}" href="{% url 'calendar:agenda' %}?week={{ c.e.first_day|date:'Y-m-d' }}&amp;event={{ c.e.pk }}">
       <span class="cld-nw">{{ c.away }}{% if c.e.all_day %} · all day{% else %} · {{ c.e.start|time:"H:i" }}{% endif %}</span>
       <b>{{ c.e.title }}</b>
       {% if c.e.location %}<span class="cld-nl">{{ c.e.location }}</span>{% endif %}

@@ -2463,7 +2463,8 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 /* a fixed window: the card is the height of the others whether the week is full or empty (Ben, 8 Dec) */
 .cld-notes { flex: none; height: 275px; box-sizing: border-box; overflow: hidden; position: relative; display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; font-family: var(--font); }
 a.cld-note { display: block; padding: 5px 10px 6px; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cld-row { display: flex; min-width: 0; }
+/* later notes are further off, so one shunted up sits under the one above (Ben, 8 Dec) */
+.cld-row { display: flex; min-width: 0; position: relative; z-index: calc(20 - var(--r, 0)); }
 .cld-row:nth-child(2) { margin-left: 18px; } .cld-row:nth-child(3) { margin-left: 6px; margin-right: 12px; } .cld-row:nth-child(4) { margin-left: 12px; margin-right: 4px; }
 .cld-row a.cld-note { flex: 1 1 0; min-width: 0; position: relative; }
 /* clashes share a row, side by side, each lapping over the one before (Ben, 8 Dec) */
