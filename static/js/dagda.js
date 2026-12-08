@@ -957,15 +957,23 @@ document.addEventListener("click", (e) => {
   }, true);
 })();
 
-/* Dashboard Calendar card (Ben, 8 Dec): as many rows of notes as fill the window; the last
-   one may run under the bottom edge, as long as its time line shows. */
+/* Dashboard Calendar card (Ben, 8 Dec): as many rows of notes as fill the window. They are
+   stickers on a screen, so a last one that would run past the bottom is shunted up to
+   overlap the one above a little (never more than half of itself), else it isn't shown. */
 (() => {
   const fill = () => document.querySelectorAll(".cld-notes").forEach((box) => {
     const rows = [...box.querySelectorAll(".cld-row")];
-    rows.forEach((r) => { r.hidden = false; });
+    rows.forEach((r) => { r.hidden = false; r.style.marginTop = ""; });
     const room = box.clientHeight - parseFloat(getComputedStyle(box).paddingBottom);
     let full = false;
-    rows.forEach((r) => { if (full || r.offsetTop + 24 > room) { r.hidden = true; full = true; } });
+    rows.forEach((r) => {
+      if (full) { r.hidden = true; return; }
+      const over = r.offsetTop + r.offsetHeight - room;
+      if (over <= 0) return;
+      full = true;
+      if (r === rows[0] || over > r.offsetHeight / 2) { r.hidden = true; return; }
+      r.style.marginTop = `-${over}px`;
+    });
   });
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(fill);
   document.addEventListener("htmx:afterSettle", fill);
