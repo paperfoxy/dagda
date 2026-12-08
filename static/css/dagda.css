@@ -2748,7 +2748,7 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
    meal pages get add rows (LCD search + amount), a fresh row after each pick. */
 .addpanel-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .addpanel-keys .btn { display: flex; justify-content: center; align-items: center; gap: 6px; text-decoration: none; }
-.addmeal-key { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; margin-top: 4px; text-decoration: none; }
+.addmeal-key { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; margin: 0; text-decoration: none; }
 .fl-titlerow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .fl-titlerow .day-title { margin-bottom: 0; }
 .fl-new { white-space: nowrap; }
