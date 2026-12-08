@@ -73,12 +73,36 @@ def activity_detail(request, pk):
 def activity_edit(request, pk):
     activity = get_object_or_404(Activity, pk=pk)
     page.dress([activity], None)
+    saved = _saved_activity(activity)  # before the form writes onto the instance
     form = ActivityForm(request.POST or None, instance=activity)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Activity saved.")
         return redirect(activity)
-    return render(request, "activity/activity_edit.html", {"activity": activity, "form": form})
+    note = (
+        "Distance or time marked ~ was worked out from your usual pace."
+        if (activity.duration_estimated or activity.distance_estimated)
+        else "Saving changes only what you change here."
+    )
+    return render(
+        request,
+        "activity/activity_edit.html",
+        {"activity": activity, "form": form, "saved": saved, "saved_note": note},
+    )
+
+
+def _saved_activity(a: Activity) -> list[tuple[str, str]]:
+    """The edit page's side third: the activity as it is saved now (Ben, 8 Dec)."""
+    from django.utils import timezone
+
+    km, minutes = a.km, a.minutes
+    return [
+        ("day", f"{days.day_of(a.started_at):%a %-d %b}"),
+        ("start", f"{timezone.localtime(a.started_at):%H:%M}"),
+        ("length", f"{'~' if a.duration_estimated else ''}{minutes} min" if minutes else "–"),
+        ("distance", f"{'~' if a.distance_estimated else ''}{km:.2f} km" if km else "–"),
+        ("effort", a.get_effort_display() or "–"),
+    ]
 
 
 @require_http_methods(["GET", "POST"])

@@ -8,7 +8,9 @@ Edit a workout: the label card (name, when, how long, notes) in its split colour
 card per exercise with its sets as an LCD sheet you type into. Each set's type is a row of
 small keys; "+ Set" shows a new row; remove keys on each set and each exercise.
 {% endcomment %}
-<form method="post" class="ex-page wd-page we-page">
+<div class="split-layout ex-page wd-page">
+<div class="split-main">
+<form method="post" class="we-page">
   {% csrf_token %}
   {{ form.non_field_errors }}
   <section class="card wcard labelcard wd-head cat-{{ slot }}">
@@ -74,4 +76,8 @@ small keys; "+ Set" shows a new row; remove keys on each set and each exercise.
     </div>
   </div>
 </form>
+</div>
+
+{% include "exercise/_edit_side.html" with id="we-side" title="Workout as saved" rows=saved note=saved_note %}
+</div>
 {% endblock %}
