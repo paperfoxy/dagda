@@ -326,6 +326,8 @@ svg.ring, svg.reel { overflow: visible; }
 /* Calendar stickers are stuck on the outside of the glass, so they stay above the raster. */
 :is(.cal-grid, .cal-wgrid, .cld-notes).lcd.lcd.lcd::before { z-index: 1; }
 .cld-row { position: relative; z-index: 2; }
+/* Washi tape too (Ben, 8 Dec): z 1 paints after the raster, still under the stickers (z 2). */
+.cal-wgrid.lcd > a.cal-tape { z-index: 1; }
 /* The log bar is a screen too (a textarea can't hold an overlay, so the mask is painted on). */
 textarea { background-image: var(--crt-mask); background-size: 3px 3px; background-color: var(--lcd); }
 :is(.seg, .sevenseg polygon, .reel .led, .hm, .oa-hm, .rvw-bar i, .lc-pips i) { transition: fill .7s ease-out, background-color .7s ease-out, filter .7s ease-out, opacity .7s ease-out; }
