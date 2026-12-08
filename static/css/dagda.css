@@ -2465,6 +2465,8 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .cld .cal-sticker, .cld .cal-sticker * { text-shadow: none; filter: none; }
 /* a fixed window: the card is the height of the others whether the week is full or empty (Ben, 8 Dec) */
 .cld-notes { flex: none; height: 275px; box-sizing: border-box; overflow: hidden; position: relative; display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; font-family: var(--font); }
+/* empty LCD space lets taps through to the card link underneath (Ben, 8 Dec); the stickers stay tappable */
+.cld-notes { pointer-events: none; } .cld-notes a { pointer-events: auto; }
 a.cld-note { display: block; padding: 5px 10px 6px; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* later notes are further off, so one shunted up sits under the one above (Ben, 8 Dec) */
 .cld-row { display: flex; min-width: 0; position: relative; z-index: calc(20 - var(--r, 0)); }
