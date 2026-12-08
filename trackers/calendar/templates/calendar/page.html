@@ -41,6 +41,9 @@ Side third: today, next up, gym days this week, sync and other calendars.
                 </div>
               {% endfor %}
             {% endfor %}
+            {# over more than a day (Ben, 8 Dec): tape from the first day to the last, written down its length; a sticker across the line for one night #}
+            {% for t in month.tapes %}<a class="cal-sticker cal-tape k-{{ t.e.kind }}{% if t.cut_top %} is-cut-top{% endif %}{% if t.cut_bottom %} is-cut-bottom{% endif %}" style="grid-column: {{ t.col }} / span 1; grid-row: {{ t.r0 }} / {{ t.r1 }}; --lane: {{ t.lane }}; --n: {{ t.order }}" data-cal-open href="{% url 'calendar:event' t.e.pk %}{% if t.e.rrule %}?on={{ t.on|date:'Y-m-d' }}{% endif %}" title="{{ t.e.title }}"><span class="cal-tape-t"><b>{{ t.e.title }}</b> <small>{% if t.e.all_day %}{{ t.e.first_day|date:"j M" }} – {{ t.e.last_day|date:"j M" }}{% else %}{{ t.e.start|date:"D H:i" }} – {{ t.end|date:"D H:i" }}{% endif %}</small></span></a>{% endfor %}
+            {% for s in month.straddles %}<a class="cal-sticker cal-strad k-{{ s.e.kind }}" style="grid-column: {{ s.col }} / span 1; grid-row: {{ s.row }} / span 2; --tilt: {{ s.tilt }}; --n: {{ s.order }}" data-cal-open href="{% url 'calendar:event' s.e.pk %}{% if s.e.rrule %}?on={{ s.e.first_day|date:'Y-m-d' }}{% endif %}" title="{{ s.e.title }} {{ s.e.start|time:'H:i' }} to {{ s.end|time:'H:i' }}"><small>{{ s.e.start|time:"H:i" }} – {{ s.end|time:"H:i" }}</small>{{ s.e.title }}</a>{% endfor %}
           </div>
         </div>
       {% else %}

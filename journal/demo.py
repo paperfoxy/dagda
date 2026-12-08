@@ -592,6 +592,11 @@ class Seeder:
             day += timedelta(days=1)
         trip = self.end + timedelta(days=12)
         add("Leeds work trip", self.at(trip, 0, 0), 3 * 24 * 60, "travel", all_day=True)
+        # one that runs past midnight and one over several days (month view tape, Ben 8 Dec)
+        fri = self.end + timedelta(days=(4 - self.end.weekday()) % 7 + 7)
+        add("Gig at the Brudenell", self.at(fri, 22, 0), 4 * 60, "social", "Brudenell Social")
+        conf = self.end + timedelta(days=(1 - self.end.weekday()) % 7 + 21)
+        add("Design conference", self.at(conf, 9, 0), 56 * 60, "work", "Manchester Central")
         Event.objects.bulk_create(rows)
         self.bump("events", len(rows))
 

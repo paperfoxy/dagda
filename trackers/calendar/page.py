@@ -224,6 +224,7 @@ def _month(first: date, today: date) -> dict:
     off = services.holidays(start, end)
     did = _did(start, end)
     done_days = {d for d, items in did.items() if any(g["icon"] == "barbell" for g in items)}
+    tapes, straddles, laid = _laid(events, start, first, next_first - timedelta(days=1))
     weeks, d = [], start
     while d <= end:
         row = []
@@ -234,7 +235,8 @@ def _month(first: date, today: date) -> dict:
             )
             gym_e = next((e for e in es if e.kind == "gym"), None)
             gym = gym_e is not None
-            notes = [e for e in es if e.kind != "gym"]  # gym is its own small barbell sticker
+            # gym is its own small barbell sticker; tape and straddling stickers sit on the grid
+            notes = [e for e in es if e.kind != "gym" and id(e) not in laid]
             busy = sum(e.minutes for e in es if not e.all_day)
             row.append(
                 {
@@ -266,7 +268,71 @@ def _month(first: date, today: date) -> dict:
             d += timedelta(days=1)
         weeks.append(row)
     rows = [[week[i] for week in weeks] for i in range(7)]
-    return {"first": first, "weeks": weeks, "rows": rows}
+    return {"first": first, "weeks": weeks, "rows": rows, "tapes": tapes, "straddles": straddles}
+
+
+def _laid(events, start: date, first: date, last: date) -> tuple[list, list, set]:
+    """Events over more than one day on the month (Ben, 8 Dec). A timed one into the next
+    day is one sticker across the line between the two days. An all-day one over 2+ days,
+    or a timed one over 3+, is a strip of tape from its first day to its last, laid down
+    before the stickers; it breaks at the bottom of a week and carries on in the next."""
+    tapes, straddles, laid = [], [], set()
+    lanes: dict[int, list[int]] = {}
+    for e in sorted(events, key=lambda e: (e.start, -e.minutes)):
+        if e.kind == "gym":
+            continue
+        days = (e.last_day - e.first_day).days
+        a, b = max(e.first_day, first), min(e.last_day, last)
+        if days < 1 or a > b:
+            continue
+        if not e.all_day and days == 1:
+            # straddles the line only when both days sit one above the other in a column
+            if e.first_day.weekday() == 6 or a != e.first_day or b != e.last_day:
+                continue
+            col = (a - start).days // 7
+            row = a.weekday()
+            straddles.append(
+                {
+                    "e": e,
+                    "col": col + 2,
+                    "row": row + 1,
+                    "tilt": _tilt(e.pk, a),
+                    "order": _order(e.pk, a),
+                    "end": timezone.localtime(e.end),
+                }
+            )
+            laid.add(id(e))
+            continue
+        if not e.all_day and days < 2:
+            continue
+        laid.add(id(e))
+        d = a
+        while d <= b:
+            col = (d - start).days // 7
+            seg_end = min(b, d + timedelta(days=6 - d.weekday()))
+            r0, r1 = d.weekday(), seg_end.weekday()
+            used = lanes.setdefault(col, [])
+            lane = next((i for i, upto in enumerate(used) if upto < r0), len(used))
+            if lane == len(used):
+                used.append(r1)
+            else:
+                used[lane] = r1
+            tapes.append(
+                {
+                    "e": e,
+                    "col": col + 2,
+                    "r0": r0 + 1,
+                    "r1": r1 + 2,
+                    "lane": lane,
+                    "cut_top": d != e.first_day,
+                    "cut_bottom": seg_end != e.last_day,
+                    "on": d,
+                    "order": _order(e.pk, d) % 6,
+                    "end": timezone.localtime(e.end),
+                }
+            )
+            d = seg_end + timedelta(days=1)
+    return tapes, straddles, laid
 
 
 def context(request) -> dict:

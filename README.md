@@ -514,7 +514,9 @@ The Calendar page (`/calendar/`, in the Dagda menu) shows a week at a time (or a
 the tape-deck Week/Month switch: laid out like a wall calendar in an LCD window, a row per
 weekday and a column per week, events stuck on as handwritten sticky notes that peel off and
 stick down as the month changes; gym days are a clear round sticker the LCD lights green when
-done or red when missed; no month on a closed phone): hours down, days
+done or red when missed; a night out past midnight is one sticker across the line between
+the two days, and a trip or anything longer is a strip of tape down the days it covers; no
+month on a closed phone): hours down, days
 across, events in their kind's colour, and a faint dashed overlay of the workouts and walks you
 logged (the "What I did" key hides it). Phones get the week as day rows. Tap an event and it
 slides in from the left to see, edit or delete (a series is changed as a whole; change one date
