@@ -30,7 +30,10 @@ values save as checked, or "Ask brigit" saves the name and basis and brigit fill
         <label class="key fl-key fe-radio"><input type="radio" name="basis" value="100g"{% if form.basis.value == "100g" %} checked{% endif %}> per 100 g</label>
         <label class="key fl-key fe-radio"><input type="radio" name="basis" value="serving"{% if form.basis.value == "serving" %} checked{% endif %}> per serving</label>
       </div>
-      <label class="key fl-key fe-radio fe-raw"><input type="checkbox" name="is_raw"{% if form.is_raw.value %} checked{% endif %}> raw / dry weight</label>
+      <span class="fe-flags">
+        <label class="key fl-key fe-radio fe-raw" title="Only used in other food (oil, flour, stock): Dagda never suggests it to eat on its own"><input type="checkbox" name="is_ingredient"{% if form.is_ingredient.value %} checked{% endif %}> ingredient only</label>
+        <label class="key fl-key fe-radio fe-raw"><input type="checkbox" name="is_raw"{% if form.is_raw.value %} checked{% endif %}> raw / dry weight</label>
+      </span>
     </div>
     <div class="fe-serving">
       <label class="lcd fe-box"><span class="lcd-label">serving is called</span><input type="text" name="serving_label" value="{{ form.serving_label.value|default:'' }}" placeholder="1 egg"></label>

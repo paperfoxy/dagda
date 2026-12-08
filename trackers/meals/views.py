@@ -371,9 +371,11 @@ def suggest_food(total, targets: dict[str, int]) -> dict | None:
 
 
 def common_foods(limit: int = 8) -> list[Food]:
-    """The foods logged most often, for the side panel until meal prep exists."""
+    """The foods logged most often that make sense eaten on their own (not ones
+    marked ingredient only, like oil), for the Left today suggestion."""
     return list(
-        Food.objects.annotate(uses=Count("meal_items"))
+        Food.objects.filter(is_ingredient=False)
+        .annotate(uses=Count("meal_items"))
         .filter(uses__gt=0)
         .order_by("-uses", "name")[:limit]
     )
@@ -1256,6 +1258,7 @@ def _dialog_food(request) -> tuple[Food | None, str]:
         name=name,
         basis=Food.Basis.PER_SERVING if per_serving else Food.Basis.PER_100G,
         is_estimate=estimate,
+        is_ingredient=bool(request.POST.get("is_ingredient")),
     )
     if per_serving:
         food.serving_label = " ".join((request.POST.get("serving_label") or "").split())

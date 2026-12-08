@@ -2757,6 +2757,7 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .fl-new { white-space: nowrap; }
 .me-adds { display: grid; gap: 8px; margin-top: 10px; }
 .fn-keys { flex-wrap: wrap; }
+.fe-flags { display: flex; flex-wrap: wrap; gap: 8px; }
 .nr-modal { max-width: 440px; }
 /* Fold (Ben, 8 Dec): the screen and the wordmark are centred together as one unit, with no
    empty room kept on the wordmark's right, so the icons on each side sit the same distance

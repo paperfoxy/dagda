@@ -32,7 +32,7 @@ phone) lists the estimates still to check and the foods you've had most this mon
           <tbody>
             {% for food in foods %}
               <tr class="has-stretch" data-filter-item="{{ food.name|lower }}">
-                <td><a class="stretch" href="{% url 'meals:food' food.pk %}">{{ food.name }}</a>{% if food.is_estimate and not food.is_recipe %}<span class="fl-est" title="brigit's estimate">~</span>{% endif %}{% if food.is_recipe %} <span class="fl-tag">recipe</span>{% endif %}<span class="fl-basis">{{ food.basis_label }}</span></td>
+                <td><a class="stretch" href="{% url 'meals:food' food.pk %}">{{ food.name }}</a>{% if food.is_estimate and not food.is_recipe %}<span class="fl-est" title="brigit's estimate">~</span>{% endif %}{% if food.is_recipe %} <span class="fl-tag">recipe</span>{% endif %}{% if food.is_ingredient %} <span class="fl-tag">ingredient</span>{% endif %}<span class="fl-basis">{{ food.basis_label }}</span></td>
                 <td>{{ food.kcal|floatformat:0 }}</td>
                 <td class="c-p">{{ food.protein_g|floatformat:0 }}</td>
                 <td class="c-c">{{ food.carbs_g|floatformat:0 }}</td>

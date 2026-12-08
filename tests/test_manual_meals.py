@@ -188,3 +188,41 @@ def test_day_page_has_the_add_meal_key(logged_in):
     page = logged_in.get(reverse("meals:day", args=[DAY.isoformat()])).content.decode()
     assert reverse("meals:meal_new") + f"?day={DAY.isoformat()}" in page
     assert reverse("meals:food_list") in page and reverse("meals:recipe_list") in page
+
+
+def test_ingredient_only_foods_are_never_suggested(user):
+    from trackers.meals.models import Nutrition
+    from trackers.meals.views import suggest_food
+
+    oil = _food("Olive oil", kcal=884, protein_g=0, carbs_g=0, fat_g=100)
+    flour = _food("Flour", kcal=364, protein_g=10, carbs_g=76, fat_g=1, is_ingredient=True)
+    meal = Meal.objects.create(date=DAY, meal_type="lunch")
+    MealItem.objects.create(meal=meal, food=flour, grams=100)
+    MealItem.objects.create(meal=meal, food=oil, grams=10)
+    targets = {"kcal": 2200, "protein": 150, "carbs": 240, "fat": 75}
+    assert suggest_food(Nutrition(), targets) is None  # flour fits but is ingredient only
+    flour.is_ingredient = False
+    flour.save()
+    assert suggest_food(Nutrition(), targets)["food"] == flour
+
+
+def test_food_edit_and_dialog_set_ingredient_only(logged_in):
+    logged_in.post(
+        reverse("meals:food_new"),
+        {
+            "name": "Stock",
+            "basis": "100g",
+            "kcal": "5",
+            "protein_g": "0",
+            "carbs_g": "0",
+            "fat_g": "0",
+            "is_ingredient": "on",
+            "how": "save",
+        },
+    )
+    assert Food.objects.get(name="Stock").is_ingredient
+    logged_in.post(
+        reverse("meals:food_quick_new"),
+        {"name": "Ghee", "nf_basis": "100g", "kcal": "900", "is_ingredient": "on", "how": "save"},
+    )
+    assert Food.objects.get(name="Ghee").is_ingredient
