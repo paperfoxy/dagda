@@ -269,3 +269,6 @@ CALDAV_URL = env_str("CALDAV_URL", "")
 CALDAV_USERNAME = env_str("CALDAV_USERNAME", "")
 CALDAV_PASSWORD = env_str("CALDAV_PASSWORD", "")
 CALDAV_SYNC_MINUTES = env_int("CALDAV_SYNC_MINUTES", 5)
+# The calendar's name, in Dagda and on the server (what DAVx5 and the phone show).
+# Unset: taken from the last part of CALDAV_URL (.../ben/life/ is "Life"), else "Dagda".
+CALDAV_CALENDAR_NAME = env_str("CALDAV_CALENDAR_NAME", "")

@@ -8,6 +8,7 @@ from datetime import datetime
 
 import caldav
 import pytest
+from caldav.elements.dav import DisplayName
 from django.core.management import call_command
 from django.urls import reverse
 from django.utils import timezone
@@ -230,7 +231,42 @@ def test_calendar_check_can_make_the_calendar(radicale, settings):
     call_command("calendar_check", "--create")
     dav = caldav.DAVClient(radicale, username="ben", password="x", require_tls=False)
     names = [c.get_display_name() for c in dav.principal().calendars()]
-    assert "Dagda" in names
+    assert "Made by check" in names  # named from the URL
+
+
+@pytest.mark.parametrize(
+    "url, name, expected",
+    [
+        ("http://docker.lan:5232/ben/dagda/", "", "Dagda"),
+        ("http://docker.lan:5232/ben/life/", "", "Life"),
+        ("http://docker.lan:5232/ben/My%20Plans", "", "My Plans"),
+        ("http://docker.lan:5232/ben/my-plans/", "", "My plans"),
+        ("http://docker.lan:5232/ben/-gym--and-work-/", "", "Gym and work"),
+        ("http://docker.lan:5232/ben/0b7c2e8e-6a1f-4c55-9a7e-2d3b9c1f00aa/", "", "Dagda"),
+        ("", "", "Dagda"),
+        ("http://docker.lan:5232/ben/life/", "  Ben's diary ", "Ben's diary"),
+    ],
+)
+def test_the_calendar_name_comes_from_env(settings, url, name, expected):
+    settings.CALDAV_URL, settings.CALDAV_CALENDAR_NAME = url, name
+    assert Calendar.default().name == expected
+
+
+def _name_on(cal):
+    return cal.get_property(DisplayName(), use_cached=False)
+
+
+def test_a_changed_name_follows_to_dagda_and_the_server(server, settings):
+    assert sync.run()["ok"]  # named from the URL, capital first letter
+    assert (
+        _name_on(server) == Calendar.default().name == server.url.path.split("/")[-2].capitalize()
+    )
+    settings.CALDAV_CALENDAR_NAME = "Plans & things"
+    assert sync.run()["ok"]
+    assert Calendar.default().name == "Plans & things"
+    assert _name_on(server) == "Plans & things"
+    call_command("calendar_check")  # already right: nothing to rename
+    assert _name_on(server) == "Plans & things"
 
 
 def test_a_failed_pull_keeps_what_was_pushed(server, monkeypatch):
