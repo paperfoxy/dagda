@@ -2766,3 +2766,11 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .me-adds { display: grid; gap: 8px; margin-top: 10px; }
 .fn-keys { flex-wrap: wrap; }
 .nr-modal { max-width: 440px; }
+/* Fold (Ben, 8 Dec): the screen and the wordmark are centred together as one unit, with no
+   empty room kept on the wordmark's right, so the icons on each side sit the same distance
+   from it and are spread the same way. Tighter keys so all six fit down to 641px. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .hdr .brand-wrap { padding: 0 0 0 calc(var(--proc) + 8px); }
+  .hdr .brand { padding: 0 0 0 4px; }
+  .hdr-app { padding: 8px 6px; }
+}
