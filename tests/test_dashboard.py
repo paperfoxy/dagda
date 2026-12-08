@@ -19,8 +19,7 @@ def _page(client):
 
 # Trackers with no card of their own: Weight's card is the Body card, which shows sleep
 # too; Water's strip sits on the Meals card and steps fill the Activity rings (Ben, 6 Dec).
-# Calendar's card arrives in 0.7.5, from the mock Ben picks.
-NO_CARD = {"water", "sleep", "steps", "calendar"}
+NO_CARD = {"water", "sleep", "steps"}
 
 
 def test_every_tracker_has_a_card_with_the_log_box(logged_in):
