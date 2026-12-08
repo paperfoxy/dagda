@@ -323,8 +323,8 @@ def _month(first: date, today: date) -> dict:
                     ],
                     "more": max(0, len(notes) - 4),
                     "gym": gyms[d].state,
-                    # at home on a planned gym day: the gym sticker stays, a blue house
-                    # sticker lands half over it (Ben, 8 Dec)
+                    # a session at home: the gym sticker always shows, with a blue house
+                    # sticker landing half over it (Ben, 8 Dec)
                     "gym_planned": bool(gyms[d].planned),
                     "gym_e": gym_e,
                     "gym_tilt": _tilt(gym_e.pk if gym_e else 7, d) * 4,

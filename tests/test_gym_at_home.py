@@ -154,9 +154,10 @@ def test_month_shows_a_house_sticker_on_the_gym_one(logged_in):
     Workout.objects.create(name="Arms", started_at=_cal_at(MON, 19), at_home=True)
     Workout.objects.create(started_at=_cal_at(MON + timedelta(days=1), 19), at_home=True)
     page = logged_in.get(reverse("calendar:agenda") + "?month=2026-12").content.decode()
-    assert page.count("cal-homest") == 1  # only on the planned day
-    assert "is-planned has-home" in page
-    assert "is-home k-gym" in page  # a home day with nothing planned: the house alone
+    # planned or not, the gym sticker stays and the house lands on it (Ben, 8 Dec)
+    assert page.count("cal-homest") == 2
+    assert page.count("is-planned has-home") == 2
+    assert "is-home k-gym" not in page
 
 
 def test_drawer_lists_the_home_session(logged_in):
