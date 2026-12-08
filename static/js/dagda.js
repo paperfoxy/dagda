@@ -826,17 +826,19 @@ document.addEventListener("click", (e) => {
     const gap = used + 3 * (notes.length - 1) > room ? (room - used) / (notes.length - 1) : 3;
     notes.forEach((n) => n.style.setProperty("--lap", gap + "px"));
   });
+  // the day card is zoomed to fit on the fold, so screen px are divided by that zoom (Ben, 8 Dec)
+  const zoom = (el) => { let z = 1; for (let e = el; e; e = e.parentElement) z *= parseFloat(getComputedStyle(e).zoom) || 1; return z; };
   const size = () => {
     // the week fills the screen to the same bottom edge as the month (Ben, 8 Dec)
     const body = document.querySelector(".cal-grid .cal-gbody");
     if (body && body.offsetParent) {
       const top = body.getBoundingClientRect().top + scrollY;
-      body.style.height = Math.max(360, innerHeight - top - 28 - 13) + "px";
+      body.style.height = Math.max(360, (innerHeight - top - 40) / zoom(body) - 13) + "px";
     }
     grid = document.querySelector(".cal-wgrid");
     if (!grid) return;
     const top = grid.getBoundingClientRect().top + scrollY;
-    grid.style.height = Math.max(460, innerHeight - top - 28) + "px";
+    grid.style.height = Math.max(460, (innerHeight - top - 40) / zoom(grid)) + "px";
     lap(); gym();
   };
   // Size it at once and again in the same frame as an htmx swap, so a turning month never
@@ -863,12 +865,18 @@ document.addEventListener("click", (e) => {
   const edges = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--pa", `${Math.floor(Math.random() * 360)}deg`));
   // turning the week (Ben, 8 Dec): the new week's stickers go on once the swap lands
   // days whose colour changes (holiday, today, outside the month) redraw it (Ben, 8 Dec)
-  let turning = false, before = [], names = [];
+  let turning = false, arriving = false, before = [], names = [];
   const KEYS = ["is-holiday", "is-today", "is-out"];
   const cells = (p) => [...p.querySelectorAll(".cal-col, .cal-wcell, .cal-ghead .cal-dh")];
   // a day name only changes colour for a holiday; today just lights the column (Ben, 8 Dec)
   const state = (c) => KEYS.filter((k) => c.classList.contains(k) && (k === "is-holiday" || !c.classList.contains("cal-dh"))).join(" ");
   document.addEventListener("htmx:afterSwap", () => {
+    if (arriving) {
+      arriving = false;
+      const p = page();
+      if (p) { number(p); p.classList.add("is-arriving"); }
+      return;
+    }
     if (!turning) return;
     turning = false;
     const p = page();
@@ -904,14 +912,17 @@ document.addEventListener("click", (e) => {
     a.closest(".vs")?.classList.add("is-flip");
     const swap = !!a.closest(".cal-viewkeys");
     if (swap && a.href.includes("month=")) p.querySelector(".cal-didslot")?.classList.add("is-closing");
-    if (swap) try { sessionStorage.setItem("cal-arrive", "1"); } catch (_) {}
     setTimeout(() => {
+      // swapped in place, no reload (Ben, 8 Dec); the other view redraws on arrival
+      if (swap && window.htmx) {
+        arriving = true;
+        htmx.ajax("GET", a.href, { target: "#page", select: "#page", swap: "outerHTML" })
+          .then(() => history.pushState({ htmx: true }, "", a.href));
+        return;
+      }
       if (swap) { location.href = a.href; return; }
       turning = true; before = cells(p).map(state);
       names = [...p.querySelectorAll(".cal-ghead .cal-dh b")].map((b) => { const cs = getComputedStyle(b); return { t: b.textContent, c: cs.color, s: cs.textShadow }; }); a.dataset.peeled = "1"; a.click(); delete a.dataset.peeled;
     }, PEEL);
   }, true);
-  let flag = null; try { flag = sessionStorage.getItem("cal-arrive"); sessionStorage.removeItem("cal-arrive"); } catch (_) {}
-  const p = page();
-  if (flag && p) { number(p); p.classList.add("is-arriving"); }
 })();
