@@ -1026,20 +1026,18 @@ document.addEventListener("click", (e) => {
     const once = async () => {
       if (!btn.classList.contains("is-busy") || document.hidden) { delete scr.dataset.on; scr.replaceChildren(); return; }
       const order = shows[n++ % shows.length]();
-      // One cube at a time: the next starts only once the last has landed. Every cube moves at
-      // the same steady speed, so a longer trip just takes longer (Ben, 8 Dec).
-      const perCell = 70 * slow;
-      let at = 0;
-      const anims = order.map(({ r, c, from }) => {
+      // Every cube moves at the same steady speed (140ms per cube-width), so a longer trip just
+      // takes longer, and they launch at an even beat, landed or not (Ben, 8 Dec).
+      const perCell = 140 * slow, beat = 420 * slow;
+      const anims = order.map(({ r, c, from }, k) => {
         const dx = from === "left" ? -(c + 1) * cell : from === "right" ? (N - c) * cell : 0;
         const dy = from === "top" ? -(r + 1) * cell : from === "bottom" ? (N - r) * cell : 0;
-        const fly = (Math.max(Math.abs(dx), Math.abs(dy)) / cell) * perCell, delay = at;
-        at += fly;
+        const fly = (Math.max(Math.abs(dx), Math.abs(dy)) / cell) * perCell, delay = k * beat;
         return cubes[r + "," + c].animate(
           [{ transform: `translate(${dx}px, ${dy}px)`, opacity: 1 }, { transform: "none", opacity: 1 }],
           { duration: fly, delay, easing: "linear", fill: "both" });
       });
-      await anims.at(-1).finished.catch(() => {});
+      await Promise.all(anims.map((a) => a.finished.catch(() => {})));
       await new Promise((ok) => setTimeout(ok, 350 * slow));
       const fades = Object.values(cubes).map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500 * slow, easing: "ease-out", fill: "both" }));
       await fades[0].finished.catch(() => {});
