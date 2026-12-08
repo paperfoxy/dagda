@@ -851,14 +851,17 @@ document.addEventListener("click", (e) => {
   const page = () => document.querySelector(".cal-page");
   const wall = document.querySelector(".cal-wall[data-week-url]");
   if (wall && matchMedia("(max-width: 640px)").matches) { location.replace(wall.dataset.weekUrl); return; }
-  const number = (root) => root.querySelectorAll("a.cal-sticker").forEach((s, i) => s.style.setProperty("--n", i % 24));
+  // random order, not left to right (Ben, 8 Dec)
+  const number = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--n", Math.floor(Math.random() * 24)));
+  // each sticker peels from an edge picked at random (Ben, 8 Dec)
+  const edges = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.classList.add(["pe-l", "pe-r", "pe-t", "pe-b"][Math.floor(Math.random() * 4)]));
   document.addEventListener("click", (ev) => {
     const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .monthstrip a[href]");
     if (!a || a.dataset.peeled || a.classList.contains("is-down") || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
     const p = page();
     if (!p || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     ev.preventDefault(); ev.stopImmediatePropagation();
-    number(p); p.classList.add("is-peeling");
+    number(p); edges(p); p.classList.add("is-peeling");
     if (a.closest(".cal-viewkeys")) p.classList.add("is-switching");
     a.closest(".vs")?.classList.add("is-flip");
     const swap = !!a.closest(".cal-viewkeys");

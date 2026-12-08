@@ -208,6 +208,11 @@ def _tilt(pk: int, day: date) -> int:
     return ((pk * 37 + day.toordinal() * 11) % 61) - 30
 
 
+def _order(pk: int, day: date) -> int:
+    """When a sticker goes on, 0-29: scattered over the month, not left to right (Ben, 8 Dec)."""
+    return (pk * 53 + day.toordinal() * 29) % 30
+
+
 def _month(first: date, today: date) -> dict:
     """The month view (Ben, 7 Dec: like his wall calendar): a row per weekday, Monday first,
     a column per week; events go on as sticky notes."""
@@ -239,12 +244,13 @@ def _month(first: date, today: date) -> dict:
                     "holiday": d in off,
                     "weekend": d.weekday() >= 5,
                     "events": es,
-                    "shown": [{"e": e, "tilt": _tilt(e.pk, d)} for e in notes[:4]],
+                    "shown": [{"e": e, "tilt": _tilt(e.pk, d), "order": _order(e.pk, d)} for e in notes[:4]],
                     "more": max(0, len(notes) - 4),
                     "gym": _gym_state(gym, d in done_days, d, today),
                     "gym_e": gym_e,
                     "gym_tilt": _tilt(gym_e.pk if gym_e else 7, d) * 4,
                     # loose placement (Ben, 7 Dec): a % spot in the box, near the middle when alone
+                    "gym_order": _order(gym_e.pk if gym_e else 3, d),
                     "gym_dx": (d.toordinal() * 37) % 41,
                     "gym_dy": (d.toordinal() * 23) % 31,
                     # the lit LCD behind it lines up a few px off (Ben, 7 Dec)
