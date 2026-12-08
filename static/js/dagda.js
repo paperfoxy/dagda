@@ -956,3 +956,18 @@ document.addEventListener("click", (e) => {
     }, PEEL);
   }, true);
 })();
+
+/* Dashboard Calendar card (Ben, 8 Dec): as many rows of notes as fill the window; the last
+   one may run under the bottom edge, as long as its time line shows. */
+(() => {
+  const fill = () => document.querySelectorAll(".cld-notes").forEach((box) => {
+    const rows = [...box.querySelectorAll(".cld-row")];
+    rows.forEach((r) => { r.hidden = false; });
+    const room = box.clientHeight - parseFloat(getComputedStyle(box).paddingBottom);
+    let full = false;
+    rows.forEach((r) => { if (full || r.offsetTop + 24 > room) { r.hidden = true; full = true; } });
+  });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(fill);
+  document.addEventListener("htmx:afterSettle", fill);
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(fill, 120); });
+})();
