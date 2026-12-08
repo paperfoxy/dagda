@@ -1,0 +1,1 @@
+{# One app in the header bar: icon and printed name; below 1100px only the icon shows, the name stays for screen readers and as the tooltip. #}<a class="hdr-app" href="{{ app.url }}" title="{{ app.name }}"{% if app.current %} aria-current="page"{% endif %}><i class="ph ph-{{ app.icon }}" aria-hidden="true"></i><span class="hdr-name">{{ app.name }}</span></a>

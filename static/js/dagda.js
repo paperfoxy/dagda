@@ -1009,3 +1009,14 @@ document.addEventListener("click", (e) => {
     e.preventDefault(); add(e.target.closest(".cal-cats").querySelector("[data-cat-add]"));
   });
 })();
+
+// The dock's log key (phone). Off the dashboard the log bar drawer handles
+// [data-logdock-toggle] itself; where there's no drawer, focus the dashboard's log bar,
+// or go to the dashboard to log.
+document.addEventListener("click", (e) => {
+  const key = e.target.closest(".dock-log");
+  if (!key || document.querySelector(".logdock-card")) return;
+  const box = document.querySelector(".logcard textarea");
+  if (box) { box.focus(); box.scrollIntoView({ block: "center", behavior: "smooth" }); }
+  else location.href = "/";
+});
