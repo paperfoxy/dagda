@@ -787,6 +787,10 @@ document.addEventListener("click", (e) => {
   const SEL = ".cal-block.cal-sticker, .cal-chip.cal-sticker, .cal-wstick a.cal-sticker:not(.cal-gymst)";
   const over = (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
   const fit = (el) => {
+    el.classList.add("is-fitting");  // a sticker stacked behind must not count as overflow
+    try { fit1(el); } finally { el.classList.remove("is-fitting"); }
+  };
+  const fit1 = (el) => {
     el.style.fontSize = "";
     const place = el.querySelector(".cal-bl");
     if (place) place.hidden = false;

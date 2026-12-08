@@ -50,21 +50,52 @@ class Calendar(models.Model):
         return found
 
 
+class Category(models.Model):
+    """An event's category (Ben, 8 Dec): none are built in. A new one is made the first time
+    the person types a name Dagda hasn't seen, and gets a colour of its own, as far from
+    the others' as it can be (categories.pick_hue); colours are changed in Settings."""
+
+    name = models.CharField(max_length=40, unique=True)
+    hue = models.PositiveSmallIntegerField(help_text="0-359 on the colour wheel")
+    # gym days: the calendar's gym lamps and missed-gym follow these (Ben, 8 Dec)
+    is_gym = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "categories"
+
+    def __str__(self) -> str:
+        return self.name
+
+    @property
+    def css(self) -> str:
+        """--kc: the colour glowing on the LCD; --st: the sticker's pastel."""
+        return f"--kc: hsl({self.hue} 100% 62%); --st: hsl({self.hue} 85% 82%);"
+
+    @property
+    def kclass(self) -> str:
+        return f"k-c{self.pk}"
+
+    @property
+    def css2(self) -> str:
+        """The same colours as a second or third stripe on a sticker."""
+        return (
+            f"--kc2: hsl({self.hue} 100% 62%); --st2: hsl({self.hue} 85% 82%);",
+            f"--kc3: hsl({self.hue} 100% 62%); --st3: hsl({self.hue} 85% 82%);",
+        )
+
+
 class EventQuerySet(models.QuerySet):
+    def with_cats(self):
+        return self.select_related("calendar", "category").prefetch_related("also")
+
     def live(self):
         """Not cancelled, in a calendar that's shown."""
         return self.filter(cancelled_at__isnull=True, calendar__shown=True)
 
 
 class Event(models.Model):
-    class Kind(models.TextChoices):
-        APPOINTMENT = "appointment", "Appointment"
-        SOCIAL = "social", "Social"
-        WORK = "work", "Work"
-        GYM = "gym", "Gym"
-        TRAVEL = "travel", "Travel"
-        OTHER = "other", "Other"
-
     class Source(models.TextChoices):
         TYPED = "typed", "Typed"
         PHONE = "phone", "From your phone"
@@ -82,7 +113,12 @@ class Event(models.Model):
     all_day = models.BooleanField(default=False)
     location = models.CharField(max_length=200, blank=True)
     notes = models.TextField(blank=True)
-    kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.OTHER)
+    # the main category (the sticker's colour) and any more it also counts as (Ben, 8 Dec:
+    # an event can be in several): a sticker in two or three is split between their colours
+    category = models.ForeignKey(
+        Category, null=True, blank=True, related_name="events", on_delete=models.SET_NULL
+    )
+    also = models.ManyToManyField(Category, blank=True, related_name="also_events")
     source = models.CharField(max_length=16, choices=Source.choices, default=Source.TYPED)
     uid = models.CharField(max_length=255, unique=True, default=new_uid)
     # CalDAV (0.7.2): where it lives on the server, its version there, and the event as
@@ -92,6 +128,10 @@ class Event(models.Model):
     ical = models.TextField(blank=True)
     rrule = models.CharField(max_length=300, blank=True, help_text="Repeat rule (shown in 0.7.3)")
     dirty = models.BooleanField(default=True, help_text="Changed here, not yet on the server")
+    # Came in from the phone or another calendar with no category: shown grey as
+    # Uncategorised until brigit sorts it out or its question is answered (Ben, 8 Dec).
+    needs_category = models.BooleanField(default=False)
+    category_queued_at = models.DateTimeField(null=True, blank=True)
     source_entry = models.ForeignKey(
         "journal.Entry",
         null=True,
@@ -137,6 +177,36 @@ class Event(models.Model):
         return f"{self.title} {timezone.localtime(self.start):%Y-%m-%d %H:%M}"
 
     @property
+    def cats(self) -> list[Category]:
+        """Every category it's in, the main one first."""
+        if not self.category_id:
+            return []
+        extra = sorted(self.also.all(), key=lambda c: c.name) if self.pk else []
+        return [self.category, *(c for c in extra if c.pk != self.category_id)]
+
+    @property
+    def kclass(self) -> str:
+        """The CSS classes carrying its categories' colours (k-none: grey); with two or
+        three, the sticker is split between them (k2/k3 add the other stripes)."""
+        cats = self.cats
+        if not cats:
+            return "k-none"
+        names = [cats[0].kclass]
+        if len(cats) > 1:
+            names += [f"k2-c{cats[1].pk}", "is-multi"]
+        if len(cats) > 2:
+            names += [f"k3-c{cats[2].pk}", "is-multi3"]
+        return " ".join(names)
+
+    @property
+    def category_name(self) -> str:
+        return " · ".join(c.name for c in self.cats)
+
+    @property
+    def is_gym(self) -> bool:
+        return any(c.is_gym for c in self.cats)
+
+    @property
     def minutes(self) -> int:
         return max(0, round((self.end - self.start).total_seconds() / 60))
 
@@ -168,6 +238,9 @@ class PendingDelete(models.Model):
 
 
 class HolidayQuerySet(models.QuerySet):
+    def with_cats(self):
+        return self.select_related("calendar", "category").prefetch_related("also")
+
     def live(self):
         return self.filter(cleared_at__isnull=True)
 

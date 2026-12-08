@@ -19,7 +19,7 @@ from django.utils import timezone
 from icalendar import Calendar as ICal
 
 from trackers.calendar.models import Calendar, Event
-from trackers.calendar.sync import from_ical
+from trackers.calendar.sync import from_ical, save_with
 
 logger = logging.getLogger(__name__)
 
@@ -71,25 +71,32 @@ def refresh(cal: Calendar) -> int:
         Calendar.objects.filter(pk=cal.pk).update(last_error=str(exc)[:500] or "failed")
         logger.warning("Calendar feed %s failed: %s", cal.name, exc)
         return 0
-    rows = []
+    # events are updated in place by uid, so ids (and brigit's open questions about
+    # them) last, and a category set in Dagda is kept (Ben, 8 Dec)
+    old = {e.uid: e for e in Event.objects.filter(calendar=cal)}
+    rows, seen = [], set()
     for text in pieces:
         fields = from_ical(text)
         if fields is None:
             continue
-        uid = fields.pop("uid") or f"feed-{len(rows)}"
-        rows.append(
-            Event(
-                calendar=cal,
-                uid=f"feed{cal.pk}:{uid}"[:255],
-                source=Event.Source.FEED,
-                ical=text,
-                dirty=False,
-                **fields,
-            )
-        )
+        uid = f"feed{cal.pk}:{fields.pop('uid') or f'feed-{len(rows)}'}"[:255]
+        if uid in seen:
+            continue
+        seen.add(uid)
+        e = old.get(uid)
+        if e is None:
+            e = Event(calendar=cal, uid=uid, source=Event.Source.FEED)
+        elif fields["category"] is None and e.category_id:
+            fields.pop("category")
+            fields.pop("also")
+        if e.pk and (e.category_id or e.category_queued_at or not e.needs_category):
+            fields.pop("needs_category")
+        e.ical, e.dirty = text, False
+        rows.append((e, fields))
     with transaction.atomic():
-        Event.objects.filter(calendar=cal).delete()
-        Event.objects.bulk_create(rows)
+        Event.objects.filter(calendar=cal).exclude(uid__in=seen).delete()
+        for e, fields in rows:
+            save_with(e, fields)
         Calendar.objects.filter(pk=cal.pk).update(last_synced_at=timezone.now(), last_error="")
     return len(rows)
 

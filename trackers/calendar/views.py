@@ -15,8 +15,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from trackers.calendar import feeds, page, repeats, services, sync
-from trackers.calendar.models import Calendar, Event, Holiday
+from trackers.calendar import categories, feeds, page, repeats, services, sync
+from trackers.calendar.models import Calendar, Category, Event, Holiday
 
 
 @require_GET
@@ -98,7 +98,8 @@ def event_detail(request, pk: int):
 
 class EventForm(forms.Form):
     title = forms.CharField(max_length=200)
-    kind = forms.ChoiceField(choices=Event.Kind.choices)
+    # the categories are ticked keys (read from the post as a list); new ones typed here
+    new_category = forms.CharField(max_length=200, required=False)
     date = forms.DateField()
     all_day = forms.BooleanField(required=False)
     last_date = forms.DateField(required=False)
@@ -125,7 +126,6 @@ class EventForm(forms.Form):
         start, end = timezone.localtime(e.start), timezone.localtime(e.end)
         return {
             "title": e.title,
-            "kind": e.kind,
             "date": e.first_day,
             "all_day": e.all_day,
             "last_date": e.last_day,
@@ -151,10 +151,25 @@ def _apply(e: Event, data: dict) -> None:
             e.end += timedelta(days=1)  # 22:00 to 01:00 runs past midnight
     e.all_day = data["all_day"]
     e.title = data["title"].strip()
-    e.kind = data["kind"]
     e.location = data["location"].strip()
     e.notes = data["notes"].strip()
     e.dirty = True
+
+
+def _picked(e: Event, post) -> list[Category]:
+    """The keys ticked plus any typed in (several, Ben 8 Dec); the main one stays main
+    while it's still ticked."""
+    names = [n for n in post.getlist("category") if n.strip()]
+    names += categories.split(post.get("new_category", ""))
+    cats: list[Category] = []
+    for n in names:
+        c = categories.get_or_make(n)[0]
+        if c not in cats:
+            cats.append(c)
+    if e.category_id and e.category in cats:
+        cats.remove(e.category)
+        cats.insert(0, e.category)
+    return cats
 
 
 def event_edit(request, pk: int):
@@ -166,6 +181,7 @@ def event_edit(request, pk: int):
     if request.method == "POST" and form.is_valid():
         _apply(e, form.cleaned_data)
         e.save()
+        categories.set_on(e, _picked(e, request.POST))
         sync.push_quietly(e)
         messages.success(request, f"Saved {e.title}.")
         if drawer:  # back to the week it's now in, the drawer shut
@@ -174,7 +190,17 @@ def event_edit(request, pk: int):
     return render(
         request,
         "calendar/_drawer.html" if drawer else "calendar/event_edit.html",
-        {"e": e, "form": form, "kinds": Event.Kind.choices, "editing": True},
+        {
+            "e": e,
+            "form": form,
+            "categories": Category.objects.all(),
+            "checked": (
+                {n.casefold() for n in request.POST.getlist("category")}
+                if request.method == "POST"
+                else {c.name.casefold() for c in e.cats}
+            ),
+            "editing": True,
+        },
     )
 
 
@@ -284,3 +310,33 @@ def settings_context() -> dict:
         else 0,
         "feeds": list(Calendar.objects.exclude(feed_url="").annotate(n=Count("events"))),
     }
+
+
+def category_list(request):
+    """Settings > Calendar > Category colours (Ben, 8 Dec): every category with its
+    colour on a slider, a live sticker, and whether it counts as gym. Names can be
+    changed here too; brigit only ever makes new ones from the person's words."""
+    cats = list(categories.with_uses().order_by("name"))
+    if request.method == "POST":
+        taken = {c.name.casefold(): c.pk for c in cats}
+        changed = 0
+        for c in cats:
+            name = " ".join(request.POST.get(f"name-{c.pk}", c.name).split())[:40] or c.name
+            if taken.get(name.casefold(), c.pk) != c.pk:
+                messages.error(request, f"There's already a category called {name}.")
+                name = c.name
+            try:
+                hue = int(request.POST.get(f"hue-{c.pk}", c.hue)) % 360
+            except ValueError:
+                hue = c.hue
+            gym = request.POST.get(f"gym-{c.pk}") == "on"
+            if (name, hue, gym) != (c.name, c.hue, c.is_gym):
+                taken.pop(c.name.casefold(), None)
+                taken[name.casefold()] = c.pk
+                c.name, c.hue, c.is_gym = name, hue, gym
+                c.save(update_fields=["name", "hue", "is_gym"])
+                changed += 1
+        if changed:
+            messages.success(request, f"Saved {changed} categor{'y' if changed == 1 else 'ies'}.")
+        return redirect("calendar:categories")
+    return render(request, "calendar/categories.html", {"cats": cats})

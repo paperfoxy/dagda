@@ -557,8 +557,16 @@ class Seeder:
         rows, day = [], self.start
         last = self.end + timedelta(days=30)
 
+        from trackers.calendar.categories import get_or_make
+
+        # Ben's categories are his own (8 Dec); these stand in for them
+        also = {}
+
         def add(title, start, minutes, kind, location="", all_day=False, source="typed"):
             end = start + timedelta(minutes=minutes)
+            kind, *more = [k.strip() for k in kind.split(",")]
+            if more:  # in several categories (Ben, 8 Dec)
+                also[len(rows)] = [get_or_make(k)[0] for k in more]
             rows.append(
                 Event(
                     calendar=cal,
@@ -567,7 +575,7 @@ class Seeder:
                     start=start,
                     end=end,
                     all_day=all_day,
-                    kind=kind,
+                    category=get_or_make(kind)[0],
                     location=location,
                     source=source,
                 )
@@ -577,27 +585,40 @@ class Seeder:
         dentist = self.start + timedelta(days=self.rng.randint(20, 120))
         while day <= last:
             if day == haircut:
-                add("Haircut", self.at(day, 10, 30), 30, "appointment", "Barber on the corner")
+                add("Haircut", self.at(day, 10, 30), 30, "Errands", "Barber on the corner")
                 haircut += timedelta(days=35)
             if day == dentist:
-                add("Dentist", self.at(day, 15, 0), 30, "appointment", "Smile Dental")
+                add("Dentist", self.at(day, 15, 0), 30, "Health", "Smile Dental")
                 dentist += timedelta(days=182)
             if day.weekday() == 4 and self.chance(0.3):
                 place = self.rng.choice(["Sam's", "the Crown", "Mum and Dad's", "Dishoom"])
-                add(f"Dinner at {place}", self.at(day, 19, 0), 150, "social", source="phone")
+                add(f"Dinner at {place}", self.at(day, 19, 0), 150, "Friends", source="phone")
             if day.weekday() == 1 and self.chance(0.15):
-                add("Team meeting", self.at(day, 14, 0), 60, "work")
+                add("Team meeting", self.at(day, 14, 0), 60, "Work")
             if (day.month, day.day) == (12, 25):
-                add("Christmas Day", self.at(day, 0, 0), 24 * 60, "social", all_day=True)
+                add("Christmas Day", self.at(day, 0, 0), 24 * 60, "Family", all_day=True)
             day += timedelta(days=1)
         trip = self.end + timedelta(days=12)
-        add("Leeds work trip", self.at(trip, 0, 0), 3 * 24 * 60, "travel", all_day=True)
+        add("Leeds work trip", self.at(trip, 0, 0), 3 * 24 * 60, "Trips", all_day=True)
         # one that runs past midnight and one over several days (month view tape, Ben 8 Dec)
         fri = self.end + timedelta(days=(4 - self.end.weekday()) % 7 + 7)
-        add("Gig at the Brudenell", self.at(fri, 22, 0), 4 * 60, "social", "Brudenell Social")
+        add(
+            "Gig at the Brudenell",
+            self.at(fri, 22, 0),
+            4 * 60,
+            "Gigs, Friends",
+            "Brudenell Social",
+        )
         conf = self.end + timedelta(days=(1 - self.end.weekday()) % 7 + 21)
-        add("Design conference", self.at(conf, 9, 0), 56 * 60, "work", "Manchester Central")
+        add("Design conference", self.at(conf, 9, 0), 56 * 60, "Work, Trips", "Manchester Central")
+        # this week's ones in two and three categories, for the sticker looks
+        thu = self.end + timedelta(days=(3 - self.end.weekday()) % 7)
+        add("Leaving drinks", self.at(thu, 17, 30), 150, "Work, Friends", "The Crown")
+        sat = thu + timedelta(days=2)
+        add("Charity 5k", self.at(sat, 9, 30), 90, "Health, Friends, Work", "Roundhay Park")
         Event.objects.bulk_create(rows)
+        for i, cats in also.items():
+            Event.objects.get(uid=rows[i].uid).also.set(cats)
         self.bump("events", len(rows))
 
     def at(self, day: date, hh: int, mm: int = 0) -> datetime:

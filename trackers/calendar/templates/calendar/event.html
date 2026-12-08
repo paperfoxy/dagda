@@ -2,7 +2,7 @@
 {% block title %}{{ e.title }} · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block back %}{% include "includes/back.html" with url=back label="Calendar" %}{% endblock %}
-{% block content %}
+{% block content %}{% load calendar_tags %}{% category_css %}
 {% comment %}
 One event: its title on a kind-coloured edge, then an LCD with when, where, repeats, notes
 and where it came from. Side third: the shared Change card (Edit + flip Delete), or a lock

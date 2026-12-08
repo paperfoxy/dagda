@@ -32,7 +32,6 @@ logger = logging.getLogger(__name__)
 
 PRODID = "-//Dagda//Calendar//EN"
 TIMEOUT_S = 20
-_KINDS = {k for k, _ in Event.Kind.choices if k != Event.Kind.OTHER}
 
 
 class SyncError(Exception):
@@ -106,7 +105,7 @@ def to_ical(e: Event) -> str:
     vevent.pop("DURATION", None)
     _set(vevent, "location", e.location)
     _set(vevent, "description", e.notes)
-    _set(vevent, "categories", [e.kind] if e.kind in _KINDS else None)
+    _set(vevent, "categories", [c.name for c in e.cats] or None)
     _set(vevent, "rrule", vRecur.from_ical(e.rrule) if e.rrule else None)
     return cal.to_ical().decode()
 
@@ -138,8 +137,16 @@ def from_ical(text: str) -> dict | None:
         end = start + (timedelta(days=1) if all_day else timedelta(0))
     groups = vevent.get("CATEGORIES") or []
     groups = groups if isinstance(groups, list) else [groups]
-    categories = [str(c).lower() for g in groups for c in getattr(g, "cats", [g])]
-    kind = next((c for c in categories if c in _KINDS), Event.Kind.OTHER)
+    names = [str(c).strip() for g in groups for c in getattr(g, "cats", [g])]
+    # a category typed on the phone is the person's own: an unknown one is made, with its
+    # own colour (Ben, 8 Dec)
+    from trackers.calendar.categories import get_or_make
+
+    cats: list = []
+    for n in names:
+        if n and all(c.name.casefold() != n.casefold() for c in cats):
+            cats.append(get_or_make(n)[0])
+    category = cats[0] if cats else None
     rrule = vevent.get("RRULE")
     return {
         "uid": str(vevent.get("UID", "")),
@@ -149,13 +156,43 @@ def from_ical(text: str) -> dict | None:
         "all_day": all_day,
         "location": str(vevent.get("LOCATION", "")).strip()[:200],
         "notes": str(vevent.get("DESCRIPTION", "")).strip(),
-        "kind": kind,
+        "category": category,
+        "also": cats[1:],
+        # none given: grey "Uncategorised" until brigit sorts it out (Ben, 8 Dec)
+        "needs_category": category is None,
         "rrule": rrule.to_ical().decode()[:300] if rrule else "",
     }
 
 
+def _keep_local(e: Event, fields: dict) -> dict:
+    """A category set here (by brigit or by hand) survives a server copy that has none,
+    and an event already sorted or asked about isn't sent to brigit again."""
+    fields = dict(fields)
+    if fields.get("category") is None and e.category_id:
+        fields.pop("category", None)
+        fields.pop("also", None)
+    if e.category_id or e.category_queued_at or not e.needs_category:
+        fields.pop("needs_category", None)
+    return fields
+
+
 def _differs(e: Event, fields: dict) -> list[str]:
-    return [k for k, v in fields.items() if k != "uid" and getattr(e, k) != v]
+    fields = _keep_local(e, fields)
+    skip = {"uid", "needs_category", "also"}
+    out = [k for k, v in fields.items() if k not in skip and getattr(e, k) != v]
+    if "also" in fields and {c.pk for c in fields["also"]} != {c.pk for c in e.cats[1:]}:
+        out.append("also")
+    return out
+
+
+def save_with(e: Event, fields: dict) -> None:
+    """Set a server copy's fields on an event and save it, categories included."""
+    also = fields.pop("also", None)
+    for k, v in fields.items():
+        setattr(e, k, v)
+    e.save()
+    if also is not None:
+        e.also.set(also)
 
 
 # -- push -----------------------------------------------------------------------------------
@@ -197,10 +234,8 @@ def _take_remote(e: Event, text: str, etag: str, href: str) -> None:
     if fields is None:
         return
     fields.pop("uid")
-    for k, v in fields.items():
-        setattr(e, k, v)
     e.ical, e.etag, e.href, e.dirty = text, etag, href, False
-    e.save()
+    save_with(e, _keep_local(e, fields))
 
 
 def push(e: Event, dav=None) -> None:
@@ -324,7 +359,7 @@ def pull(dav=None) -> int:
             e = Event.objects.filter(uid=fields["uid"]).first()
         if e is None:
             uid = fields.pop("uid") or href
-            Event.objects.create(
+            new = Event(
                 calendar=home,
                 uid=uid,
                 source=Event.Source.PHONE,
@@ -332,8 +367,8 @@ def pull(dav=None) -> int:
                 etag=etag,
                 ical=text,
                 dirty=False,
-                **fields,
             )
+            save_with(new, fields)
             count += 1
             continue
         if e.etag and etag and e.etag == etag:

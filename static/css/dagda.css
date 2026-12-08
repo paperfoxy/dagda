@@ -2038,9 +2038,10 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 .bd-strack .bd-sbar.bd-snap { background: var(--bd-sleep); opacity: .35; }
 .bd-sh .bd-snaph { display: block; font-size: .62rem; opacity: .8; white-space: nowrap; }
 /* Calendar page (Phase 7, Ben picked the week grid, 7 Dec) and event pages. Kind colours glow on the LCD. */
-.cal-page, .cal-ev, .cld { --k-appointment: #ffb340; --k-social: #ff3ea8; --k-work: #6f8cff; --k-gym: #9dff3b; --k-travel: #2ff5e3; --k-other: #d8c8a8; }
-:is(.cal-page, .cal-ev, .cld) .k-appointment { --kc: var(--k-appointment); } :is(.cal-page, .cal-ev, .cld) .k-social { --kc: var(--k-social); } :is(.cal-page, .cal-ev, .cld) .k-work { --kc: var(--k-work); }
-:is(.cal-page, .cal-ev, .cld) .k-gym { --kc: var(--k-gym); } :is(.cal-page, .cal-ev, .cld) .k-travel { --kc: var(--k-travel); } :is(.cal-page, .cal-ev, .cld) .k-other { --kc: var(--k-other); }
+/* category colours come from each category (calendar_tags.category_css); gym green is fixed */
+.cal-page, .cal-ev, .cld { --k-gym: #9dff3b; }
+
+
 .cal-page .day-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
 .cal-grid { padding: 6px 8px 10px; font-family: var(--font); color: var(--lcd-fg); }
 .cal-ghead, .cal-allday { display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 3px; }
@@ -2109,8 +2110,6 @@ a.cal-ticket:hover { border-color: var(--kc); }
 .cal-evhint { margin: 8px 4px 0; }
 .cal-ev form .fe-box { margin-bottom: 10px; display: block; }
 .cal-ftitle input { font-size: 1.2rem; }
-.cal-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
-.cal-kinds .fe-radio { border-left: 4px solid var(--kc); }
 .cal-fwhen { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin-bottom: 10px; }
 .cal-fwhen .fe-box { margin-bottom: 0 !important; }
 .cal-fwhen .cal-untimed { display: none !important; }
@@ -2238,9 +2237,9 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 
 /* Stickers (Ben, 7 Dec, from his wall calendar): events are pastel sticky notes with a
    faint grid, a marker hand and a small slant (--tilt, tenths of a degree, from page.py). */
-.cal-page, .cld { --st-appointment: #ffcf96; --st-social: #ffb8cb; --st-work: #b4c2ff; --st-gym: #c9f19b; --st-travel: #a5e9e1; --st-other: #fff0a8; --marker: "Permanent Marker", "Comic Sans MS", cursive; }
-:is(.cal-page, .cld) .k-appointment { --st: var(--st-appointment); } :is(.cal-page, .cld) .k-social { --st: var(--st-social); } :is(.cal-page, .cld) .k-work { --st: var(--st-work); }
-:is(.cal-page, .cld) .k-gym { --st: var(--st-gym); } :is(.cal-page, .cld) .k-travel { --st: var(--st-travel); } :is(.cal-page, .cld) .k-other { --st: var(--st-other); }
+.cal-page, .cld { --marker: "Permanent Marker", "Comic Sans MS", cursive; }
+
+
 a.cal-sticker { display: block; box-sizing: border-box; text-decoration: none; color: #2a2522; font-family: var(--marker); font-weight: 400; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase;
   background-color: var(--st);
   background-image: linear-gradient(color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px);
@@ -2480,3 +2479,97 @@ a.cld-note { display: block; padding: 5px 10px 6px; font-size: .95rem; white-spa
 .cld-lamp.is-holiday small { color: var(--hol); }
 .cld-lamp.is-planned { color: var(--lcd-dim); } .cld-lamp.is-done { color: var(--k-gym); text-shadow: 0 0 8px var(--k-gym); } .cld-lamp.is-missed { color: var(--hol); text-shadow: 0 0 6px var(--hol); }
 .cld-row[hidden] { display: none; }
+
+/* Category colours (Settings > Calendar, Ben 8 Dec): sticker, name, hue slider, gym key */
+.st-catlink { margin: 4px 0 10px; }
+.cc-list { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 16px; }
+.cc-row { display: grid; grid-template-columns: 150px minmax(120px, 1fr) minmax(160px, 1.4fr) auto; gap: 12px; align-items: center; }
+.cc-stick { display: block; padding: 8px 10px; font-size: .95rem; text-align: center; }
+.cc-stick small { margin-top: 2px; }
+.cc-hue { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; }
+.cc-hue input[type=range] { width: 100%; height: 14px; -webkit-appearance: none; appearance: none; border-radius: 7px; cursor: pointer;
+  background: linear-gradient(90deg, hsl(0 100% 62%), hsl(60 100% 62%), hsl(120 100% 62%), hsl(180 100% 62%), hsl(240 100% 62%), hsl(300 100% 62%), hsl(359 100% 62%)); }
+.cc-hue input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 22px; border-radius: 4px; background: var(--kc); border: 2px solid #111; box-shadow: 0 0 6px var(--kc); }
+.cc-hue input[type=range]::-moz-range-thumb { width: 16px; height: 20px; border-radius: 4px; background: var(--kc); border: 2px solid #111; box-shadow: 0 0 6px var(--kc); }
+.cc-gym { cursor: pointer; white-space: nowrap; }
+.cc-gym input { position: absolute; opacity: 0; pointer-events: none; }
+.cc-gym.is-down { color: var(--k-gym); }
+@media (max-width: 640px) {
+  .cc-row { grid-template-columns: 110px 1fr; }
+  .cc-hue { grid-column: 1 / -1; }
+}
+
+/* Stickers in several categories (Ben, 8 Dec, picked C2): the main category's sticker on
+   top, the others stuck down behind it, twisted and slipped by a different amount on each
+   event. The face is drawn on ::after so the one behind (::before) can sit under it; a
+   third category peeks out the other side as the back sticker's shadow. */
+a.cal-sticker.is-multi { --grid: linear-gradient(color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px);
+  background: none; box-shadow: none; overflow: visible; }
+a.cal-sticker.is-multi:not(.cal-block, .cal-tape, .cal-strad, .cld-note) { position: relative; }
+a.cal-sticker.is-multi::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-color: var(--st); background-image: var(--grid); background-size: 7px 7px; box-shadow: 0 2px 4px rgba(0,0,0,.35), inset 0 -10px 14px -12px rgba(0,0,0,.25); }
+a.cal-sticker.is-multi::before { content: ""; position: absolute; inset: 0; z-index: -2; border-radius: 6px; pointer-events: none;
+  background-color: var(--st2); background-image: var(--grid); background-size: 7px 7px; box-shadow: 0 1px 3px rgba(0,0,0,.4);
+  transform: translate(calc(5px + var(--tilt, 0) * .35px), calc(-4px - var(--tilt, 0) * .12px)) rotate(calc(4deg - var(--tilt, 0) * .45deg)); }
+a.cal-sticker.is-multi3::before { box-shadow: calc(-9px - var(--tilt, 0) * .3px) 3px 0 -1px var(--st3), calc(-9px - var(--tilt, 0) * .3px) 3px 3px -1px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.4); }
+a.cal-sticker.is-multi.is-fitting::before { display: none; }
+a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::before { transform: translate(calc(6px + var(--tilt, 0) * .4px), calc(-4px - var(--tilt, 0) * .1px)) rotate(calc(.8deg - var(--tilt, 0) * .08deg)); }  /* long stickers swing far: keep the twist small */
+
+/* Event form categories, at the bottom (Ben, 8 Dec: the list only grows; picked C): a bank
+   of latching tape-deck keys in a dark tray, the category's colour across the key top, an
+   amber lamp when latched down. Several can be down at once. */
+.cal-cats { display: flex; flex-direction: column; gap: 10px; }
+.cal-cats .cal-cats-h { color: var(--muted, #7a6e5a); }
+.cal-cat { position: relative; cursor: pointer; user-select: none; }
+.cal-cat input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.cal-cat:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.cal-catset { display: flex; flex-wrap: wrap; gap: 6px;  padding: 8px; border-radius: 8px; background: #2a2622; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
+.cal-cat { display: flex; align-items: center; gap: 7px; padding: 9px 12px 8px; border-radius: 4px; font-family: var(--head, var(--font)); font-weight: 700; font-size: .82rem; letter-spacing: .06em; text-transform: uppercase; color: #3a332b;
+  background: linear-gradient(var(--kc) 0 4px, #efe6d2 4px); box-shadow: 0 4px 0 #b9ab8e, 0 5px 4px rgba(0,0,0,.45); transition: transform .08s, box-shadow .08s; }
+.cal-catlamp { display: block; width: 7px; height: 7px; border-radius: 50%; background: #6d5f49; }
+.cal-cat:has(input:checked) { transform: translateY(3px); box-shadow: 0 1px 0 #b9ab8e, 0 1px 2px rgba(0,0,0,.45), inset 0 2px 4px rgba(0,0,0,.18); }
+.cal-cat:has(input:checked) .cal-catlamp { background: #ffb340; box-shadow: 0 0 6px #ffb340; }
+.cal-cats .cal-newcat { margin: 0; }
+.cal-kindtags { align-self: flex-start; display: inline-flex; flex-wrap: wrap; gap: 5px; }
+
+/* A stack lands in layers (Ben, 8 Dec: "bam bam bam"): back to front, each sticker slapped
+   down hard on an even 150ms beat (no float, no bounce). The top one comes down already
+   written on: the whole sticker (face on ::after, words) slams as one, while the one behind
+   (::before) counter-scales so it stays put. With three categories the third (the back
+   sticker's shadow) hits first. Taking it off is the other way round: the top one peels
+   away, then the ones under it. */
+@keyframes cal-slam-top { 0% { transform: scale(1.16) rotate(calc(var(--tilt, 0) * .1deg + 1.5deg)); } 100% { transform: scale(1) rotate(calc(var(--tilt, 0) * .1deg)); } }
+@keyframes cal-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cal-ink-in { from { color: transparent; } to { color: transparent; } }
+@keyframes cal-ink-out { to { color: transparent; } }
+@keyframes cal-back2 {
+  0% { opacity: 0; transform: scale(.862) rotate(-1.5deg) var(--twist) scale(1.16); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  .5% { opacity: 1; }
+  42.3%, 57.7% { opacity: 1; transform: scale(.862) rotate(-1.5deg) var(--twist) scale(1); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg) var(--twist) scale(1); } }
+@keyframes cal-back3 {
+  0% { opacity: 0; background-color: var(--st3); box-shadow: 0 1px 3px rgba(0,0,0,.4); transform: scale(.862) rotate(-1.5deg) var(--twist) translate(calc(-9px - var(--tilt, 0) * .3px), 3px) scale(1.16); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  .3% { opacity: 1; }
+  26.8%, 36.5% { opacity: 1; background-color: var(--st3); box-shadow: 0 1px 3px rgba(0,0,0,.4); transform: scale(.862) rotate(-1.5deg) var(--twist) translate(calc(-9px - var(--tilt, 0) * .3px), 3px) scale(1); }
+  36.6% { background-color: var(--st2); box-shadow: calc(-9px - var(--tilt, 0) * .3px) 3px 0 -1px var(--st3), calc(-9px - var(--tilt, 0) * .3px) 3px 3px -1px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.4); transform: scale(.862) rotate(-1.5deg) var(--twist) translate(0px, 0px) scale(1.16); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  63.4%, 73.2% { opacity: 1; background-color: var(--st2); box-shadow: calc(-9px - var(--tilt, 0) * .3px) 3px 0 -1px var(--st3), calc(-9px - var(--tilt, 0) * .3px) 3px 3px -1px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.4); transform: scale(.862) rotate(-1.5deg) var(--twist) translate(0px, 0px) scale(1); animation-timing-function: cubic-bezier(.6, 0, 1, .5); }
+  100% { opacity: 1; background-color: var(--st2); box-shadow: calc(-9px - var(--tilt, 0) * .3px) 3px 0 -1px var(--st3), calc(-9px - var(--tilt, 0) * .3px) 3px 3px -1px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.4); transform: scale(1) rotate(0deg) var(--twist) translate(0px, 0px) scale(1); } }
+a.cal-sticker.is-multi::before { --twist: translate(calc(5px + var(--tilt, 0) * .35px), calc(-4px - var(--tilt, 0) * .12px)) rotate(calc(4deg - var(--tilt, 0) * .45deg)); }
+a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::before { --twist: translate(calc(6px + var(--tilt, 0) * .4px), calc(-4px - var(--tilt, 0) * .1px)) rotate(calc(.8deg - var(--tilt, 0) * .08deg)); }
+.cal-wall a.cal-sticker.is-multi { --t0: calc(850ms + var(--n, 0) * 22ms); }
+.cal-page.is-arriving a.cal-sticker.is-multi { --t0: calc(900ms + var(--n, 0) * 22ms); }
+.cal-page.is-turning a.cal-sticker.is-multi { --t0: calc(200ms + var(--n, 0) * 22ms); }
+:is(.cal-wall, .cal-page.is-arriving, .cal-page.is-turning) a.cal-sticker.is-multi { --top: 150ms;
+  animation: cal-slam-top .11s cubic-bezier(.6, 0, 1, .5) backwards, cal-ink-in calc(var(--top) - 16ms) step-end backwards; animation-delay: calc(var(--t0) + var(--top)), var(--t0); }
+:is(.cal-wall, .cal-page.is-arriving, .cal-page.is-turning) a.cal-sticker.is-multi3 { --top: 300ms; }
+:is(.cal-wall, .cal-page.is-arriving, .cal-page.is-turning) a.cal-sticker.is-multi::after { animation: cal-show 1ms step-end backwards; animation-delay: calc(var(--t0) + var(--top)); }
+:is(.cal-wall, .cal-page.is-arriving, .cal-page.is-turning) a.cal-sticker.is-multi::before { animation: cal-back2 .26s linear backwards; animation-delay: var(--t0); }
+:is(.cal-wall, .cal-page.is-arriving, .cal-page.is-turning) a.cal-sticker.is-multi3::before { animation: cal-back3 .41s linear backwards; animation-delay: var(--t0); }
+.cal-page.is-peeling a.cal-sticker.is-multi { animation: cal-ink-out .16s ease-in forwards; animation-delay: calc(var(--n, 0) * 6ms); mask-image: none; }
+.cal-page.is-peeling a.cal-sticker.is-multi::after, .cal-page.is-peeling a.cal-sticker.is-multi::before {
+  mask-image: linear-gradient(var(--pa, 90deg), transparent var(--peel), #000 var(--peel)); mask-clip: no-clip; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35));
+  background-image: linear-gradient(var(--pa, 90deg), transparent var(--peel), rgba(0,0,0,.32) var(--peel), var(--back) calc(var(--peel) + 4%), var(--back) calc(var(--peel) * 2 - 3%), color-mix(in srgb, var(--back) 70%, #fff) calc(var(--peel) * 2 - .5%), transparent calc(var(--peel) * 2)), var(--grid);
+  background-size: 100% 100%, 7px 7px, 7px 7px; }
+.cal-page.is-peeling a.cal-sticker.is-multi::after { z-index: -1; background-color: var(--st); --back: color-mix(in srgb, var(--st) 45%, #fffdf6); animation: cal-peel-go .36s cubic-bezier(.5, 0, .8, .6) forwards; animation-delay: calc(var(--n, 0) * 6ms); }
+.cal-page.is-peeling a.cal-sticker.is-multi::before { background-color: var(--st2); --back: color-mix(in srgb, var(--st2) 45%, #fffdf6); animation: cal-peel-go .34s cubic-bezier(.5, 0, .8, .6) forwards; animation-delay: calc(270ms + var(--n, 0) * 6ms); }
+@media (prefers-reduced-motion: reduce) { .cal-page a.cal-sticker.is-multi, .cal-page a.cal-sticker.is-multi::after, .cal-page a.cal-sticker.is-multi::before, .cal-wall a.cal-sticker.is-multi::after { animation: none; } }

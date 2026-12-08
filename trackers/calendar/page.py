@@ -228,9 +228,9 @@ def _side(today: date, now: datetime, week: date, off: set[date], did: dict) -> 
     glance (kind dots, busy hours, a gym icon that is planned, done or missed), then sync."""
     last = week + timedelta(days=6)
     coming = [e for e in services.between(today, today + timedelta(days=60)) if e.start > now]
-    nxt = next((e for e in coming if e.kind != "gym"), None)
+    nxt = next((e for e in coming if not e.is_gym), None)
     week_events = services.between(week, last)
-    gym_planned = [e for e in week_events if e.kind == "gym"]
+    gym_planned = [e for e in week_events if e.is_gym]
     gym_days = {e.first_day for e in gym_planned}
     done_days = {d for d, items in did.items() if any(g["icon"] == "barbell" for g in items)}
     glance = []
@@ -317,10 +317,10 @@ def _month(first: date, today: date) -> dict:
                 (e for e in events if e.first_day <= d <= e.last_day),
                 key=lambda e: (not e.all_day, e.start),
             )
-            gym_e = next((e for e in es if e.kind == "gym"), None)
+            gym_e = next((e for e in es if e.is_gym), None)
             gym = gym_e is not None
             # gym is its own small barbell sticker; tape and straddling stickers sit on the grid
-            notes = [e for e in es if e.kind != "gym" and id(e) not in laid]
+            notes = [e for e in es if not e.is_gym and id(e) not in laid]
             busy = sum(_on_day(e, d) for e in es if not e.all_day)
             row.append(
                 {
@@ -364,7 +364,7 @@ def _laid(events, start: date, first: date, last: date) -> tuple[list, list, set
     tapes, straddles, laid = [], [], set()
     lanes: dict[int, list[int]] = {}
     for e in sorted(events, key=lambda e: (e.start, -e.minutes)):
-        if e.kind == "gym":
+        if e.is_gym:
             continue
         days = (e.last_day - e.first_day).days
         a, b = max(e.first_day, first), min(e.last_day, last)

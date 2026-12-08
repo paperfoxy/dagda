@@ -30,10 +30,10 @@ def when(e: Event) -> str:
 
 
 def describe(e: Event) -> str:
-    """ "Tue 08 Dec 15:00-15:30 Dentist (appointment) at Smile Dental" """
+    """ "Tue 08 Dec 15:00-15:30 Dentist (Health) at Smile Dental" """
     text = f"{when(e)} {e.title}"
-    if e.kind != Event.Kind.OTHER:
-        text += f" ({e.kind})"
+    if e.category_id:
+        text += f" ({e.category_name.replace(' · ', ', ')})"
     if e.location:
         text += f" at {e.location}"
     if e.rrule:
@@ -54,7 +54,7 @@ def between(first: date, last: date) -> list[Event]:
 
     start, end = midnight(first), midnight(last + timedelta(days=1))
     plain = Event.objects.live().filter(rrule="", start__lt=end, end__gt=start)
-    return repeats.expand(start, end, plain.select_related("calendar"))
+    return repeats.expand(start, end, plain.with_cats())
 
 
 def search(text: str, around: date, days: int = 365) -> list[Event]:
