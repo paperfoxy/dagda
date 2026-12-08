@@ -96,6 +96,10 @@ def _grid(
             multi = e.first_day != e.last_day
             a = s.hour * 60 + s.minute if d == e.first_day else lo * 60
             z = (f.date() - d).days * 1440 + f.hour * 60 + f.minute if d == e.last_day else hi * 60
+            # part of it falls before or after the hours shown (Ben, 8 Dec: a sharpie mark)
+            ra = a if d == e.first_day else 0
+            rz = (z if d == e.last_day else 1440) if multi else a + e.minutes
+            early, late = ra < lo * 60, rz > hi * 60
             if multi:
                 a, z = max(a, lo * 60), min(z, hi * 60)
                 if z - a < 40:  # all of this day's part is outside the hours shown
@@ -122,6 +126,7 @@ def _grid(
                     "end": f"{f:%H:%M}",
                     "from_before": multi and d != e.first_day,
                     "goes_on": multi and d != e.last_day,
+                    "off": "" if full else ("up" if early else "down" if late else ""),
                 }
             )
         ghosts = []
