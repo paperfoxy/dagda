@@ -1025,7 +1025,8 @@ document.addEventListener("click", (e) => {
     const once = async () => {
       if (!btn.classList.contains("is-busy") || document.hidden) { delete scr.dataset.on; scr.replaceChildren(); return; }
       const order = shows[n++ % shows.length]();
-      const step = 140 * slow, fly = 520 * slow; // half speed (Ben, 8 Dec)
+      // Half speed, and one cube at a time: the next starts only once the last has landed (Ben, 8 Dec).
+      const fly = 520 * slow, step = fly;
       const anims = order.map(({ r, c, from }, k) => {
         const dx = from === "left" ? -(c + 1) * cell : from === "right" ? (N - c) * cell : 0;
         const dy = from === "top" ? -(r + 1) * cell : from === "bottom" ? (N - r) * cell : 0;
