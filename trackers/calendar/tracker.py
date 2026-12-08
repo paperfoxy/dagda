@@ -483,7 +483,7 @@ class CalendarTracker(Tracker):
     dashboard_order = 5  # the leftmost card (Ben, 8 Dec)
 
     def dashboard_widget(self, request, today) -> Widget:
-        """The Calendar card (Ben picked C, 8 Dec): the next three events as sticky notes with
+        """The Calendar card (Ben picked C, 8 Dec): the next four events as sticky notes with
         their countdowns, then this week's gym lamps (planned, done or missed)."""
         from trackers.activity import page as out_page
         from trackers.calendar import page
@@ -504,7 +504,7 @@ class CalendarTracker(Tracker):
         for e in ahead:
             if rows and any(e.start < c.end and c.start < e.end for c in rows[-1]):
                 rows[-1].append(e)
-            elif len(rows) < 3:
+            elif len(rows) < 4:  # four rows fit the window (Ben, 8 Dec)
                 rows.append([e])
             else:
                 break

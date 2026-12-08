@@ -736,7 +736,7 @@ def test_week_splits_timed_days_and_lays_all_day_across(user):
     assert row == [("Leave", 4, 6, False), ("Trip", 7, 9, True)]
 
 
-def test_dashboard_card_shows_the_next_three_as_stickers(logged_in, user):
+def test_dashboard_card_shows_the_next_four_as_stickers(logged_in, user):
     """Ben picked C (8 Dec): the next three events (gym left to the lamps) as sticky notes."""
     from trackers.calendar.models import Calendar
 
@@ -748,6 +748,7 @@ def test_dashboard_card_shows_the_next_three_as_stickers(logged_in, user):
             ("Pub", "social"),
             ("Train", "travel"),
             ("Fourth", "work"),
+            ("Fifth", "other"),
         ]
     ):
         s = now + timedelta(days=i + 1)
@@ -761,7 +762,7 @@ def test_dashboard_card_shows_the_next_three_as_stickers(logged_in, user):
         )
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert "widget-calendar" in page and "cld-note k-appointment" in page
-    assert "Pub" in page and "Train" in page and "Fourth" not in page
+    assert "Pub" in page and "Fourth" in page and "Fifth" not in page
     assert "cld-note k-gym" not in page and "is-clash" not in page
 
 
@@ -771,12 +772,12 @@ def test_dashboard_card_lays_clashes_side_by_side(logged_in, user):
     from trackers.calendar.models import Calendar
 
     s = timezone.localtime() + timedelta(days=1)
-    plan = (("Dentist", 0.02), ("Call mum", 1), ("Pub", 1), ("Train", 1), ("Later", 0))
+    plan = (("Dentist", 0.02), ("Call mum", 1), ("Pub", 1), ("Train", 1), ("Bus", 1), ("Later", 0))
     for title, step in plan:
         Event.objects.create(
             calendar=Calendar.default(), user=user, title=title, start=s, end=s + timedelta(hours=1)
         )
         s += timedelta(days=step)
     page = logged_in.get(reverse("dashboard")).content.decode()
-    assert page.count('class="cld-row') == 3 and page.count("cld-row is-clash") == 1
-    assert "Call mum" in page and "Train" in page and "Later" not in page
+    assert page.count('class="cld-row') == 4 and page.count("cld-row is-clash") == 1
+    assert "Call mum" in page and "Bus" in page and "Later" not in page
