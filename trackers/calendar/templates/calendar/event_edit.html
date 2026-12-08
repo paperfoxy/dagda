@@ -10,9 +10,11 @@ phone straight away.
 {% endcomment %}
 <div class="split-layout mv fe cal-ev">
   <div class="split-main">
-  <form method="post" class="card daycard" data-cal-edit><div class="panel">
+  <form method="post" class="card daycard" id="ev-form" data-cal-edit><div class="panel">
     {% include "calendar/_event_form.html" %}
   </div></form>
   </div>
+  {% url 'calendar:event' e.pk as cancel %}
+  {% include "includes/edit_side.html" with id="ev-side" title="Event as saved" rows=saved note="" form_id="ev-form" save_label="Save" cancel_url=cancel %}
 </div>
 {% endblock %}

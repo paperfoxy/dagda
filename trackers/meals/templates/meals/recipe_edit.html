@@ -12,7 +12,7 @@ logged keep their own copy.
 {% endcomment %}
 <div class="split-layout mv fv fe re">
   <div class="split-main">
-  <form method="post" class="card mealcard-full" data-recipe-form><div class="panel">
+  <form method="post" class="card mealcard-full" id="re-form" data-recipe-form><div class="panel">
     {% csrf_token %}
     <h1 class="day-title">{{ recipe.name }} <span class="fv-tags"><span class="fv-tag">recipe</span></span></h1>
     {% for e in errors %}<p class="message error">{{ e }}</p>{% endfor %}
@@ -45,7 +45,7 @@ logged keep their own copy.
       </div>
     </div>
 
-    <div class="mv-bigkeys fe-keys">
+    <div class="mv-bigkeys fe-keys is-narrow">
       <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save recipe</button>
       <a class="btn mv-key" href="{% url 'meals:food' recipe.pk %}">Cancel</a>
     </div>
@@ -97,6 +97,7 @@ logged keep their own copy.
       </div>
       <p class="muted small">Meals keep the amounts they were logged with. Only dishes you log from now on use the new recipe. To match a recipe to one time you made it, use "Update recipe to match" on that meal.</p>
     </section>
+    {% url 'meals:food' recipe.pk as cancel %}{% include "includes/save_card.html" with form_id="re-form" save_label="Save recipe" cancel_url=cancel %}
   </aside>
 </div>
 {% endblock %}

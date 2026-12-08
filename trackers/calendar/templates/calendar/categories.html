@@ -17,7 +17,7 @@ as gym (lamps and missed-gym days).
     {% if not cats %}
       <p class="muted">None yet. brigit asks which category each new event is, and the first time you name one it gets its own colour here.</p>
     {% else %}
-      <form method="post" class="cc-form">
+      <form method="post" class="cc-form" id="cc-form">
         {% csrf_token %}
         <div class="cc-list">
           {% for c in cats %}
@@ -34,7 +34,7 @@ as gym (lamps and missed-gym days).
             </div>
           {% endfor %}
         </div>
-        <button type="submit" class="btn mv-key"><i class="ph ph-check" aria-hidden="true"></i> Save</button>
+        <button type="submit" class="btn mv-key is-narrow"><i class="ph ph-check" aria-hidden="true"></i> Save</button>
       </form>
     {% endif %}
   </div></section>
@@ -47,6 +47,7 @@ as gym (lamps and missed-gym days).
       <p class="muted small">A category marked Gym counts towards the gym lamps.</p>
       <p class="muted small">Merge folds a category into another: its events move across. Delete leaves its events Uncategorised, and brigit doesn't ask about them again. Both happen when you press Save.</p>
     </div></section>
+    {% if cats %}{% url 'calendar:agenda' as cancel %}{% include "includes/save_card.html" with form_id="cc-form" save_label="Save" cancel_url=cancel %}{% endif %}
   </aside>
 </div>
 <script>

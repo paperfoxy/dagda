@@ -6,11 +6,11 @@
 {% comment %}Edit one note, or forget it (the key flips to Confirm / Cancel). The side third shows where it came from and the entries it was used on.{% endcomment %}
 <div class="split-layout mv fe nt">
   <div class="split-main">
-  <form method="post" class="card mealcard-full"><div class="panel">
+  <form method="post" class="card mealcard-full" id="nt-form"><div class="panel">
     {% csrf_token %}
     <h1 class="day-title">“{{ note.phrase }}”</h1>
     {% include "journal/_note_fields.html" %}
-    <div class="mv-bigkeys fe-keys">
+    <div class="mv-bigkeys fe-keys is-narrow">
       <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save</button>
       <a class="btn mv-key" href="{% url 'notes' %}">Cancel</a>
     </div>
@@ -39,6 +39,7 @@
       {% if recent %}<div class="lcd fl-side-lcd">{% for e in recent %}<a class="fl-side-row" href="{{ e.get_absolute_url }}"><span>{{ e.text|truncatechars:40 }}</span><span>{{ e.created_at|date:"j M" }}</span></a>{% endfor %}</div>
       {% else %}<p class="muted small">Not used yet.</p>{% endif %}
     </section>
+    {% url 'notes' as cancel %}{% include "includes/save_card.html" with form_id="nt-form" save_label="Save" cancel_url=cancel %}
   </aside>
 </div>
 {% endblock %}
