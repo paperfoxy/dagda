@@ -78,7 +78,7 @@ Side third: today, next up, gym days this week, sync and other calendars.
       <h2>Next up</h2>
       {% with n=side.next %}
         <a class="cal-sidelink" data-cal-open href="{% url 'calendar:event' n.pk %}{% if n.rrule %}?on={{ n.first_day|date:'Y-m-d' }}{% endif %}">
-          <div class="cal-sn-title {{ n.kclass }}"><b>{{ n.title }}</b><span class="cal-kindtag"><i class="cal-kdot" aria-hidden="true"></i>{{ n.category_name|default:"Uncategorised" }}</span></div>
+          <div class="cal-sn-title {{ n.kclass }}"><b>{{ n.title }}</b>{% include "calendar/_cattags.html" with e=n %}</div>
           <div class="cal-evwhen2">
             <div class="lcd cal-evday {{ n.kclass }}"><span class="cal-away">{{ side.next_away }}</span><span class="cal-evdate">{{ n.start|date:"l" }}<b>{{ n.start|date:"j F" }}</b></span></div>
             <div class="lcd cal-evclock {{ n.kclass }}">{% if n.all_day %}<span class="cal-evtime">All day</span>{% else %}<span class="cal-evtime">{{ n.start|time:"H:i" }}<small>–</small>{{ n.end|time:"H:i" }}</span>{% endif %}{% if n.location %}<span class="cal-evlen"><i class="ph ph-map-pin" aria-hidden="true"></i> {{ n.location }}</span>{% endif %}</div>

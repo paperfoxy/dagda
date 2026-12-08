@@ -2531,3 +2531,4 @@ a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::b
 .cal-cat:has(input:checked) { transform: translateY(3px); box-shadow: 0 1px 0 #b9ab8e, 0 1px 2px rgba(0,0,0,.45), inset 0 2px 4px rgba(0,0,0,.18); }
 .cal-cat:has(input:checked) .cal-catlamp { background: #ffb340; box-shadow: 0 0 6px #ffb340; }
 .cal-cats .cal-newcat { margin: 0; }
+.cal-kindtags { align-self: flex-start; display: inline-flex; flex-wrap: wrap; gap: 5px; }

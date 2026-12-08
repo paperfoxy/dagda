@@ -6,7 +6,7 @@ in a warning strip. Shared by the left drawer on the Calendar page and the event
 {% endcomment %}
 <div class="cal-evhead {{ e.kclass }}">
   <h1 class="cal-evtitle">{{ e.title }}</h1>
-  <span class="cal-kindtag"><i class="cal-kdot" aria-hidden="true"></i>{{ e.category_name|default:"Uncategorised" }}</span>
+  {% include "calendar/_cattags.html" %}
 </div>
 <div class="cal-evwhen2">
   <div class="lcd cal-evday {{ e.kclass }}">
