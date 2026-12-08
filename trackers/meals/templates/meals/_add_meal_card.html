@@ -1,6 +1,0 @@
-{# The last slot in the day's meal cards: make a meal by hand for this day, no brigit. #}
-<a class="card mealcard addmeal" href="{% url 'meals:meal_new' %}?day={{ day|date:'Y-m-d' }}" hx-boost="false">
-  <span class="addmeal-key" aria-hidden="true"><i class="ph ph-plus"></i></span>
-  <span class="addmeal-label">Add meal</span>
-  <span class="addmeal-sub muted small">pick foods and recipes by hand</span>
-</a>

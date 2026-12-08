@@ -33,13 +33,9 @@
             </div>
           </section>
         {% endfor %}
-        {% include "meals/_add_meal_card.html" %}
       </div>
     {% else %}
-      <div class="mealgrid">
-        <section class="card"><p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Tell brigit what you ate in the log bar, or add a meal by hand.</p></section>
-        {% include "meals/_add_meal_card.html" %}
-      </div>
+      <section class="card"><p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Tell brigit what you ate in the log bar, or use Add meal to pick foods by hand.</p></section>
     {% endif %}
   </div>
 
@@ -86,6 +82,8 @@
           {% endfor %}
         </div>
       {% endif %}
+      {# Make a meal by hand for this day, no brigit (Ben, 8 Dec). #}
+      <a class="btn mv-key big addmeal-key" href="{% url 'meals:meal_new' %}?day={{ day|date:'Y-m-d' }}"><i class="ph ph-plus" aria-hidden="true"></i> Add meal</a>
     </section>
   </aside>
 </div>

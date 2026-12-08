@@ -184,6 +184,6 @@ def test_new_food_dialog_on_meal_pages_returns_the_food(logged_in):
     assert r.status_code == 400 and "already saved" in r.json()["error"]
 
 
-def test_day_page_has_the_add_meal_card(logged_in):
+def test_day_page_has_the_add_meal_key(logged_in):
     page = logged_in.get(reverse("meals:day", args=[DAY.isoformat()])).content.decode()
     assert reverse("meals:meal_new") + f"?day={DAY.isoformat()}" in page

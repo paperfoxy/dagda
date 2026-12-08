@@ -2751,15 +2751,10 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
   background: var(--lcd-fg); box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.35), 0 0 4px color-mix(in srgb, var(--lcd-fg) 70%, transparent); }
 @media (max-width: 640px) { .brand-wrap { padding: 0 0 0 calc(var(--proc) + 8px); } }
 
-/* Manual meals and foods (PR: add by hand). The day page's last meal slot is an empty,
-   dashed bay with a round plus key; New food / New recipe keys sit on the list titles;
+/* Manual meals and foods (PR 157). Add meal is a wide key under quick add in the meals
+   day page's side third; New food / New recipe keys sit on the list titles;
    meal pages get add rows (LCD search + amount), a fresh row after each pick. */
-.mealcard.addmeal { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 160px; text-decoration: none; color: inherit; background: transparent; box-shadow: none; border: 2px dashed color-mix(in srgb, currentColor 30%, transparent); }
-.mealcard.addmeal::before, .mealcard.addmeal::after { display: none; }
-.addmeal-key { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font-size: 26px; color: var(--on-accent, #fff); background: var(--accent, #e07a2e); box-shadow: 0 3px 0 color-mix(in srgb, var(--accent, #e07a2e) 55%, #000), 0 5px 10px rgba(0,0,0,.25); transition: transform .08s, box-shadow .08s; }
-.mealcard.addmeal:hover .addmeal-key { filter: brightness(1.06); }
-.mealcard.addmeal:active .addmeal-key { transform: translateY(3px); box-shadow: 0 0 0 color-mix(in srgb, var(--accent, #e07a2e) 55%, #000), 0 2px 4px rgba(0,0,0,.25); }
-.addmeal-label { font-weight: 700; font-size: 1.1rem; }
+.addmeal-key { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; margin-top: 14px; text-decoration: none; }
 .fl-titlerow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .fl-titlerow .day-title { margin-bottom: 0; }
 .fl-new { white-space: nowrap; }
