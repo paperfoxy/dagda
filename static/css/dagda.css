@@ -2438,6 +2438,7 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
    on its right (Ben, 8 Dec) */
 .cal-block.cal-sticker .cal-offmark { position: absolute; right: 5px; top: 50%; translate: 0 -50%; font-family: var(--marker); font-size: 1.6rem; line-height: 1;
   letter-spacing: -.1em; color: #1c1816; opacity: .9; -webkit-text-stroke: 2.5px #1c1816; paint-order: stroke fill; transform: rotate(-4deg); pointer-events: none; }
+.cal-block.cal-sticker .cal-offmark b { font: inherit; font-size: 1.15rem; letter-spacing: .04em; -webkit-text-stroke: .4px #1c1816; margin-right: .2em; text-shadow: 0 0 2px rgb(255 255 255 / .9), 0 0 4px rgb(255 255 255 / .7); vertical-align: .12em; }
 /* 24h (Ben, 8 Dec): only the hour labels and their lines redraw, top down like an old LCD;
    the stickers peel off first and go back on at their new places */
 .cal-page.is-rehour :is(.cal-hours span, .cal-hline) { animation: cal-num-out .32s ease-in forwards; }

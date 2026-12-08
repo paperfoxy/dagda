@@ -127,6 +127,8 @@ def _grid(
                     "from_before": multi and d != e.first_day,
                     "goes_on": multi and d != e.last_day,
                     "off": "" if full else ("up" if early else "down" if late else ""),
+                    # the time beyond the edge, in sharpie by the arrow (Ben, 8 Dec)
+                    "off_at": f"{s:%H%M}" if early else f"{f:%H%M}",
                 }
             )
         ghosts = []
