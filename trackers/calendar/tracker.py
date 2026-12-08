@@ -646,7 +646,7 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.10.0"
+    version = "0.10.1"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 5  # the leftmost card (Ben, 8 Dec)
