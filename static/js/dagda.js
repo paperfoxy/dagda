@@ -855,8 +855,16 @@ document.addEventListener("click", (e) => {
   const number = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--n", Math.floor(Math.random() * 24)));
   // each sticker peels from an edge picked at random (Ben, 8 Dec)
   const edges = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--pa", `${Math.floor(Math.random() * 360)}deg`));
+  // turning the week (Ben, 8 Dec): the new week's stickers go on once the swap lands
+  let turning = false;
+  document.addEventListener("htmx:afterSwap", () => {
+    if (!turning) return;
+    turning = false;
+    const p = page();
+    if (p && !p.querySelector(".cal-wall")) { number(p); p.classList.add("is-turning"); }
+  });
   document.addEventListener("click", (ev) => {
-    const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .monthstrip a[href]");
+    const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .weekstrip a[href]");
     if (!a || a.dataset.peeled || a.classList.contains("is-down") || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
     const p = page();
     if (!p || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -869,7 +877,7 @@ document.addEventListener("click", (e) => {
     if (swap) try { sessionStorage.setItem("cal-arrive", "1"); } catch (_) {}
     setTimeout(() => {
       if (swap) { location.href = a.href; return; }
-      a.dataset.peeled = "1"; a.click(); delete a.dataset.peeled;
+      turning = true; a.dataset.peeled = "1"; a.click(); delete a.dataset.peeled;
     }, PEEL);
   }, true);
   let flag = null; try { flag = sessionStorage.getItem("cal-arrive"); sessionStorage.removeItem("cal-arrive"); } catch (_) {}

@@ -2324,6 +2324,7 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .cal-page.is-arriving :is(.cal-grid, .cal-wgrid) > * { animation: cal-lcd-settle .7s .1s ease-out backwards; }
 .cal-page.is-switching :is(.cal-grid, .cal-wgrid) > :not(a) { animation: cal-lcd-clear .3s .15s ease-in forwards; }
 .cal-page.is-arriving a.cal-sticker { animation-delay: calc(900ms + var(--n, 0) * 22ms); }
+.cal-page.is-turning a.cal-sticker { animation: cal-stick .4s cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(200ms + var(--n, 0) * 22ms); }
 .cal-chip.cal-sticker, a.cal-ticket.cal-sticker { position: relative; }
 .cal-page.is-peeling a.cal-sticker { animation: cal-peel-go .5s cubic-bezier(.5, 0, .8, .6) forwards; animation-delay: calc(var(--n, 0) * 6ms); pointer-events: none; overflow: visible; }
 .cal-page.is-peeling a.cal-sticker { mask-image: linear-gradient(var(--pa, 90deg), transparent var(--peel), #000 var(--peel)); mask-clip: no-clip; }
