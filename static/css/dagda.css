@@ -2585,6 +2585,38 @@ a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::b
 .cal-catadd:hover { background: rgba(255,179,64,.12); }
 .cal-catadd:active { background: rgba(255,179,64,.25); box-shadow: inset 0 2px 4px rgba(0,0,0,.7); }
 
+/* The log bar on every page, dashboard included (Ben, 8 Dec). Desktop (1200px and up):
+   docked open along the bottom. Fold (641-1199): a drawer that springs up from the bottom,
+   opened by a round pen key in the bottom-left corner (the side drawer's key has the right).
+   Phone: the dock's pen key opens it and it rises out from behind the dock. No dimming;
+   tapping outside or Escape closes it, and it tucks away after a send. The card runs on past
+   its resting edge (--overhang) so the springy open never shows a gap. */
+.logdock-tab { display: none; }
+.logdock .logdock-card { --overhang: 48px; --rest: 0px; position: fixed; left: 50%; bottom: calc(var(--rest) - var(--overhang)); z-index: 60; margin: 0;
+  width: min(var(--page-width), 1100px); border-radius: 16px 16px 0 0; padding: 18px 14px calc(14px + var(--overhang) + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 30px rgba(0,0,0,.3); transform: translate(-50%, 100%); visibility: hidden;
+  transition: transform .28s cubic-bezier(.4,0,.8,.4), visibility 0s .28s; }
+.logdock .logdock-card::before { content: ""; position: absolute; left: 50%; top: 7px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: var(--border); }
+body.log-open .logdock .logdock-card { transform: translate(-50%, 0); visibility: visible; transition: transform .5s cubic-bezier(.3,1.45,.55,1); }
+.logdock-backdrop { position: fixed; inset: 0; z-index: 55; display: none; }
+body.log-open .logdock-backdrop { display: block; }
+@media (min-width: 1200px) {
+  .logdock .logdock-card, body.log-open .logdock .logdock-card { width: var(--page-width); transform: translate(-50%, 0); visibility: visible; transition: none; box-shadow: 0 -6px 18px rgba(0,0,0,.18); }
+  .logdock .logdock-card::before { content: none; }
+  .logdock-backdrop, body.log-open .logdock-backdrop { display: none; }
+  #page:has(~ .logdock) { padding-bottom: 110px; }
+}
+@media (min-width: 641px) and (max-width: 1199px) {
+  .logdock-tab { display: inline-grid; place-items: center; position: fixed; left: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 58;
+    width: 60px; height: 60px; padding: 0; margin: 0; border-radius: 50%; font-size: 1.5rem; cursor: pointer;
+    border: 4px solid var(--card); background: var(--accent); color: #fff;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000), 0 8px 16px rgba(0,0,0,.3); transition: transform .2s ease-in, opacity .2s; }
+  body.log-open .logdock-tab { transform: translateY(8px) scale(.9); opacity: 0; pointer-events: none; }
+  body.log-open .side-fab { visibility: hidden; }
+}
+@media (max-width: 640px) {
+  .logdock .logdock-card { --rest: calc(var(--dock-h, 0px) + env(safe-area-inset-bottom)); z-index: 29; width: 100vw; padding-bottom: calc(14px + var(--overhang)); }
+}
 /* Header app bar (Ben, 8 Dec): no dropdown. Calendar, Meals, Body sit left of Dagda;
    Activity, Gym, Out and about right of it, as printed labels spread across each half.
    The page you're on lights up. Dagda itself opens the dashboard. Below 1100px (the
@@ -2627,3 +2659,4 @@ a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::b
   .side-fab { bottom: calc(var(--dock-h) + 14px + env(safe-area-inset-bottom)); }
   body.log-open .side-fab { visibility: hidden; } /* the log drawer sits where it floats */
 }
+

@@ -1010,13 +1010,22 @@ document.addEventListener("click", (e) => {
   });
 })();
 
-// The dock's log key (phone). Off the dashboard the log bar drawer handles
-// [data-logdock-toggle] itself; where there's no drawer, focus the dashboard's log bar,
-// or go to the dashboard to log.
-document.addEventListener("click", (e) => {
-  const key = e.target.closest(".dock-log");
-  if (!key || document.querySelector(".logdock-card")) return;
-  const box = document.querySelector(".logcard textarea");
-  if (box) { box.focus(); box.scrollIntoView({ block: "center", behavior: "smooth" }); }
-  else location.href = "/";
-});
+// The log bar drawer on every page but the dashboard. Anything marked
+// [data-logdock-toggle] (the bottom tab, the phone dock's log key) opens it; tapping
+// outside or Escape closes it; after a send it flashes and tucks itself away.
+(() => {
+  const set = (open) => {
+    if (!document.querySelector(".logdock")) return;
+    document.body.classList.toggle("log-open", open);
+    document.querySelectorAll(".logdock-tab").forEach((b) => b.setAttribute("aria-expanded", String(open)));
+    const box = document.querySelector(".logdock textarea");
+    if (open && box) setTimeout(() => box.focus({ preventScroll: true }), 150);
+  };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-logdock-toggle]")) set(!document.body.classList.contains("log-open"));
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("log-open")) set(false); });
+  document.addEventListener("dagda:logged", (e) => {
+    if (e.target.closest && e.target.closest(".logdock")) setTimeout(() => set(false), 650);
+  });
+})();

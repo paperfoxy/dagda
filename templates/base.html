@@ -54,6 +54,7 @@
     {% endfor %}
     {% block content %}{% endblock %}
   </main>
+  {% if user.is_authenticated %}{% include "includes/logdock.html" %}{% endif %}
   {% if user.is_authenticated %}
   <nav class="dock" aria-label="Apps">
     <div class="dock-side">{% for app in apps_left %}{% include "includes/dock_app.html" %}{% endfor %}</div>

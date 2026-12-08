@@ -41,7 +41,7 @@ label per activity. The side third (a drawer below 1200px) has steps, bests and 
       <p class="muted small">Log a weigh-in (e.g. "weighed 82.4kg") to see estimated calories.</p>
     {% endif %}
     {% if not activities %}
-      <section class="card"><p class="muted">Nothing {% if is_this_week %}yet this week{% else %}that week{% endif %}. Tell brigit about a walk, ride or hike on the dashboard.</p></section>
+      <section class="card"><p class="muted">Nothing {% if is_this_week %}yet this week{% else %}that week{% endif %}. Tell brigit about a walk, ride or hike in the log bar.</p></section>
     {% endif %}
     <div class="mealgrid wgrid">
       {% for a in activities %}{% include "activity/_activity_card.html" %}{% endfor %}
