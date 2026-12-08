@@ -2717,3 +2717,7 @@ body.kb-open .logdock .logdock-card { --rest: 0px; }
 .we-wherekeys { display: flex; gap: 6px; }
 .we-whereset .cal-cat { padding: 7px 10px 6px; }
 @media (max-width: 760px) { .we-when:has(.we-where) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .we-where { grid-column: 1 / -1; } }
+
+/* Edit pages: Save and Cancel in the side third on wide screens, under the form on narrow (Ben, 8 Dec) */
+@media (min-width: 1200px) { .we-foot.is-narrow .fe-keys, .we-foot.is-narrow:has(> .fe-keys:only-child) { display: none; } }
+@media (max-width: 1199px) { .we-sidekeys { display: none; } }

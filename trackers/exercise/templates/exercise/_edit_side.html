@@ -11,4 +11,11 @@ info key's drawer, like the view pages.{% endcomment %}
     </div>
     {% if note %}<p class="muted small">{{ note }}</p>{% endif %}
   </section>
+  {# Save and Cancel sit in the side third on wide screens (Ben, 8 Dec); narrow screens keep them under the form #}
+  <section class="card sidepanel we-sidekeys">
+    <div class="mv-bigkeys fe-keys">
+      <button type="submit" form="{{ form_id }}" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> {{ save_label }}</button>
+      <a class="btn mv-key" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </section>
 </aside>
