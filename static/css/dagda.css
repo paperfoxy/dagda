@@ -622,7 +622,7 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
   .side-fab { display: inline-grid; place-items: center; position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 40;
     width: 56px; height: 56px; padding: 0; border-radius: 50%; font-size: 1.6rem; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; }
   .split-layout .split-side { --overhang: 64px; display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; right: calc(var(--overhang) * -1); z-index: 50;
-    width: calc(min(440px, 90vw) + var(--overhang)); height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+    width: calc(min(440px, 90vw) + var(--overhang)); height: calc(100dvh - var(--kb, 0px)); overflow-y: auto; overscroll-behavior: contain;
     padding: calc(14px + env(safe-area-inset-top)) calc(14px + var(--overhang)) calc(16px + env(safe-area-inset-bottom)) 14px;
     background: var(--bg); border-radius: 16px 0 0 16px; box-shadow: -12px 0 30px rgba(0,0,0,.35);
     transform: translateX(calc(105% + var(--overhang))); visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
@@ -991,7 +991,7 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 }
 
 /* New food modal (from recipe edit). */
-.nf-modal { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; overflow: auto; color: var(--text); }
+.nf-modal { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - var(--kb, 0px) - 24px); padding: 0; border: 0; overflow: auto; color: var(--text); }
 .nf-modal::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px); }
 .nf-form { display: flex; flex-direction: column; gap: 14px; }
 .nf-head { display: flex; justify-content: space-between; align-items: center; }
@@ -1375,7 +1375,7 @@ a.hx-chip:hover { color: var(--accent); }
 [data-theme="terminal"] .re-seg { border-radius: 0; box-shadow: none; border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 
 /* Questions panel from the bell: one card per question, ticket heading, choice keys, LCD answer line. */
-.qp { padding: 0; border: 0; color: var(--text); overflow: hidden; max-height: calc(100dvh - 24px); }
+.qp { padding: 0; border: 0; color: var(--text); overflow: hidden; max-height: calc(100dvh - var(--kb, 0px) - 24px); }
 .qp::backdrop { background: rgba(0,0,0,.5); backdrop-filter: blur(2px); }
 .qp-frame { display: flex; flex-direction: column; max-height: inherit; padding: 18px 20px 20px; box-sizing: border-box; }
 .qp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
@@ -1410,7 +1410,7 @@ a.hx-chip:hover { color: var(--accent); }
 .qc-dismiss { margin: 0; display: flex; justify-content: flex-end; }
 .qp-empty { text-align: center; padding: 28px 10px; color: var(--muted); } .qp-empty .ph { font-size: 2.4rem; color: var(--ok); }
 /* the drawer: full height from the right edge, springing in like the info key's */
-.qp { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; max-width: none; width: min(460px, 100vw); border-radius: 0; }
+.qp { margin: 0 0 0 auto; height: calc(100dvh - var(--kb, 0px)); max-height: calc(100dvh - var(--kb, 0px)); max-width: none; width: min(460px, 100vw); border-radius: 0; }
 .qp .qp-frame { height: 100%; }
 .qp.is-in { animation: qp-slide .34s cubic-bezier(.2,.8,.2,1.08); }
 @keyframes qp-slide { from { transform: translateX(100%); } }
@@ -2592,7 +2592,7 @@ a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::b
    tapping outside or Escape closes it, and it tucks away after a send. The card runs on past
    its resting edge (--overhang) so the springy open never shows a gap. */
 .logdock-tab { display: none; }
-.logdock .logdock-card { --overhang: 48px; --rest: 0px; position: fixed; left: 50%; bottom: calc(var(--rest) - var(--overhang)); z-index: 60; margin: 0;
+.logdock .logdock-card { --overhang: 48px; --rest: 0px; position: fixed; left: 50%; bottom: calc(var(--rest) - var(--overhang) + var(--kb, 0px)); z-index: 60; margin: 0;
   width: min(var(--page-width), 1100px); border-radius: 16px 16px 0 0; padding: 18px 14px calc(14px + var(--overhang) + env(safe-area-inset-bottom));
   box-shadow: 0 -10px 30px rgba(0,0,0,.3); transform: translate(-50%, 100%); visibility: hidden;
   transition: transform .28s cubic-bezier(.4,0,.8,.4), visibility 0s .28s; }
@@ -2660,3 +2660,11 @@ body.log-open .logdock-backdrop { display: block; }
   body.log-open .side-fab { visibility: hidden; } /* the log drawer sits where it floats */
 }
 
+
+/* With the keyboard up (Ben, 8 Dec): every drawer stays above it. The viewport tag asks the
+   browser to shrink the page for the keyboard; where a browser only shrinks what's visible,
+   dagda.js sets --kb to the keyboard's height and drawers lift or shorten by it. The phone
+   dock and the floating keys step aside while you type, and the log drawer drops onto the
+   keyboard's top edge. */
+body.kb-open .dock, body.kb-open .side-fab, body.kb-open .logdock-tab { visibility: hidden; }
+body.kb-open .logdock .logdock-card { --rest: 0px; }
