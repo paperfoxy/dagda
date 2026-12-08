@@ -158,7 +158,7 @@ def test_the_phones_night_wins_over_a_typed_one(client, token, settings):
         source="typed",
     )
     _send(client, token, PAYLOAD)
-    assert sleep.on(date(2026, 12, 6)).source == "device"
+    assert [n.source for n in sleep.on(date(2026, 12, 6)).pieces] == ["device"]
 
 
 def test_a_whole_day_total_keeps_its_date(client, token, settings):

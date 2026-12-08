@@ -13,7 +13,7 @@ shows the values as saved, and what saving changes.
   {% if food.is_recipe %}
     <section class="card"><div class="panel">
       <h1 class="day-title">{{ food.name }}</h1>
-      <p class="muted">A recipe. Its values come from its ingredients ({{ food.values.label }} {{ food.basis_label }}); change them by typing on the dashboard, e.g. "update the chilli recipe: ...".</p>
+      <p class="muted">A recipe. Its values come from its ingredients ({{ food.values.label }} {{ food.basis_label }}); change them by typing in the log bar, e.g. "update the chilli recipe: ...".</p>
     </div></section>
   {% else %}
   <form method="post" id="food-form" class="card mealcard-full" data-live-ring><div class="panel">
@@ -52,7 +52,7 @@ shows the values as saved, and what saving changes.
       </div>
     </div>
 
-    <div class="mv-bigkeys fe-keys">
+    <div class="mv-bigkeys fe-keys is-narrow">
       <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> {% if saved.is_estimate %}Save and mark checked{% else %}Save{% endif %}</button>
       <a class="btn mv-key" href="{% url 'meals:food' food.pk %}">Cancel</a>
     </div>
@@ -82,6 +82,8 @@ shows the values as saved, and what saving changes.
       </div>
       <p class="muted small">Meals work their totals out from the food, so every one of them updates. Recipes using it are recalculated.</p>
     </section>
+    {% if saved.is_estimate %}{% firstof "Save and mark checked" as save_label %}{% else %}{% firstof "Save" as save_label %}{% endif %}
+    {% url 'meals:food' food.pk as cancel %}{% include "includes/save_card.html" with form_id="food-form" save_label=save_label cancel_url=cancel %}
   </aside>
 </div>
 {% endblock %}

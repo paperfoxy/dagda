@@ -1,7 +1,7 @@
 <div id="entry-live" class="split-layout en"{% if processing %} hx-get="{% url 'entry_live' entry.pk %}" hx-trigger="every 3s [!document.querySelector('#entry-live :focus')]" hx-swap="outerHTML"{% endif %}>
   <div class="split-main">
     <section class="card en-head"><div class="panel">
-      <div class="en-meta"><span class="meal-clock en-clock">{{ entry.created_at|time:"H:i" }}</span><span class="en-date">{{ entry.created_at|date:"l j F Y" }}</span>{% if entry.source == "watch" %}<span class="fl-tag hx-dev"><i class="ph ph-watch" aria-hidden="true"></i> watch</span>{% endif %}{% if entry.device %}<span class="fl-tag hx-dev"><i class="ph ph-plugs-connected" aria-hidden="true"></i> {{ entry.device.name }}{% if entry.source == "quick" %} · quick{% endif %}</span>{% endif %}<span class="hx-lamp lamp-{{ entry.status }}"><i aria-hidden="true"></i>{{ entry.status_label }}</span></div>
+      <div class="en-meta"><span class="meal-clock en-clock">{{ entry.created_at|time:"H:i" }}</span><span class="en-date">{{ entry.created_at|date:"l j F Y" }}</span>{% if entry.source == "watch" %}<span class="fl-tag hx-dev"><i class="ph ph-watch" aria-hidden="true"></i> watch</span>{% endif %}{% if entry.source == "calendar" %}<span class="fl-tag hx-dev"><i class="ph ph-calendar-dots" aria-hidden="true"></i> calendar</span>{% endif %}{% if entry.device %}<span class="fl-tag hx-dev"><i class="ph ph-plugs-connected" aria-hidden="true"></i> {{ entry.device.name }}{% if entry.source == "quick" %} · quick{% endif %}</span>{% endif %}<span class="hx-lamp lamp-{{ entry.status }}"><i aria-hidden="true"></i>{{ entry.status_label }}</span></div>
       <h1 class="en-quote">“{{ entry.text }}”</h1>
       {% for job in analyse_jobs %}
         {% if job.status == "done" %}<p class="en-read"><i class="ph ph-brain" aria-hidden="true"></i> {{ job.result }}</p>{% if job.questions %}<div class="en-subs en-head-subs">{% for ev in job.events %}{% include "journal/_entry_event.html" %}{% endfor %}</div>{% endif %}
@@ -11,6 +11,13 @@
       {% endfor %}
       {% if processing %}<p class="muted small">This page updates as brigit works.</p>{% endif %}
     </div></section>
+
+    {% if notes_used %}
+    <section class="card en-notes">
+      <h2>brigit remembered</h2>
+      <ul class="hx-chips">{% for n in notes_used %}<li><a class="hx-chip" href="{% url 'note_edit' n.pk %}"><i class="ph ph-notebook" aria-hidden="true"></i> “{{ n.phrase }}”: {{ n.meaning }}</a></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
 
     {% if records %}
     <section class="card en-added">

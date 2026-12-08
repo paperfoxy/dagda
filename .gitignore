@@ -11,3 +11,5 @@ staticfiles/
 .pytest_cache/
 .ruff_cache/
 .coverage
+deploy/radicale/data/
+deploy/radicale/config/users

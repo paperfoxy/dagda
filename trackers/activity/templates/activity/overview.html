@@ -19,7 +19,7 @@ burned inside). Below, the week's gym sessions and activities as their own cards
         <div class="hm-wrap hm-window">
           <div class="lcd heatmap av-hm av-hm-c" role="img" aria-label="Gym and out and about over the last 12 weeks">
             <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
-            {% for col in heatmap %}<a class="hm-col{% if col.selected %} is-selected{% endif %}" data-week="{{ col.start.isoformat }}" href="{{ col.url }}" hx-get="{{ col.url }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-push-url="true">{% for d in col.days %}<i class="hm{% if d.both %} av-mix hm-{{ d.gym.0 }} fam-{{ d.out.0 }}{% elif d.gym %} hm-{{ d.gym.0 }}{% elif d.out %} oa-hm fam-{{ d.out.0 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}" title="{{ d.date|date:'D j M' }}: {{ d.min }} min"></i>{% endfor %}</a>{% endfor %}
+            {% for col in heatmap %}<a class="hm-col{% if col.selected %} is-selected{% endif %}" data-week="{{ col.start.isoformat }}" href="{{ col.url }}" hx-get="{{ col.url }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-push-url="true">{% for d in col.days %}<i class="hm{% if d.both %} av-mix hm-{{ d.gym.0 }} fam-{{ d.out.0 }}{% elif d.gym %} hm-{{ d.gym.0 }}{% elif d.out %} oa-hm fam-{{ d.out.0 }}{% endif %}{% if d.home %} is-home{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}" title="{{ d.date|date:'D j M' }}: {{ d.min }} min"></i>{% endfor %}</a>{% endfor %}
           </div>
         </div>
         {% include "exercise/_ogham.html" %}
@@ -34,7 +34,7 @@ burned inside). Below, the week's gym sessions and activities as their own cards
       <a class="btn" href="{% url 'activity:activity_list' %}?week={{ week|date:'Y-m-d' }}"><i class="ph ph-person-simple-hike" aria-hidden="true"></i> Out and about</a>
     </nav>
     {% if not items %}
-      <section class="card"><p class="muted">Nothing {% if is_this_week %}yet this week{% else %}that week{% endif %}. Tell brigit about a gym session, walk or ride on the dashboard.</p></section>
+      <section class="card"><p class="muted">Nothing {% if is_this_week %}yet this week{% else %}that week{% endif %}. Tell brigit about a gym session, walk or ride in the log bar.</p></section>
     {% endif %}
     <div class="mealgrid wgrid">
       {% for it in items %}{% if it.is_gym %}{% include "exercise/_workout_card.html" with w=it %}{% else %}{% include "activity/_activity_card.html" with a=it %}{% endif %}{% endfor %}

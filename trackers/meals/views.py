@@ -419,16 +419,17 @@ def meal_view(request, pk: int):
                     "food": item.food,
                     "amount": item.amount_label(),
                     "n": nutrition,
-                    "bars": macro_bar(nutrition),
                 }
             )
         diffs = services.dish_differences(group.dish) if group.dish else []
         groups.append({"dish": group.dish, "rows": rows, "n": group.nutrition(), "diffs": diffs})
     share = meal_share(totals, day.total, targets)
+    sources = macro_sources(groups, totals)
     return render(
         request,
         "meals/meal_view.html",
         {
+            "sources": sources,
             "meal": meal,
             "totals": totals,
             "ring": ring(totals),
@@ -441,6 +442,49 @@ def meal_view(request, pk: int):
             "digits": seven_seg(round(totals.kcal), 4),
         },
     )
+
+
+SOURCE_KEYS = (
+    ("kcal", "kcal", ""),
+    ("carbs", "carbs_g", "g"),
+    ("fat", "fat_g", "g"),
+    ("protein", "protein_g", "g"),
+)
+
+
+def macro_sources(groups: list[dict], totals) -> list[dict]:
+    """Which foods gave the meal its kcal and each macro, for the meal view's sources
+    table. Puts a `srcs` list (one cell per macro, in SOURCE_KEYS order: value, percent
+    of the meal's total, and whether it's the biggest source) on every food row and on
+    every dish, and returns the table's columns with the meal's totals."""
+    rows = [r for g in groups for r in g["rows"]]
+    columns = []
+    for key, attr, unit in SOURCE_KEYS:
+        whole = getattr(totals, attr) or 0
+        biggest = max((getattr(r["n"], attr) for r in rows), default=0)
+        crowned = False
+        for r in rows:
+            value = getattr(r["n"], attr)
+            # One food wears the mark per column, even when two tie.
+            top = not crowned and value > 0 and value == biggest
+            crowned = crowned or top
+            r.setdefault("srcs", []).append(source_cell(key, value, whole, top))
+        for g in groups:
+            if g["dish"]:
+                g.setdefault("srcs", []).append(
+                    source_cell(key, getattr(g["n"], attr), whole, False)
+                )
+        columns.append({"key": key, "total": whole, "unit": unit})
+    return columns
+
+
+def source_cell(key: str, value: float, whole: float, top: bool) -> dict:
+    return {
+        "key": key,
+        "value": value,
+        "pct": round(value * 100 / whole) if whole else 0,
+        "top": top,
+    }
 
 
 def macro_bar(nutrition) -> list[dict]:
@@ -474,6 +518,7 @@ def meal_share(meal, day, targets: dict[str, int]) -> list[dict]:
 def meal_edit(request, pk: int):
     meal = get_object_or_404(Meal, pk=pk)
     data = request.POST if request.method == "POST" else None
+    saved = _saved_meal(meal)  # before the form writes onto the instance
     form = MealForm(data, instance=meal)
     items = MealItemFormSet(
         data, queryset=meal.items.select_related("food", "dish"), prefix="items"
@@ -528,8 +573,26 @@ def meal_edit(request, pk: int):
             "totals": totals,
             "ring": ring(totals),
             "types": Meal.Type.choices,
+            "saved": saved,
+            "saved_note": "Saving changes only what you change here. The day's totals follow.",
         },
     )
+
+
+def _saved_meal(meal: Meal) -> list[tuple[str, str]]:
+    """The edit page's side third: the meal as it is saved now (Ben, 8 Dec)."""
+    n = meal.nutrition()
+    est = "~" if n.estimated else ""
+    return [
+        ("meal", meal.get_meal_type_display()),
+        ("day", f"{meal.date:%a %-d %b}"),
+        ("time", f"{meal.time:%H:%M}" if meal.time else "–"),
+        ("foods", str(meal.items.count())),
+        ("kcal", f"{est}{n.kcal:.0f}"),
+        ("carbs", f"{n.carbs_g:.0f} g"),
+        ("fat", f"{n.fat_g:.0f} g"),
+        ("protein", f"{n.protein_g:.0f} g"),
+    ]
 
 
 @require_http_methods(["GET", "POST"])

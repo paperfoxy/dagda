@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load calendar_tags %}
+{% block title %}Category colours · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'settings' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
+{% block content %}
+{% comment %}
+Category colours (Ben, 8 Dec). Categories are the person's own: brigit asks at first, a
+new name gets a colour as far from the others as it can. Here each one's colour can be
+slid round the wheel (the sticker changes as you slide), renamed, or marked as counting
+as gym (lamps and missed-gym days).
+{% endcomment %}
+<div class="split-layout mv cc">
+  <div class="split-main">
+  <section class="card mealcard-full"><div class="panel">
+    <h1 class="day-title">Category colours <span class="muted small">{{ cats|length }} categor{{ cats|length|pluralize:"y,ies" }}</span></h1>
+    {% if not cats %}
+      <p class="muted">None yet. brigit asks which category each new event is, and the first time you name one it gets its own colour here.</p>
+    {% else %}
+      <form method="post" class="cc-form" id="cc-form">
+        {% csrf_token %}
+        <div class="cc-list">
+          {% for c in cats %}
+            <div class="cc-row" style="{{ c.css }}" data-cc>
+              <a class="cal-sticker cc-stick" aria-hidden="true" tabindex="-1" style="--tilt: {% cycle '-14' '10' '-6' '16' %}"><b data-cc-label>{{ c.name }}</b><small>{{ c.uses }} event{{ c.uses|pluralize }}</small></a>
+              <label class="lcd fe-box cc-name"><span class="lcd-label">name</span><input type="text" name="name-{{ c.pk }}" value="{{ c.name }}" maxlength="40" data-cc-name></label>
+              <label class="lcd cc-hue"><span class="lcd-label">colour</span><input type="range" name="hue-{{ c.pk }}" min="0" max="359" value="{{ c.hue }}" data-cc-hue aria-label="{{ c.name }} colour"></label>
+              <label class="key fl-key cc-gym{% if c.is_gym %} is-down{% endif %}" title="Counts as gym: lights the gym lamps and missed-gym days"><input type="checkbox" name="gym-{{ c.pk }}"{% if c.is_gym %} checked{% endif %} data-cc-gym><i class="ph ph-barbell" aria-hidden="true"></i> Gym</label>
+              <label class="lcd fe-box cc-fate"><span class="lcd-label">merge or delete</span><select name="fate-{{ c.pk }}" aria-label="Merge or delete {{ c.name }}">
+                <option value="">Keep</option>
+                {% for o in cats %}{% if o.pk != c.pk %}<option value="{{ o.pk }}">Merge into {{ o.name }}</option>{% endif %}{% endfor %}
+                <option value="delete">Delete (its events go Uncategorised)</option>
+              </select></label>
+            </div>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn mv-key is-narrow"><i class="ph ph-check" aria-hidden="true"></i> Save</button>
+      </form>
+    {% endif %}
+  </div></section>
+  </div>
+  <aside class="split-side mv-side" aria-label="How categories work">
+    <section class="card sidepanel"><div class="panel">
+      <h2 class="al-group">How they work</h2>
+      <p class="muted small">Every category is one you named. brigit asks which one a new event is, offering the ones you use most, until a category has been used three times; after that it can pick it by itself.</p>
+      <p class="muted small">Events from your phone or other calendars with no category sit grey as Uncategorised until brigit sorts them or you answer its question.</p>
+      <p class="muted small">A category marked Gym counts towards the gym lamps.</p>
+      <p class="muted small">Merge folds a category into another: its events move across. Delete leaves its events Uncategorised, and brigit doesn't ask about them again. Both happen when you press Save.</p>
+    </div></section>
+    {% if cats %}{% url 'calendar:agenda' as cancel %}{% include "includes/save_card.html" with form_id="cc-form" save_label="Save" cancel_url=cancel %}{% endif %}
+  </aside>
+</div>
+<script>
+document.querySelectorAll("[data-cc]").forEach((row) => {
+  const hue = row.querySelector("[data-cc-hue]"), name = row.querySelector("[data-cc-name]");
+  const label = row.querySelector("[data-cc-label]"), gym = row.querySelector("[data-cc-gym]");
+  hue.addEventListener("input", () => {
+    row.style.setProperty("--kc", `hsl(${hue.value} 100% 62%)`);
+    row.style.setProperty("--st", `hsl(${hue.value} 85% 82%)`);
+  });
+  name.addEventListener("input", () => { label.textContent = name.value || "…"; });
+  gym.addEventListener("change", () => gym.parentElement.classList.toggle("is-down", gym.checked));
+});
+</script>
+{% endblock %}

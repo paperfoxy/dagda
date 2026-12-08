@@ -1,0 +1,30 @@
+{% comment %}
+The bell's Entries tab (Ben, 8 Dec, look A): what's in the works, oldest first, each entry a
+ticket with a stamp (in line, reading, working, asks you) and a lamp per brigit step; then
+what finished in the last day, newest first, one lamp row each with the trackers it added
+to. Every row opens its entry; All history goes to the full History page (Undo, Re-run).
+Replaces the dashboard's Queue strip. Kept current by the bell's poll (bell_state).
+{% endcomment %}{% load humanize %}
+<div class="qp-list qe" id="qe-list" data-sig="{{ entries_sig }}">
+  <div class="lcd qp-count"><b>{{ entries_working|length }}</b><span>{% if entries_working|length == 1 %}entry in the works{% else %}entries in the works{% endif %}</span><i class="qp-lamp{% if entries_busy %} is-busy{% endif %}" aria-hidden="true"></i></div>
+  {% for e in entries_working %}
+  <a class="qc qe-ticket tone-{{ e.st }}" href="{{ e.get_absolute_url }}">
+    <span class="qc-head"><span class="qc-tag">{{ e.word|upper }}</span><span class="qc-dots" aria-hidden="true"></span><span class="qc-age">{{ e.created_at|naturaltime }}</span></span>
+    <span class="qe-quote">“{{ e.text|truncatechars:110 }}”</span>
+    <span class="qe-jobs">{% for job in e.lamps %}<span class="qe-job is-{{ job.status }}{% if job.cancelled_at %} is-stopping{% endif %}"><i class="qe-dot" aria-hidden="true"></i><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i> {{ job.name }} <em>{% if job.cancelled_at and not job.is_finished %}stopping{% else %}{{ job.word }}{% endif %}</em></span>{% endfor %}</span>
+  </a>
+  {% empty %}
+  <div class="qp-empty"><i class="ph ph-check-circle" aria-hidden="true"></i><p>Nothing in the works. New entries show up here.</p></div>
+  {% endfor %}
+  {% if entries_finished %}<h3 class="qe-h"><span>Done, last 24 hours</span></h3>{% endif %}
+  {% for e in entries_finished %}
+  <a class="qe-done tone-{{ e.st }}" href="{{ e.get_absolute_url }}">
+    <i class="qa-lamp" aria-hidden="true"></i>
+    <span class="qe-dtext">“{{ e.text|truncatechars:70 }}”
+      <span class="qe-dsub">{% if e.st == "done" or e.st == "partial" %}{% for tracker, items in e.records %}<span><i class="ph ph-{{ tracker.icon }}" aria-hidden="true"></i> {{ tracker.name }}{% if items|length > 1 %} ×{{ items|length }}{% endif %}</span>{% endfor %}{% endif %}{% if e.st != "done" %}<span class="qe-st">{{ e.word }}</span>{% elif not e.records %}<span>nothing added</span>{% endif %}</span>
+    </span>
+    <span class="qa-when">{{ e.created_at|time:"H:i" }}</span>
+  </a>
+  {% endfor %}
+  <a class="btn qe-all" href="{% url 'history' %}"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i> All history</a>
+</div>

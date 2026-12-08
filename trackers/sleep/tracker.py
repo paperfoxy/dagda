@@ -11,6 +11,7 @@ from agent.amounts import typed_numbers
 from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE
+from journal.revisions import keep
 from trackers.sleep import services
 from trackers.sleep.models import Night
 
@@ -105,7 +106,10 @@ def _untyped(ctx: ToolContext, args) -> str | None:
         if not value:
             continue
         clock = _hours_of(value)
-        if not take(lambda n, clock=clock: int(n) in clock):
+        # "2030" is 20:30 typed without a colon (Ben, 7 Dec).
+        if not take(
+            lambda n, clock=clock: int(n) in clock or (100 <= n < 2400 and int(n) // 100 in clock)
+        ):
             return name
     return None
 
@@ -176,6 +180,7 @@ def _update_night(ctx: ToolContext, args: UpdateNightArgs) -> ToolResult:
     missing = _untyped(ctx, args)
     if missing:
         return _refuse(missing)
+    keep(ctx, night, label=f"Changed: {services.describe(night)}")
     woke_local = timezone.localtime(night.woke_at)
     woke_text = args.woke_time or woke_local.strftime("%H:%M")
     asleep_text = args.asleep_time or timezone.localtime(night.asleep_at).strftime("%H:%M")
@@ -191,6 +196,7 @@ def _update_night(ctx: ToolContext, args: UpdateNightArgs) -> ToolResult:
 def _delete_night(ctx: ToolContext, args: NightIdArgs) -> ToolResult:
     night = _get(args.night_id)
     description = services.describe(night)
+    keep(ctx, night, label=f"Deleted: {description}")
     night.delete()
     return ToolResult(True, f"Deleted {description}", {"night_id": args.night_id})
 
@@ -198,12 +204,12 @@ def _delete_night(ctx: ToolContext, args: NightIdArgs) -> ToolResult:
 class SleepTracker(Tracker):
     slug = "sleep"
     name = "Sleep"
-    version = "0.3.0"
+    version = "0.5.0"
     icon = "moon-stars"
     dashboard_order = 50
     description = (
-        "Sleep: when the person fell asleep and woke up, or how long they slept, and how "
-        "the night felt. Not naps described as rest during a workout."
+        "Sleep, naps included: when the person fell asleep and woke up, or how long they "
+        "slept, and how the night felt. Not rest during a workout."
     )
     analyse_hint = "one task per night."
     fallback_choice = LEAVE_BLANK
@@ -212,6 +218,9 @@ class SleepTracker(Tracker):
 - Nights are found by id: find_nights shows each one as [id N]."""
     change_guidance = """- A night belongs to the day they woke. "Slept 11 till 7" typed today: \
 asleep_time 23:00, woke_time 07:00, date today.
+- A nap is logged the same way, with date the day they woke from it: "napped 2030 to \
+2330 yesterday" is asleep_time 20:30, woke_time 23:30, date yesterday. Dagda adds an \
+evening nap to the night after it by itself.
 - Never guess a time or a length. A night needs the wake time plus either when they \
 fell asleep or how long they slept. If either is missing, call ask_user ("When did you \
 wake up?", "When did you fall asleep?"). If they answer "Leave it blank", log nothing.

@@ -13,7 +13,7 @@
       {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
       {% if q.choices %}<div class="qc-choices">{% for choice in q.choices %}<button type="submit" name="answer" value="{{ choice }}" class="key fl-key qc-choice">{{ choice }}</button>{% endfor %}</div>{% endif %}
       <label class="lcd qc-line"><span class="lcd-label">{% if q.choices %}or type an answer{% else %}your answer{% endif %}</span>
-        <span class="qc-type"><input type="text" name="text" autocomplete="off" aria-label="Answer"><button type="submit" class="qc-send" aria-label="Send answer"><i class="ph ph-pen-nib" aria-hidden="true"></i></button></span>
+        <span class="qc-type"><textarea name="text" rows="1" autocomplete="off" aria-label="Answer" data-grow data-enter-sends></textarea><button type="submit" class="qc-send" aria-label="Send answer"><i class="ph ph-pen-nib" aria-hidden="true"></i></button></span>
       </label>
     </form>
     <form method="post" action="{% url 'dismiss_question' q.pk %}" class="qc-dismiss" hx-post="{% url 'dismiss_question' q.pk %}" hx-target="#qp-list" hx-swap="outerHTML swap:280ms" data-q-card="qc-{{ q.pk }}">

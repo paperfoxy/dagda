@@ -24,8 +24,10 @@ from trackers.weight.models import WeighIn
 
 TREND_WEEKS = 12
 TREND_DAYS = 20  # the trend line averages the weigh-ins in the 3 weeks up to each
-SLEEP_FROM_H = 20  # the sleep timeline runs 20:00 to 12:00
-SLEEP_SPAN_H = 16
+# Each day's sleep row runs 18:00 the evening before to 18:00 (Ben, 7 Dec): the night's
+# pieces, then afternoon naps at the right-hand end.
+SLEEP_FROM_H = 18
+SLEEP_SPAN_H = 24
 
 
 def profile() -> Profile | None:
@@ -104,35 +106,44 @@ def weight(today: date, height_cm: float | None) -> dict:
     return out
 
 
+def _span(n: Night, start: datetime) -> dict:
+    """One sleep's place on a row's timeline, in % of the row."""
+    asleep, woke = timezone.localtime(n.asleep_at), timezone.localtime(n.woke_at)
+    from_h = (asleep - start).total_seconds() / 3600
+    left = min(max(from_h, 0), SLEEP_SPAN_H)
+    right = min(max(from_h + n.in_bed_minutes / 60, 0), SLEEP_SPAN_H)
+    return {
+        "left": round(left / SLEEP_SPAN_H * 100, 2),
+        "width": round((right - left) / SLEEP_SPAN_H * 100, 2),
+        "asleep": asleep,
+        "woke": woke,
+    }
+
+
 def sleep(week: date, today: date, goal_h: float) -> dict:
-    """The week's nights (each on the day woken), placed on a 20:00 to 12:00 timeline."""
-    lo, hi = days.bounds(week)[0], days.bounds(week + timedelta(days=6))[1]
-    by_day: dict[date, list[Night]] = {}
-    for n in Night.objects.filter(woke_at__gte=lo, woke_at__lt=hi):
-        by_day.setdefault(n.day, []).append(n)
-    # The same pick as sleep.services.on: the phone's night first, then the longest.
-    nights = {d: sleep_services.pick(ns) for d, ns in by_day.items()}
+    """The week's sleep on an 18:00 to 18:00 timeline, a row per day (Ben, 7 Dec): the
+    night's pieces from the evening before, then any afternoon nap on the same row."""
+    days_sleep = sleep_services.between(week, week + timedelta(days=6))
     rows = []
     for i in range(7):
         d = week + timedelta(days=i)
-        n = nights.get(d)
-        row = {"day": d, "night": n, "today": d == today, "future": d > today}
-        if n:
-            asleep = timezone.localtime(n.asleep_at)
-            woke = timezone.localtime(n.woke_at)
-            # The 20:00 the timeline starts from: the evening before the day woken.
-            start = datetime.combine(woke.date() - timedelta(days=1), time(SLEEP_FROM_H))
-            start = start.replace(tzinfo=woke.tzinfo)
-            from_h = (asleep - start).total_seconds() / 3600
-            left = min(max(from_h, 0), SLEEP_SPAN_H)
-            right = min(max(from_h + n.in_bed_minutes / 60, 0), SLEEP_SPAN_H)
+        s = days_sleep.get(d)
+        night = s if s and s.pieces else None
+        row = {"day": d, "night": night, "today": d == today, "future": d > today}
+        if s:
+            # The row starts at 18:00 the evening before the day.
+            start = datetime.combine(
+                d - timedelta(days=1), time(SLEEP_FROM_H), timezone.get_current_timezone()
+            )
+            row["bars"] = [_span(n, start) for n in s.pieces]
+            row["naps"] = [_span(n, start) for n in s.naps]
+            row["nap_length"] = s.nap_length if s.naps else ""
+        if night:
             row.update(
-                left=round(left / SLEEP_SPAN_H * 100, 2),
-                width=round((right - left) / SLEEP_SPAN_H * 100, 2),
-                asleep=asleep,
-                woke=woke,
-                hours=n.hours,
-                hit=n.hours >= goal_h,
+                asleep=timezone.localtime(night.asleep_at),
+                woke=timezone.localtime(night.woke_at),
+                hours=night.hours,
+                hit=night.hours >= goal_h,
             )
         rows.append(row)
     got = [r["hours"] for r in rows if r["night"]]
@@ -149,10 +160,12 @@ def sleep(week: date, today: date, goal_h: float) -> dict:
     }
 
 
-def latest_night() -> Night | None:
-    """The night of the newest day with one, picked as sleep.services.on does."""
-    newest = Night.objects.order_by("-woke_at").first()
-    return sleep_services.on(newest.day) if newest else None
+def latest_night():
+    """The newest night (all its pieces added up), as sleep.services.on gives it."""
+    for n in Night.objects.order_by("-woke_at")[:20]:
+        if not n.is_nap:
+            return sleep_services.on(n.day)
+    return None
 
 
 def water(week: date, today: date, goal: int) -> dict:

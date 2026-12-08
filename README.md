@@ -14,7 +14,7 @@ network.
 
 1. You type into the log bar at the top of the dashboard (Enter sends it, Shift+Enter
    starts a new line). Dagda saves an **Entry** and queues an **analyse** job. You stay
-   on the dashboard: the bar clears and the job appears in the queue below.
+   where you are: the bar clears and the entry appears in the bell's **Entries** tab.
 2. The worker (`manage.py run_worker`) asks the LLM to split the entry into small **tasks**,
    one tracker each, marked *change* or *ask*, with any dependencies between them.
 3. Each task runs as its own job with only its tracker's tools. A task that depends on another
@@ -35,19 +35,34 @@ network.
    Meals won't log a weight in grams, and Gym and Out and about won't log without a
    number, unless the entry, what you said when asked what you meant, or an answer has
    one (times and dates don't count), so nothing can be guessed silently.
+   brigit learns from answers, so it doesn't ask the same thing twice. When an answer
+   says what a phrase always means ("the bike" is the stationary bike at the gym, "my
+   usual bowl" is 350 g, "napped" is a nap), brigit keeps it as a note (the `remember`
+   tool, or a `learned` list when it re-reads an entry you explained). A note's phrase
+   must be from your message, and any number in it must be one you typed. Only Meals
+   and Water notes may hold amounts: Gym and the body trackers keep names only.
+   Python finds the notes whose phrase is in a new entry (case, plurals, small typos
+   and filler words forgiven) and adds just those to brigit's prompts. A note's number
+   counts as one you gave, so the guards above accept it. A note in Water that gives a
+   container's size fills in the size in Settings instead. Each new note shows in the
+   bell's Alerts tab with a Forget key. Settings → **What brigit knows** (`/brigit/notes/`)
+   lists them all to edit, forget or add by hand, and an entry's page lists the notes
+   it used.
 6. The entry page shows each task, its result and the tool calls it made, and updates
    itself while Dagda works (as does the dashboard). Records created from an entry link
    back to it.
-   Below the tracker cards, the dashboard's **Queue** shows one card per unfinished job,
-   analyse and task alike, in the order they joined the queue (not grouped by entry).
-   It polls `/queue/` every few seconds: a finished job is bumped off, the rest slide
-   left, new jobs drop in at the end, and the cards wrap onto more rows as needed.
+   The bell's drawer, on every page, has an **Entries** tab: each unfinished entry as a
+   ticket, oldest first, with a lamp per step (reading, then each tracker's task), then
+   what finished in the last 24 hours with the trackers it added to. It keeps up through
+   the bell's poll (`/bell/`, every 3 s while brigit works, else 8 s) and adds nothing to
+   the bell's number.
 7. The History page is a timeline of every entry with what it added, filterable to the
    ones that need input, failed or were undone. **Undo** removes what the entry
    added (meal items, sets, and any meal, dish or workout left empty) and stops its
    unfinished tasks; **Re-run** does the same, then reads the entry again from the start.
-   Both keys flip to Confirm / Cancel and say what will go before doing it. Changes an entry made to older records, such
-   as a correction or a deletion, are not reversed. Tasks read dates like "this morning"
+   Both keys flip to Confirm / Cancel and say what will go before doing it. Changes an entry made to older records (a
+   correction, a moved event, a deletion) are put back too: the tool saves how the record
+   looked first (journal.revisions), and the entry page lists them as "Changed: …". Tasks read dates like "this morning"
    from when the entry was typed, so a re-run days later still lands on the right day.
    While an entry is still running, the entry page's **Stop this entry** card has
    **Cancel entry**, which stops everything and removes all it logged, and a **Stop task**
@@ -106,6 +121,10 @@ git-ignored `.env` file next to `manage.py`.
 | `DAGDA_LOGIN_LOCK_MINUTES` | `15` | …for this long. |
 | `DAGDA_API_RATE_PER_MINUTE` | `30` | Requests per minute per device token. |
 | `NTFY_URL` | empty | ntfy server for phone alerts, e.g. `https://ntfy.paperfox.uk`. |
+| `CALDAV_URL` | empty | Dagda's calendar on the CalDAV server, e.g. `http://docker.lan:5232/ben/dagda/`. Empty: nothing syncs. |
+| `CALDAV_USERNAME` / `CALDAV_PASSWORD` | empty | Radicale login for it. |
+| `CALDAV_SYNC_MINUTES` | `5` | How often the worker syncs the calendar. |
+| `CALDAV_CALENDAR_NAME` | end of `CALDAV_URL` | The calendar's name, in Dagda and on the server (so DAVx⁵ and the phone show it too). Unset: the last part of `CALDAV_URL`, with `-` as a space and a capital first letter (`.../ben/my-plans/` is "My plans"), or "Dagda" if that part is a random id. |
 | `NTFY_TOPIC` | empty | e.g. `dagda`. Both must be set for pushes. |
 | `NTFY_TOKEN` | empty | Access token, if the server needs one (or `NTFY_USER` and `NTFY_PASSWORD`). |
 | `DAGDA_DB_PATH` | `./db.sqlite3` | Keep it outside the checkout in production. |
@@ -119,7 +138,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps,calendar` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -453,6 +472,11 @@ call the `water.drink` quick action with `{"container": "bottle"}`.
 ## Sleep
 
 "Slept 11 till 7" logs a night from 23:00 to 07:00. A night counts to the day you woke.
+Every sleep that ends between 18:00 and 14:00 the next day adds up into that morning's
+night, so "napped 2030 to 2330" before bed is part of the night after it (two pieces on
+the Body page timeline, one total). Sleep ending between 14:00 and 18:00 is a nap: it
+shows shaded at the end of its day's row and doesn't count towards the night. Times can
+be typed without a colon ("2030").
 A wake time plus either the time you fell asleep or how long you slept is needed;
 brigit asks for whichever is missing and never guesses one. The sleep goal (8 hours to
 start) is in Settings > Activity goals. Sleep as Android nights, with their stages,
@@ -470,6 +494,105 @@ Tapping a Steps panel opens the steps page (`/steps/<day>/`): the day's running 
 climbing to the goal line, with time lines and the hour it passed the goal, hourly bars
 underneath (5am to 5am), and on the side the day against the goal, the busiest hour,
 hours on your feet (250+ steps) and the week.
+
+## Calendar
+
+Type an appointment or plan in plain words: "dentist Tuesday 3pm", "dinner at Sam's
+Friday 7", "away 14th to 18th". brigit adds it to the calendar; "move the dentist to
+Thursday" and "cancel Friday's dinner" change it, and "what have I got Thursday?" is
+answered from it. Undoing a cancel on the History page brings the event back.
+
+- Dates are worked out in Python from your words, never by brigit: a weekday is the
+  coming one (today counts), "the 14th" is the next 14th, "in 2 weeks" and "14 Jan"
+  work. "Next Tuesday" is asked about, with both dates as buttons.
+- No time given: brigit asks "What time?", with earlier times of the same event as
+  buttons and "Make it all-day" last. A time you never typed is refused.
+- No length given: the same as the last event with that name, else an hour.
+- A time between midnight and 5am on a day word ("flight Saturday 1am") is asked about
+  once: Saturday's 1am, or the night of Saturday into Sunday?
+- An event that clashes with another is still added; brigit names the clash.
+- Dates here are calendar dates, not Dagda days.
+
+The dashboard Calendar card shows the next events as sticky notes with their countdowns, as many as fill its window
+(anything clashing with them shows too, lapped over the note it clashes with), and a row of
+gym lamps for the week: dim when planned, green when done, red when missed.
+
+The Calendar page (`/calendar/`, in the Dagda menu) shows a week at a time (or a month, with
+the tape-deck Week/Month switch: laid out like a wall calendar in an LCD window, a row per
+weekday and a column per week, events stuck on as handwritten sticky notes that peel off and
+stick down as the month changes; gym days are a clear round sticker the LCD lights green when
+done or red when missed; a night out past midnight is one sticker across the line between
+the two days, and a trip or anything longer is a strip of tape down the days it covers; no
+month on a closed phone): hours down, days
+across, events in their kind's colour, and a faint dashed overlay of the workouts and walks you
+logged (the "What I did" key hides it). Phones get the week as day rows. Tap an event and it
+slides in from the left to see, edit or delete (a series is changed as a whole; change one date
+on the phone). Weekends are holidays; tap a weekday's name (or its date box on a phone) to mark
+it as a holiday too, or tell brigit ("booked Friday off", "holiday 22nd to 24th",
+"back at work Thursday"); undoing that entry puts the days back. Holiday names show in red, and they stay in Dagda: they
+aren't sent to Radicale. The side column shows what's next (a countdown and the time) and the
+week at a glance: each day's events as coloured dots, how many hours are booked, and a gym
+icon that is dim when planned, lit once a workout is logged, and red if the day passed without one.
+
+**Repeats.** "5-a-side every Thursday 7pm", "bins every other Tuesday", "book club first
+Monday of the month" make repeating events (weekly, every 2 to 4 weeks, monthly on the
+date or the weekday, optionally until a date). Every repeat made on the phone shows too,
+with the dates the phone skipped or moved. Moving or cancelling a repeating event in Dagda
+changes the whole series; change one date of a series on the phone.
+
+**Categories.** There are no built-in categories: every one is yours. brigit asks which
+category a new event is, offering the ones you use most, until a category has been used three
+times; after that it can pick it by itself. A name you type that Dagda hasn't seen makes a
+new category with a colour of its own, as far from the others as it can be. In an event's edit form, type one and press + (or Enter) to make it and latch its key, as many as you like before Save. An event can be in
+several ("Work, Friends"): the first is the main one, shown on top, with the others stuck
+down behind it. Settings → Calendar sync → Category colours changes each colour, renames
+one, or marks it as counting as gym (for the gym lamps). Events from the phone or another
+calendar with no category show grey as Uncategorised and go to brigit to sort out, ten at a
+time; when it can't tell, it asks, with "Leave uncategorised" as the last button.
+
+**Other calendars.** Settings → Calendar sync → Other calendars takes a calendar's .ics
+link (a Google calendar's "secret address in iCal format", or another Radicale calendar's
+address, which uses the Radicale login). Dagda reads it every half hour, shows its events
+with the calendar's name, counts them for clashes, and never changes them. Hide or remove
+one there. A link on the internet is an outbound call; only the link is sent.
+
+### Calendar sync
+
+Dagda's events sync both ways with one calendar on a Radicale CalDAV server, and DAVx⁵
+puts that calendar in your phone's calendar app. Dagda keeps its own copy: a change here
+is sent straight away (or on the next round if the server is down), and every 5 minutes
+the worker takes in what changed on the phone. If an event was changed on both sides in
+between, the phone's version is kept and the bell says what was lost. Alarms and anything
+else the phone adds to an event are kept when Dagda edits it. Settings → Calendar sync
+shows the last round and has a Sync now key; an alert fires if syncing fails for 30
+minutes.
+
+Setting it up:
+
+1. **Radicale on the docker server.** Copy `deploy/radicale/` there, then make the login
+   (bcrypt) and start it:
+   ```
+   cd radicale
+   docker compose run --rm htpasswd -bBc /config/users ben 'a-long-password'
+   docker compose up -d
+   ```
+   The calendars live in `radicale/data/`: back that folder up.
+2. **Dagda.** In `.env` set `CALDAV_URL=http://<docker server>:5232/ben/dagda/`,
+   `CALDAV_USERNAME=ben` and `CALDAV_PASSWORD`, restart Dagda and the worker, then run
+   `uv run python manage.py calendar_check --create --sync`. It makes the calendar,
+   writes and deletes a test event, and sends every event so far. The calendar is named
+   after the end of the URL (`.../ben/dagda/` is "Dagda", `-` is a space); set `CALDAV_CALENDAR_NAME` to
+   name it something else. Change either later and restart: the next sync renames it on
+   the server too, and DAVx⁵ picks the new name up on its next refresh.
+3. **Pangolin.** Add an HTTP resource, e.g. `cal.paperfox.uk`, pointing at
+   `<docker server>:5232`, and turn Pangolin's own sign-in off for it (or add a Bypass
+   Auth rule on path `*`): DAVx⁵ can't get past Pangolin's login page. Radicale's login
+   (bcrypt, with a delay after a wrong password) protects it instead.
+4. **The phone.** Install DAVx⁵ (free on F-Droid, small fee on Google Play). Add an
+   account, "Login with URL and user name": `https://cal.paperfox.uk/`, `ben` and the
+   password. Tick the Dagda calendar under CalDAV. It then shows in your phone's calendar
+   app beside your other calendars. For a reminder on every event, set a default alarm in
+   DAVx⁵'s account settings.
 
 ## Development
 
@@ -570,6 +693,7 @@ How the current versions were reached:
 | | #75 | Fix: an amount given when asked what you meant counts; shorter rules | 0.26.0 |
 | | Phase 6 | Water strip under the gauges on the day page and the dashboard card (one segment per glass); gauge digits fit on phones | 0.27.0 |
 | | #81 | Fix: a far-off day no longer crashes the day page; macro boxes fit a phone in Cassette; the Foods list key gets its spacing back | 0.27.1 |
+| | Notes | brigit's notes may hold amounts ("my usual bowl" is 350 g) | 0.30.0 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
@@ -587,15 +711,30 @@ How the current versions were reached:
 | | Phase 6 | Weigh-ins from Health Connect, with body fat and metabolic rate | 0.2.0 |
 | | Phase 6 | Body page: weight chart and trend, body composition, sleep timeline, water and steps for the week; dashboard Body card | 0.3.0 |
 | | Phase 6 | Weigh-in CSV import (Settings → Import, `import_weigh_ins`) for scale history | 0.4.0 |
+| | Notes | Body page sleep: a night drawn as all its pieces, naps shaded at the end of their day | 0.6.0 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
 | | Phase 6 | Hydration from Health Connect | 0.2.0 |
+| | Notes | A container's size brigit learns from an answer is saved to Settings; "my water bottle" is the bottle | 0.4.0 |
 | Sleep | Phase 6 | Added: nights (asleep to woke, counted to the wake day), quality word, sleep goal | 0.1.0 |
 | | Phase 6 | Nights with their stages from Health Connect; the phone's night wins | 0.2.0 |
+| | Notes | Naps: evening sleep joins the night after it, afternoon naps sit apart on their day; the Body timeline runs 18:00 to 18:00; "2030" is a typed 20:30 | 0.4.0 |
 | Steps | Phase 6 | Added: a step total per day, typed now; the phone's count wins once it sends one | 0.1.0 |
 | | Phase 6 | Counts from Health Connect make the day's phone total | 0.2.0 |
 | | Phase 6 | Fix: changing HC Webhook's step resolution no longer counts the same time twice | 0.2.1 |
 | | Phase 6 | Steps page: the day climbing to the goal with hourly bars, opened from the Steps panels | 0.3.0 |
 | | Phase 6 | Fix: a day's total spread evenly over the hours keeps its calendar date instead of losing 00:00-05:00 to the day before | 0.3.1 |
+| Calendar | Phase 7 | Added: events typed in plain words ("dentist Tuesday 3pm"), moved, cancelled and asked about; a plain agenda page | 0.1.0 |
+| | Phase 7 | Two-way CalDAV sync with Radicale (phone via DAVx⁵): push on save, 5-minute pull, phone wins clashes; Settings → Calendar sync, `calendar_check`, sync-failing alert | 0.2.0 |
+| | Phase 7 | Repeating events (the phone's, with skipped and moved dates; brigit makes weekly, every N weeks, monthly); read-only calendars from .ics links | 0.3.0 |
+| | Phase 7 | The Calendar page: week grid with a logged-workout overlay, event drawer to view, edit and delete, holidays (weekends plus marked days, kept in Dagda) | 0.4.0 |
+| | Phase 7 | brigit marks and unmarks days off (set_holiday), undone with the entry | 0.5.0 |
+| | Phase 7 | Month view as an LCD wall calendar; events are sticky notes on the week and month; tape-deck Week/Month switch | 0.6.0 |
+| | Phase 7 | Dashboard card: the next stickers, clashes side by side, gym lamps | 0.7.0 |
+| | Phase 7 | Card LCD fixed height and as many rows as fit; leftmost card; no 24h key on phone | 0.7.1 |
+| | Phase 7 | Custom categories (own colours, gym toggle, several per event, stacked stickers); Category colours page; brigit sorts events that come in uncategorised | 0.8.0 |
+| | Phase 7 | Edit form: a + key makes a new category (with its colour) and latches it, so several can be added before Save | 0.8.1 |
+| | Phase 7 | brigit is sent every uncategorised event (old ones and ones made here too), not only pulled ones; a failed task is tried again (3 tries); "Leave uncategorised" or unticking every key is never asked again | 0.8.2 |
+| | Phase 7 | The calendar's name comes from .env: `CALDAV_CALENDAR_NAME`, else the end of `CALDAV_URL` (`-` as a space); the server copy is renamed to match | 0.11.2 |
 
 ## Layout
 
@@ -621,8 +760,8 @@ tests/      pytest suite
 3. Clarifying questions that pause and resume a job
 4. Interface: one dashboard, entry history with undo, recipe ratings
 5. Outside access, a device API and ntfy alerts
-6. Body tracking: steps, sleep, weight, water (this phase)
-7. Calendar (CalDAV sync)
+6. Body tracking: steps, sleep, weight, water
+7. Calendar (CalDAV sync) (this phase)
 8. Household: inventory, shopping, chores
 9. Cooking mode
 10. Analysis and goals

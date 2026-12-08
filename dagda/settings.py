@@ -86,6 +86,7 @@ INSTALLED_APPS = [
     "trackers.water",
     "trackers.sleep",
     "trackers.steps",
+    "trackers.calendar",
 ]
 
 MIDDLEWARE = [
@@ -233,7 +234,8 @@ LLM_BASE_URL = env_str("LLM_BASE_URL", "http://brigit.lan:8080/v1")
 LLM_MODEL = env_str("LLM_MODEL", "")
 LLM_TIMEOUT_S = env_int("LLM_TIMEOUT_S", 300)
 DAGDA_TRACKERS = env_list(
-    "DAGDA_TRACKERS", default=["exercise", "activity", "meals", "weight", "water", "sleep", "steps"]
+    "DAGDA_TRACKERS",
+    default=["exercise", "activity", "meals", "weight", "water", "sleep", "steps", "calendar"],
 )
 # Qwen3-style "thinking" before answering. Slower on CPU; worth it mainly for splitting.
 LLM_THINKING_ANALYSE = env_bool("LLM_THINKING_ANALYSE", default=False)
@@ -260,3 +262,13 @@ NTFY_TOKEN = env_str("NTFY_TOKEN", "")  # access token (tk_...), if the server n
 NTFY_USER = env_str("NTFY_USER", "")  # or a username and password
 NTFY_PASSWORD = env_str("NTFY_PASSWORD", "")
 NTFY_TIMEOUT_S = env_int("NTFY_TIMEOUT_S", 10)
+
+# Calendar sync (Phase 7): the address of Dagda's own calendar on a CalDAV server
+# (Radicale), e.g. http://docker.lan:5232/ben/dagda/. Unset: nothing syncs.
+CALDAV_URL = env_str("CALDAV_URL", "")
+CALDAV_USERNAME = env_str("CALDAV_USERNAME", "")
+CALDAV_PASSWORD = env_str("CALDAV_PASSWORD", "")
+CALDAV_SYNC_MINUTES = env_int("CALDAV_SYNC_MINUTES", 5)
+# The calendar's name, in Dagda and on the server (what DAVx5 and the phone show).
+# Unset: taken from the last part of CALDAV_URL (.../ben/life/ is "Life"), else "Dagda".
+CALDAV_CALENDAR_NAME = env_str("CALDAV_CALENDAR_NAME", "")

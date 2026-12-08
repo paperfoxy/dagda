@@ -1,0 +1,10 @@
+{% comment %}The phrase / meaning boxes and tracker keys, shared by the add form and the edit page.{% endcomment %}
+{% for e in form.non_field_errors %}<p class="message error">{{ e }}</p>{% endfor %}
+<label class="fe-namebox lcd"><span class="lcd-label">when I say</span><input type="text" name="phrase" value="{{ form.phrase.value|default:'' }}" maxlength="60" placeholder="the bike" required></label>
+{% for e in form.phrase.errors %}<p class="message error">{{ e }}</p>{% endfor %}
+<label class="fe-namebox lcd"><span class="lcd-label">I mean</span><input type="text" name="meaning" value="{{ form.meaning.value|default:'' }}" maxlength="200" placeholder="the stationary bike at the gym" required></label>
+{% for e in form.meaning.errors %}<p class="message error">{{ e }}</p>{% endfor %}
+<div class="fe-basis nt-trackers" role="radiogroup" aria-label="For">
+  <span class="fe-cap">for</span>
+  {% for value, label in form.fields.tracker.choices %}<label class="key fl-key fe-radio"><input type="radio" name="tracker" value="{{ value }}"{% if form.tracker.value|default:'' == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
+</div>

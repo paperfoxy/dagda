@@ -8,7 +8,9 @@ Edit a workout: the label card (name, when, how long, notes) in its split colour
 card per exercise with its sets as an LCD sheet you type into. Each set's type is a row of
 small keys; "+ Set" shows a new row; remove keys on each set and each exercise.
 {% endcomment %}
-<form method="post" class="ex-page wd-page we-page">
+<div class="split-layout ex-page wd-page">
+<div class="split-main">
+<form method="post" class="we-page" id="we-form">
   {% csrf_token %}
   {{ form.non_field_errors }}
   <section class="card wcard labelcard wd-head cat-{{ slot }}">
@@ -20,8 +22,12 @@ small keys; "+ Set" shows a new row; remove keys on each set and each exercise.
       <label class="lcd fe-box"><span class="lcd-label">day</span><input type="date" name="date" value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" required></label>
       <label class="lcd fe-box me-clock"><span class="lcd-label">start</span><input type="time" name="time" value="{{ form.time.value|time:'H:i'|default:form.time.value }}" required></label>
       <label class="lcd fe-box"><span class="lcd-label">length</span><span class="fe-in"><input type="number" min="0" name="duration_minutes" value="{{ form.duration_minutes.value|default:'' }}" inputmode="numeric"><small>min</small></span></label>
+      <div class="we-where" role="radiogroup" aria-label="Where"><div class="cal-catset we-whereset"><span class="lcd-label">where</span><div class="we-wherekeys">
+        <label class="cal-cat" style="--kc: #9dff3b"><input type="radio" name="at_home" value="false"{% if not form.at_home.value %} checked{% endif %}><i class="cal-catlamp" aria-hidden="true"></i><i class="ph-fill ph-barbell" aria-hidden="true"></i> Gym</label>
+        <label class="cal-cat" style="--kc: var(--k-home)"><input type="radio" name="at_home" value="true"{% if form.at_home.value %} checked{% endif %}><i class="cal-catlamp" aria-hidden="true"></i><i class="ph-fill ph-house" aria-hidden="true"></i> Home</label>
+      </div></div></div>
     </div>
-    <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
+    <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea data-grow name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
     {% for field in form %}{% for e in field.errors %}<p class="message error">{{ field.label }}: {{ e }}</p>{% endfor %}{% endfor %}
   </section>
 
@@ -62,12 +68,16 @@ small keys; "+ Set" shows a new row; remove keys on each set and each exercise.
     {% endfor %}
   </div>
 
-  <div class="card we-foot">
-    <p class="muted small">N normal · W warm-up · D drop set · F to failure. To add an exercise, type it on the dashboard.</p>
+  <div class="card we-foot is-narrow">
+    <p class="muted small">N normal · W warm-up · D drop set · F to failure. To add an exercise, type it in the log bar.</p>
     <div class="mv-bigkeys fe-keys">
       <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save workout</button>
       <a class="btn mv-key" href="{{ workout.get_absolute_url }}">Cancel</a>
     </div>
   </div>
 </form>
+</div>
+
+{% include "includes/edit_side.html" with id="we-side" title="Workout as saved" save_label="Save workout" cancel_url=workout.get_absolute_url rows=saved note=saved_note form_id="we-form" %}
+</div>
 {% endblock %}

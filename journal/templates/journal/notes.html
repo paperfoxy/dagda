@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}What brigit knows · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'settings' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
+{% block content %}
+{% comment %}
+Notes brigit learned from your answers (Ben, 7 Dec: never ask the same thing twice), as one
+LCD table like the Foods list. A row opens the note to edit or forget it. The side third
+(a drawer on Fold and phone) adds one by hand and says how notes work.
+{% endcomment %}
+<div class="split-layout mv fl nt">
+  <div class="split-main">
+  <section class="card mealcard-full"><div class="panel">
+    <h1 class="day-title">What brigit knows <span class="muted small">{{ count }} note{{ count|pluralize }}</span></h1>
+    <div class="fl-tools">
+      <label class="fl-search lcd"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Find a note" data-filter-input aria-label="Find a note"></label>
+      <div class="fl-sort" role="group" aria-label="Sort">
+        <a class="key fl-key{% if sort == 'az' %} is-down{% endif %}" href="?s=az">A–Z</a>
+        <a class="key fl-key{% if sort == 'used' %} is-down{% endif %}" href="?s=used">Most used</a>
+        <a class="key fl-key{% if sort == 'new' %} is-down{% endif %}" href="?s=new">Newest</a>
+      </div>
+    </div>
+    {% if not notes %}
+      <p class="muted">Nothing yet. When you answer one of brigit's questions with something that holds every time ("the bike" is the one at the gym), brigit notes it here and stops asking.</p>
+    {% else %}
+      <div class="lcd exl-table-wrap">
+        <table class="wd-table fl-table nt-table">
+          <thead><tr><th>when I say</th><th>I mean</th><th>for</th><th><span class="th-long">used</span><span class="th-short" aria-hidden="true">#</span></th><th>last</th></tr></thead>
+          <tbody>
+            {% for note in notes %}
+              <tr class="has-stretch" id="note-{{ note.pk }}" data-filter-item="{{ note.phrase|lower }} {{ note.meaning|lower }}">
+                <td><a class="stretch" href="{% url 'note_edit' note.pk %}">“{{ note.phrase }}”</a>{% if note.source == "you" %} <span class="fl-tag">yours</span>{% endif %}</td>
+                <td class="nt-meaning">{{ note.meaning }}</td>
+                <td>{{ note.tracker_name }}</td>
+                <td>{% if note.uses %}{{ note.uses }}{% else %}–{% endif %}</td>
+                <td>{% if note.last_used %}{{ note.last_used|date:"j M" }}{% else %}–{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div></section>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="nt-side" aria-expanded="false" aria-label="Add a note"><i class="ph ph-plus" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-plus tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="nt-side" aria-label="Add a note">
+    <form method="post" class="card sidepanel nt-add">
+      {% csrf_token %}
+      <h2>Add a note</h2>
+      {% include "journal/_note_fields.html" %}
+      <div class="mv-bigkeys"><button type="submit" class="btn primary mv-key"><i class="ph ph-plus" aria-hidden="true"></i> Add</button></div>
+    </form>
+    <section class="card sidepanel">
+      <h2>How notes work</h2>
+      <p class="muted small">When an entry has one of these phrases, brigit is told what it means and doesn't ask again. Each one is your own answer: brigit never fills in a guess from them.</p>
+      <p class="muted small">Gym and the body trackers keep names only, never numbers. Meals and Water can keep amounts like "my usual bowl is 350 g".</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

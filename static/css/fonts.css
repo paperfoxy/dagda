@@ -38,3 +38,7 @@
 @font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 100 550; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono/jetbrains-mono-latin-700-normal.woff2") format("woff2"); font-weight: 551 750; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono/jetbrains-mono-latin-800-normal.woff2") format("woff2"); font-weight: 751 1000; font-display: swap; }
+
+/* Calendar stickers (Ben, 7 Dec: events as handwritten sticky notes, like his wall
+   calendar): Permanent Marker, Apache 2.0, licence beside it. Every theme. */
+@font-face { font-family: "Permanent Marker"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/permanent-marker/PermanentMarker-Regular.woff2") format("woff2"); }

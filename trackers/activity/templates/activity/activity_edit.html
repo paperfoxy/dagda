@@ -3,7 +3,9 @@
 {% block main_class %}wide{% endblock %}
 {% block back %}{% include "includes/back.html" with url=activity.get_absolute_url label="Activity" %}{% endblock %}
 {% block content %}
-<form method="post" class="ex-page wd-page we-page">
+<div class="split-layout ex-page wd-page">
+<div class="split-main">
+<form method="post" class="we-page" id="oa-form">
   {% csrf_token %}
   {{ form.non_field_errors }}
   <section class="card wcard labelcard wd-head oa-card fam-{{ activity.fam }}">
@@ -17,9 +19,18 @@
       <label class="lcd fe-box"><span class="lcd-label">distance</span><span class="fe-in"><input type="number" min="0" step="0.01" name="distance_km" value="{{ form.distance_km.value|default:'' }}" inputmode="decimal"><small>km</small></span></label>
       <label class="lcd fe-box"><span class="lcd-label">effort</span><select name="effort">{% for v, l in form.fields.effort.choices %}<option value="{{ v }}"{% if form.effort.value == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
     </div>
-    <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
+    <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea data-grow name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
     {% for field in form %}{% for e in field.errors %}<p class="message error">{{ field.label }}: {{ e }}</p>{% endfor %}{% endfor %}
   </section>
-  <p><button class="btn primary" type="submit">Save</button></p>
+  <div class="card we-foot is-narrow">
+    <div class="mv-bigkeys fe-keys">
+      <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save activity</button>
+      <a class="btn mv-key" href="{{ activity.get_absolute_url }}">Cancel</a>
+    </div>
+  </div>
 </form>
+</div>
+
+{% include "includes/edit_side.html" with id="oa-edit-side" title="Activity as saved" save_label="Save activity" cancel_url=activity.get_absolute_url rows=saved note=saved_note form_id="oa-form" %}
+</div>
 {% endblock %}

@@ -1,0 +1,29 @@
+{% comment %}
+An event, made clear (Ben, 7 Dec): the title with its kind as a coloured tag, then two readouts
+(Ben, 7 Dec): the day (how far away in big kind-coloured dots over the date) and the clock (the
+time, large, and its length), then labelled rows for where, repeats, notes and where it came from, and any clashes
+in a warning strip. Shared by the left drawer on the Calendar page and the event's own page.
+{% endcomment %}
+<div class="cal-evhead {{ e.kclass }}">
+  <h1 class="cal-evtitle">{{ e.title }}</h1>
+  {% include "calendar/_cattags.html" %}
+</div>
+<div class="cal-evwhen2">
+  <div class="lcd cal-evday {{ e.kclass }}">
+    <span class="cal-away">{{ away }}</span>
+    <span class="cal-evdate">{{ shown.start|date:"l" }}<b>{{ shown.start|date:"j F" }}</b>{% if shown.all_day and shown.last_day != shown.first_day %}<span class="cal-evto">to {{ shown.last_day|date:"D j M" }}</span>{% endif %}</span>
+  </div>
+  <div class="lcd cal-evclock {{ e.kclass }}">
+    {% if shown.all_day %}<span class="cal-evtime">All day</span>
+    {% else %}<span class="cal-evtime">{{ shown.start|time:"H:i" }}<small>–</small>{{ shown.end|time:"H:i" }}</span>
+    <span class="cal-evlen">{{ length }}</span>{% endif %}
+  </div>
+</div>
+{% if clashes %}<div class="cal-clash"><i class="ph ph-warning" aria-hidden="true"></i><span>Clashes with {% for c in clashes %}<a class="cal-clashlink" data-cal-open href="{% url 'calendar:event' c.pk %}{% if c.rrule %}?on={{ c.first_day|date:'Y-m-d' }}{% endif %}">{{ c.title }} at {{ c.start|time:"H:i" }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span></div>{% endif %}
+<dl class="lcd cal-evfacts {{ e.kclass }}">
+  {% if e.location %}<div><dt><i class="ph ph-map-pin" aria-hidden="true"></i> Where</dt><dd>{{ e.location }}</dd></div>{% endif %}
+  {% if repeat %}<div><dt><i class="ph ph-repeat" aria-hidden="true"></i> Repeats</dt><dd>{{ repeat|cut:"repeats "|capfirst }}, since {{ e.first_day|date:"D j M Y" }}</dd></div>{% endif %}
+  {% if gym %}<div class="cal-evgym is-{{ gym.state }}"><dt><i class="ph ph-{% if gym.state == 'done' %}check-circle{% elif gym.state == 'missed' %}x-circle{% elif gym.state == 'home' %}house{% else %}barbell{% endif %}" aria-hidden="true"></i> Workout</dt><dd>{% if gym.workouts or gym.home %}{% for w in gym.workouts %}<a class="cal-gymlink" href="{{ w.get_absolute_url }}">{{ w.name|default:"Workout" }} at {{ w.started_at|time:"H:i" }}</a>{% if not forloop.last or gym.home %}, {% endif %}{% endfor %}{% for w in gym.home %}<a class="cal-gymlink is-home" href="{{ w.get_absolute_url }}">{{ w.name|default:"Workout" }} at home, {{ w.started_at|time:"H:i" }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% elif gym.state == "missed" %}Missed, none logged that day{% else %}Not logged yet{% endif %}</dd></div>{% endif %}
+  {% if e.notes %}<div><dt><i class="ph ph-note" aria-hidden="true"></i> Notes</dt><dd class="cal-evnotes">{{ e.notes|linebreaksbr }}</dd></div>{% endif %}
+  <div><dt><i class="ph ph-{% if e.source == 'phone' %}device-mobile{% elif e.source == 'feed' %}link{% else %}pen-nib{% endif %}" aria-hidden="true"></i> From</dt><dd>{% if e.source == "typed" %}Typed into Dagda{% else %}{{ e.get_source_display }}{% endif %}{% if not e.calendar.is_default %} ({{ e.calendar.name }}, read-only){% endif %}</dd></div>
+</dl>

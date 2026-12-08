@@ -84,6 +84,7 @@ def heatmap(today: date, selected: date, keep: date | None = None) -> list[dict]
     for w in gyms.order_by("started_at"):
         d = info.setdefault(day_of(w.started_at), {"gym": [], "out": [], "min": 0})
         d["gym"].append(gym_page.category_of(w, cats)["slot"])
+        d["away"] = d.get("away") or not w.at_home  # a session at the gym that day
         d["min"] += gym_minutes(w)
     for a in outs.order_by("started_at"):
         d = info.setdefault(day_of(a.started_at), {"gym": [], "out": [], "min": 0})
@@ -104,6 +105,9 @@ def heatmap(today: date, selected: date, keep: date | None = None) -> list[dict]
                     "gym": i["gym"][:1],
                     "out": i["out"][:1],
                     "both": bool(i["gym"] and i["out"]),
+                    # the day's gym was only at home (Ben, 8 Dec): drawn hollow, and on a
+                    # day with an outing too, only the gym half is hollow
+                    "home": bool(i["gym"]) and not i.get("away"),
                     "min": m,
                     "level": level,
                     "future": d > today,

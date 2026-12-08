@@ -5,7 +5,7 @@ html { background: radial-gradient(circle at 1px 1px, rgba(0,0,0,.07) 1px, trans
 body { font-family: var(--font); background: transparent; color: var(--text); }
 /* Printed labels (headings, keys, menu, drum and gauge captions) use the heading face.
    :where() keeps this at zero specificity, so any LCD rule (var(--mono)) still wins. */
-:where(h1, h2, h3, h4, th, button, .btn, .key, .menu a, .menu-button, .status, .qdivider-label, .qcard-head,
+:where(h1, h2, h3, h4, th, button, .btn, .key, .menu a, .menu-button, .status, .qdivider-label,
   .dmon, .dnum, .dwk, .gym-title, .lc-day, .mv-label, .oa-effort, .alert-count, .lcd-label) { font-family: var(--head); }
 button, .btn, button.btn, .menu-button { font-family: var(--head); } /* beats dagda.css "font: inherit" on keys */
 button.link { font-family: var(--font); }
@@ -36,7 +36,6 @@ button.link { background: none; box-shadow: none; color: var(--teal); text-trans
 button { white-space: nowrap; }
 /* Dagda menu: a dark panel hanging under the stripes */
 .brand { font-size: 1.2rem; }
-.appmenu .caret { border-top-color: var(--mustard); opacity: 1; }
 .menu { top: calc(100% + 24px); background: #2b2420; border: 2px solid #4a3f37; border-radius: 8px; box-shadow: 0 4px 0 #1a1512, 0 12px 24px rgba(40,25,10,.35); }
 .menu a { color: #e8dcc0; text-transform: uppercase; letter-spacing: .14em; font-size: .8rem; font-weight: 700; }
 .menu a:hover, .menu a:focus-visible { background: #3d332b; color: var(--mustard); }
@@ -49,14 +48,7 @@ button { white-space: nowrap; }
 .qdivider::before, .qdivider::after { height: 8px; border-radius: 2px;
   background: linear-gradient(to bottom, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
 .qdivider-label { text-transform: uppercase; letter-spacing: .2em; font-weight: 800; font-size: .8rem; }
-.qcount { background: var(--lcd); color: var(--amber); border: 0; border-radius: 3px; font-family: var(--mono); letter-spacing: 0; }
-.qcard { background: linear-gradient(#f3ecd9, #e6dcc3); border: 2px solid #a8997a; border-radius: 8px; box-shadow: 0 3px 0 #a8997a; }
-.qcard-head { text-transform: uppercase; letter-spacing: .12em; font-size: .75rem; font-weight: 800; }
-.qcard-analyse .qcard-head .ph { color: var(--accent); }
-.qcard-task .qcard-head .ph { color: var(--teal); }
 .status-running { color: var(--accent); border-color: var(--accent); }
-.qcard.is-running { border-color: var(--accent); }
-@keyframes qpulse { 50% { box-shadow: 0 3px 0 #a8997a, 0 0 0 3px rgba(217,83,30,.3); } }
 :root { --logo-accent: var(--mustard); }
 
 /* Every link is a key on the deck: cream keys that press in when clicked. */
@@ -73,10 +65,9 @@ button { white-space: nowrap; }
 .btn.primary:active { box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #8c2f1b; }
 button.btn { color: var(--text); }
 /* Clickable panels sink into the deck when pressed. */
-.tap, .qcard { transition: transform .06s, box-shadow .06s, border-color .15s; }
-.tap:hover, .qcard:hover { border-color: var(--accent); }
+.tap { transition: transform .06s, box-shadow .06s, border-color .15s; }
+.tap:hover { border-color: var(--accent); }
 .tap:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 0 0 #a8997a, 0 2px 6px rgba(60,40,20,.18); }
-.qcard:active { transform: translateY(3px); box-shadow: 0 0 0 #a8997a; }
 
 /* Meals: LCD readouts in a bezel, glowing LED bars, day keys that stay pressed in. */
 .lcd { border: 3px solid #a8997a; border-radius: 6px; box-shadow: inset 0 3px 10px rgba(0,0,0,.7); }
@@ -304,3 +295,58 @@ svg.ring, svg.reel { overflow: visible; }
 /* Until the frame lands, the pick keeps the plain teal of the others. */
 .drum .daykey.day.is-today.drum-landing { background: linear-gradient(#3d958d, #2a6f69); color: #fff8ec; }
 .drum-fade { background: linear-gradient(#ee6a2e, #c9471a); }
+/* Meal view sources table: lit bars and LCD text take the standard glow. */
+.srct-bar i { --gc: color-mix(in srgb, var(--mc) var(--glow-k), transparent); box-shadow: 0 0 5px var(--gc), 0 0 2px var(--gc); }
+.srct { --gc: color-mix(in srgb, currentColor var(--glow-k), transparent); text-shadow: 0 0 5px var(--gc), 0 0 2px var(--gc); }
+.srct-extra { text-shadow: none; }
+
+/* CRT screens (Ben, 8 Dec, picked C): the "LCD" windows are really CRT tubes. Flat glass, no
+   bulge and no glare. A shadow-mask dot raster over every screen (counted once, so a seven-seg
+   inside an LCD isn't a second tube), a slow faint roll bar drifting down, and phosphor
+   persistence: lit segments fade out slowly instead of snapping off. Glow levels unchanged. */
+@property --crt-roll { syntax: "<percentage>"; inherits: false; initial-value: -40%; }
+:root { --crt-mask: radial-gradient(circle at 1.5px 1.5px, transparent 0 .8px, rgba(0,0,0,.34) 1.4px); }
+:where(:is(.lcd, .sevenseg, .meal-clock, .hm-window)):not(:is(.lcd, .sevenseg, .meal-clock, .hm-window) *) { position: relative; }
+:is(.lcd, .sevenseg, .meal-clock, .hm-window):not(:is(.lcd, .sevenseg, .meal-clock, .hm-window) *)::before {
+  content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none; border-radius: inherit;
+  background:
+    linear-gradient(to bottom, transparent 0, rgba(255,255,255,.04) 50%, transparent 100%) 0 var(--crt-roll) / 100% 30% no-repeat,
+    var(--crt-mask) 0 0 / 3px 3px;
+  animation: crt-roll 9s linear infinite; }
+@keyframes crt-roll { from { --crt-roll: -40%; } to { --crt-roll: 140%; } }
+/* Calendar stickers are stuck on the outside of the glass, so they stay above the raster. */
+:is(.cal-grid, .cal-wgrid, .cld-notes).lcd.lcd.lcd::before { z-index: 1; }
+.cld-row { position: relative; } /* z-index from dagda.css: sooner rows on top, all above the raster (Ben, 8 Dec) */
+/* Washi tape too (Ben, 8 Dec): z 1 paints after the raster, still under the stickers (z 2). */
+.cal-wgrid.lcd > a.cal-tape { z-index: 1; }
+/* The phone agenda's date keys are buttons with all: unset, which knocks out the position the
+   raster needs, so it spread over the whole screen (Ben, 8 Dec). Hold it to the key. */
+.cal-row button.cal-rdate { position: relative; }
+/* The log bar is a screen too (a textarea can't hold an overlay, so the mask is painted on). */
+textarea { background-image: var(--crt-mask); background-size: 3px 3px; background-color: var(--lcd); }
+:is(.seg, .sevenseg polygon, .reel .led, .hm, .oa-hm, .rvw-bar i, .lc-pips i) { transition: fill .7s ease-out, background-color .7s ease-out, filter .7s ease-out, opacity .7s ease-out; }
+:is(.seg.lit, .sevenseg polygon.on, .reel .led.on, .rvw-bar i.on) { transition-duration: .05s; }
+@media (prefers-reduced-motion: reduce) { :is(.lcd, .sevenseg, .meal-clock, .hm-window)::before { animation: none; } }
+
+/* Header apps: printed labels on the dark deck; the page you're on glows amber. */
+.hdr-app { color: #b9ab8c; font-weight: 800; font-family: var(--head); }
+.hdr-app:hover, .hdr-app:focus-visible { color: var(--mustard); }
+.hdr-app[aria-current="page"] { color: var(--amber); text-shadow: 0 0 8px rgba(255,179,64,.6); }
+.hdr-app[aria-current="page"] .ph { filter: drop-shadow(0 0 5px rgba(255,179,64,.6)); }
+
+/* Phone dock: the header's dark deck along the bottom, tape stripes on its top edge,
+   the log key a big orange button ringed in mustard. */
+@media (max-width: 640px) {
+  .dock { background: #2b2420; border-top: 0; padding-top: 8px; box-shadow: 0 -4px 10px rgba(40,25,10,.25); }
+  .dock::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px;
+    background: linear-gradient(to top, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
+  .dock-app { color: #b9ab8c; }
+  .dock-app:hover, .dock-app:focus-visible { color: var(--mustard); }
+  .dock-app[aria-current="page"] { color: var(--amber); }
+  .dock-app[aria-current="page"] .ph { filter: drop-shadow(0 0 5px rgba(255,179,64,.6)); }
+  .dock-log { border: 4px solid #2b2420; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b, 0 0 0 3px var(--mustard); }
+}
+/* Fold: the log drawer's pen key in the bottom-left corner looks like the phone dock's. */
+@media (min-width: 641px) and (max-width: 1199px) {
+  .logdock-tab { border: 4px solid #2b2420; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b, 0 0 0 3px var(--mustard), 0 8px 16px rgba(40,25,10,.4); }
+}

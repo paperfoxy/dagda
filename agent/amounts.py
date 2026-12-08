@@ -38,8 +38,18 @@ def _entry_text(ctx: ToolContext) -> str:
     ).values_list("answer", flat=True)
     # A watch entry is Dagda's own question ("from 14:00 to 15:20 (80 min)"), not
     # something the person typed: only their answers count (review 4).
-    typed = "" if ctx.entry.source == Entry.Source.WATCH else ctx.entry.text
-    return " ".join([typed, *meant])
+    typed = (
+        "" if ctx.entry.source in (Entry.Source.WATCH, Entry.Source.CALENDAR) else ctx.entry.text
+    )
+    # What brigit learned from earlier answers ("my usual bowl" = 350 g) was the
+    # person's own word too, so it counts as an amount they gave.
+    learned = []
+    if ctx.entry.pk:
+        notes = ctx.entry.notes_used.all()
+        if ctx.job is not None:
+            notes = notes.filter(tracker__in=("", ctx.job.tracker))
+        learned = list(notes.values_list("meaning", flat=True))
+    return " ".join([typed, *meant, *learned])
 
 
 def _is(answer: str, choice: str) -> bool:
