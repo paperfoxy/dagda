@@ -1,0 +1,34 @@
+{% comment %}New food from a meal page's search: type its values, or have brigit estimate them
+(the food is saved now, marked to check, and its values fill in later). Sent with fetch to
+meals:food_quick_new; the new food drops into the add row the dialog was opened from.{% endcomment %}
+<dialog class="nf-modal card" id="new-food">
+  <form method="post" action="{% url 'meals:food_quick_new' %}" class="panel nf-form fe" data-quick-food>{% csrf_token %}
+    <header class="nf-head"><h2>New food</h2><button type="button" class="roundkey" data-dialog-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button></header>
+    <p class="message error" data-quick-error hidden></p>
+    <label class="fe-namebox lcd"><span class="lcd-label">name</span><input type="text" name="name" required placeholder="e.g. chipotle paste"></label>
+    <div class="fe-basis" role="radiogroup" aria-label="Values are">
+      <span class="fe-cap">values are</span>
+      <label class="key fl-key fe-radio"><input type="radio" name="nf_basis" value="100g" checked> per 100 g</label>
+      <label class="key fl-key fe-radio"><input type="radio" name="nf_basis" value="serving"> per serving</label>
+      <label class="key fl-key fe-radio fe-raw" title="Never suggested to eat on its own"><input type="checkbox" name="is_ingredient"> ingredient only</label>
+    </div>
+    <div class="nf-split">
+      <div class="nf-col">
+        <h3 class="nf-sub">Type them in</h3>
+        <div class="fe-nums">
+          <label class="lcd fe-box fe-num fe-kcal"><span class="lcd-label">kcal</span><span class="fe-in"><input type="number" step="any" min="0" name="kcal" inputmode="decimal" placeholder="0"></span></label>
+          <label class="lcd fe-box fe-num fe-carbs"><span class="lcd-label">carbs</span><span class="fe-in"><input type="number" step="any" min="0" name="carbs_g" inputmode="decimal" placeholder="0"><small>g</small></span></label>
+          <label class="lcd fe-box fe-num fe-fat"><span class="lcd-label">fat</span><span class="fe-in"><input type="number" step="any" min="0" name="fat_g" inputmode="decimal" placeholder="0"><small>g</small></span></label>
+          <label class="lcd fe-box fe-num fe-protein"><span class="lcd-label">protein</span><span class="fe-in"><input type="number" step="any" min="0" name="protein_g" inputmode="decimal" placeholder="0"><small>g</small></span></label>
+        </div>
+        <button type="submit" name="how" value="save" class="btn primary mv-key big nf-key"><i class="ph ph-check" aria-hidden="true"></i> Save and add</button>
+      </div>
+      <div class="nf-or"><span>or</span></div>
+      <div class="nf-col nf-brigit">
+        <h3 class="nf-sub">Let brigit estimate</h3>
+        <p class="muted small">brigit looks up typical values in the background. The food goes into this meal straight away and is marked <span class="fl-est">~</span> to check; the meal's numbers fill in when brigit is done.</p>
+        <button type="submit" name="how" value="estimate" class="btn mv-key big nf-key"><i class="ph ph-sparkle" aria-hidden="true"></i> Ask brigit and add</button>
+      </div>
+    </div>
+  </form>
+</dialog>

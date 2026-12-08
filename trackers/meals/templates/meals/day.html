@@ -35,13 +35,13 @@
         {% endfor %}
       </div>
     {% else %}
-      <section class="card"><p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Tell brigit what you ate in the log bar.</p></section>
+      <section class="card"><p class="muted">Nothing logged{% if is_today %} yet today{% endif %}. Tell brigit what you ate in the log bar, or use Add meal to pick foods by hand.</p></section>
     {% endif %}
   </div>
 
-  <button type="button" class="fab side-fab" data-side-toggle aria-controls="meals-side" aria-expanded="false" aria-label="This week, what's left and quick add"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="meals-side" aria-expanded="false" aria-label="This week, what's left and add meal"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
-  <aside class="split-side" id="meals-side" aria-label="This week, what's left and quick add">
+  <aside class="split-side" id="meals-side" aria-label="This week, what's left and add meal">
     <section class="card sidepanel weekpanel">
       <h2>This week</h2>
       <div class="lcd weekchart">
@@ -71,17 +71,15 @@
         <p class="suggestion"><i class="ph ph-lightbulb" aria-hidden="true"></i> {{ s.amount }} {{ s.food.name|lower }} would add {{ s.gives }}g {{ s.key }} for {{ s.kcal }} kcal.</p>
       {% endwith %}{% endif %}
 
-      {% if quick_adds %}
-        <h3 class="quick-title">Quick add</h3>
-        <div class="quickkeys">
-          {% for key in quick_adds %}
-            <form class="quickkey" method="post" action="{% url 'dashboard' %}" hx-post="{% url 'dashboard' %}" hx-swap="none" hx-disabled-elt="find button">
-              {% csrf_token %}<input type="hidden" name="text" value="{{ key.text }}">
-              <button type="submit" class="key" title="Log &quot;{{ key.text }}&quot;">{{ key.label }}</button>
-            </form>
-          {% endfor %}
-        </div>
-      {% endif %}
+    </section>
+
+    {# Make a meal by hand for this day, no brigit; and the way to the Foods and Recipes lists (Ben, 8 Dec). #}
+    <section class="card sidepanel addpanel" aria-label="Add meal, foods and recipes">
+      <a class="btn primary mv-key big addmeal-key" href="{% url 'meals:meal_new' %}?day={{ day|date:'Y-m-d' }}"><i class="ph ph-plus" aria-hidden="true"></i> Add meal</a>
+      <div class="addpanel-keys">
+        <a class="btn mv-key" href="{% url 'meals:food_list' %}"><i class="ph ph-carrot" aria-hidden="true"></i> View foods</a>
+        <a class="btn mv-key" href="{% url 'meals:recipe_list' %}"><i class="ph ph-book-open" aria-hidden="true"></i> View recipes</a>
+      </div>
     </section>
   </aside>
 </div>

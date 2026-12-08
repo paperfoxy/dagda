@@ -101,7 +101,7 @@ def test_day_page(logged_in):
     assert page.count('class="cell"') == 4 + 3 + 3 + 3
     assert 'class="ring"' in page and "Oats" in page
     assert "This week" in page and page.count('class="week-day') == 7
-    assert "Left today" in page and "Quick add" in page
+    assert "Left today" in page and "Quick add" not in page and "Add meal" in page
     # on Fold and phone the right third opens from the info key as a drawer
     assert 'data-side-toggle aria-controls="meals-side"' in page and "data-side-close" not in page
     prev = (today - timedelta(days=1)).isoformat()

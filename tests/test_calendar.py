@@ -729,6 +729,60 @@ def test_week_splits_timed_days_and_lays_all_day_across(user):
     assert row == [("Leave", 4, 6, False), ("Trip", 7, 9, True)]
 
 
+def test_week_overlaps_sit_side_by_side_or_stepped_in(user):
+    """8 Dec: stickers that start within half an hour of each other sit side by side; one
+    that starts later inside another steps in (and casts a shadow edge), so none is hidden."""
+    from trackers.calendar.models import Calendar
+    from trackers.calendar.page import _grid
+
+    tz = timezone.get_current_timezone()
+
+    def add(title, h, m, mins):
+        s = datetime(2026, 12, 10, h, m, tzinfo=tz)
+        Event.objects.create(
+            calendar=Calendar.default(),
+            user=user,
+            title=title,
+            start=s,
+            end=s + timedelta(minutes=mins),
+        )
+
+    add("Work", 9, 0, 510)
+    add("Dentist", 10, 0, 30)
+    add("Follow up", 10, 15, 45)
+    add("Gym", 18, 0, 60)
+    g = _grid(MON, list(services.between(MON, MON + timedelta(days=6))), {}, MON, NOW, False, set())
+    lay = {b["e"].title: (b["lane"], b["lanes"], b["indent"]) for b in g["cols"][3]["blocks"]}
+    assert lay == {
+        "Work": (0, 1, 0),
+        "Dentist": (0, 2, 1),
+        "Follow up": (1, 2, 1),
+        "Gym": (0, 1, 0),
+    }
+
+
+def test_week_sharpie_sits_on_the_edge_it_points_past(logged_in, user):
+    """Ben, 8 Dec: the /\\ or \\/ with its time goes at the top or bottom of the sticker."""
+    from trackers.calendar.models import Calendar
+
+    tz = timezone.get_current_timezone()
+    for title, h, mins in [("Early flight", 5, 150), ("Late hike", 21, 150)]:
+        s = datetime(2026, 12, 10, h, 30, tzinfo=tz)
+        Event.objects.create(
+            calendar=Calendar.default(),
+            user=user,
+            title=title,
+            start=s,
+            end=s + timedelta(minutes=mins),
+        )
+    page = logged_in.get(reverse("calendar:agenda") + "?week=2026-12-07").content.decode()
+    early = page.split("Early flight")[0].rsplit("cal-block", 1)[1]
+    assert 'cal-offrow"><span class="sr-only">05:30</span><span class="cal-offmark"' in early
+    late = page.split("Late hike")[1].split("</a>")[0]
+    mark = '<span class="cal-offmark" title="Runs past 23:00"><b>0000</b>'
+    assert '<span class="cal-offrow is-down">' + mark in late
+
+
 def test_dashboard_card_shows_the_next_ones_as_stickers(logged_in, user):
     """Ben picked C (8 Dec): the next three events (gym left to the lamps) as sticky notes."""
     from trackers.calendar.categories import get_or_make
