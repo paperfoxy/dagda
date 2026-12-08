@@ -119,6 +119,23 @@ def test_entries_tab_adds_nothing_to_the_bell(logged_in, enqueue):
     assert state["busy"] is True and "ran 5k" in state["entries_html"]
 
 
+def test_processing_indicator_left_of_the_wordmark(logged_in, enqueue):
+    # Ben, 8 Dec: the little CRT left of Dagda shows while brigit has an entry in hand,
+    # not while it waits on a question. It opens the bell drawer (on Entries, in dagda.js).
+    idle = logged_in.get(reverse("dashboard")).content.decode()
+    key = re.search(r'<button[^>]*data-proc[^>]*>', idle).group(0)
+    assert "is-busy" not in key and "data-q-open" in key
+    assert idle.index("data-proc") < idle.index('class="brand"')
+    entry = enqueue("ran 5k")
+    key = re.search(r'<button[^>]*data-proc[^>]*>', logged_in.get(reverse("dashboard")).content.decode()).group(0)
+    assert "is-busy" in key
+    job = entry.jobs.get()
+    job.status = Job.Status.NEEDS_INPUT
+    job.save()
+    key = re.search(r'<button[^>]*data-proc[^>]*>', logged_in.get(reverse("dashboard")).content.decode()).group(0)
+    assert "is-busy" not in key
+
+
 def test_bell_state_entries_signature_moves_with_the_work(logged_in, enqueue):
     entry = enqueue("ran 5k")
     before = logged_in.get(reverse("bell_state")).json()["entries"]

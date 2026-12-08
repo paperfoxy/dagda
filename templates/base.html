@@ -24,7 +24,7 @@
     </div>
     {% if user.is_authenticated %}
       <nav class="hdr-apps hdr-apps-l" aria-label="Apps">{% for app in apps_left %}{% include "includes/header_app.html" %}{% endfor %}</nav>
-      <a class="brand" href="{% url 'dashboard' %}" title="Dashboard" aria-label="Dagda: dashboard"{% if on_dashboard %} aria-current="page"{% endif %}>{% include "brand/wordmark.svg" %}</a>
+      <div class="brand-wrap">{% include "includes/proc.html" %}<a class="brand" href="{% url 'dashboard' %}" title="Dashboard" aria-label="Dagda: dashboard"{% if on_dashboard %} aria-current="page"{% endif %}>{% include "brand/wordmark.svg" %}</a></div>
       <nav class="hdr-apps hdr-apps-r" aria-label="More apps">{% for app in apps_right %}{% include "includes/header_app.html" %}{% endfor %}</nav>
     {% else %}
       <a class="brand" href="{% url 'dashboard' %}">{% include "brand/wordmark.svg" %}</a>

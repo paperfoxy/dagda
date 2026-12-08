@@ -423,11 +423,13 @@ document.addEventListener("change", (e) => {
 (() => {
   const panel = () => document.getElementById("qpanel");
   const csrf = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] || document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+  // The processing indicator left of the wordmark: on while brigit has an entry in hand.
+  const setProc = (on) => document.querySelectorAll("[data-proc]").forEach((b) => b.classList.toggle("is-busy", on));
   const setBell = () => {
     const c = document.querySelector("[data-q-count]"); if (!c) return;
     const q = parseInt(document.querySelector("[data-q-n]")?.textContent) || 0, a = parseInt(c.dataset.alerts) || 0;
     c.textContent = q + a; c.hidden = !(q + a);
-    document.querySelectorAll("[data-q-open]").forEach((b) => b.classList.toggle("has-alert", !!(q + a)));
+    document.querySelectorAll("[data-q-open]:not([data-proc])").forEach((b) => b.classList.toggle("has-alert", !!(q + a)));
   };
   const markRead = (p) => {
     const c = document.querySelector("[data-q-count]");
@@ -441,6 +443,7 @@ document.addEventListener("change", (e) => {
     const opener = e.target.closest("[data-q-open]");
     if (opener) {
       if (opener.dataset.qFocus) p.dataset.tab = "questions";
+      if ("proc" in opener.dataset) p.dataset.tab = "entries";
       p.showModal(); p.classList.add("is-in");
       if (p.dataset.tab === "alerts") markRead(p);
       // From an entry page's question: that question's card, lit up, cursor in its answer line.
@@ -509,13 +512,14 @@ document.addEventListener("change", (e) => {
       if (live && window.htmx && !live.querySelector(":focus")) htmx.ajax("GET", live.dataset.liveUrl, { target: "#dashboard-live", swap: "outerHTML" });
     }
     busy = !!s.busy;
+    setProc(busy);
     setBell();
   };
   // Every 8 s; every 3 s while brigit has something in hand, so the Entries tab keeps up.
   let busy = !!document.querySelector("#qe-list .qp-lamp.is-busy"), last = 0;
   setInterval(() => { const now = Date.now(); if (now - last >= (busy ? 3000 : 8000) - 100) { last = now; poll(); } }, 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
-  document.addEventListener("dagda:logged", () => { busy = true; setTimeout(poll, 600); });
+  document.addEventListener("dagda:logged", () => { busy = true; setProc(true); setTimeout(poll, 600); });
 })();
 
 /* Recipe rating: picking a star lights it and those before it, and the LCD score follows. */
@@ -965,4 +969,81 @@ document.addEventListener("click", (e) => {
   document.addEventListener("focusin", () => setTimeout(update, 50));
   document.addEventListener("focusout", () => setTimeout(update, 50));
   update();
+})();
+
+/* Processing indicator (Ben, 8 Dec): pixel cubes in the little square CRT left of the
+   wordmark, three animations in turn while it shows. 1 rain: cubes drop in from the top one
+   after another, filling the rows from the bottom. 2 spiral: cubes come in from the sides,
+   round the edge and inwards. 3 columns: cubes come in from the sides, building columns out
+   from the centre. Each fills the screen, holds, then fades, and the next begins. */
+(() => {
+  const N = 5;
+  const all = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) all.push({ r, c });
+  const rain = () => {
+    const out = [];
+    for (let r = N - 1; r >= 0; r--) for (let c = 0; c < N; c++) out.push({ r, c, from: "top" });
+    return out;
+  };
+  const spiral = () => {
+    const out = []; let t = 0, b = N - 1, l = 0, rt = N - 1;
+    while (t <= b && l <= rt) {
+      for (let c = l; c <= rt; c++) out.push({ r: t, c, from: "left" });
+      for (let r = t + 1; r <= b; r++) out.push({ r, c: rt, from: "top" });
+      if (t < b) for (let c = rt - 1; c >= l; c--) out.push({ r: b, c, from: "right" });
+      if (l < rt) for (let r = b - 1; r > t; r--) out.push({ r, c: l, from: "bottom" });
+      t++; b--; l++; rt--;
+    }
+    return out;
+  };
+  const columns = () => {
+    const mid = (N - 1) / 2, out = [];
+    const cols = [...Array(N).keys()].sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b);
+    // Paired columns either side of the centre build together, a cube from each side in turn.
+    for (let i = 0; i < cols.length; ) {
+      const pair = cols[i + 1] !== undefined && Math.abs(cols[i + 1] - mid) === Math.abs(cols[i] - mid) ? [cols[i], cols[i + 1]] : [cols[i]];
+      for (let r = N - 1; r >= 0; r--) pair.forEach((c, k) => out.push({ r, c, from: c < mid || (c === mid && r % 2) ? "left" : "right" }));
+      i += pair.length;
+    }
+    return out;
+  };
+  const shows = [rain, spiral, columns];
+  const slow = matchMedia("(prefers-reduced-motion: reduce)").matches ? 2 : 1;
+  const run = (btn) => {
+    const scr = btn.querySelector(".proc-scr"); if (!scr || scr.dataset.on) return;
+    scr.dataset.on = "1";
+    const size = scr.clientWidth, cell = size / N, cube = Math.max(2, Math.round(cell - 1));
+    scr.style.setProperty("--cube", cube + "px");
+    const pad = (cell - cube) / 2, cubes = {};
+    all.forEach(({ r, c }) => {
+      const i = document.createElement("i"); i.className = "pc";
+      i.style.left = c * cell + pad + "px"; i.style.top = r * cell + pad + "px";
+      scr.append(i); cubes[r + "," + c] = i;
+    });
+    let n = 0;
+    const once = async () => {
+      if (!btn.classList.contains("is-busy") || document.hidden) { delete scr.dataset.on; scr.replaceChildren(); return; }
+      const order = shows[n++ % shows.length]();
+      const step = 70 * slow, fly = 260 * slow;
+      const anims = order.map(({ r, c, from }, k) => {
+        const dx = from === "left" ? -(c + 1) * cell : from === "right" ? (N - c) * cell : 0;
+        const dy = from === "top" ? -(r + 1) * cell : from === "bottom" ? (N - r) * cell : 0;
+        return cubes[r + "," + c].animate(
+          [{ transform: `translate(${dx}px, ${dy}px)`, opacity: 1 }, { transform: "none", opacity: 1 }],
+          { duration: fly, delay: k * step, easing: from === "top" && order[0].from === "top" ? "cubic-bezier(.5,0,1,1)" : "cubic-bezier(.2,.7,.3,1)", fill: "both" });
+      });
+      await anims.at(-1).finished.catch(() => {});
+      await new Promise((ok) => setTimeout(ok, 350 * slow));
+      const fades = Object.values(cubes).map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500 * slow, easing: "ease-out", fill: "both" }));
+      await fades[0].finished.catch(() => {});
+      anims.forEach((a) => a.cancel()); fades.forEach((a) => a.cancel());
+      setTimeout(once, 150);
+    };
+    once();
+  };
+  const check = () => document.querySelectorAll("[data-proc].is-busy").forEach(run);
+  const mo = new MutationObserver(check);
+  document.querySelectorAll("[data-proc]").forEach((b) => mo.observe(b, { attributes: true, attributeFilter: ["class"] }));
+  document.addEventListener("visibilitychange", check);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check); else check();
 })();
