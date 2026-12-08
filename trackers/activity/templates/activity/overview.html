@@ -19,7 +19,7 @@ burned inside). Below, the week's gym sessions and activities as their own cards
         <div class="hm-wrap hm-window">
           <div class="lcd heatmap av-hm av-hm-c" role="img" aria-label="Gym and out and about over the last 12 weeks">
             <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
-            {% for col in heatmap %}<a class="hm-col{% if col.selected %} is-selected{% endif %}" data-week="{{ col.start.isoformat }}" href="{{ col.url }}" hx-get="{{ col.url }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-push-url="true">{% for d in col.days %}<i class="hm{% if d.both %} av-mix hm-{{ d.gym.0 }} fam-{{ d.out.0 }}{% elif d.gym %} hm-{{ d.gym.0 }}{% elif d.out %} oa-hm fam-{{ d.out.0 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}" title="{{ d.date|date:'D j M' }}: {{ d.min }} min"></i>{% endfor %}</a>{% endfor %}
+            {% for col in heatmap %}<a class="hm-col{% if col.selected %} is-selected{% endif %}" data-week="{{ col.start.isoformat }}" href="{{ col.url }}" hx-get="{{ col.url }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-push-url="true">{% for d in col.days %}<i class="hm{% if d.both %} av-mix hm-{{ d.gym.0 }} fam-{{ d.out.0 }}{% elif d.gym %} hm-{{ d.gym.0 }}{% elif d.out %} oa-hm fam-{{ d.out.0 }}{% endif %}{% if d.home %} is-home{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}" title="{{ d.date|date:'D j M' }}: {{ d.min }} min"></i>{% endfor %}</a>{% endfor %}
           </div>
         </div>
         {% include "exercise/_ogham.html" %}

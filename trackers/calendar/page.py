@@ -215,7 +215,8 @@ def _away(day: date, today: date) -> str:
 
 def _side(today: date, now: datetime, week: date, off: set[date]) -> dict:
     """The side third (Ben, 7 Dec): next up as the drawer's two readouts, then the week at a
-    glance (kind dots, busy hours, a gym icon that is planned, done or missed), then sync."""
+    glance (kind dots, busy hours, a gym icon that is planned, done or missed, or a blue
+    house for a session at home), then sync."""
     last = week + timedelta(days=6)
     coming = [e for e in services.between(today, today + timedelta(days=60)) if e.start > now]
     nxt = next((e for e in coming if not e.is_gym), None)
@@ -322,6 +323,9 @@ def _month(first: date, today: date) -> dict:
                     ],
                     "more": max(0, len(notes) - 4),
                     "gym": gyms[d].state,
+                    # at home on a planned gym day: the gym sticker stays, a blue house
+                    # sticker lands half over it (Ben, 8 Dec)
+                    "gym_planned": bool(gyms[d].planned),
                     "gym_e": gym_e,
                     "gym_tilt": _tilt(gym_e.pk if gym_e else 7, d) * 4,
                     # loose placement (Ben, 7 Dec): a % spot in the box, near the middle when alone

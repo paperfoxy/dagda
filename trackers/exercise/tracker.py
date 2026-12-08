@@ -55,6 +55,10 @@ class LogWorkoutArgs(BaseModel):
         default=False,
         description="True only if the person says this is a separate workout from earlier that day",
     )
+    at_home: bool = Field(
+        default=False,
+        description="Only if said",
+    )
 
     @field_validator("start_time")
     @classmethod
@@ -91,6 +95,7 @@ class UpdateWorkoutArgs(BaseModel):
         default=None, ge=0, le=1440, description="New length of the whole workout"
     )
     notes: str | None = Field(default=None, description="New notes, replacing the old ones")
+    at_home: bool | None = None
 
     @field_validator("start_time")
     @classmethod
@@ -179,6 +184,7 @@ def _log_workout(ctx: ToolContext, args: LogWorkoutArgs) -> ToolResult:
         user=ctx.entry.user if ctx.entry else None,
         now=entered,
         new_session=args.new_session,
+        at_home=args.at_home,
     )
     verb = "Logged" if created else "Added to the session:"
     return ToolResult(
@@ -223,6 +229,8 @@ def _update_workout(ctx: ToolContext, args: UpdateWorkoutArgs) -> ToolResult:
         workout.notes = args.notes
     if args.duration_minutes is not None:
         workout.duration_seconds = round(args.duration_minutes * 60) or None
+    if args.at_home is not None:
+        workout.at_home = args.at_home
     workout.save()
     return ToolResult(True, f"Updated {_with_id(workout)}", {"workout_id": workout.pk})
 
@@ -251,7 +259,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Gym"
-    version = "0.36.0"
+    version = "0.37.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     dashboard_inside = "activity"  # Gym sits inside the Activity card
@@ -277,6 +285,8 @@ class ExerciseTracker(Tracker):
 - "3x8 at 60" means three sets of 8 reps at 60 kg: three items in sets.
 - Strength sets are logged here wherever they happened (dumbbells at home too). A \
 walk, run, ride or sport away from the gym is not logged here.
+- Set at_home only when the person says they trained at home. Otherwise it was at the \
+gym: never ask where.
 - For gym cardio (treadmill, exercise bike, rower) use one set with the distance_km \
 and duration_minutes the person gave. If either is missing, call ask_user first, e.g. \
 "How far and how long was the treadmill run?". If they answer only one, log only that \
@@ -315,7 +325,9 @@ automatically. Set new_session only when the person says it was a separate worko
             ),
             Tool(
                 name="update_workout",
-                description="Change a workout's name, date, start time, duration or notes.",
+                description=(
+                    "Change a workout's name, date, start time, duration, notes or at_home."
+                ),
                 args=UpdateWorkoutArgs,
                 handler=_update_workout,
             ),

@@ -2300,6 +2300,25 @@ a.cal-gymst.is-missed { --lit: var(--hol, #ff3b4e); }
 /* Gym sticker anywhere in the box (Ben, 7 Dec): down in the free space under the notes on a
    busy day, nearer the middle when it's the only thing that day. */
 a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: calc(32% + var(--gy, 10) * 1%); }
+/* At home (Ben, 8 Dec): a session at home doesn't tick gym off. Alone it is a house sticker
+   lit blue from behind; on a planned gym day a second, smaller house sticker lands a beat
+   after the gym one, lapping its top right edge. */
+.cal-page, .cal-ev, .cld { --k-home: #4aa8ff; }
+a.cal-gymst.is-home { --lit: var(--k-home, #4aa8ff); color: #0b0d0a; background: rgba(255,255,255,.06);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.42), 0 1px 1px rgba(0,0,0,.35); }
+a.cal-gymst.is-home::before, .cal-homest::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 25px; height: 25px; border-radius: 50%;
+  transform: translate(calc(-50% + var(--mx, 1px)), calc(-50% + var(--my, -1px)));
+  background: radial-gradient(circle, var(--lit) 0 .9px, transparent 1.2px) 0 0 / 3px 3px, radial-gradient(circle, color-mix(in srgb, var(--lit) 55%, transparent) 0 55%, transparent 75%);
+  -webkit-mask-image: radial-gradient(circle, #000 0 60%, transparent 74%); mask-image: radial-gradient(circle, #000 0 60%, transparent 74%);
+  filter: drop-shadow(0 0 2px var(--lit)); }
+.cal-homest { --lit: var(--k-home, #4aa8ff); position: absolute; z-index: 1; right: -19px; top: -12px; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1rem; color: #0b0d0a; isolation: isolate;
+  background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.42), 0 1px 2px rgba(0,0,0,.4);
+  transform: rotate(calc(var(--tilt, 0) * -.6deg + 9deg)); }
+.cal-wall .cal-homest, .cal-page.is-arriving .cal-homest, .cal-page.is-turning .cal-homest { animation: cal-stick .4s cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(1100ms + var(--n, 0) * 22ms + 260ms); }
+.cal-ggym.is-home { color: var(--k-home); filter: drop-shadow(0 0 6px var(--k-home)); font-size: 1.2rem; }
+.cld-lamp.is-home { color: var(--k-home); text-shadow: 0 0 8px var(--k-home); }
+.cal-evgym.is-home dd, .cal-evgym.is-home dt .ph { color: var(--k-home, #4aa8ff); }
 /* Month change (Ben, 7 Dec): the stickers peel off and vanish (dagda.js holds the turn while
    they go), then the new month's stickers pop in and stick down, one after another. */
 /* Placing a sticker (Ben, 8 Dec: no bounce, it's being put on a screen): it comes down from
@@ -2677,3 +2696,24 @@ body.kb-open .logdock .logdock-card { --rest: 0px; }
 /* three tabs share the drawer's width */
 .qp-tabs { min-width: 0; }
 .qp-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 8px; letter-spacing: .08em; white-space: nowrap; }
+
+/* At home (Ben, 8 Dec): a session at home is still Gym but not a gym visit. A round clear
+   sticker with a house, flat blue (Ben: no shine), goes on its cassette label. */
+:root { --k-home: #4aa8ff; }
+.lc-home { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 1rem; color: #0b0d0a;
+  background: var(--k-home); box-shadow: 0 1px 1px rgba(0,0,0,.3); position: relative; z-index: 1;
+  /* stuck on loosely (Ben, 8 Dec): each label's sticker sits at its own angle and height,
+     some hanging off the band's edge */
+  transform: translate(calc(var(--r, 4) * 2px), calc((var(--r, 4) - 4.5) * 2.6px)) rotate(calc((var(--r, 4) - 4.5) * 7deg)); }
+.lc-band :is(h1, h2) + .lc-home { margin-right: auto; margin-left: 0; }
+/* Heatmap (Ben, 8 Dec, picked B): a day with only home sessions is the outline of its colour */
+.heatmap .hm.is-home { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--cat) !important; }
+/* Edit: where, Gym | Home tape-deck keys in a tray as tall as the boxes beside it, the label
+   stacked on top inside it (Ben, 8 Dec) */
+.we-when:has(.we-where) { grid-template-columns: minmax(0, 1fr) 160px 110px auto; }
+.we-where { display: flex; }
+.we-whereset { flex: 1; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: 6px; padding: 8px 10px; }
+.we-whereset .lcd-label { color: var(--lcd-dim, #8a8170); }
+.we-wherekeys { display: flex; gap: 6px; }
+.we-whereset .cal-cat { padding: 7px 10px 6px; }
+@media (max-width: 760px) { .we-when:has(.we-where) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .we-where { grid-column: 1 / -1; } }

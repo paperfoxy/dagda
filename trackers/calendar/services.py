@@ -203,13 +203,16 @@ def holidays(first: date, last: date) -> set[date]:
 
 @dataclass
 class GymDay:
-    """One calendar day's gym: the planned gym events, the workouts logged, and a state:
-    "done" (a workout was logged), "planned" (still to come), "missed" (planned, the day
-    has gone with no workout), or "" (nothing planned or done)."""
+    """One calendar day's gym: the planned gym events, the workouts logged at the gym and
+    at home, and a state: "done" (a workout at the gym was logged), "home" (only a session
+    at home, Ben 8 Dec: it doesn't tick gym off, but the day isn't missed either),
+    "planned" (still to come), "missed" (planned, the day has gone with no workout), or ""
+    (nothing planned or done)."""
 
     day: date
     planned: list[Event] = field(default_factory=list)
     workouts: list = field(default_factory=list)
+    home: list = field(default_factory=list)
     state: str = ""
 
 
@@ -236,15 +239,17 @@ def gym_days(first: date, last: date, today: date | None = None) -> dict[date, G
     for w in found.order_by("started_at"):
         day = days.day_of(w.started_at)
         if day in out:
-            out[day].workouts.append(w)
+            (out[day].home if w.at_home else out[day].workouts).append(w)
     for g in out.values():
-        g.state = gym_state(bool(g.planned), bool(g.workouts), g.day, today)
+        g.state = gym_state(bool(g.planned), bool(g.workouts), g.day, today, bool(g.home))
     return out
 
 
-def gym_state(planned: bool, done: bool, day: date, today: date) -> str:
+def gym_state(planned: bool, done: bool, day: date, today: date, home: bool = False) -> str:
     if done:
         return "done"
+    if home:
+        return "home"
     if not planned:
         return ""
     return "missed" if day < today else "planned"

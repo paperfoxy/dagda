@@ -305,6 +305,8 @@ def import_strong(
                     started_at=pw.started_at,
                     duration_seconds=pw.duration_s,
                     notes=pw.notes,
+                    # a Strong routine named "Home ..." was at home (Ben, 8 Dec)
+                    at_home="home" in pw.name.casefold(),
                     source=Source.STRONG,
                     external_key=pw.key,
                 )
