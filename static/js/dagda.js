@@ -859,7 +859,7 @@ document.addEventListener("click", (e) => {
   // days whose colour changes (holiday, today, outside the month) redraw it (Ben, 8 Dec)
   let turning = false, before = [];
   const KEYS = ["is-holiday", "is-today", "is-out"];
-  const cells = (p) => [...p.querySelectorAll(".cal-col, .cal-wcell")];
+  const cells = (p) => [...p.querySelectorAll(".cal-col, .cal-wcell, .cal-ghead .cal-dh")];
   const state = (c) => KEYS.filter((k) => c.classList.contains(k)).join(" ");
   document.addEventListener("htmx:afterSwap", () => {
     if (!turning) return;
