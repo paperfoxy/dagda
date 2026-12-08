@@ -73,11 +73,15 @@
 
     </section>
 
-    {# Make a meal by hand for this day, no brigit (Ben, 8 Dec). #}
+    {# Make a meal by hand for this day, no brigit; and the way to the Foods and Recipes lists (Ben, 8 Dec). #}
     <section class="card sidepanel addpanel">
       <h2>Add meal</h2>
       <p class="muted small">Pick foods and recipes by hand for {% if is_today %}today{% else %}{{ day|date:"D j M" }}{% endif %}, without brigit.</p>
       <a class="btn primary mv-key big addmeal-key" href="{% url 'meals:meal_new' %}?day={{ day|date:'Y-m-d' }}"><i class="ph ph-plus" aria-hidden="true"></i> Add meal</a>
+      <div class="addpanel-keys">
+        <a class="btn mv-key" href="{% url 'meals:food_list' %}"><i class="ph ph-carrot" aria-hidden="true"></i> View foods</a>
+        <a class="btn mv-key" href="{% url 'meals:recipe_list' %}"><i class="ph ph-book-open" aria-hidden="true"></i> View recipes</a>
+      </div>
     </section>
   </aside>
 </div>

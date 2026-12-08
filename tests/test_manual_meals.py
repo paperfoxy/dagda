@@ -187,3 +187,4 @@ def test_new_food_dialog_on_meal_pages_returns_the_food(logged_in):
 def test_day_page_has_the_add_meal_key(logged_in):
     page = logged_in.get(reverse("meals:day", args=[DAY.isoformat()])).content.decode()
     assert reverse("meals:meal_new") + f"?day={DAY.isoformat()}" in page
+    assert reverse("meals:food_list") in page and reverse("meals:recipe_list") in page
