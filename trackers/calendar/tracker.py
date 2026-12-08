@@ -27,6 +27,7 @@ from agent.contract import (
     ToolContext,
     ToolResult,
     Tracker,
+    Widget,
 )
 from agent.dates import FUTURE_DATE_WORDS, WEEKDAYS, AmbiguousDate, resolve_event_date
 from agent.prompts import ALL_DAY, ALL_DAY_RULE
@@ -476,10 +477,52 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.6.0"
+    version = "0.7.0"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 60
+
+    def dashboard_widget(self, request, today) -> Widget:
+        """The Calendar card (Ben picked C, 8 Dec): the next three events as sticky notes with
+        their countdowns, then this week's gym lamps (planned, done or missed)."""
+        from trackers.activity import page as out_page
+        from trackers.calendar import page
+
+        now = timezone.localtime()
+        week = out_page.week_start(today)
+        last = week + timedelta(days=6)
+        did = page._did(week, last)
+        side = page._side(today, now, week, services.holidays(week, last), did)
+        ahead = [
+            e
+            for e in services.between(today, today + timedelta(days=60))
+            if e.end > now and e.kind != "gym"
+        ]
+        # the next three, where events that clash share one row, laid side by side and
+        # lapping each other; they don't count towards the three (Ben, 8 Dec)
+        rows: list[list] = []
+        for e in ahead:
+            if rows and any(e.start < c.end and c.start < e.end for c in rows[-1]):
+                rows[-1].append(e)
+            elif len(rows) < 3:
+                rows.append([e])
+            else:
+                break
+
+        def note(e):
+            return {
+                "e": e,
+                "away": page._away(e.first_day, today) if e.first_day > today else "today",
+                "tilt": page._tilt(e.pk, e.first_day) // 2,
+            }
+
+        return Widget(
+            template="calendar/_widget.html",
+            url=reverse("calendar:agenda"),
+            period="Next up",
+            context={"glance": side["glance"], "rows": [[note(e) for e in r] for r in rows]},
+        )
+
     description = (
         "Calendar: appointments and plans at a date and time, usually still to come "
         '("dentist Tuesday 3pm", "dinner at Sam\'s Friday", "gym tomorrow 6pm"), moving '

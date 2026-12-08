@@ -510,6 +510,10 @@ answered from it. Undoing a cancel on the History page brings the event back.
 - An event that clashes with another is still added; brigit names the clash.
 - Dates here are calendar dates, not Dagda days.
 
+The dashboard Calendar card shows the next three events as sticky notes with their countdowns
+(anything clashing with them shows too, lapped over the note it clashes with), and a row of
+gym lamps for the week: dim when planned, green when done, red when missed.
+
 The Calendar page (`/calendar/`, in the Dagda menu) shows a week at a time (or a month, with
 the tape-deck Week/Month switch: laid out like a wall calendar in an LCD window, a row per
 weekday and a column per week, events stuck on as handwritten sticky notes that peel off and

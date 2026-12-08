@@ -2038,9 +2038,9 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 .bd-strack .bd-sbar.bd-snap { background: var(--bd-sleep); opacity: .35; }
 .bd-sh .bd-snaph { display: block; font-size: .62rem; opacity: .8; white-space: nowrap; }
 /* Calendar page (Phase 7, Ben picked the week grid, 7 Dec) and event pages. Kind colours glow on the LCD. */
-.cal-page, .cal-ev { --k-appointment: #ffb340; --k-social: #ff3ea8; --k-work: #6f8cff; --k-gym: #9dff3b; --k-travel: #2ff5e3; --k-other: #d8c8a8; }
-:is(.cal-page, .cal-ev) .k-appointment { --kc: var(--k-appointment); } :is(.cal-page, .cal-ev) .k-social { --kc: var(--k-social); } :is(.cal-page, .cal-ev) .k-work { --kc: var(--k-work); }
-:is(.cal-page, .cal-ev) .k-gym { --kc: var(--k-gym); } :is(.cal-page, .cal-ev) .k-travel { --kc: var(--k-travel); } :is(.cal-page, .cal-ev) .k-other { --kc: var(--k-other); }
+.cal-page, .cal-ev, .cld { --k-appointment: #ffb340; --k-social: #ff3ea8; --k-work: #6f8cff; --k-gym: #9dff3b; --k-travel: #2ff5e3; --k-other: #d8c8a8; }
+:is(.cal-page, .cal-ev, .cld) .k-appointment { --kc: var(--k-appointment); } :is(.cal-page, .cal-ev, .cld) .k-social { --kc: var(--k-social); } :is(.cal-page, .cal-ev, .cld) .k-work { --kc: var(--k-work); }
+:is(.cal-page, .cal-ev, .cld) .k-gym { --kc: var(--k-gym); } :is(.cal-page, .cal-ev, .cld) .k-travel { --kc: var(--k-travel); } :is(.cal-page, .cal-ev, .cld) .k-other { --kc: var(--k-other); }
 .cal-page .day-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
 .cal-grid { padding: 6px 8px 10px; font-family: var(--font); color: var(--lcd-fg); }
 .cal-ghead, .cal-allday { display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 3px; }
@@ -2118,7 +2118,7 @@ a.cal-ticket:hover { border-color: var(--kc); }
 .cal-fwhen:has([data-cal-allday]:checked) .cal-timed { display: none !important; }
 .cal-allkey { align-self: center; }
 /* Holidays (Ben, 7 Dec): weekends plus marked weekdays; day names in the holiday colour */
-.cal-page { --hol: #ff3b4e; }
+.cal-page, .cld { --hol: #ff3b4e; }
 .cal-dhform { margin: 0; display: contents; }
 .cal-ghead button.cal-dh { all: unset; box-sizing: border-box; display: block; text-align: center; font-size: .78rem; color: var(--lcd-dim); padding: 2px 0 4px; cursor: pointer; border-radius: 4px; }
 .cal-ghead button.cal-dh:focus-visible { outline: 2px solid var(--lcd-fg); }
@@ -2238,9 +2238,9 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 
 /* Stickers (Ben, 7 Dec, from his wall calendar): events are pastel sticky notes with a
    faint grid, a marker hand and a small slant (--tilt, tenths of a degree, from page.py). */
-.cal-page { --st-appointment: #ffcf96; --st-social: #ffb8cb; --st-work: #b4c2ff; --st-gym: #c9f19b; --st-travel: #a5e9e1; --st-other: #fff0a8; --marker: "Permanent Marker", "Comic Sans MS", cursive; }
-.cal-page .k-appointment { --st: var(--st-appointment); } .cal-page .k-social { --st: var(--st-social); } .cal-page .k-work { --st: var(--st-work); }
-.cal-page .k-gym { --st: var(--st-gym); } .cal-page .k-travel { --st: var(--st-travel); } .cal-page .k-other { --st: var(--st-other); }
+.cal-page, .cld { --st-appointment: #ffcf96; --st-social: #ffb8cb; --st-work: #b4c2ff; --st-gym: #c9f19b; --st-travel: #a5e9e1; --st-other: #fff0a8; --marker: "Permanent Marker", "Comic Sans MS", cursive; }
+:is(.cal-page, .cld) .k-appointment { --st: var(--st-appointment); } :is(.cal-page, .cld) .k-social { --st: var(--st-social); } :is(.cal-page, .cld) .k-work { --st: var(--st-work); }
+:is(.cal-page, .cld) .k-gym { --st: var(--st-gym); } :is(.cal-page, .cld) .k-travel { --st: var(--st-travel); } :is(.cal-page, .cld) .k-other { --st: var(--st-other); }
 a.cal-sticker { display: block; box-sizing: border-box; text-decoration: none; color: #2a2522; font-family: var(--marker); font-weight: 400; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase;
   background-color: var(--st);
   background-image: linear-gradient(color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px);
@@ -2456,3 +2456,24 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .cal-block.cal-sticker { display: flex; flex-direction: column; }
 .cal-block.cal-sticker .cal-btl { margin-block: auto; padding-left: var(--tx, 0); rotate: var(--tt, 0deg); transform-origin: left center; }
 .cal-block.cal-sticker .cal-bl { flex: none; }
+/* Dashboard Calendar card (Ben picked C, 8 Dec): the next three stickers, then the week's gym lamps */
+.cld { display: flex; flex-direction: column; gap: 8px; flex: 1; --marker: "Permanent Marker", "Comic Sans MS", cursive; }
+.cld a:not(.cal-sticker) { color: inherit; text-decoration: none; }
+.cld .cal-sticker, .cld .cal-sticker * { text-shadow: none; filter: none; }
+.cld-notes { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; font-family: var(--font); }
+a.cld-note { display: block; padding: 7px 10px 8px; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cld-row { display: flex; min-width: 0; }
+.cld-row:nth-child(2) { margin-left: 18px; } .cld-row:nth-child(3) { margin-left: 6px; margin-right: 12px; }
+.cld-row a.cld-note { flex: 1 1 0; min-width: 0; position: relative; }
+/* clashes share a row, side by side, each lapping over the one before (Ben, 8 Dec) */
+.cld-row.is-clash a.cld-note + a.cld-note { margin-left: -22px; box-shadow: -3px 2px 5px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.35); }
+.cld-row.is-clash a.cld-note { z-index: calc(1 + var(--i, 0)); transform: rotate(calc(var(--tilt, 0) * .1deg + (var(--i, 0) - .5) * 2deg)); }
+.cld-nw { display: block; font-family: var(--font); font-weight: 700; font-size: .72rem; text-transform: none; opacity: .7; }
+.cld-nl { display: block; font-family: var(--font); font-size: .72rem; text-transform: none; opacity: .7; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+.cld-empty { margin: auto 0; color: var(--lcd-dim); font-size: .85rem; }
+.cld-lamps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cld-lamp { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0 3px; border-radius: 6px; background: var(--lcd-bg, #141712); color: color-mix(in srgb, var(--lcd-fg) 25%, transparent); font-size: 1rem; }
+.cld-lamp small { font-size: .62rem; color: var(--lcd-dim); font-weight: 700; }
+.cld-lamp.is-today { outline: 1px solid color-mix(in srgb, var(--lcd-fg) 35%, transparent); }
+.cld-lamp.is-holiday small { color: var(--hol); }
+.cld-lamp.is-planned { color: var(--lcd-dim); } .cld-lamp.is-done { color: var(--k-gym); text-shadow: 0 0 8px var(--k-gym); } .cld-lamp.is-missed { color: var(--hol); text-shadow: 0 0 6px var(--hol); }
