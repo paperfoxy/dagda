@@ -525,6 +525,7 @@ def bell_state(request: HttpRequest) -> JsonResponse:
             "questions": [q.pk for q in questions],
             "entries": entries["entries_sig"],
             "busy": entries["entries_busy"],
+            "running": entries["entries_running"],
             "entries_html": render(
                 request, "journal/_qpanel_entries.html", entries
             ).content.decode(),

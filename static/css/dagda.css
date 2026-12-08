@@ -2741,17 +2741,14 @@ body.kb-open .logdock .logdock-card { --rest: 0px; }
 @media (min-width: 1200px) { .we-foot.is-narrow .fe-keys, .we-foot.is-narrow:has(> .fe-keys:only-child), .fe-keys.is-narrow, .btn.is-narrow { display: none; } }
 @media (max-width: 1199px) { .we-sidekeys { display: none; } }
 
-/* Processing indicator (Ben, 8 Dec): a little square CRT left of the wordmark, shown while
-   brigit has an entry in hand (queued or running; not while it waits on a question). Pixel
-   cubes play three animations in turn (dagda.js): rain, spiral, columns from the centre. The
-   wrap keeps the same room on both sides so the wordmark stays centred, shown or not.
-   Tap opens the bell drawer on Entries. */
+/* Processing screen (Ben, 8 Dec): a little square CRT left of the wordmark, always there.
+   Pixel cubes play three animations in turn (dagda.js) only while brigit is running a job:
+   rain, spiral, columns from the centre. The wrap keeps the same room on both sides so the
+   wordmark stays centred. Tap opens the bell drawer on Entries. */
 .brand-wrap { --proc: 36px; position: relative; display: flex; align-items: center; justify-content: center; padding: 0 calc(var(--proc) + 8px); }
 button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: var(--proc); height: var(--proc); padding: 0; margin: calc(var(--proc) / -2) 0 0;
-  border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer;
-  opacity: 0; visibility: hidden; transform: scale(.8); transition: opacity .35s, transform .35s, visibility 0s .35s; }
-button.proc.is-busy { opacity: 1; visibility: visible; transform: none; transition: opacity .35s, transform .35s cubic-bezier(.3,1.6,.5,1); }
-/* The screen's inside is exactly 5 cells of 6px, lined up with the 3px CRT raster. */
+  border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer; }
+/* Inside is exactly 5 cells of 6px, lined up with the 3px CRT raster: a cube covers 2x2 dots. */
 .proc-scr.lcd { position: relative; display: block; box-sizing: content-box; width: 30px; height: 30px; padding: 0; overflow: hidden; border-radius: 5px; }
 .proc-scr .pc { position: absolute; width: var(--cube); height: var(--cube); border-radius: 1px; opacity: 0;
   background: var(--lcd-fg); box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.35), 0 0 4px color-mix(in srgb, var(--lcd-fg) 70%, transparent); }
