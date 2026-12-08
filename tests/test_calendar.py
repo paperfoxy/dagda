@@ -775,4 +775,4 @@ def test_dashboard_card_lays_clashes_side_by_side(logged_in, user):
         s += timedelta(days=step)
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert page.count('class="cld-row') == 10 and page.count("cld-row is-clash") == 1
-    assert "Call mum" in page and "E8" in page and "E9" not in page
+    assert "Call mum" in page and ">E8<" in page and ">E9<" not in page  # a token can hold E9
