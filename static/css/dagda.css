@@ -2320,6 +2320,14 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .cal-page.is-switching :is(.cal-grid, .cal-wgrid) > :not(a) { animation: cal-lcd-clear .3s .15s ease-in forwards; }
 .cal-page.is-arriving a.cal-sticker { animation-delay: calc(640ms + var(--n, 0) * 22ms); }
 .cal-page.is-peeling a.cal-sticker { animation: cal-peel .32s ease-in forwards; animation-delay: calc(var(--n, 0) * 5ms); pointer-events: none; }
+/* Turning the month (Ben, 8 Dec): the date numbers redraw like an old LCD. The old ones
+   fade slowly away while the stickers peel; the new ones come up faint and settle, a row at a
+   time from the top. */
+@keyframes cal-num-out { to { opacity: .08; filter: blur(.5px); } }
+@keyframes cal-num-in { 0% { opacity: 0; filter: blur(.6px); } 35% { opacity: .35; } 100% { opacity: 1; filter: none; } }
+.cal-page.is-peeling:not(.is-switching) .cal-wnum { animation: cal-num-out .38s ease-in forwards; }
+.cal-wall .cal-wnum { animation: cal-num-in .5s calc(var(--r, 0) * 55ms) steps(6, end) backwards; }
+@media (prefers-reduced-motion: reduce) { .cal-wall .cal-wnum, .cal-page.is-peeling .cal-wnum { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .cal-page a.cal-sticker, .cal-page.is-peeling a.cal-sticker, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid) > * { animation: none; display: revert; } .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after { content: none; } }
 @media (max-width: 640px) { .cal-viewkeys { display: none; } }
 /* Week/Month switch (Ben, 7 Dec picked B): tape-deck piano keys. */

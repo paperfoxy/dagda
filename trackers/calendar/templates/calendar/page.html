@@ -30,7 +30,7 @@ Side third: today, next up, gym days this week, sync and other calendars.
                 <div class="cal-wcell{% if not c.in %} is-out{% endif %}{% if c.today %} is-today{% endif %}{% if c.holiday %} is-holiday{% endif %}">
                   {% if c.in %}
                     <div class="cal-wtop">
-                      <a class="cal-wnum" href="{{ c.week_url }}" title="Open the week of {{ c.day|date:'j F' }}">{{ c.day.day }}</a>
+                      <a class="cal-wnum" style="--r: {{ forloop.parentloop.counter0 }}" href="{{ c.week_url }}" title="Open the week of {{ c.day|date:'j F' }}">{{ c.day.day }}</a>
                     </div>
                     {% if c.gym %}<a class="cal-sticker cal-gymst{% if not c.shown %} is-alone{% endif %} is-{{ c.gym }} k-gym" style="--tilt: {{ c.gym_tilt }}; --gx: {{ c.gym_dx }}; --gy: {{ c.gym_dy }}; --mx: {{ c.gym_mx }}px; --my: {{ c.gym_my }}px; --n: {{ c.day.day }}" title="Gym {{ c.gym }}" {% if c.gym_e %}data-cal-open href="{% url 'calendar:event' c.gym_e.pk %}{% if c.gym_e.rrule %}?on={{ c.day|date:'Y-m-d' }}{% endif %}"{% else %}href="{{ c.week_url }}"{% endif %}><span class="{% if c.gym == 'done' %}ph-fill{% else %}ph{% endif %} ph-barbell" aria-hidden="true"></span></a>{% endif %}
                     <div class="cal-wstick">
