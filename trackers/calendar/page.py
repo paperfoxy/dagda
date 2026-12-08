@@ -102,8 +102,8 @@ def _grid(
             early, late = ra < lo * 60, rz > hi * 60
             if multi:
                 a, z = max(a, lo * 60), min(z, hi * 60)
-                if z - a < 40:  # all of this day's part is outside the hours shown
-                    a, z = (lo * 60, lo * 60 + 40) if z <= lo * 60 + 40 else (hi * 60 - 40, hi * 60)
+                if z - a < 80:  # room for the whole sticker (Ben, 8 Dec)
+                    a, z = (a, a + 80) if a < hi * 60 - 80 else (hi * 60 - 80, hi * 60)
                 mins = z - a
             else:
                 mins = min(max(e.minutes, 55), span)  # a sticker needs room for its words

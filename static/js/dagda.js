@@ -865,7 +865,7 @@ document.addEventListener("click", (e) => {
   const edges = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--pa", `${Math.floor(Math.random() * 360)}deg`));
   // turning the week (Ben, 8 Dec): the new week's stickers go on once the swap lands
   // days whose colour changes (holiday, today, outside the month) redraw it (Ben, 8 Dec)
-  let turning = false, arriving = false, strip = null, before = [], names = [];
+  let turning = false, arriving = false, rehour = false, strip = null, before = [], names = [];
   const roll = (p, was) => {
     const drum = p.querySelector("nav[data-drum] .drum"), days = drum && drum.querySelector(".days");
     if (!days) return;
@@ -885,6 +885,12 @@ document.addEventListener("click", (e) => {
   // a day name only changes colour for a holiday; today just lights the column (Ben, 8 Dec)
   const state = (c) => KEYS.filter((k) => c.classList.contains(k) && (k === "is-holiday" || !c.classList.contains("cal-dh"))).join(" ");
   document.addEventListener("htmx:afterSwap", () => {
+    if (rehour) {
+      rehour = false;
+      const p = page();
+      if (p) { number(p); p.classList.add("is-hourdraw"); }
+      return;
+    }
     if (arriving) {
       arriving = false;
       const p = page();
@@ -925,7 +931,8 @@ document.addEventListener("click", (e) => {
     ev.preventDefault(); ev.stopImmediatePropagation();
     number(p); edges(p); p.classList.add("is-peeling");
     // the 24h key redraws the grid like a switch: stickers off, LCD redrawn, new ones on (Ben, 8 Dec)
-    if (view || hours) p.classList.add("is-switching");
+    if (view) p.classList.add("is-switching");
+    if (hours) p.classList.add("is-rehour");  // only the hours and their lines redraw
     a.closest(".vs")?.classList.add("is-flip");
     if (hours) a.classList.toggle("is-down");
     const swap = view || hours;
@@ -933,7 +940,8 @@ document.addEventListener("click", (e) => {
     setTimeout(() => {
       // swapped in place, no reload (Ben, 8 Dec); the other view redraws on arrival
       if (swap && window.htmx) {
-        arriving = true;
+        if (view) arriving = true;
+        else rehour = true;
         // the drum's segments are pushed out by the other view's coming in (Ben, 8 Dec):
         // to the week they come down from above, back to the month up from below
         const old = view && p.querySelector("nav[data-drum] .days");

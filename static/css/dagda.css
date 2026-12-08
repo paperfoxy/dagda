@@ -2378,14 +2378,14 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
    time from the top. */
 @keyframes cal-num-out { to { opacity: .08; filter: blur(.5px); } }
 @keyframes cal-num-in { 0% { opacity: 0; filter: blur(.6px); } 35% { opacity: .35; } 100% { opacity: 1; filter: none; } }
-.cal-page.is-peeling:not(.is-switching) .cal-wnum { animation: cal-num-out .38s ease-in forwards; }
+.cal-page.is-peeling:not(.is-switching, .is-rehour) .cal-wnum { animation: cal-num-out .38s ease-in forwards; }
 .cal-wall .cal-wnum { animation: cal-num-in .5s calc(var(--r, 0) * 55ms) steps(6, end) backwards; }
 @media (prefers-reduced-motion: reduce) { .cal-wall .cal-wnum, .cal-page.is-peeling .cal-wnum { animation: none; } }
 /* Turning the week (Ben, 8 Dec): the dates fade out and redraw left to right (a day name only when its colour changes),
    and a day whose colour changes (holiday, today, outside the month) is redrawn top-down in
    line bands, the old colour giving way to the new one, like an old LCD. */
 .cal-ghead .cal-dn { display: inline-block; }
-.cal-page.is-peeling:not(.is-switching) .cal-ghead .cal-dn { animation: cal-num-out .38s ease-in forwards; }
+.cal-page.is-peeling:not(.is-switching, .is-rehour) .cal-ghead .cal-dn { animation: cal-num-out .38s ease-in forwards; }
 .cal-page.is-turning .cal-ghead .cal-dn { display: inline-block; animation: cal-num-in .5s calc(var(--c, 0) * 55ms) steps(6, end) backwards; }
 .cal-ghead .cal-dh { position: relative; }
 .cal-page.is-turning .cal-ghead .cal-dh.is-recolour > b:not(.cal-dh-was) { display: inline-block; animation: cal-num-in .5s calc(380ms + var(--c, 0) * 55ms) steps(6, end) backwards; }
@@ -2436,5 +2436,17 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 @keyframes cal-ghost-in { from { opacity: 0; } }
 /* a sticker partly or wholly outside 07-23 gets a bold sharpie /\ (earlier) or \/ (later)
    on its right (Ben, 8 Dec) */
-.cal-block.cal-sticker .cal-offmark { position: absolute; right: 5px; top: 50%; translate: 0 -50%; font-family: var(--marker); font-size: 1.25rem; line-height: 1;
-  letter-spacing: -.12em; color: #1c1816; opacity: .85; transform: rotate(-4deg); pointer-events: none; }
+.cal-block.cal-sticker .cal-offmark { position: absolute; right: 5px; top: 50%; translate: 0 -50%; font-family: var(--marker); font-size: 1.6rem; line-height: 1;
+  letter-spacing: -.1em; color: #1c1816; opacity: .9; -webkit-text-stroke: 2.5px #1c1816; paint-order: stroke fill; transform: rotate(-4deg); pointer-events: none; }
+/* 24h (Ben, 8 Dec): only the hour labels and their lines redraw, top down like an old LCD;
+   the stickers peel off first and go back on at their new places */
+.cal-page.is-rehour :is(.cal-hours span, .cal-hline) { animation: cal-num-out .32s ease-in forwards; }
+.cal-page.is-hourdraw :is(.cal-hours span, .cal-hline) { animation: cal-num-in .45s calc(var(--h, 0) * 28ms) steps(6, end) backwards; }
+.cal-page.is-hourdraw a.cal-sticker { animation: cal-stick .4s cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(650ms + var(--n, 0) * 22ms); }
+/* the small keys are the size of the Week/Month keys (Ben, 8 Dec) */
+.cal-didslot.is-short { width: 64px; height: 38px; --slide: 38px; }
+.cal-didslot.is-short .cal-door-l { clip-path: polygon(0 0, 35px 0, 35px 24%, 28px 40%, 28px 60%, 36px 76%, 36px 100%, 0 100%); }
+.cal-didslot.is-short .cal-door-r { clip-path: polygon(35px 0, 100% 0, 100% 100%, 36px 100%, 36px 76%, 28px 60%, 28px 40%, 35px 24%); }
+.cal-didslot.is-short .did-cap i { font-size: 1.15rem; }
+.cal-fullkey .did-cap { font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { .cal-page :is(.cal-hours span, .cal-hline) { animation: none !important; } }
