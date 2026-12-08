@@ -66,7 +66,7 @@ def _header(page):
 
 def test_header_lists_the_apps_either_side_of_dagda(logged_in):
     page = _header(logged_in.get(reverse("meals:today")).content.decode())
-    assert "<details class=\"dropdown appmenu\"" not in page
+    assert '<details class="dropdown appmenu"' not in page
     left = page[page.index("hdr-apps-l") : page.index('class="brand"')]
     right = page[page.index("hdr-apps-r") :]
     for name in ("Calendar", "Meals", "Body"):
