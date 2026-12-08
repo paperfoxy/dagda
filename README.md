@@ -540,7 +540,7 @@ changes the whole series; change one date of a series on the phone.
 **Categories.** There are no built-in categories: every one is yours. brigit asks which
 category a new event is, offering the ones you use most, until a category has been used three
 times; after that it can pick it by itself. A name you type that Dagda hasn't seen makes a
-new category with a colour of its own, as far from the others as it can be. An event can be in
+new category with a colour of its own, as far from the others as it can be. In an event's edit form, type one and press + (or Enter) to make it and latch its key, as many as you like before Save. An event can be in
 several ("Work, Friends"): the first is the main one, shown on top, with the others stuck
 down behind it. Settings → Calendar sync → Category colours changes each colour, renames
 one, or marks it as counting as gym (for the gym lamps). Events from the phone or another
@@ -726,6 +726,7 @@ How the current versions were reached:
 | | Phase 7 | Dashboard card: the next stickers, clashes side by side, gym lamps | 0.7.0 |
 | | Phase 7 | Card LCD fixed height and as many rows as fit; leftmost card; no 24h key on phone | 0.7.1 |
 | | Phase 7 | Custom categories (own colours, gym toggle, several per event, stacked stickers); Category colours page; brigit sorts events that come in uncategorised | 0.8.0 |
+| | Phase 7 | Edit form: a + key makes a new category (with its colour) and latches it, so several can be added before Save | 0.8.1 |
 
 ## Layout
 

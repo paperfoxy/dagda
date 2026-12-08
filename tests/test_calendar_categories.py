@@ -181,3 +181,13 @@ def test_the_edit_form_ticks_several(logged_in):
     e.refresh_from_db()
     assert [c.name for c in e.cats] == ["Gigs", "Friends", "Work"]
     assert categories.top(1)[0].uses == 1
+
+
+def test_the_plus_key_makes_categories_before_save(logged_in):
+    get_or_make("Gigs")
+    html = logged_in.post(reverse("calendar:category_add"), {"name": "running, gigs"}).content
+    html = html.decode()
+    assert 'value="Running" checked' in html and 'value="Gigs" checked' in html
+    assert "--kc: hsl(" in html  # its own colour, before the page knows it
+    assert Category.objects.filter(name="Running").exists()
+    assert Category.objects.count() == 2

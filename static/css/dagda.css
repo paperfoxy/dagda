@@ -2573,3 +2573,7 @@ a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::b
 .cal-page.is-peeling a.cal-sticker.is-multi::after { z-index: -1; background-color: var(--st); --back: color-mix(in srgb, var(--st) 45%, #fffdf6); animation: cal-peel-go .36s cubic-bezier(.5, 0, .8, .6) forwards; animation-delay: calc(var(--n, 0) * 6ms); }
 .cal-page.is-peeling a.cal-sticker.is-multi::before { background-color: var(--st2); --back: color-mix(in srgb, var(--st2) 45%, #fffdf6); animation: cal-peel-go .34s cubic-bezier(.5, 0, .8, .6) forwards; animation-delay: calc(270ms + var(--n, 0) * 6ms); }
 @media (prefers-reduced-motion: reduce) { .cal-page a.cal-sticker.is-multi, .cal-page a.cal-sticker.is-multi::after, .cal-page a.cal-sticker.is-multi::before, .cal-wall a.cal-sticker.is-multi::after { animation: none; } }
+.cal-newrow { display: flex; gap: 8px; align-items: stretch; }
+.cal-newrow .cal-newcat { flex: 1; min-width: 0; }
+.cal-cat.cal-catadd { --kc: #ffb340; border: 0; justify-content: center; min-width: 54px; font-size: 1.3rem; padding: 0 14px; cursor: pointer; align-self: center; height: 44px; }
+.cal-cat.cal-catadd:active { transform: translateY(3px); box-shadow: 0 1px 0 #b9ab8e, 0 1px 2px rgba(0,0,0,.45), inset 0 2px 4px rgba(0,0,0,.18); }

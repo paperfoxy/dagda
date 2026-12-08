@@ -983,3 +983,29 @@ document.addEventListener("click", (e) => {
   document.addEventListener("htmx:afterSettle", fill);
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(fill, 120); });
 })();
+
+/* Event form: the + key beside "new category" makes it now and latches its key, so several
+   can be added before Save (Ben, 8 Dec). Enter in the box does the same. */
+(() => {
+  const csrf = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] || document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+  const add = async (key) => {
+    const box = key.closest(".cal-cats"), input = box.querySelector("[data-cat-new]");
+    const name = input.value.trim();
+    if (!name) { input.focus(); return; }
+    const r = await fetch(key.dataset.catAdd, { method: "POST", headers: { "X-CSRFToken": csrf() }, body: new URLSearchParams({ name }) });
+    if (!r.ok) return;
+    const t = document.createElement("template"); t.innerHTML = await r.text();
+    const set = box.querySelector(".cal-catset");
+    t.content.querySelectorAll(".cal-cat").forEach((made) => {
+      const v = made.querySelector("input").value.toLowerCase();
+      const have = [...set.querySelectorAll("input[name=category]")].find((i) => i.value.toLowerCase() === v);
+      if (have) have.checked = true; else set.append(made);
+    });
+    input.value = "";
+  };
+  document.addEventListener("click", (e) => { const k = e.target.closest("[data-cat-add]"); if (k) { e.preventDefault(); add(k); } });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !e.target.matches("[data-cat-new]")) return;
+    e.preventDefault(); add(e.target.closest(".cal-cats").querySelector("[data-cat-add]"));
+  });
+})();
