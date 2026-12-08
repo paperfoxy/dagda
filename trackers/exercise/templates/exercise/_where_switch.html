@@ -1,9 +1,0 @@
-{% comment %}A slide switch, Gym on the left, Home on the right. On the view page it is its own
-little form and flips the workout straight away; in the edit form it is the at_home box.{% endcomment %}
-{% if post %}<form method="post" action="{% url 'exercise:workout_where' workout.pk %}" class="we-switchform">{% csrf_token %}{% if request.GET.home %}<input type="hidden" name="home" value="{{ request.GET.home }}">{% endif %}<input type="hidden" name="at_home" value="{% if workout.at_home %}false{% else %}true{% endif %}">{% endif %}
-<label class="we-switch{% if post %} is-post{% endif %}" title="Where: gym or home">
-  <span class="we-sw-l"><i class="ph-fill ph-barbell" aria-hidden="true"></i> Gym</span>
-  {% if post %}<button type="submit" class="we-sw-track{% if workout.at_home %} is-home{% endif %}" aria-label="{% if workout.at_home %}Move to the gym{% else %}Move home{% endif %}"><i></i></button>{% else %}<input type="checkbox" name="at_home"{% if on %} checked{% endif %}><span class="we-sw-track" aria-hidden="true"><i></i></span>{% endif %}
-  <span class="we-sw-r"><i class="ph-fill ph-house" aria-hidden="true"></i> Home</span>
-</label>
-{% if post %}</form>{% endif %}

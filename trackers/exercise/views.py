@@ -7,7 +7,7 @@ from django.db import transaction
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods
 
 from dagda import days
 from journal.models import body_weight_kg
@@ -103,18 +103,6 @@ def workout_detail(request, pk):
     weight = body_weight_kg(request.user)
     workout = page.workout_detail(pk, weight, page.categories())
     return render(request, "exercise/workout_detail.html", {"workout": workout, "weight": weight})
-
-
-@require_POST
-def workout_where(request, pk):
-    """Flip a workout between the gym and home from its page (Ben, 8 Dec)."""
-    workout = get_object_or_404(Workout, pk=pk)
-    workout.at_home = request.POST.get("at_home") == "true"
-    workout.save(update_fields=["at_home"])
-    url = workout.get_absolute_url()
-    if request.POST.get("home"):  # the mock switch, kept while Ben picks
-        url += "?home=" + request.POST["home"][:1]
-    return redirect(url)
 
 
 @require_http_methods(["GET", "POST"])

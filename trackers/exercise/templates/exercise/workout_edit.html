@@ -20,18 +20,10 @@ small keys; "+ Set" shows a new row; remove keys on each set and each exercise.
       <label class="lcd fe-box"><span class="lcd-label">day</span><input type="date" name="date" value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" required></label>
       <label class="lcd fe-box me-clock"><span class="lcd-label">start</span><input type="time" name="time" value="{{ form.time.value|time:'H:i'|default:form.time.value }}" required></label>
       <label class="lcd fe-box"><span class="lcd-label">length</span><span class="fe-in"><input type="number" min="0" name="duration_minutes" value="{{ form.duration_minutes.value|default:'' }}" inputmode="numeric"><small>min</small></span></label>
-      {% with v=request.GET.home|default:"a" home=form.at_home.value %}
-        {% if v == "a" %}
-          <div class="we-where" role="radiogroup" aria-label="Where"><span class="lcd-label">where</span><div class="cal-catset we-whereset">
-            <label class="cal-cat" style="--kc: var(--k-gymkey, #9dff3b)"><input type="radio" name="at_home" value="false"{% if not home %} checked{% endif %}><i class="cal-catlamp" aria-hidden="true"></i><i class="ph-fill ph-barbell" aria-hidden="true"></i> Gym</label>
-            <label class="cal-cat" style="--kc: var(--k-home, #4aa8ff)"><input type="radio" name="at_home" value="true"{% if home %} checked{% endif %}><i class="cal-catlamp" aria-hidden="true"></i><i class="ph-fill ph-house" aria-hidden="true"></i> Home</label>
-          </div></div>
-        {% elif v == "b" %}
-          <div class="we-where"><span class="lcd-label">where</span>{% include "exercise/_where_switch.html" with on=home %}</div>
-        {% else %}
-          <div class="we-where"><span class="lcd-label">where</span><label class="key fl-key fe-radio we-homekey"><input type="checkbox" name="at_home"{% if home %} checked{% endif %}><i class="ph-fill ph-house" aria-hidden="true"></i> At home</label></div>
-        {% endif %}
-      {% endwith %}
+      <div class="we-where" role="radiogroup" aria-label="Where"><div class="cal-catset we-whereset"><span class="lcd-label">where</span>
+        <label class="cal-cat" style="--kc: #9dff3b"><input type="radio" name="at_home" value="false"{% if not form.at_home.value %} checked{% endif %}><i class="cal-catlamp" aria-hidden="true"></i><i class="ph-fill ph-barbell" aria-hidden="true"></i> Gym</label>
+        <label class="cal-cat" style="--kc: var(--k-home)"><input type="radio" name="at_home" value="true"{% if form.at_home.value %} checked{% endif %}><i class="cal-catlamp" aria-hidden="true"></i><i class="ph-fill ph-house" aria-hidden="true"></i> Home</label>
+      </div></div>
     </div>
     <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
     {% for field in form %}{% for e in field.errors %}<p class="message error">{{ field.label }}: {{ e }}</p>{% endfor %}{% endfor %}
