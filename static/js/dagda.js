@@ -1029,3 +1029,25 @@ document.addEventListener("click", (e) => {
     if (e.target.closest && e.target.closest(".logdock")) setTimeout(() => set(false), 650);
   });
 })();
+
+// The on-screen keyboard. Marks body.kb-open while it's up over a text box, and where the
+// browser only shrinks the visible area (not the page), sets --kb to the keyboard's height
+// so drawers can sit above it.
+(() => {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const typing = () => document.activeElement && document.activeElement.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, [contenteditable]");
+  let tallest = Math.max(window.innerHeight, vv.height);
+  const update = () => {
+    if (!typing()) tallest = Math.max(window.innerHeight, vv.height);
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    document.documentElement.style.setProperty("--kb", `${kb}px`);
+    document.body.classList.toggle("kb-open", Boolean(typing() && tallest - vv.height > 120));
+  };
+  vv.addEventListener("resize", update);
+  vv.addEventListener("scroll", update);
+  window.addEventListener("resize", update);
+  document.addEventListener("focusin", () => setTimeout(update, 50));
+  document.addEventListener("focusout", () => setTimeout(update, 50));
+  update();
+})();
