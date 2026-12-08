@@ -25,7 +25,7 @@ Side third: today, next up, gym days this week, sync and other calendars.
             {% for row in month.rows %}
               <div class="cal-wday{% if row.0.weekend %} is-holiday{% endif %}">{{ row.0.day|date:"D"|upper }}</div>
               {% for c in row %}
-                <div class="cal-wcell{% if not c.in %} is-out{% endif %}{% if c.today %} is-today{% endif %}{% if c.holiday %} is-holiday{% endif %}">
+                <div class="cal-wcell{% if c.wrap %} is-wrap{% endif %}{% if not c.in %} is-out{% endif %}{% if c.today %} is-today{% endif %}{% if c.holiday %} is-holiday{% endif %}">
                   {% if c.in %}
                     <div class="cal-wtop">
                       <a class="cal-wnum" style="--r: {{ forloop.parentloop.counter0 }}" href="{{ c.week_url }}" title="Open the week of {{ c.day|date:'j F' }}">{{ c.day.day }}</a>

@@ -278,16 +278,24 @@ def _month(first: date, today: date) -> dict:
     start = first - timedelta(days=first.weekday())
     y, m = divmod(first.month, 12)
     next_first = date(first.year + y, m + 1, 1)
-    end = start + timedelta(days=41)  # always six weeks across: the layout never changes
-    events = services.between(start, end)
-    off = services.holidays(start, end)
-    did = _did(start, end)
+    # always five weeks across, the layout never changes (Ben, 8 Dec); a 30th or 31st that
+    # would need a sixth week wraps round into the empty top of the first column
+    end = start + timedelta(days=34)
+    events = services.between(start, start + timedelta(days=41))
+    off = services.holidays(start, start + timedelta(days=41))
+    did = _did(start, start + timedelta(days=41))
     done_days = {d for d, items in did.items() if any(g["icon"] == "barbell" for g in items)}
     tapes, straddles, laid = _laid(events, start, first, next_first - timedelta(days=1))
-    weeks, d = [], start
-    while d <= end:
+    weeks, slot = [], start
+    while slot <= end:
         row = []
         for _ in range(7):
+            later = slot + timedelta(days=35)
+            d = (
+                later
+                if slot < first and (later.year, later.month) == (first.year, first.month)
+                else slot
+            )
             es = sorted(
                 (e for e in events if e.first_day <= d <= e.last_day),
                 key=lambda e: (not e.all_day, e.start),
@@ -322,9 +330,10 @@ def _month(first: date, today: date) -> dict:
                     "gym_my": ((d.toordinal() * 17) % 5 - 2) / 2,
                     "busy_pct": min(100, round(busy / (12 * 60) * 100)),
                     "week_url": f"{reverse('calendar:agenda')}?week={d.isoformat()}",
+                    "wrap": d != slot,
                 }
             )
-            d += timedelta(days=1)
+            slot += timedelta(days=1)
         weeks.append(row)
     rows = [[week[i] for week in weeks] for i in range(7)]
     return {"first": first, "weeks": weeks, "rows": rows, "tapes": tapes, "straddles": straddles}
@@ -348,7 +357,7 @@ def _laid(events, start: date, first: date, last: date) -> tuple[list, list, set
             # straddles the line only when both days sit one above the other in a column
             if e.first_day.weekday() == 6 or a != e.first_day or b != e.last_day:
                 continue
-            col = (a - start).days // 7
+            col = (a - start).days // 7 % 5  # the sixth week wraps to the first
             row = a.weekday()
             straddles.append(
                 {
@@ -367,7 +376,7 @@ def _laid(events, start: date, first: date, last: date) -> tuple[list, list, set
         laid.add(id(e))
         d = a
         while d <= b:
-            col = (d - start).days // 7
+            col = (d - start).days // 7 % 5
             seg_end = min(b, d + timedelta(days=6 - d.weekday()))
             r0, r1 = d.weekday(), seg_end.weekday()
             used = lanes.setdefault(col, [])
