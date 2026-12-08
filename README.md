@@ -124,6 +124,7 @@ git-ignored `.env` file next to `manage.py`.
 | `CALDAV_URL` | empty | Dagda's calendar on the CalDAV server, e.g. `http://docker.lan:5232/ben/dagda/`. Empty: nothing syncs. |
 | `CALDAV_USERNAME` / `CALDAV_PASSWORD` | empty | Radicale login for it. |
 | `CALDAV_SYNC_MINUTES` | `5` | How often the worker syncs the calendar. |
+| `CALDAV_CALENDAR_NAME` | end of `CALDAV_URL` | The calendar's name, in Dagda and on the server (so DAVx⁵ and the phone show it too). Unset: the last part of `CALDAV_URL` with a capital first letter (`.../ben/life/` is "Life"), or "Dagda" if that part is a random id. |
 | `NTFY_TOPIC` | empty | e.g. `dagda`. Both must be set for pushes. |
 | `NTFY_TOKEN` | empty | Access token, if the server needs one (or `NTFY_USER` and `NTFY_PASSWORD`). |
 | `DAGDA_DB_PATH` | `./db.sqlite3` | Keep it outside the checkout in production. |
@@ -578,8 +579,11 @@ Setting it up:
    The calendars live in `radicale/data/`: back that folder up.
 2. **Dagda.** In `.env` set `CALDAV_URL=http://<docker server>:5232/ben/dagda/`,
    `CALDAV_USERNAME=ben` and `CALDAV_PASSWORD`, restart Dagda and the worker, then run
-   `uv run python manage.py calendar_check --create --sync`. It makes the calendar
-   (named "Dagda"), writes and deletes a test event, and sends every event so far.
+   `uv run python manage.py calendar_check --create --sync`. It makes the calendar,
+   writes and deletes a test event, and sends every event so far. The calendar is named
+   after the end of the URL (`.../ben/dagda/` is "Dagda"); set `CALDAV_CALENDAR_NAME` to
+   name it something else. Change either later and restart: the next sync renames it on
+   the server too, and DAVx⁵ picks the new name up on its next refresh.
 3. **Pangolin.** Add an HTTP resource, e.g. `cal.paperfox.uk`, pointing at
    `<docker server>:5232`, and turn Pangolin's own sign-in off for it (or add a Bypass
    Auth rule on path `*`): DAVx⁵ can't get past Pangolin's login page. Radicale's login
@@ -730,6 +734,7 @@ How the current versions were reached:
 | | Phase 7 | Custom categories (own colours, gym toggle, several per event, stacked stickers); Category colours page; brigit sorts events that come in uncategorised | 0.8.0 |
 | | Phase 7 | Edit form: a + key makes a new category (with its colour) and latches it, so several can be added before Save | 0.8.1 |
 | | Phase 7 | brigit is sent every uncategorised event (old ones and ones made here too), not only pulled ones; a failed task is tried again (3 tries); "Leave uncategorised" or unticking every key is never asked again | 0.8.2 |
+| | Phase 7 | The calendar's name comes from .env: `CALDAV_CALENDAR_NAME`, else the end of `CALDAV_URL`; the server copy is renamed to match | 0.11.2 |
 
 ## Layout
 

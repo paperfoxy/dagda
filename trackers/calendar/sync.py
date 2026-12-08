@@ -26,7 +26,7 @@ from icalendar import Calendar as ICal
 from icalendar import Event as IEvent
 from icalendar import vRecur
 
-from trackers.calendar.models import Calendar, Event, PendingDelete
+from trackers.calendar.models import Calendar, Event, PendingDelete, own_calendar_name
 
 logger = logging.getLogger(__name__)
 
@@ -382,6 +382,55 @@ def pull(dav=None) -> int:
     return count
 
 
+# -- the calendar's name ----------------------------------------------------------------------
+
+_named: tuple[str, str] | None = None  # (url, name) last checked on the server here
+
+
+def _xml(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def mkcalendar_body(name: str) -> str:
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<C:mkcalendar xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">'
+        f"<D:set><D:prop><D:displayname>{_xml(name)}</D:displayname></D:prop></D:set>"
+        "</C:mkcalendar>"
+    )
+
+
+def server_name(dav) -> str:
+    """The calendar's display name on the server ("" if it has none)."""
+    import caldav
+
+    return caldav.Calendar(client=dav, url=collection_url()).get_display_name() or ""
+
+
+def ensure_name(dav, force: bool = False) -> bool:
+    """Give the calendar on the server the name from .env (own_calendar_name), so the
+    phone shows the same name as Dagda. Checked once per process and name (a changed .env
+    needs a restart anyway), or every time with force. Returns True if it renamed it."""
+    global _named
+    name = own_calendar_name()
+    if _named == (collection_url(), name) and not force:
+        return False
+    renamed = False
+    if server_name(dav) != name:
+        body = (
+            '<?xml version="1.0" encoding="utf-8"?>'
+            '<D:propertyupdate xmlns:D="DAV:"><D:set><D:prop>'
+            f"<D:displayname>{_xml(name)}</D:displayname>"
+            "</D:prop></D:set></D:propertyupdate>"
+        )
+        r = dav.request(collection_url(), "PROPPATCH", body, {"Content-Type": "application/xml"})
+        if r.status >= 300:
+            raise RuntimeError(f"Naming the calendar failed: {r.status} {r.reason}")
+        renamed = True
+    _named = (collection_url(), name)
+    return renamed
+
+
 # -- a round --------------------------------------------------------------------------------
 
 
@@ -394,6 +443,7 @@ def run(now: datetime | None = None) -> dict:
     home = Calendar.default()
     try:
         dav = client()
+        ensure_name(dav)
         # each push is saved as it lands, so a pull that fails afterwards can't roll back
         # the record of what the server already has (review 5: false conflict alerts)
         pushed = flush(dav)

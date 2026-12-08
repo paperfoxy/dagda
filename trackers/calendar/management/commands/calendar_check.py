@@ -15,12 +15,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from trackers.calendar import sync
-
-MKCALENDAR = (
-    '<?xml version="1.0" encoding="utf-8"?>'
-    '<C:mkcalendar xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">'
-    "<D:set><D:prop><D:displayname>Dagda</D:displayname></D:prop></D:set></C:mkcalendar>"
-)
+from trackers.calendar.models import own_calendar_name
 
 
 class Command(BaseCommand):
@@ -40,10 +35,11 @@ class Command(BaseCommand):
         dav = sync.client()
         r = dav.request(url, "PROPFIND", headers={"Depth": "0"})
         if r.status == 404 and options.get("create"):
-            made = dav.request(url, "MKCALENDAR", MKCALENDAR, {"Content-Type": "application/xml"})
+            body = sync.mkcalendar_body(own_calendar_name())
+            made = dav.request(url, "MKCALENDAR", body, {"Content-Type": "application/xml"})
             if made.status >= 300:
                 raise CommandError(f"Making the calendar failed: {made.status} {made.reason}")
-            self.stdout.write(self.style.SUCCESS("0. Made the Dagda calendar."))
+            self.stdout.write(self.style.SUCCESS(f'0. Made the calendar "{own_calendar_name()}".'))
             r = dav.request(url, "PROPFIND", headers={"Depth": "0"})
         if r.status in (401, 403):
             raise CommandError(f"{r.status}: the username or password was refused.")
@@ -52,6 +48,11 @@ class Command(BaseCommand):
         if r.status >= 300:
             raise CommandError(f"{r.status} {r.reason} from the server.")
         self.stdout.write(self.style.SUCCESS("1. Reached the calendar."))
+        name = own_calendar_name()
+        if sync.ensure_name(dav, force=True):
+            self.stdout.write(self.style.SUCCESS(f'   Renamed it "{name}" to match .env.'))
+        else:
+            self.stdout.write(f'   Named "{name}".')
 
         uid = f"dagda-check-{uuid.uuid4()}"
         href = f"{url}{uid}.ics"

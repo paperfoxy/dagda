@@ -7,7 +7,9 @@ Saturday (Ben, 7 Dec), and brigit asks when a relative day word could mean eithe
 
 from __future__ import annotations
 
+import re
 import uuid
+from urllib.parse import unquote, urlsplit
 
 from django.conf import settings
 from django.db import models
@@ -16,6 +18,22 @@ from django.utils import timezone
 
 def new_uid() -> str:
     return f"{uuid.uuid4()}@dagda"
+
+
+_UUID = re.compile(r"^[0-9a-f]{8}-?([0-9a-f]{4}-?){3}[0-9a-f]{12}$", re.I)
+
+
+def own_calendar_name() -> str:
+    """The name of Dagda's own calendar: CALDAV_CALENDAR_NAME if set, else the last part
+    of CALDAV_URL with a capital first letter (.../ben/life/ is "Life"), else "Dagda".
+    Radicale's web page names calendars it makes with a random id; that gives "Dagda" too."""
+    if settings.CALDAV_CALENDAR_NAME.strip():
+        return settings.CALDAV_CALENDAR_NAME.strip()[:80]
+    path = urlsplit(settings.CALDAV_URL or "").path.rstrip("/")
+    last = unquote(path.rsplit("/", 1)[-1]).strip() if path else ""
+    if not last or _UUID.match(last):
+        return "Dagda"
+    return (last[:1].upper() + last[1:])[:80]
 
 
 class Calendar(models.Model):
@@ -51,7 +69,11 @@ class Calendar(models.Model):
     def default(cls) -> Calendar:
         found = cls.objects.filter(is_default=True).first()
         if found is None:
-            found = cls.objects.create(name="Dagda", is_default=True)
+            found = cls.objects.create(name=own_calendar_name(), is_default=True)
+        elif found.name != (name := own_calendar_name()):
+            # .env changed: the name follows it (Ben, 8 Dec)
+            cls.objects.filter(pk=found.pk).update(name=name)
+            found.name = name
         return found
 
 
