@@ -10,7 +10,7 @@ phone) lists the estimates still to check and the foods you've had most this mon
 <div class="split-layout mv fl">
   <div class="split-main">
   <section class="card mealcard-full"><div class="panel">
-    <h1 class="day-title">Foods <span class="muted small">{{ count }} saved</span></h1>
+    <div class="fl-titlerow"><h1 class="day-title">Foods <span class="muted small">{{ count }} saved</span></h1><a class="key fl-key fl-new" href="{% url 'meals:food_new' %}"><i class="ph ph-plus" aria-hidden="true"></i> New food</a></div>
     <div class="fl-tools">
       <label class="fl-search lcd"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Find a food" data-filter-input aria-label="Find a food"></label>
       <div class="fl-sort" role="group" aria-label="Sort">
@@ -32,7 +32,7 @@ phone) lists the estimates still to check and the foods you've had most this mon
           <tbody>
             {% for food in foods %}
               <tr class="has-stretch" data-filter-item="{{ food.name|lower }}">
-                <td><a class="stretch" href="{% url 'meals:food' food.pk %}">{{ food.name }}</a>{% if food.is_estimate and not food.is_recipe %}<span class="fl-est" title="brigit's estimate">~</span>{% endif %}{% if food.is_recipe %} <span class="fl-tag">recipe</span>{% endif %}<span class="fl-basis">{{ food.basis_label }}</span></td>
+                <td><a class="stretch" href="{% url 'meals:food' food.pk %}">{{ food.name }}</a>{% if food.is_estimate and not food.is_recipe %}<span class="fl-est" title="brigit's estimate">~</span>{% endif %}{% if food.is_recipe %} <span class="fl-tag">recipe</span>{% endif %}{% if food.is_ingredient %} <span class="fl-tag">ingredient</span>{% endif %}<span class="fl-basis">{{ food.basis_label }}</span></td>
                 <td>{{ food.kcal|floatformat:0 }}</td>
                 <td class="c-p">{{ food.protein_g|floatformat:0 }}</td>
                 <td class="c-c">{{ food.carbs_g|floatformat:0 }}</td>

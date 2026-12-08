@@ -90,6 +90,11 @@ class Food(models.Model):
     is_estimate = models.BooleanField(
         default=False, help_text="Values were guessed by the model; correct them once here."
     )
+    is_ingredient = models.BooleanField(
+        default=False,
+        help_text="Only used as an ingredient (oil, flour, stock): never suggested "
+        "to eat on its own.",
+    )
     is_raw = models.BooleanField(
         default=False,
         help_text="Values are for the raw or dry food (e.g. a packet of dry pasta). "

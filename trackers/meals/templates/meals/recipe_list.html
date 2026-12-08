@@ -6,7 +6,7 @@
 {# Every recipe in one LCD table with your latest rating; sort by most had, rating or A-Z. Each opens its recipe page. #}
 <div class="mv fl rl">
   <section class="card mealcard-full"><div class="panel">
-    <h1 class="day-title">Recipes <span class="muted small">{{ recipes|length }} saved</span></h1>
+    <div class="fl-titlerow"><h1 class="day-title">Recipes <span class="muted small">{{ recipes|length }} saved</span></h1><button type="button" class="key fl-key fl-new" data-dialog-open="new-recipe"><i class="ph ph-plus" aria-hidden="true"></i> New recipe</button></div>
     <div class="fl-tools">
       <label class="fl-search lcd"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Find a recipe" data-filter-input aria-label="Find a recipe"></label>
       <div class="fl-sort" role="group" aria-label="Sort"><a class="key fl-key{% if sort == 'had' %} is-down{% endif %}" href="?s=had">Most had</a><a class="key fl-key{% if sort == 'rating' %} is-down{% endif %}" href="?s=rating"><i class="ph-fill ph-star" aria-hidden="true"></i> Rating</a><a class="key fl-key{% if sort == 'az' %} is-down{% endif %}" href="?s=az">A–Z</a></div>
@@ -32,8 +32,20 @@
       </div>
       <p class="muted small rl-note">A dish you log twice under the same name becomes a recipe by itself.</p>
     {% else %}
-      <p class="muted">No recipes yet. Describe one in the log bar, e.g. "save my chilli recipe: ...".</p>
+      <p class="muted">No recipes yet. Make one with New recipe, or describe one in the log bar, e.g. "save my chilli recipe: ...".</p>
     {% endif %}
   </div></section>
 </div>
+{# A new recipe: its name and servings here, then its edit page to add the ingredients. #}
+<dialog class="nf-modal card nr-modal" id="new-recipe">
+  <form method="post" action="{% url 'meals:recipe_new' %}" class="panel nf-form fe">{% csrf_token %}
+    <header class="nf-head"><h2>New recipe</h2><button type="button" class="roundkey" data-dialog-close aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button></header>
+    <label class="fe-namebox lcd"><span class="lcd-label">name</span><input type="text" name="name" required maxlength="120" placeholder="e.g. chicken chilli"></label>
+    <div class="nf-row">
+      <label class="lcd fe-box re-amt nf-amt"><span class="lcd-label">makes</span><span class="fe-in"><input type="number" step="any" min="0" name="servings" inputmode="decimal" placeholder="1"><small>servings</small></span></label>
+    </div>
+    <p class="muted small">Next you add its ingredients and their amounts.</p>
+    <button type="submit" class="btn primary mv-key big nf-key"><i class="ph ph-arrow-right" aria-hidden="true"></i> Add ingredients</button>
+  </form>
+</dialog>
 {% endblock %}

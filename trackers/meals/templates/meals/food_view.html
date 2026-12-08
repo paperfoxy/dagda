@@ -29,6 +29,7 @@ where the numbers came from and the Edit food and All foods keys.
       <span class="fv-tags">
         {% if food.is_recipe %}<span class="fv-tag">recipe</span>{% endif %}
         {% if food.is_raw %}<span class="fv-tag">raw</span>{% endif %}
+        {% if food.is_ingredient %}<span class="fv-tag">ingredient</span>{% endif %}
         {% if food.is_estimate %}<span class="fv-tag is-est">~ estimated</span>{% else %}<span class="fv-tag is-ok">checked</span>{% endif %}
       </span>
     </h1>
