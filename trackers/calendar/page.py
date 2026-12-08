@@ -48,7 +48,7 @@ def _did(first: date, last: date) -> dict[date, list[dict]]:
     return out
 
 
-def _strip(week: date, this_week: date) -> list[dict]:
+def _strip(week: date, this_week: date, keep: str = "") -> list[dict]:
     out = []
     for i in range(-3, 4):
         start = week + timedelta(weeks=i)
@@ -60,18 +60,25 @@ def _strip(week: date, this_week: date) -> list[dict]:
                 "selected": i == 0,
                 "today": start == this_week,
                 "filled": True,
-                "url": f"{reverse('calendar:agenda')}?week={start.isoformat()}",
+                "url": f"{reverse('calendar:agenda')}?week={start.isoformat()}{keep}",
             }
         )
     return out
 
 
 def _grid(
-    week: date, events, did, today: date, now: datetime, show_did: bool, off: set[date]
+    week: date,
+    events,
+    did,
+    today: date,
+    now: datetime,
+    show_did: bool,
+    off: set[date],
+    full: bool = False,
 ) -> dict:
     # the LCD's layout is fixed (Ben, 8 Dec): the same hours every week; anything earlier
     # or later sits at the top or bottom edge, still showing its real time
-    lo, hi = GRID_FROM, GRID_TO
+    lo, hi = (0, 24) if full else (GRID_FROM, GRID_TO)  # the 24h key (Ben, 8 Dec)
     span = (hi - lo) * 60
     cols = []
     for i in range(7):
@@ -245,7 +252,7 @@ def _side(today: date, now: datetime, week: date, off: set[date], did: dict) -> 
     }
 
 
-def _month_strip(first: date, today: date) -> list[dict]:
+def _month_strip(first: date, today: date, keep: str = "") -> list[dict]:
     out = []
     for i in range(-3, 4):
         y, m = divmod(first.month - 1 + i, 12)
@@ -256,7 +263,7 @@ def _month_strip(first: date, today: date) -> list[dict]:
                 "selected": i == 0,
                 "today": (start.year, start.month) == (today.year, today.month),
                 "filled": True,
-                "url": f"{reverse('calendar:agenda')}?month={start:%Y-%m}",
+                "url": f"{reverse('calendar:agenda')}?month={start:%Y-%m}{keep}",
             }
         )
     return out
@@ -405,6 +412,10 @@ def _laid(events, start: date, first: date, last: date) -> tuple[list, list, set
 
 def context(request) -> dict:
     show_did = request.GET.get("did") == "1"  # off unless asked for (Ben, 7 Dec)
+    full = request.GET.get("full") == "1"  # the whole day, 00-24 (Ben, 8 Dec)
+    # both keys stay as they are while you turn the drum or switch views
+    keep = ("&did=1" if show_did else "") + ("&full=1" if full else "")
+    agenda = reverse("calendar:agenda")
     today = days.today()
     now = timezone.localtime()
     this_week = out_page.week_start(today)
@@ -418,11 +429,16 @@ def context(request) -> dict:
         "today": today,
         "week": week,
         "week_end": last,
-        "strip": _strip(week, this_week),
-        "did_toggle": f"{reverse('calendar:agenda')}?week={week.isoformat()}"
-        f"&did={'0' if show_did else '1'}",
+        "show_full": full,
+        "strip": _strip(week, this_week, keep),
+        "did_toggle": f"{agenda}?week={week.isoformat()}"
+        + ("" if show_did else "&did=1")
+        + ("&full=1" if full else ""),
+        "full_toggle": f"{agenda}?week={week.isoformat()}"
+        + ("&did=1" if show_did else "")
+        + ("" if full else "&full=1"),
         "side": _side(today, now, week, off, did),
-        "grid": _grid(week, events, did, today, now, show_did, off),
+        "grid": _grid(week, events, did, today, now, show_did, off, full),
         "phone_rows": _rows(week, last, events, did, today, show_did, off),
         "open_event": request.GET.get("event", "")
         if request.GET.get("event", "").isdigit()
@@ -438,10 +454,10 @@ def context(request) -> dict:
         ctx.update(
             view="month",
             month=_month(first, today),
-            month_strip=_month_strip(first, today),
+            month_strip=_month_strip(first, today, keep),
         )
-    ctx["week_url"] = f"{reverse('calendar:agenda')}?week={week.isoformat()}"
-    ctx["month_url"] = f"{reverse('calendar:agenda')}?month={week:%Y-%m}"
+    ctx["week_url"] = f"{agenda}?week={week.isoformat()}{keep}"
+    ctx["month_url"] = f"{agenda}?month={week:%Y-%m}{keep}"
     return ctx
 
 

@@ -212,6 +212,8 @@ def holiday_toggle(request, day: str):
     url = week_url(d)
     if request.POST.get("did") == "1":
         url += "&did=1"
+    if request.POST.get("full") == "1":
+        url += "&full=1"
     return redirect(url)
 
 

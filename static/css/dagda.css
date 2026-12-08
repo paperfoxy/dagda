@@ -2206,8 +2206,8 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
    outline and a hairline seam show until they open (Ben, 7 Dec). */
 .cal-door { position: absolute; inset: 0; z-index: 4; pointer-events: none; transition: transform .34s cubic-bezier(.55, 0, .6, 1);
   background: repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px), #f3ecda; }
-.cal-door-l { clip-path: polygon(0 0, 80px 0, 80px 24%, 69px 40%, 69px 60%, 81px 76%, 81px 100%, 0 100%); transform: translateX(-86px); }
-.cal-door-r { clip-path: polygon(80px 0, 100% 0, 100% 100%, 81px 100%, 81px 76%, 69px 60%, 69px 40%, 80px 24%); transform: translateX(86px); }
+.cal-door-l { clip-path: polygon(0 0, 80px 0, 80px 24%, 69px 40%, 69px 60%, 81px 76%, 81px 100%, 0 100%); transform: translateX(calc(var(--slide, 86px) * -1)); }
+.cal-door-r { clip-path: polygon(80px 0, 100% 0, 100% 100%, 81px 100%, 81px 76%, 69px 60%, 69px 40%, 80px 24%); transform: translateX(var(--slide, 86px)); }
 .cal-seam { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .08s; }
 .cal-seam polyline { fill: none; stroke: rgba(80, 64, 44, .32); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .cal-didslot.is-covered .cal-seam, .cal-didslot.is-closing .cal-seam { opacity: 1; transition-delay: .3s; }
@@ -2222,8 +2222,14 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 .cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-seam { animation: cal-seam-off .12s linear backwards; }
 @keyframes cal-seam-off { from { opacity: 1; } to { opacity: 0; } }
 .cal-page.is-arriving .cal-didslot:not(.is-covered) .did-cap { animation: cal-key-spring .62s .46s linear backwards; }
-@keyframes cal-door-l { from { transform: none; } to { transform: translateX(-86px); } }
-@keyframes cal-door-r { from { transform: none; } to { transform: translateX(86px); } }
+@keyframes cal-door-l { from { transform: none; } to { transform: translateX(calc(var(--slide, 86px) * -1)); } }
+@keyframes cal-door-r { from { transform: none; } to { transform: translateX(var(--slide, 86px)); } }
+/* the 24h key's hole (Ben, 8 Dec): the same doors, narrower */
+.cal-didslot.is-short { width: 96px; --slide: 58px; }
+.cal-didslot.is-short .cal-door-l { clip-path: polygon(0 0, 52px 0, 52px 24%, 41px 40%, 41px 60%, 53px 76%, 53px 100%, 0 100%); }
+.cal-didslot.is-short .cal-door-r { clip-path: polygon(52px 0, 100% 0, 100% 100%, 53px 100%, 53px 76%, 41px 60%, 41px 40%, 52px 24%); }
+.cal-fullkey .did-cap { font-family: var(--mono); font-size: 1rem; letter-spacing: .06em; }
+.cal-didslot.is-short .did-cap i { font-size: 1.35rem; }  /* What I did as just its symbol (Ben, 8 Dec) */
 /* spring loaded: shoots up past flush, bounces and settles */
 @keyframes cal-key-spring { 0% { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
   28% { transform: translateY(-7px); } 46% { transform: translateY(-1px); } 62% { transform: translateY(-4.5px); } 78% { transform: translateY(-2.5px); } 100% { transform: translateY(-3px); } }

@@ -917,15 +917,18 @@ document.addEventListener("click", (e) => {
 
   });
   document.addEventListener("click", (ev) => {
-    const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .weekstrip a[href]");
-    if (!a || a.dataset.peeled || a.classList.contains("is-down") || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .weekstrip a[href], a.cal-fullkey[href]");
+    const view = a && !!a.closest(".cal-viewkeys"), hours = a && a.classList.contains("cal-fullkey");
+    if (!a || a.dataset.peeled || (view && a.classList.contains("is-down")) || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
     const p = page();
     if (!p || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     ev.preventDefault(); ev.stopImmediatePropagation();
     number(p); edges(p); p.classList.add("is-peeling");
-    if (a.closest(".cal-viewkeys")) p.classList.add("is-switching");
+    // the 24h key redraws the grid like a switch: stickers off, LCD redrawn, new ones on (Ben, 8 Dec)
+    if (view || hours) p.classList.add("is-switching");
     a.closest(".vs")?.classList.add("is-flip");
-    const swap = !!a.closest(".cal-viewkeys");
+    if (hours) a.classList.toggle("is-down");
+    const swap = view || hours;
     if (swap && a.href.includes("month=")) p.querySelector(".cal-didslot")?.classList.add("is-closing");
     setTimeout(() => {
       // swapped in place, no reload (Ben, 8 Dec); the other view redraws on arrival
@@ -933,7 +936,7 @@ document.addEventListener("click", (e) => {
         arriving = true;
         // the drum's segments are pushed out by the other view's coming in (Ben, 8 Dec):
         // to the week they come down from above, back to the month up from below
-        const old = p.querySelector("nav[data-drum] .days");
+        const old = view && p.querySelector("nav[data-drum] .days");
         strip = old ? { html: old.outerHTML, down: !a.href.includes("month=") } : null;
         htmx.ajax("GET", a.href, { target: "#page", select: "#page", swap: "outerHTML" })
           .then(() => history.pushState({ htmx: true }, "", a.href));
