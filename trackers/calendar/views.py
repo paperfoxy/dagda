@@ -213,6 +213,8 @@ def event_edit(request, pk: int):
                 else {c.name.casefold() for c in e.cats}
             ),
             "editing": True,
+            "side_keys": not drawer,  # the page has Save in its side third (Ben, 8 Dec)
+            "saved": [] if drawer else _saved_event(e),
         },
     )
 
@@ -414,3 +416,21 @@ def category_add(request):
             for c in made
         )
     )
+
+
+def _saved_event(e: Event) -> list[tuple[str, str]]:
+    """The edit page's side third: the event as it is saved now (Ben, 8 Dec)."""
+    start, end = timezone.localtime(e.start), timezone.localtime(e.end)
+    if e.all_day:
+        when = f"{e.first_day:%a %-d %b}" + (
+            f" to {e.last_day:%a %-d %b}" if e.last_day != e.first_day else ""
+        )
+    else:
+        when = f"{start:%a %-d %b %H:%M}–{end:%H:%M}"
+    rows = [("title", e.title), ("when", when)]
+    if e.location:
+        rows.append(("where", e.location))
+    rows.append(("categories", ", ".join(c.name for c in e.cats) or "Uncategorised"))
+    if e.rrule:
+        rows.append(("repeats", "yes"))
+    return rows

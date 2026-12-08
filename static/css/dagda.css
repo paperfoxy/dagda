@@ -2719,5 +2719,5 @@ body.kb-open .logdock .logdock-card { --rest: 0px; }
 @media (max-width: 760px) { .we-when:has(.we-where) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .we-where { grid-column: 1 / -1; } }
 
 /* Edit pages: Save and Cancel in the side third on wide screens, under the form on narrow (Ben, 8 Dec) */
-@media (min-width: 1200px) { .we-foot.is-narrow .fe-keys, .we-foot.is-narrow:has(> .fe-keys:only-child) { display: none; } }
+@media (min-width: 1200px) { .we-foot.is-narrow .fe-keys, .we-foot.is-narrow:has(> .fe-keys:only-child), .fe-keys.is-narrow, .btn.is-narrow { display: none; } }
 @media (max-width: 1199px) { .we-sidekeys { display: none; } }

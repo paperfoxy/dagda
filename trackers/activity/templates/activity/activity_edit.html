@@ -31,6 +31,6 @@
 </form>
 </div>
 
-{% include "exercise/_edit_side.html" with id="oa-edit-side" title="Activity as saved" save_label="Save activity" cancel_url=activity.get_absolute_url rows=saved note=saved_note form_id="oa-form" %}
+{% include "includes/edit_side.html" with id="oa-edit-side" title="Activity as saved" save_label="Save activity" cancel_url=activity.get_absolute_url rows=saved note=saved_note form_id="oa-form" %}
 </div>
 {% endblock %}

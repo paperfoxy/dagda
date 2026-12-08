@@ -29,7 +29,7 @@ the edit page. Saving sends it to the phone straight away.
       </div>
     </div>
     {% if e.rrule %}<p class="muted small">This changes every date in the series. Moving the first day moves them all.</p>{% endif %}
-    <div class="mv-bigkeys fe-keys">
+    <div class="mv-bigkeys fe-keys{% if side_keys %} is-narrow{% endif %}">
       <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save</button>
       <a class="btn mv-key" href="{% url 'calendar:event' e.pk %}" data-cal-open>Cancel</a>
     </div>

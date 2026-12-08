@@ -78,6 +78,6 @@ small keys; "+ Set" shows a new row; remove keys on each set and each exercise.
 </form>
 </div>
 
-{% include "exercise/_edit_side.html" with id="we-side" title="Workout as saved" save_label="Save workout" cancel_url=workout.get_absolute_url rows=saved note=saved_note form_id="we-form" %}
+{% include "includes/edit_side.html" with id="we-side" title="Workout as saved" save_label="Save workout" cancel_url=workout.get_absolute_url rows=saved note=saved_note form_id="we-form" %}
 </div>
 {% endblock %}
