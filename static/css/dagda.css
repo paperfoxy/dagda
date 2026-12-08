@@ -2110,9 +2110,6 @@ a.cal-ticket:hover { border-color: var(--kc); }
 .cal-evhint { margin: 8px 4px 0; }
 .cal-ev form .fe-box { margin-bottom: 10px; display: block; }
 .cal-ftitle input { font-size: 1.2rem; }
-.cal-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
-.cal-kinds .fe-radio { border-left: 4px solid var(--kc); }
-.cal-kinds .cal-newcat { flex: 1 1 160px; margin: 0; padding: 4px 10px; } .cal-kinds .cal-newcat input { width: 100%; }
 .cal-fwhen { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin-bottom: 10px; }
 .cal-fwhen .fe-box { margin-bottom: 0 !important; }
 .cal-fwhen .cal-untimed { display: none !important; }
@@ -2518,3 +2515,42 @@ a.cal-sticker.is-multi3::before { box-shadow: calc(-9px - var(--tilt, 0) * .3px)
 a.cal-sticker.is-multi.is-fitting::before { display: none; }
 .cal-page.is-peeling a.cal-sticker.is-multi { background-color: var(--st); background-image: var(--grid); background-size: 7px 7px; }
 a.cld-note.is-multi::before, a.cal-chip.is-multi::before, a.cal-tape.is-multi::before { transform: translate(calc(6px + var(--tilt, 0) * .4px), calc(-4px - var(--tilt, 0) * .1px)) rotate(calc(.8deg - var(--tilt, 0) * .08deg)); }  /* long stickers swing far: keep the twist small */
+
+/* Event form categories, at the bottom (Ben, 8 Dec). MOCK ?cf=a sticker sheet (default) |
+   b LCD lamp panel | c latching key bank | d label-maker tape */
+.cal-cats { display: flex; flex-direction: column; gap: 10px; }
+.cal-cats .cal-cats-h { color: var(--muted, #7a6e5a); }
+.cal-catset { display: flex; flex-wrap: wrap; gap: 10px 8px; }
+.cal-cat { position: relative; cursor: pointer; user-select: none; }
+.cal-cat input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.cal-cat:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.cal-catlamp { display: none; }
+/* a: a sheet of stickers; picked ones are peeled up and stuck on, the rest wait flat on the backing */
+html:not([data-cf]) .cal-catset, html[data-cf=a] .cal-catset { padding: 12px; border-radius: 8px; background: #f7f3ea;
+  background-image: linear-gradient(rgba(58,74,106,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(58,74,106,.07) 1px, transparent 1px); background-size: 9px 9px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.25), inset 0 0 0 1px rgba(0,0,0,.06); }
+html:not([data-cf]) .cal-cat, html[data-cf=a] .cal-cat { font-family: var(--marker, "Permanent Marker", cursive); text-transform: uppercase; font-size: .9rem; color: #2a2522; padding: 6px 11px; border-radius: 6px;
+  background: color-mix(in srgb, var(--st) 55%, #f7f3ea); outline: 1.5px dashed color-mix(in srgb, var(--st) 70%, #8a7f6a); outline-offset: 2px; opacity: .75; transition: transform .15s, box-shadow .15s, opacity .15s; }
+html:not([data-cf]) .cal-cat:has(input:checked), html[data-cf=a] .cal-cat:has(input:checked) { background: var(--st); outline-color: transparent; opacity: 1;
+  transform: rotate(calc(var(--tilt) * .25deg)) translateY(-2px); box-shadow: 0 3px 6px rgba(0,0,0,.35); }
+/* b: one LCD panel, a lamp per category that lights in its colour */
+html[data-cf=b] .cal-catset { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px 10px; padding: 12px 14px; border-radius: 8px;
+  background: var(--lcd, #1b1f1a); box-shadow: inset 0 3px 8px rgba(0,0,0,.6); border: 3px solid #a8997a; }
+html[data-cf=b] .cal-cat { display: flex; align-items: center; gap: 8px; padding: 4px 2px; font-family: var(--mono); font-size: .95rem; color: color-mix(in srgb, var(--amber, #ffb340) 40%, transparent); }
+html[data-cf=b] .cal-catlamp { display: block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: color-mix(in srgb, var(--kc) 18%, #111); box-shadow: inset 0 1px 2px rgba(0,0,0,.7); }
+html[data-cf=b] .cal-cat:has(input:checked) { color: var(--amber, #ffb340); text-shadow: 0 0 6px rgba(255,179,64,.5); }
+html[data-cf=b] .cal-cat:has(input:checked) .cal-catlamp { background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--kc) 45%); box-shadow: 0 0 6px var(--kc), 0 0 12px color-mix(in srgb, var(--kc) 60%, transparent); }
+/* c: a bank of latching tape-deck keys in a dark tray, colour on the key top, a lamp when latched */
+html[data-cf=c] .cal-catset { gap: 6px; padding: 8px; border-radius: 8px; background: #2a2622; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
+html[data-cf=c] .cal-cat { display: flex; align-items: center; gap: 7px; padding: 9px 12px 8px; border-radius: 4px; font-family: var(--head, var(--font)); font-weight: 700; font-size: .82rem; letter-spacing: .06em; text-transform: uppercase; color: #3a332b;
+  background: linear-gradient(var(--kc) 0 4px, #efe6d2 4px); box-shadow: 0 4px 0 #b9ab8e, 0 5px 4px rgba(0,0,0,.45); transition: transform .08s, box-shadow .08s; }
+html[data-cf=c] .cal-catlamp { display: block; width: 7px; height: 7px; border-radius: 50%; background: #6d5f49; }
+html[data-cf=c] .cal-cat:has(input:checked) { transform: translateY(3px); box-shadow: 0 1px 0 #b9ab8e, 0 1px 2px rgba(0,0,0,.45), inset 0 2px 4px rgba(0,0,0,.18); }
+html[data-cf=c] .cal-cat:has(input:checked) .cal-catlamp { background: #ffb340; box-shadow: 0 0 6px #ffb340; }
+/* d: label-maker tape, embossed letters; picked strips are bright and stuck on, the rest dull on the roll */
+html[data-cf=d] .cal-catset { gap: 10px 6px; }
+html[data-cf=d] .cal-cat { padding: 5px 12px 4px; font-family: var(--mono); font-size: 1rem; letter-spacing: .14em; text-transform: uppercase; color: #fff;
+  background: color-mix(in srgb, var(--kc) 70%, #222); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 4px 50%);
+  text-shadow: 0 1px 0 rgba(0,0,0,.55), 0 -1px 0 rgba(255,255,255,.35); filter: saturate(.25) brightness(.8); opacity: .7; transition: filter .15s, transform .15s, opacity .15s; }
+html[data-cf=d] .cal-cat:has(input:checked) { filter: none; opacity: 1; transform: rotate(calc(var(--tilt) * .15deg)); box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+.cal-cats .cal-newcat { margin: 0; }

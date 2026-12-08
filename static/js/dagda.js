@@ -1,3 +1,5 @@
+// MOCK (Ben, 8 Dec): ?cf=a|b|c|d picks how the event form shows categories.
+{ const cf = new URLSearchParams(location.search).get("cf"); if (cf) document.documentElement.dataset.cf = cf; }
 // The header's menus (apps, bell, menu button) are <details>; close them on a click
 // elsewhere or Escape, and keep only one open at a time.
 document.addEventListener("toggle", (event) => {
