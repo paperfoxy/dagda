@@ -1,4 +1,4 @@
-// MOCK (Ben, 8 Dec): ?mc=a|b|c|d|e picks how stickers in several categories look.
+// MOCK (Ben, 8 Dec): ?mc=a|b|c|d|e|f|g picks how stickers in several categories look.
 { const mc = new URLSearchParams(location.search).get("mc"); if (mc) document.documentElement.dataset.mc = mc; }
 // The header's menus (apps, bell, menu button) are <details>; close them on a click
 // elsewhere or Escape, and keep only one open at a time.
@@ -789,6 +789,10 @@ document.addEventListener("click", (e) => {
   const SEL = ".cal-block.cal-sticker, .cal-chip.cal-sticker, .cal-wstick a.cal-sticker:not(.cal-gymst)";
   const over = (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
   const fit = (el) => {
+    el.classList.add("is-fitting");  // stickers stacked behind (?mc=g) mustn't count as overflow
+    try { fit1(el); } finally { el.classList.remove("is-fitting"); }
+  };
+  const fit1 = (el) => {
     el.style.fontSize = "";
     const place = el.querySelector(".cal-bl");
     if (place) place.hidden = false;

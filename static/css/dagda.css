@@ -2520,3 +2520,16 @@ html[data-mc=d] a.cal-sticker.is-multi3::before { width: 24px; border-radius: 6p
   background: radial-gradient(circle at 5.5px 5.5px, color-mix(in srgb, var(--kc3) 85%, #000) 5px, transparent 5.6px), radial-gradient(circle at 18.5px 5.5px, color-mix(in srgb, var(--kc2) 85%, #000) 5px, transparent 5.6px); box-shadow: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
 html[data-mc=e] a.cal-sticker.is-multi { background-image: var(--grid), repeating-linear-gradient(135deg, var(--st) 0 10px, var(--st2) 10px 20px); background-size: 7px 7px, 7px 7px, auto; }
 html[data-mc=e] a.cal-sticker.is-multi3 { background-image: var(--grid), repeating-linear-gradient(135deg, var(--st) 0 10px, var(--st2) 10px 20px, var(--st3) 20px 30px); }
+/* f: E with less fight with the words: thin, soft stripes (the other colour mixed into the main) */
+html[data-mc=f] a.cal-sticker.is-multi { background-image: var(--grid), repeating-linear-gradient(135deg, var(--st) 0 9px, color-mix(in srgb, var(--st2) 65%, var(--st)) 9px 13px); background-size: 7px 7px, 7px 7px, auto; }
+html[data-mc=f] a.cal-sticker.is-multi3 { background-image: var(--grid), repeating-linear-gradient(135deg, var(--st) 0 9px, color-mix(in srgb, var(--st2) 65%, var(--st)) 9px 13px, var(--st) 13px 22px, color-mix(in srgb, var(--st3) 65%, var(--st)) 22px 26px); }
+/* g: C but messier: the face moves to ::after so the stickers behind can twist and slip */
+html[data-mc=g] a.cal-sticker.is-multi { background: none; box-shadow: none; overflow: visible; }
+html[data-mc=g] a.cal-sticker.is-multi:not(.cal-block, .cal-tape, .cal-strad, .cld-note) { position: relative; }
+html[data-mc=g] a.cal-sticker.is-multi::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-color: var(--st); background-image: var(--grid); background-size: 7px 7px; box-shadow: 0 2px 4px rgba(0,0,0,.35), inset 0 -10px 14px -12px rgba(0,0,0,.25); }
+html[data-mc=g] a.cal-sticker.is-multi::before { content: ""; position: absolute; inset: 0; z-index: -2; border-radius: 6px; pointer-events: none;
+  background-color: var(--st2); background-image: var(--grid); background-size: 7px 7px; box-shadow: 0 1px 3px rgba(0,0,0,.4);
+  transform: translate(calc(5px + var(--tilt, 0) * .35px), calc(-4px - var(--tilt, 0) * .12px)) rotate(calc(4deg - var(--tilt, 0) * .45deg)); }
+html[data-mc=g] a.cal-sticker.is-multi3::before { box-shadow: calc(-9px - var(--tilt, 0) * .3px) 3px 0 -1px var(--st3), calc(-9px - var(--tilt, 0) * .3px) 3px 3px -1px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.4); }
+html[data-mc=g] a.cal-sticker.is-multi.is-fitting::before { display: none; }
