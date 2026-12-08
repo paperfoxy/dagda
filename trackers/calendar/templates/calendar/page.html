@@ -14,6 +14,8 @@ a drawer (calendar/_drawer.html) to see, change or delete; ?event=<pk> opens one
 Side third: today, next up, gym days this week, sync and other calendars.
 {% endcomment %}
 <div class="split-layout cal-page">
+  {# a switch from the other view redraws the LCD: mark it before the first paint (dagda.js does the rest) #}
+  <script>try { if (sessionStorage.getItem("cal-arrive")) document.currentScript.parentElement.classList.add("is-arriving"); } catch (e) {}</script>
   <div class="split-main">
     <section class="card daycard"><div class="panel">
       {% if view == "month" %}

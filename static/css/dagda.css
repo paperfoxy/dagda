@@ -2305,13 +2305,22 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
   100% { transform: rotate(calc(var(--tilt, 0) * .1deg - 30deg)) translate(28px, -34px) skewX(-14deg) scale(.85); opacity: 0; } }
 /* Switching week and month (Ben, 7 Dec): stickers peel, the LCD flickers back on, then the
    other view's stickers stick down. */
-@keyframes cal-lcd-on { 0% { filter: brightness(.15); } 20% { filter: brightness(1.5); } 32% { filter: brightness(.35); } 55% { filter: brightness(1.15); } 100% { filter: none; } }
+/* Old LCD redraw (Ben, 8 Dec): the glass clears, then the picture is redrawn line by line
+   from the top, a band at a time, each line coming up slowly from faint like a slow LCD. */
+@keyframes cal-lcd-clear { 0% { filter: none; } 100% { filter: brightness(.25) contrast(.6); } }
+@keyframes cal-lcd-wipe { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+@keyframes cal-lcd-settle { 0% { filter: brightness(.55) contrast(.7) blur(.4px); } 100% { filter: none; } }
 .cal-page a.cal-sticker { transform-origin: 85% 90%; }
 .cal-wall a.cal-sticker, .cal-page.is-arriving a.cal-sticker { animation: cal-stick .34s cubic-bezier(.3, 1.4, .5, 1) backwards; animation-delay: calc(var(--n, 0) * 22ms); }
-.cal-page.is-arriving :is(.cal-grid, .cal-wgrid, .cal-phone) { animation: cal-lcd-on .3s linear backwards; }
-.cal-page.is-arriving a.cal-sticker { animation-delay: calc(300ms + var(--n, 0) * 22ms); }
+.cal-grid, .cal-wgrid { position: relative; }
+.cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after { content: ""; position: absolute; inset: 0; z-index: 8; pointer-events: none; transform-origin: 50% 100%;
+  background: linear-gradient(to bottom, rgba(20, 23, 18, .55), #171a15 14px), #171a15; border-radius: 7px;
+  animation: cal-lcd-wipe .55s .08s steps(14, end) both; }
+.cal-page.is-arriving :is(.cal-grid, .cal-wgrid) > * { animation: cal-lcd-settle .7s .1s ease-out backwards; }
+.cal-page.is-peeling :is(.cal-grid, .cal-wgrid) > :not(a) { animation: cal-lcd-clear .3s .15s ease-in forwards; }
+.cal-page.is-arriving a.cal-sticker { animation-delay: calc(640ms + var(--n, 0) * 22ms); }
 .cal-page.is-peeling a.cal-sticker { animation: cal-peel .32s ease-in forwards; animation-delay: calc(var(--n, 0) * 5ms); pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .cal-page a.cal-sticker, .cal-page.is-peeling a.cal-sticker, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cal-page a.cal-sticker, .cal-page.is-peeling a.cal-sticker, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid) > * { animation: none; display: revert; } .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after { content: none; } }
 @media (max-width: 640px) { .cal-viewkeys { display: none; } }
 /* Week/Month switch (Ben, 7 Dec picked B): tape-deck piano keys. */
 .vs { align-items: center; font-family: var(--head); text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; }
