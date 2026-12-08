@@ -66,8 +66,9 @@ def _session_time(day: date, start_time, now: datetime | None) -> datetime:
     return datetime.combine(day, datetime.min.time().replace(hour=12), tz)
 
 
-def find_open_session(day: date, at: datetime, *, timed: bool, user=None):
-    """The typed workout that new exercises on `day` should join, if any.
+def find_open_session(day: date, at: datetime, *, timed: bool, user=None, at_home: bool = False):
+    """The typed workout that new exercises on `day` should join, if any. A session at
+    home and one at the gym never join each other.
 
     With a known time, that is a session on the same day that started at most
     SESSION_GAP before it (or after it, when logging something done earlier).
@@ -75,7 +76,7 @@ def find_open_session(day: date, at: datetime, *, timed: bool, user=None):
     """
     day_start, day_end = bounds(day)
     candidates = Workout.objects.filter(
-        source=Source.TYPED, started_at__gte=day_start, started_at__lt=day_end
+        source=Source.TYPED, started_at__gte=day_start, started_at__lt=day_end, at_home=at_home
     )
     if user is not None:
         candidates = candidates.filter(user=user)
@@ -128,6 +129,7 @@ def log_workout(
     user=None,
     now: datetime | None = None,
     new_session: bool = False,
+    at_home: bool = False,
 ) -> tuple[Workout, bool]:
     """Record exercises, joining today's open session unless `new_session`.
 
@@ -145,7 +147,7 @@ def log_workout(
     workout = None
     if not new_session:
         timed = start_time is not None or (now is not None and day_of(now) == day)
-        workout = find_open_session(day, at, timed=timed, user=user)
+        workout = find_open_session(day, at, timed=timed, user=user, at_home=at_home)
     created = workout is None
     if created:
         workout = Workout.objects.create(
@@ -153,6 +155,7 @@ def log_workout(
             started_at=at,
             duration_seconds=duration_seconds,
             notes=notes,
+            at_home=at_home,
             source=Source.TYPED,
             source_entry=source_entry,
             user=user,
@@ -254,7 +257,8 @@ def describe_workout(workout: Workout) -> str:
     ]
     title = workout.name or "Workout"
     length = f", {round(workout.duration_seconds / 60)} min" if workout.duration_seconds else ""
-    return f"{title} on {day_of(workout.started_at):%a %d %b}{length}: " + "; ".join(parts)
+    where = " at home" if workout.at_home else ""
+    return f"{title}{where} on {day_of(workout.started_at):%a %d %b}{length}: " + "; ".join(parts)
 
 
 def recent_workouts(
