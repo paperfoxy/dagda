@@ -2697,3 +2697,48 @@ body.kb-open .logdock .logdock-card { --rest: 0px; }
 /* three tabs share the drawer's width */
 .qp-tabs { min-width: 0; }
 .qp-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 8px; letter-spacing: .08em; white-space: nowrap; }
+
+/* At home (Ben, 8 Dec): a session at home is still Gym but not a gym visit. A round clear
+   sticker lit blue with a house goes on its cassette label. */
+:root { --k-home: #4aa8ff; }
+.lc-home { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: .8rem; color: #0b0d0a;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), transparent 50%), radial-gradient(circle, var(--k-home) 0 48%, color-mix(in srgb, var(--k-home) 70%, #0b0d0a) 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45), 0 1px 2px rgba(0,0,0,.45), 0 0 8px color-mix(in srgb, var(--k-home) 70%, transparent);
+  transform: rotate(-9deg); }
+.lc-band :is(h1, h2) + .lc-home { margin-right: auto; margin-left: -4px; }
+.wd-head .lc-home { width: 30px; height: 30px; font-size: 1rem; }
+/* Heatmap mocks (?hm=): a day with only home sessions */
+.hm { position: relative; }
+.hmh-a .hm.is-home::after { content: ""; position: absolute; inset: 12%; background: rgba(8, 10, 8, .72);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5 15 8h-2v6.5H9.6V10H6.4v4.5H3V8H1z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5 15 8h-2v6.5H9.6V10H6.4v4.5H3V8H1z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.hmh-b .hm.is-home { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--cat); }
+.hmh-c .hm.is-home { background: repeating-linear-gradient(135deg, var(--cat) 0 1.5px, transparent 1.5px 3.5px) !important; }
+.hmh-d .hm.is-home { background: linear-gradient(225deg, var(--k-home) 0 34%, var(--cat) 34%) !important; }
+.hmh-e .hm.is-home { background: var(--k-home) !important; box-shadow: 0 0 5px color-mix(in srgb, var(--k-home) 70%, transparent); }
+/* View mock b: a fifth meter saying where */
+.wd-meters:has(.lc-where) { grid-template-columns: repeat(5, 1fr); }
+.lc-where .lc-v { font-size: .95rem; letter-spacing: .08em; }
+.lc-where.is-home .lc-v { color: var(--k-home); text-shadow: 0 0 6px var(--k-home); }
+@media (max-width: 520px) { .wd-meters:has(.lc-where) { grid-template-columns: repeat(2, 1fr); } }
+/* Slide switch: Gym on the left, Home on the right (view mock c, edit mock b) */
+.we-switchform { margin: 0 0 0 auto; }
+.lc-band .we-switchform + .lc-when { margin-left: 14px; }
+.we-switch { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; user-select: none; }
+.we-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.we-sw-track { position: relative; display: block; width: 46px; height: 24px; padding: 0; border: 0; border-radius: 12px; cursor: pointer; background: #1a1d18; box-shadow: inset 0 2px 5px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.25); }
+.we-sw-track i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(#f4f1ea, #b8b2a4); box-shadow: 0 2px 3px rgba(0,0,0,.6); transition: left .15s; }
+.we-switch input:checked + .we-sw-track i, .we-sw-track.is-home i { left: 25px; }
+.we-switch input:checked + .we-sw-track, .we-sw-track.is-home { background: color-mix(in srgb, var(--k-home) 45%, #1a1d18); box-shadow: inset 0 2px 5px rgba(0,0,0,.6), 0 0 8px color-mix(in srgb, var(--k-home) 60%, transparent); }
+.we-switch:has(input:checked) .we-sw-l, .we-switch:not(:has(input:checked, .is-home)) .we-sw-r, .we-switch:has(.is-home) .we-sw-l { opacity: .45; }
+.we-switch:has(input:focus-visible) .we-sw-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Edit mocks: where */
+.we-when:has(.we-where) { grid-template-columns: minmax(0, 1fr) 160px 110px auto; }
+.we-where { display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+.we-where > .lcd-label { color: var(--muted, #7a6e5a); }
+.we-whereset { padding: 6px; }
+.we-whereset .cal-cat { padding: 7px 10px 6px; }
+.we-homekey:has(input:checked) { color: var(--k-home); }
+@media (max-width: 760px) { .we-when:has(.we-where) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.we-whereset { flex-wrap: nowrap; align-self: flex-start; }
+@media (max-width: 760px) { .we-where { grid-column: 1 / -1; } }

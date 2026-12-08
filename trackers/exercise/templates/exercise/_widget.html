@@ -1,8 +1,8 @@
 {# Exercise page heatmap, shrunk, with gym lamps, 4-week count and days since each split. #}
 <div class="ex-widget">
-  <div class="lcd heatmap ew-heatmap" aria-label="Workouts over the last 12 weeks" role="img">
+  <div class="lcd heatmap hmh-{{ request.GET.hm|default:'a' }} ew-heatmap" aria-label="Workouts over the last 12 weeks" role="img">
     <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
-    {% for col in w.heatmap %}<div class="hm-col{% if col.selected %} is-selected{% endif %}">{% for d in col.days %}<i class="hm{% if d.slots %} hm-{{ d.slots.0 }}{% endif %}{% if d.slots|length > 1 %} hm-split hm2-{{ d.slots.1 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</div>{% endfor %}
+    {% for col in w.heatmap %}<div class="hm-col{% if col.selected %} is-selected{% endif %}">{% for d in col.days %}<i class="hm{% if d.slots %} hm-{{ d.slots.0 }}{% endif %}{% if d.slots|length > 1 %} hm-split hm2-{{ d.slots.1 }}{% endif %}{% if d.home %} is-home{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</div>{% endfor %}
   </div>
   <div class="ew-gym-row" aria-label="Gym visits: {{ w.gym.visits }} of {{ w.gym.goal }} this week, {{ w.gym.total }} in the last 4 weeks">
     <span class="gym-title">gym</span>

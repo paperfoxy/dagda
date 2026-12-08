@@ -146,10 +146,13 @@ def heatmap(today: date, selected: date, cats: dict, keep: date | None = None) -
     corner to corner when there were two."""
     first = heatmap_first(today, selected, HEATMAP_WEEKS, keep)
     by_day: dict[date, list[str]] = {}
+    away: set[date] = set()  # days with a session at the gym
     for w in _between(first, first + timedelta(weeks=HEATMAP_WEEKS, days=-1)).order_by(
         "started_at"
     ):
         by_day.setdefault(day_of(w.started_at), []).append(category_of(w, cats)["slot"])
+        if not w.at_home:
+            away.add(day_of(w.started_at))
     weeks = []
     for c in range(HEATMAP_WEEKS):
         start = first + timedelta(weeks=c)
@@ -160,6 +163,8 @@ def heatmap(today: date, selected: date, cats: dict, keep: date | None = None) -
                 {
                     "date": d,
                     "slots": by_day.get(d, [])[:2],
+                    # only sessions at home that day (Ben, 8 Dec)
+                    "home": d in by_day and d not in away,
                     "future": d > today,
                     "today": d == today,
                 }

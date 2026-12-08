@@ -11,10 +11,10 @@
 
       <div class="ex-deck ex-deck-b">
         <div class="hm-wrap">
-          <div class="lcd heatmap" role="img" aria-label="Workouts over the last 12 weeks, coloured by type">
+          <div class="lcd heatmap hmh-{{ request.GET.hm|default:'a' }}" role="img" aria-label="Workouts over the last 12 weeks, coloured by type">
             <div class="hm-rows">{% for l in "MTWTFSS" %}<span>{{ l }}</span>{% endfor %}</div>
             {% for col in heatmap %}
-              <a class="hm-col{% if col.selected %} is-selected{% endif %}" data-week="{{ col.start.isoformat }}" href="{{ col.url }}" hx-get="{{ col.url }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-push-url="true" title="Week of {{ col.start|date:'j M' }}">{% for d in col.days %}<i class="hm{% if d.slots %} hm-{{ d.slots.0 }}{% endif %}{% if d.slots|length > 1 %} hm-split hm2-{{ d.slots.1 }}{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</a>
+              <a class="hm-col{% if col.selected %} is-selected{% endif %}" data-week="{{ col.start.isoformat }}" href="{{ col.url }}" hx-get="{{ col.url }}" hx-target="#page" hx-select="#page" hx-swap="outerHTML" hx-push-url="true" title="Week of {{ col.start|date:'j M' }}">{% for d in col.days %}<i class="hm{% if d.slots %} hm-{{ d.slots.0 }}{% endif %}{% if d.slots|length > 1 %} hm-split hm2-{{ d.slots.1 }}{% endif %}{% if d.home %} is-home{% endif %}{% if d.future %} is-future{% endif %}{% if d.today %} is-today{% endif %}"></i>{% endfor %}</a>
             {% endfor %}
           </div>
           <ul class="ring-key ex-key">{% for c in categories %}<li><i class="sw sw-{{ c.slot }}"></i>{{ c.label }}</li>{% endfor %}<li><i class="sw sw-other"></i>other</li></ul>

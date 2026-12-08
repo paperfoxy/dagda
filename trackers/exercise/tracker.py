@@ -57,8 +57,7 @@ class LogWorkoutArgs(BaseModel):
     )
     at_home: bool = Field(
         default=False,
-        description="True only if the person says they trained at home. Otherwise false: "
-        "the gym is assumed",
+        description="Only if said",
     )
 
     @field_validator("start_time")
@@ -96,9 +95,7 @@ class UpdateWorkoutArgs(BaseModel):
         default=None, ge=0, le=1440, description="New length of the whole workout"
     )
     notes: str | None = Field(default=None, description="New notes, replacing the old ones")
-    at_home: bool | None = Field(
-        default=None, description="true if it was at home, false if it was at the gym"
-    )
+    at_home: bool | None = None
 
     @field_validator("start_time")
     @classmethod
@@ -328,10 +325,7 @@ automatically. Set new_session only when the person says it was a separate worko
             ),
             Tool(
                 name="update_workout",
-                description=(
-                    "Change a workout's name, date, start time, duration, notes, or whether "
-                    "it was at home or at the gym."
-                ),
+                description="Change a workout's name, date, start time, duration, notes or at_home.",
                 args=UpdateWorkoutArgs,
                 handler=_update_workout,
             ),

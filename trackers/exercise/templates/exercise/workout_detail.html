@@ -11,10 +11,12 @@ and one row per session. Heart rate dropped (Ben, 6 Dec: Health Connect doesn't 
     <section class="card wcard labelcard wd-head cat-{{ workout.cat.slot }}">
       <header class="lc-band">
         <h1>{{ workout.name|default:"Workout" }}</h1>
+        {% with v=request.GET.home|default:"a" %}{% if v == "a" and workout.at_home %}{% include "exercise/_home_sticker.html" %}{% elif v == "c" %}{% include "exercise/_where_switch.html" with post=1 %}{% endif %}{% endwith %}
         <span class="lc-when"><span class="lc-day">{{ workout.day|date:"l j F" }}</span>{% include "exercise/_digits.html" with digits=workout.clock_digits cls="lc-clock" %}</span>
       </header>
       <div class="lc-meters wd-meters">
         {% for s in workout.stats %}<div class="lcd lc-meter lc-{{ s.key }}"><span class="lc-v">{% if s.text %}{{ s.text }}{% elif s.value is None %}–{% else %}{{ s.value|floatformat:"-1" }}{% endif %}</span><span class="lc-l">{{ s.label }}</span></div>{% endfor %}
+        {% if request.GET.home == "b" %}<div class="lcd lc-meter lc-where{% if workout.at_home %} is-home{% endif %}"><span class="lc-v">{% if workout.at_home %}<i class="ph-fill ph-house" aria-hidden="true"></i> HOME{% else %}<i class="ph-fill ph-barbell" aria-hidden="true"></i> GYM{% endif %}</span><span class="lc-l">where</span></div>{% endif %}
       </div>
       {% if workout.watch %}
         <div class="lcd wd-watch">
