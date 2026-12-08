@@ -308,3 +308,26 @@ svg.ring, svg.reel { overflow: visible; }
 .srct-bar i { --gc: color-mix(in srgb, var(--mc) var(--glow-k), transparent); box-shadow: 0 0 5px var(--gc), 0 0 2px var(--gc); }
 .srct { --gc: color-mix(in srgb, currentColor var(--glow-k), transparent); text-shadow: 0 0 5px var(--gc), 0 0 2px var(--gc); }
 .srct-extra { text-shadow: none; }
+
+/* CRT screens (Ben, 8 Dec, picked C): the "LCD" windows are really CRT tubes. Flat glass, no
+   bulge and no glare. A shadow-mask dot raster over every screen (counted once, so a seven-seg
+   inside an LCD isn't a second tube), a slow faint roll bar drifting down, and phosphor
+   persistence: lit segments fade out slowly instead of snapping off. Glow levels unchanged. */
+@property --crt-roll { syntax: "<percentage>"; inherits: false; initial-value: -40%; }
+:root { --crt-mask: radial-gradient(circle at 1.5px 1.5px, transparent 0 .8px, rgba(0,0,0,.34) 1.4px); }
+:where(:is(.lcd, .sevenseg, .meal-clock, .hm-window)):not(:is(.lcd, .sevenseg, .meal-clock, .hm-window) *) { position: relative; }
+:is(.lcd, .sevenseg, .meal-clock, .hm-window):not(:is(.lcd, .sevenseg, .meal-clock, .hm-window) *)::before {
+  content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none; border-radius: inherit;
+  background:
+    linear-gradient(to bottom, transparent 0, rgba(255,255,255,.04) 50%, transparent 100%) 0 var(--crt-roll) / 100% 30% no-repeat,
+    var(--crt-mask) 0 0 / 3px 3px;
+  animation: crt-roll 9s linear infinite; }
+@keyframes crt-roll { from { --crt-roll: -40%; } to { --crt-roll: 140%; } }
+/* Calendar stickers are stuck on the outside of the glass, so they stay above the raster. */
+:is(.cal-grid, .cal-wgrid, .cld-notes).lcd.lcd.lcd::before { z-index: 1; }
+.cld-row { position: relative; z-index: 2; }
+/* The log bar is a screen too (a textarea can't hold an overlay, so the mask is painted on). */
+textarea { background-image: var(--crt-mask); background-size: 3px 3px; background-color: var(--lcd); }
+:is(.seg, .sevenseg polygon, .reel .led, .hm, .oa-hm, .rvw-bar i, .lc-pips i) { transition: fill .7s ease-out, background-color .7s ease-out, filter .7s ease-out, opacity .7s ease-out; }
+:is(.seg.lit, .sevenseg polygon.on, .reel .led.on, .rvw-bar i.on) { transition-duration: .05s; }
+@media (prefers-reduced-motion: reduce) { :is(.lcd, .sevenseg, .meal-clock, .hm-window)::before { animation: none; } }
