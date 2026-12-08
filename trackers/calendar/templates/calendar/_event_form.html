@@ -15,7 +15,7 @@ the edit page. Saving sends it to the phone straight away.
       <label class="key fl-key fe-radio cal-allkey"><input type="checkbox" name="all_day"{% if form.all_day.value %} checked{% endif %} data-cal-allday> All day</label>
     </div>
     <label class="lcd fe-box"><span class="lcd-label">where</span><input type="text" name="location" value="{{ form.location.value|default:'' }}" maxlength="200"></label>
-    <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea name="notes" rows="3">{{ form.notes.value|default:'' }}</textarea></label>
+    <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea data-grow name="notes" rows="3">{{ form.notes.value|default:'' }}</textarea></label>
     {# categories sit last, above Save: the list only grows (Ben, 8 Dec). #}
     <div class="cal-cats" role="group" aria-label="Categories (pick one or more; none = Uncategorised)">
       <span class="lcd-label cal-cats-h">categories</span>

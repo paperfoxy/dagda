@@ -27,7 +27,7 @@ small keys; "+ Set" shows a new row; remove keys on each set and each exercise.
         <label class="cal-cat" style="--kc: var(--k-home)"><input type="radio" name="at_home" value="true"{% if form.at_home.value %} checked{% endif %}><i class="cal-catlamp" aria-hidden="true"></i><i class="ph-fill ph-house" aria-hidden="true"></i> Home</label>
       </div></div></div>
     </div>
-    <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
+    <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea data-grow name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
     {% for field in form %}{% for e in field.errors %}<p class="message error">{{ field.label }}: {{ e }}</p>{% endfor %}{% endfor %}
   </section>
 
