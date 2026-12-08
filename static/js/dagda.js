@@ -742,7 +742,36 @@ document.addEventListener("click", (e) => {
     el.classList.add("is-fitting");  // a sticker stacked behind must not count as overflow
     try { fit1(el); } finally { el.classList.remove("is-fitting"); }
   };
+  // week stickers (Ben, 8 Dec): the title grows into a big empty sticker, a word a line if
+  // it needs to, then shrinks back the same way; the time and sharpie rows stay as they are
+  const TITLE_MAX = 24;
+  // the tilted sharpie pokes a pixel or two past its row; that is not the title overflowing
+  const overB = (el) => el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 3;
+  const fitBlock = (el) => {
+    const over = overB;
+    const t = el.querySelector(".cal-btl"), place = el.querySelector(".cal-bl"), mark = el.querySelector(".cal-offmark");
+    el.style.fontSize = ""; t.style.fontSize = ""; if (mark) mark.style.fontSize = "";
+    if (place) place.hidden = false;
+    // a sharpie wider than a narrow sticker shrinks on its own first
+    const row = mark?.parentElement;
+    if (row) {
+      let m = parseFloat(getComputedStyle(mark).fontSize);
+      while (row.scrollWidth > row.clientWidth + 3 && m > 12) { m -= 1; mark.style.fontSize = m + "px"; }
+    }
+    const base = parseFloat(getComputedStyle(t).fontSize);
+    let size = TITLE_MAX;
+    t.style.fontSize = size + "px";
+    while (over(el) && size > base) { size -= 1; t.style.fontSize = size + "px"; }
+    if (!over(el)) return;
+    if (place) { place.hidden = true; if (!over(el)) return; }
+    while (over(el) && size > 8) { size -= 0.5; t.style.fontSize = size + "px"; }
+    if (mark && over(el)) {
+      let m = parseFloat(getComputedStyle(mark).fontSize);
+      while (over(el) && m > 14) { m -= 1; mark.style.fontSize = m + "px"; }
+    }
+  };
   const fit1 = (el) => {
+    if (el.matches(".cal-block") && el.querySelector(".cal-btl")) return fitBlock(el);
     el.style.fontSize = "";
     const place = el.querySelector(".cal-bl");
     if (place) place.hidden = false;
