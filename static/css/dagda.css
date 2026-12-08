@@ -2425,3 +2425,6 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .vs .vs-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .vs-deck { position: relative; }
 .vs-ico { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
+/* What I did swaps in place (Ben, 8 Dec): the logged workouts and walks fade up */
+.cal-ghost { animation: cal-ghost-in .35s ease-out backwards; }
+@keyframes cal-ghost-in { from { opacity: 0; } }

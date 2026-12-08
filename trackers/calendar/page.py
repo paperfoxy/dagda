@@ -449,16 +449,16 @@ def _rows(first, last, events, did, today, show_did, off) -> list[dict]:
         es = [e for e in events if e.first_day <= d <= e.last_day]
         es.sort(key=lambda e: (not e.all_day, e.start))
         gs = did.get(d, []) if show_did else []
-        if es or gs or d == today:
-            rows.append(
-                {
-                    "day": d,
-                    "today": d == today,
-                    "events": es,
-                    "did": gs,
-                    "weekend": d.weekday() >= 5,
-                    "holiday": d in off,
-                }
-            )
+        # every day shows, empty ones too (Ben, 8 Dec)
+        rows.append(
+            {
+                "day": d,
+                "today": d == today,
+                "events": es,
+                "did": gs,
+                "weekend": d.weekday() >= 5,
+                "holiday": d in off,
+            }
+        )
         d += timedelta(days=1)
     return rows

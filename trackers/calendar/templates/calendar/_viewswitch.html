@@ -8,7 +8,7 @@ of the hole and the key rises up ready to press.
 {% endcomment %}
 <span class="cal-viewbar">
   <span class="cal-didslot{% if view == 'month' %} is-covered{% endif %}">
-    {% if view == "week" %}<a class="cal-didkey{% if show_did %} is-down{% endif %}" href="{{ did_toggle }}" title="Show the workouts and walks you logged"><span class="did-cap"><i class="ph ph-sneaker-move" aria-hidden="true"></i> What I did</span></a>
+    {% if view == "week" %}<a class="cal-didkey{% if show_did %} is-down{% endif %}" href="{{ did_toggle }}"{% include "includes/drum_hx.html" with url=did_toggle %} title="Show the workouts and walks you logged"><span class="did-cap"><i class="ph ph-sneaker-move" aria-hidden="true"></i> What I did</span></a>
     {% else %}<span class="cal-didkey" aria-hidden="true"><span class="did-cap"><i class="ph ph-sneaker-move"></i> What I did</span></span>{% endif %}
     <i class="cal-door cal-door-l" aria-hidden="true"></i><i class="cal-door cal-door-r" aria-hidden="true"></i>
     <svg class="cal-seam" viewBox="0 0 150 46" preserveAspectRatio="none" aria-hidden="true"><polyline points="80,0 80,11 69,18.4 69,27.6 81,35 81,46"/></svg>

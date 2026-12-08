@@ -827,6 +827,12 @@ document.addEventListener("click", (e) => {
     notes.forEach((n) => n.style.setProperty("--lap", gap + "px"));
   });
   const size = () => {
+    // the week fills the screen to the same bottom edge as the month (Ben, 8 Dec)
+    const body = document.querySelector(".cal-grid .cal-gbody");
+    if (body && body.offsetParent) {
+      const top = body.getBoundingClientRect().top + scrollY;
+      body.style.height = Math.max(360, innerHeight - top - 28 - 13) + "px";
+    }
     grid = document.querySelector(".cal-wgrid");
     if (!grid) return;
     const top = grid.getBoundingClientRect().top + scrollY;
