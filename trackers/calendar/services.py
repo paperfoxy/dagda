@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
 from django.db.models import Q
@@ -194,3 +196,136 @@ def holidays(first: date, last: date) -> set[date]:
             out.add(d)
         d += timedelta(days=1)
     return out
+
+
+# --- Gym days (Phase 7): a planned gym event is ticked off by a workout that day ----------
+
+
+@dataclass
+class GymDay:
+    """One calendar day's gym: the planned gym events, the workouts logged, and a state:
+    "done" (a workout was logged), "planned" (still to come), "missed" (planned, the day
+    has gone with no workout), or "" (nothing planned or done)."""
+
+    day: date
+    planned: list[Event] = field(default_factory=list)
+    workouts: list = field(default_factory=list)
+    state: str = ""
+
+
+def gym_days(first: date, last: date, today: date | None = None) -> dict[date, GymDay]:
+    """Gym days from first to last. A gym event is one in a category that counts as gym
+    (any of its categories); a repeating one counts on each of its dates. Ticks are worked
+    out each time rather than stored, so a series ticks date by date and deleting a workout
+    unticks its day. A workout on a day with nothing planned is still "done"."""
+    from trackers.exercise.models import Workout
+
+    today = today or timezone.localdate()
+    span = [first + timedelta(days=i) for i in range((last - first).days + 1)]
+    out = {d: GymDay(d) for d in span}
+    for e in between(first, last):
+        if e.is_gym:
+            for i in range((min(e.last_day, last) - max(e.first_day, first)).days + 1):
+                out[max(e.first_day, first) + timedelta(days=i)].planned.append(e)
+    start, end = midnight(first), midnight(last + timedelta(days=1))
+    found = Workout.objects.filter(started_at__gte=start, started_at__lt=end)
+    for w in found.order_by("started_at"):
+        out[timezone.localtime(w.started_at).date()].workouts.append(w)
+    for g in out.values():
+        g.state = gym_state(bool(g.planned), bool(g.workouts), g.day, today)
+    return out
+
+
+def gym_state(planned: bool, done: bool, day: date, today: date) -> str:
+    if done:
+        return "done"
+    if not planned:
+        return ""
+    return "missed" if day < today else "planned"
+
+
+def gym_day(day: date, today: date | None = None) -> GymDay:
+    return gym_days(day, day, today)[day]
+
+
+# --- busy(day) (Phase 7 hook for Sleep and meal planning) ----------------------------------
+
+EVENING = (17, 20)  # an event over these hours makes a busy evening (plan doc)
+FREE_EVENING = (17, 22)  # the hours counted as free evening time
+MEAL_WORDS = (
+    "dinner", "lunch", "brunch", "breakfast", "tea", "supper", "meal", "restaurant",
+    "takeaway", "eating", "food", "curry", "pizza", "bbq", "barbecue", "buffet",
+)  # fmt: skip
+
+
+@dataclass
+class Busy:
+    """How busy a calendar day is. Minutes are clock time with overlaps merged, so two
+    events at once count once (unlike the Calendar page's "This week" bars)."""
+
+    day: date
+    events: list[Event]  # every live event touching the day, all-day ones too
+    timed: list[Event]  # just the timed ones
+    busy_minutes: int  # time inside timed events, overlaps counted once
+    first_start: datetime | None  # the first timed event starting that day (early starts)
+    last_end: datetime | None  # the last end of a timed event ending that day
+    evening_busy: bool  # a timed event overlaps 17:00-20:00
+    free_evening_minutes: int  # 17:00-22:00 not inside a timed event
+    eating_out: list[Event]  # events whose title or category reads like a meal out
+    gym: GymDay
+
+    @property
+    def busy_hours(self) -> float:
+        return round(self.busy_minutes / 60, 1)
+
+
+def _merged(spans: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    out: list[tuple[datetime, datetime]] = []
+    for a, z in sorted(spans):
+        if out and a <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], z))
+        else:
+            out.append((a, z))
+    return out
+
+
+def _minutes(spans) -> int:
+    return round(sum((z - a).total_seconds() for a, z in spans) / 60)
+
+
+def _clip(spans, a: datetime, z: datetime):
+    return [(max(s, a), min(e, z)) for s, e in spans if s < z and e > a]
+
+
+def _meal_like(e: Event) -> bool:
+    words = " ".join([e.title, *(c.name for c in e.cats)]).casefold()
+    return any(re.search(rf"\b{w}\b", words) for w in MEAL_WORDS)
+
+
+def busy(day: date, today: date | None = None) -> Busy:
+    """For one calendar day: its events, the time they fill (overlaps merged), the first
+    start and last end, whether the evening is taken, the free evening time, any meals
+    out, and the gym state. Meal planning and Sleep read this instead of the events."""
+    localtime = timezone.localtime
+    events = between(day, day)
+    timed = [e for e in events if not e.all_day]
+    d0, d1 = midnight(day), midnight(day + timedelta(days=1))
+    spans = _merged(_clip([(e.start, e.end) for e in timed], d0, d1))
+
+    def at(h: int) -> datetime:
+        return d0 + timedelta(hours=h) if h < 24 else d1
+
+    ev = _clip(spans, at(EVENING[0]), at(EVENING[1]))
+    free = _clip(spans, at(FREE_EVENING[0]), at(FREE_EVENING[1]))
+    return Busy(
+        day=day,
+        events=events,
+        timed=timed,
+        busy_minutes=_minutes(spans),
+        first_start=min((localtime(e.start) for e in timed if e.start >= d0), default=None),
+        last_end=max((localtime(e.end) for e in timed if e.end <= d1), default=None),
+        evening_busy=bool(ev),
+        free_evening_minutes=(FREE_EVENING[1] - FREE_EVENING[0]) * 60 - _minutes(free),
+        eating_out=[e for e in events if _meal_like(e)],
+        gym=gym_day(day, today),
+    )

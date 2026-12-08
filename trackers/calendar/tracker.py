@@ -570,7 +570,7 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.8.2"
+    version = "0.9.0"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 5  # the leftmost card (Ben, 8 Dec)
@@ -584,8 +584,7 @@ class CalendarTracker(Tracker):
         now = timezone.localtime()
         week = out_page.week_start(today)
         last = week + timedelta(days=6)
-        did = page._did(week, last)
-        side = page._side(today, now, week, services.holidays(week, last), did)
+        side = page._side(today, now, week, services.holidays(week, last))
         ahead = [
             e
             for e in services.between(today, today + timedelta(days=60))

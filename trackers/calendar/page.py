@@ -213,26 +213,14 @@ def _away(day: date, today: date) -> str:
     return {0: "today", 1: "tomorrow"}.get(n, f"in {n} days")
 
 
-def _gym_state(planned: bool, done: bool, day: date, today: date) -> str:
-    """ "done" (a workout was logged), "planned" (still to come), "missed" (planned, the day
-    has gone with no workout), or "" (no gym that day)."""
-    if done:
-        return "done"
-    if not planned:
-        return ""
-    return "missed" if day < today else "planned"
-
-
-def _side(today: date, now: datetime, week: date, off: set[date], did: dict) -> dict:
+def _side(today: date, now: datetime, week: date, off: set[date]) -> dict:
     """The side third (Ben, 7 Dec): next up as the drawer's two readouts, then the week at a
     glance (kind dots, busy hours, a gym icon that is planned, done or missed), then sync."""
     last = week + timedelta(days=6)
     coming = [e for e in services.between(today, today + timedelta(days=60)) if e.start > now]
     nxt = next((e for e in coming if not e.is_gym), None)
     week_events = services.between(week, last)
-    gym_planned = [e for e in week_events if e.is_gym]
-    gym_days = {e.first_day for e in gym_planned}
-    done_days = {d for d, items in did.items() if any(g["icon"] == "barbell" for g in items)}
+    gyms = services.gym_days(week, last, today)
     glance = []
     for i in range(7):
         d = week + timedelta(days=i)
@@ -246,7 +234,7 @@ def _side(today: date, now: datetime, week: date, off: set[date], did: dict) -> 
                 "busy_pct": min(100, round(busy / (16 * 60) * 100)),
                 "holiday": d in off,
                 "today": d == today,
-                "gym": _gym_state(d in gym_days, d in done_days, d, today),
+                "gym": gyms[d].state,
             }
         )
     home = Calendar.objects.filter(is_default=True).first()
@@ -300,8 +288,7 @@ def _month(first: date, today: date) -> dict:
     end = start + timedelta(days=34)
     events = services.between(start, start + timedelta(days=41))
     off = services.holidays(start, start + timedelta(days=41))
-    did = _did(start, start + timedelta(days=41))
-    done_days = {d for d, items in did.items() if any(g["icon"] == "barbell" for g in items)}
+    gyms = services.gym_days(start, start + timedelta(days=41), today)
     tapes, straddles, laid = _laid(events, start, first, next_first - timedelta(days=1))
     weeks, slot = [], start
     while slot <= end:
@@ -318,7 +305,6 @@ def _month(first: date, today: date) -> dict:
                 key=lambda e: (not e.all_day, e.start),
             )
             gym_e = next((e for e in es if e.is_gym), None)
-            gym = gym_e is not None
             # gym is its own small barbell sticker; tape and straddling stickers sit on the grid
             notes = [e for e in es if not e.is_gym and id(e) not in laid]
             busy = sum(_on_day(e, d) for e in es if not e.all_day)
@@ -335,7 +321,7 @@ def _month(first: date, today: date) -> dict:
                         for e in notes[:4]
                     ],
                     "more": max(0, len(notes) - 4),
-                    "gym": _gym_state(gym, d in done_days, d, today),
+                    "gym": gyms[d].state,
                     "gym_e": gym_e,
                     "gym_tilt": _tilt(gym_e.pk if gym_e else 7, d) * 4,
                     # loose placement (Ben, 7 Dec): a % spot in the box, near the middle when alone
@@ -447,7 +433,7 @@ def context(request) -> dict:
         "full_toggle": f"{agenda}?week={week.isoformat()}"
         + ("&did=1" if show_did else "")
         + ("" if full else "&full=1"),
-        "side": _side(today, now, week, off, did),
+        "side": _side(today, now, week, off),
         "grid": _grid(week, events, did, today, now, show_did, off, full),
         "phone_rows": _rows(week, last, events, did, today, show_did, off),
         "open_event": request.GET.get("event", "")

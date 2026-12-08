@@ -2150,6 +2150,8 @@ a.cal-ticket:hover { border-color: var(--kc); }
 .cal-evfacts > div + div { border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 18%, transparent); }
 .cal-evfacts dt { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--lcd-dim); display: flex; align-items: center; gap: 6px; }
 .cal-evfacts dt .ph { font-size: 1.05rem; color: var(--kc); }
+.cal-evgym.is-done dd, .cal-evgym.is-done dt .ph { color: var(--k-gym, #9dff3b); } .cal-evgym.is-missed dd, .cal-evgym.is-missed dt .ph { color: var(--hol, #ff3b4e); }
+.cal-gymlink { color: inherit; text-decoration: none; font-weight: 600; }
 .cal-evfacts dd { margin: 0; font-size: 1rem; color: var(--lcd-fg); overflow-wrap: anywhere; }
 .cal-clash { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: .95rem; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--warn, #d9531e) 16%, var(--card)); border: 1px solid color-mix(in srgb, var(--warn, #d9531e) 55%, transparent); }
 .cal-clash .ph { font-size: 1.3rem; color: var(--warn, #d9531e); }
