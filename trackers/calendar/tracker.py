@@ -477,45 +477,50 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.6.0"
+    version = "0.7.0"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 60
 
     def dashboard_widget(self, request, today) -> Widget:
-        """The Calendar card. MOCK (Ben, 8 Dec): ?cal=a next up + the week's rows |
-        b a small week board with its stickers | c the next three stickers."""
+        """The Calendar card (Ben picked C, 8 Dec): the next three events as sticky notes with
+        their countdowns, then this week's gym lamps (planned, done or missed)."""
         from trackers.activity import page as out_page
         from trackers.calendar import page
 
         now = timezone.localtime()
         week = out_page.week_start(today)
         last = week + timedelta(days=6)
-        events = services.between(week, last)
         did = page._did(week, last)
-        off = services.holidays(week, last)
-        side = page._side(today, now, week, off, did)
-        coming = [
+        side = page._side(today, now, week, services.holidays(week, last), did)
+        ahead = [
             e
             for e in services.between(today, today + timedelta(days=60))
             if e.end > now and e.kind != "gym"
-        ][:3]
-        v = request.GET.get("cal", "a")
+        ]
+        # the next three, plus anything that clashes with them: clashing notes both show
+        # and lap over each other (Ben, 8 Dec)
+        coming = []
+        for e in ahead:
+            clash = any(e.start < c.end and c.start < e.end for c in coming)
+            if len(coming) < 3 or clash:
+                coming.append(e)
+            elif not clash:
+                break
         return Widget(
             template="calendar/_widget.html",
             url=reverse("calendar:agenda"),
-            period="This week",
+            period="Next up",
             context={
-                "v": v if v in ("a", "b", "c") else "a",
-                "side": side,
-                "grid": page._grid(week, events, did, today, now, False, off),
+                "glance": side["glance"],
                 "coming": [
                     {
                         "e": e,
                         "away": page._away(e.first_day, today) if e.first_day > today else "today",
                         "tilt": page._tilt(e.pk, e.first_day) // 2,
+                        "lap": i > 0 and e.start < coming[i - 1].end,
                     }
-                    for e in coming
+                    for i, e in enumerate(coming)
                 ],
             },
         )

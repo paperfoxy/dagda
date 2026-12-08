@@ -734,3 +734,49 @@ def test_week_splits_timed_days_and_lays_all_day_across(user):
     assert mid["top"] == 0 and mid["height"] == 100
     row = [(a["e"].title, a["c0"], a["c1"], a["cut_r"]) for a in g["allday"]]
     assert row == [("Leave", 4, 6, False), ("Trip", 7, 9, True)]
+
+
+def test_dashboard_card_shows_the_next_three_as_stickers(logged_in, user):
+    """Ben picked C (8 Dec): the next three events (gym left to the lamps) as sticky notes."""
+    from trackers.calendar.models import Calendar
+
+    now = timezone.localtime()
+    for i, (title, kind) in enumerate(
+        [
+            ("Dentist", "appointment"),
+            ("Leg day", "gym"),
+            ("Pub", "social"),
+            ("Train", "travel"),
+            ("Fourth", "work"),
+        ]
+    ):
+        s = now + timedelta(days=i + 1)
+        Event.objects.create(
+            calendar=Calendar.default(),
+            user=user,
+            title=title,
+            start=s,
+            end=s + timedelta(hours=1),
+            kind=kind,
+        )
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert "widget-calendar" in page and "cld-note k-appointment" in page
+    assert "Pub" in page and "Train" in page and "Fourth" not in page
+    assert "cld-note k-gym" not in page and "is-lap" not in page
+
+
+def test_dashboard_card_laps_clashing_notes(logged_in, user):
+    """Ben, 8 Dec: two events at the same time both show, the second lapping the first."""
+    from trackers.calendar.models import Calendar
+
+    s = timezone.localtime() + timedelta(days=1)
+    # Dentist, Pub and Train are the next three; Call mum clashes with Train so it shows
+    # too, lapping it; Later is a fifth with no clash, so it waits
+    for title, step in (("Dentist", 1), ("Pub", 1), ("Train", 0.02), ("Call mum", 1), ("Later", 0)):
+        Event.objects.create(
+            calendar=Calendar.default(), user=user, title=title, start=s, end=s + timedelta(hours=1)
+        )
+        s += timedelta(days=step)
+    page = logged_in.get(reverse("dashboard")).content.decode()
+    assert page.count("cld-note k-") == 4 and page.count("is-lap") == 1
+    assert "Call mum" in page and "Later" not in page
