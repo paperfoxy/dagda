@@ -39,109 +39,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("textarea[data-grow]").forEach(grow);
 });
 
-// The dashboard queue: one card per job, in the order they joined. Polls the server,
-// then bumps finished jobs away, slides the rest left (FLIP) and drops new ones in.
-(() => {
-  const POLL_MS = 2500;
-  const LEAVE_MS = 380;
-  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduced() ? 0 : ms));
-
-  function rects(list) {
-    const out = new Map();
-    for (const card of list.children) out.set(card.dataset.job, card.getBoundingClientRect());
-    return out;
-  }
-
-  async function apply(list, incoming) {
-    const next = new Map([...incoming.children].map((card) => [card.dataset.job, card]));
-    let changed = false;
-
-    // 1. Finished jobs get bumped away, then removed.
-    const leaving = [...list.children].filter((card) => !next.has(card.dataset.job));
-    if (leaving.length) {
-      changed = true;
-      leaving.forEach((card) => card.classList.add("leaving"));
-      await wait(LEAVE_MS);
-      leaving.forEach((card) => card.remove());
-    }
-
-    // 2. Everything else moves to its new place, animated from where it was.
-    const before = rects(list);
-    const current = new Map([...list.children].map((card) => [card.dataset.job, card]));
-    for (const [id, fresh] of next) {
-      let card = current.get(id);
-      if (card) {
-        if (card.dataset.state !== fresh.dataset.state) changed = true;
-        if (card.innerHTML !== fresh.innerHTML) card.innerHTML = fresh.innerHTML;
-        card.className = fresh.className;
-        card.dataset.state = fresh.dataset.state;
-      } else {
-        card = fresh;
-        card.classList.add("entering");
-        card.addEventListener("animationend", () => card.classList.remove("entering"), { once: true });
-        changed = true;
-      }
-      list.appendChild(card); // keeps arrival order
-    }
-    if (!reduced()) {
-      for (const card of list.children) {
-        const was = before.get(card.dataset.job);
-        if (!was) continue;
-        const now = card.getBoundingClientRect();
-        const dx = was.left - now.left;
-        const dy = was.top - now.top;
-        if (!dx && !dy) continue;
-        card.animate(
-          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
-          { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" },
-        );
-      }
-    }
-    return changed;
-  }
-
-  function start(wrap) {
-    const url = wrap.dataset.queueUrl;
-    const liveUrl = wrap.dataset.liveUrl;
-    let busy = false;
-    async function poll() {
-      if (busy || document.hidden) return;
-      busy = true;
-      try {
-        const response = await fetch(url, { headers: { "HX-Request": "true" } });
-        if (!response.ok) return;
-        const holder = document.createElement("div");
-        holder.innerHTML = await response.text();
-        const incoming = holder.querySelector("#queue");
-        const list = wrap.querySelector("#queue");
-        if (!incoming || !list) return;
-        const changed = await apply(list, incoming);
-        list.dataset.count = incoming.dataset.count;
-        const count = document.getElementById("queue-count");
-        if (count) count.textContent = incoming.dataset.count;
-        // Something moved: refresh the cards above too, unless you're typing in them.
-        const live = document.getElementById("dashboard-live");
-        if (changed && live && window.htmx && !live.querySelector(":focus")) {
-          htmx.ajax("GET", liveUrl, { target: "#dashboard-live", swap: "outerHTML" });
-        }
-      } catch (error) {
-        // The server is restarting or unreachable; try again next time.
-      } finally {
-        busy = false;
-      }
-    }
-    setInterval(poll, POLL_MS);
-    document.addEventListener("dagda:logged", poll);
-    document.addEventListener("visibilitychange", poll);
-  }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    const wrap = document.querySelector(".queue-wrap[data-queue-url]");
-    if (wrap) start(wrap);
-  });
-})();
-
 // Logging from the dashboard stays on the dashboard: once the entry is saved the
 // bar empties and shrinks back to one line, ready for the next one.
 document.addEventListener("dagda:logged", () => {
@@ -586,10 +483,22 @@ document.addEventListener("change", (e) => {
       document.querySelectorAll(".bell-key").forEach((b) => b.classList.toggle("has-error", !!s.error));
       if (p.open && p.dataset.tab === "alerts") markRead(p);
     }
+    // Entries tab: swapped when an entry joins, moves on or finishes. The dashboard's
+    // cards follow, since a finished entry has usually changed one of them.
+    const ql = document.getElementById("qe-list");
+    if (ql && s.entries !== ql.dataset.sig) {
+      swap("qe-list", s.entries_html);
+      const live = document.getElementById("dashboard-live");
+      if (live && window.htmx && !live.querySelector(":focus")) htmx.ajax("GET", live.dataset.liveUrl, { target: "#dashboard-live", swap: "outerHTML" });
+    }
+    busy = !!s.busy;
     setBell();
   };
-  setInterval(poll, 8000);
+  // Every 8 s; every 3 s while brigit has something in hand, so the Entries tab keeps up.
+  let busy = !!document.querySelector("#qe-list .qp-lamp.is-busy"), last = 0;
+  setInterval(() => { const now = Date.now(); if (now - last >= (busy ? 3000 : 8000) - 100) { last = now; poll(); } }, 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+  document.addEventListener("dagda:logged", () => { busy = true; setTimeout(poll, 600); });
 })();
 
 /* Question cards: Enter in the typed answer line sends what you typed, not the first
