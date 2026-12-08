@@ -1,12 +1,5 @@
 {% extends "base.html" %}
 {% block content %}
+{% comment %}The queue lives in the bell's Entries tab now (Ben, 8 Dec), not under the cards.{% endcomment %}
 {% include "journal/_dashboard_live.html" %}
-
-<div class="qdivider" role="separator" aria-label="Queue">
-  <span class="qdivider-label"><i class="ph ph-stack" aria-hidden="true"></i>Queue <span class="qcount" id="queue-count">{{ jobs|length }}</span></span>
-</div>
-<section class="queue-wrap" data-queue-url="{% url 'queue_live' %}" data-live-url="{% url 'dashboard_live' %}">
-  {% include "journal/_queue.html" %}
-  <p class="queue-empty muted">Nothing waiting. New entries join the queue here.</p>
-</section>
 {% endblock %}

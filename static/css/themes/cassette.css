@@ -5,7 +5,7 @@ html { background: radial-gradient(circle at 1px 1px, rgba(0,0,0,.07) 1px, trans
 body { font-family: var(--font); background: transparent; color: var(--text); }
 /* Printed labels (headings, keys, menu, drum and gauge captions) use the heading face.
    :where() keeps this at zero specificity, so any LCD rule (var(--mono)) still wins. */
-:where(h1, h2, h3, h4, th, button, .btn, .key, .menu a, .menu-button, .status, .qdivider-label, .qcard-head,
+:where(h1, h2, h3, h4, th, button, .btn, .key, .menu a, .menu-button, .status, .qdivider-label,
   .dmon, .dnum, .dwk, .gym-title, .lc-day, .mv-label, .oa-effort, .alert-count, .lcd-label) { font-family: var(--head); }
 button, .btn, button.btn, .menu-button { font-family: var(--head); } /* beats dagda.css "font: inherit" on keys */
 button.link { font-family: var(--font); }
@@ -48,14 +48,7 @@ button { white-space: nowrap; }
 .qdivider::before, .qdivider::after { height: 8px; border-radius: 2px;
   background: linear-gradient(to bottom, var(--mustard) 0 25%, #e07b2a 25% 50%, var(--accent) 50% 75%, #8c2f1b 75%); }
 .qdivider-label { text-transform: uppercase; letter-spacing: .2em; font-weight: 800; font-size: .8rem; }
-.qcount { background: var(--lcd); color: var(--amber); border: 0; border-radius: 3px; font-family: var(--mono); letter-spacing: 0; }
-.qcard { background: linear-gradient(#f3ecd9, #e6dcc3); border: 2px solid #a8997a; border-radius: 8px; box-shadow: 0 3px 0 #a8997a; }
-.qcard-head { text-transform: uppercase; letter-spacing: .12em; font-size: .75rem; font-weight: 800; }
-.qcard-analyse .qcard-head .ph { color: var(--accent); }
-.qcard-task .qcard-head .ph { color: var(--teal); }
 .status-running { color: var(--accent); border-color: var(--accent); }
-.qcard.is-running { border-color: var(--accent); }
-@keyframes qpulse { 50% { box-shadow: 0 3px 0 #a8997a, 0 0 0 3px rgba(217,83,30,.3); } }
 :root { --logo-accent: var(--mustard); }
 
 /* Every link is a key on the deck: cream keys that press in when clicked. */
@@ -72,10 +65,9 @@ button { white-space: nowrap; }
 .btn.primary:active { box-shadow: inset 0 2px 3px rgba(0,0,0,.25), 0 1px 0 #8c2f1b; }
 button.btn { color: var(--text); }
 /* Clickable panels sink into the deck when pressed. */
-.tap, .qcard { transition: transform .06s, box-shadow .06s, border-color .15s; }
-.tap:hover, .qcard:hover { border-color: var(--accent); }
+.tap { transition: transform .06s, box-shadow .06s, border-color .15s; }
+.tap:hover { border-color: var(--accent); }
 .tap:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 0 0 #a8997a, 0 2px 6px rgba(60,40,20,.18); }
-.qcard:active { transform: translateY(3px); box-shadow: 0 0 0 #a8997a; }
 
 /* Meals: LCD readouts in a bezel, glowing LED bars, day keys that stay pressed in. */
 .lcd { border: 3px solid #a8997a; border-radius: 6px; box-shadow: inset 0 3px 10px rgba(0,0,0,.7); }

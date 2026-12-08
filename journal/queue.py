@@ -189,16 +189,6 @@ IN_QUEUE = (Job.Status.QUEUED, Job.Status.RUNNING, Job.Status.BLOCKED, Job.Statu
 WORKING = (Job.Status.QUEUED, Job.Status.RUNNING)
 
 
-def queued_jobs():
-    """Every job in the queue, analyse and task alike, oldest first."""
-    return list(
-        Job.objects.filter(status__in=IN_QUEUE)
-        .select_related("entry")
-        .prefetch_related("depends_on")
-        .order_by("id")
-    )
-
-
 def open_questions():
     return Clarification.objects.filter(status=Clarification.Status.OPEN).select_related(
         "job__entry"

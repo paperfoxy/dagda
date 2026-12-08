@@ -51,14 +51,6 @@ button.danger:hover { background: var(--error); color: #000; }
 .qdivider-label { text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
 .qdivider-label::before { content: "["; color: var(--muted); }
 .qdivider-label::after { content: "]"; color: var(--muted); }
-.qcount { border: 0; padding: 0; min-width: 0; font-size: inherit; }
-.qcount::before { content: ":"; color: var(--muted); margin-right: 4px; }
-.qcard { background: transparent; border: 1px solid var(--border); border-radius: 0; }
-.qcard-head { text-transform: uppercase; letter-spacing: .06em; font-size: .8rem; }
-.qcard-meta span + span::before { content: "| "; }
-.qcard.is-running { border-color: var(--accent); border-style: solid; }
-.qcard.is-running .qcard-kind::after { content: "▌"; animation: blink 1s steps(1) infinite; margin-left: 2px; }
-@keyframes qpulse { 50% { box-shadow: 0 0 10px rgba(61,255,122,.35); } }
 
 /* Links are bracketed commands; panels invert while pressed. */
 .btn { background: transparent; border: 1px solid var(--text); color: var(--text); border-radius: 0; text-transform: uppercase; letter-spacing: .1em; font-size: .78rem; }
@@ -66,7 +58,7 @@ button.danger:hover { background: var(--error); color: #000; }
 .btn:hover, .btn:focus-visible { background: var(--text); color: #000; text-shadow: none; border-color: var(--text); }
 .btn.danger { border-color: var(--error); color: var(--error); }
 .btn.danger:hover { background: var(--error); color: #000; }
-.btn:active, .tap:active, .qcard:active { transform: none; filter: brightness(1.6); }
+.btn:active, .tap:active { transform: none; filter: brightness(1.6); }
 
 /* Meals */
 .lcd, .gauge, .daykey { border-radius: 0; }

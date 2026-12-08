@@ -133,9 +133,9 @@ def test_every_tracker_has_an_icon(logged_in):
 
 def test_full_width_blocks_reach_both_edges_at_any_size():
     css = (STATIC / "css" / "dagda.css").read_text()
-    # no cap that stops the log bar, divider or queue short on a wide screen
+    # no cap that stops the log bar or a divider short on a wide screen
     assert "max-width: 1400px" not in css
-    for block in (".logcard", ".qdivider", ".queue-wrap"):
+    for block in (".logcard", ".qdivider"):
         rule = css.split(block + " {", 1)[1].split("}", 1)[0]
         assert "width: var(--page-width)" in rule
 

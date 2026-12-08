@@ -7,7 +7,6 @@ from journal import notes_views, views
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("live/", views.dashboard_live, name="dashboard_live"),
-    path("queue/", views.queue_live, name="queue_live"),
     path("entries/<int:pk>/", views.entry_detail, name="entry_detail"),
     path("entries/<int:pk>/live/", views.entry_live, name="entry_live"),
     path("entries/<int:pk>/<str:action>/", views.entry_action, name="entry_action"),

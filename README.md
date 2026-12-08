@@ -14,7 +14,7 @@ network.
 
 1. You type into the log bar at the top of the dashboard (Enter sends it, Shift+Enter
    starts a new line). Dagda saves an **Entry** and queues an **analyse** job. You stay
-   on the dashboard: the bar clears and the job appears in the queue below.
+   where you are: the bar clears and the entry appears in the bell's **Entries** tab.
 2. The worker (`manage.py run_worker`) asks the LLM to split the entry into small **tasks**,
    one tracker each, marked *change* or *ask*, with any dependencies between them.
 3. Each task runs as its own job with only its tracker's tools. A task that depends on another
@@ -51,10 +51,11 @@ network.
 6. The entry page shows each task, its result and the tool calls it made, and updates
    itself while Dagda works (as does the dashboard). Records created from an entry link
    back to it.
-   Below the tracker cards, the dashboard's **Queue** shows one card per unfinished job,
-   analyse and task alike, in the order they joined the queue (not grouped by entry).
-   It polls `/queue/` every few seconds: a finished job is bumped off, the rest slide
-   left, new jobs drop in at the end, and the cards wrap onto more rows as needed.
+   The bell's drawer, on every page, has an **Entries** tab: each unfinished entry as a
+   ticket, oldest first, with a lamp per step (reading, then each tracker's task), then
+   what finished in the last 24 hours with the trackers it added to. It keeps up through
+   the bell's poll (`/bell/`, every 3 s while brigit works, else 8 s) and adds nothing to
+   the bell's number.
 7. The History page is a timeline of every entry with what it added, filterable to the
    ones that need input, failed or were undone. **Undo** removes what the entry
    added (meal items, sets, and any meal, dish or workout left empty) and stops its

@@ -264,6 +264,7 @@ def test_history_filters_and_timeline(logged_in):
     assert page.count('class="hx-tl ') == 2 and "Last two weeks" in page
     assert 'data-side-toggle aria-controls="hx-side"' in page
     undone = logged_in.get(reverse("history") + "?s=undone").content.decode()
+    undone = undone.split('class="btn qe-all"', 1)[1]  # the page, after the bell's drawer
     assert "mystery" in undone and "ran 5k" not in undone
 
 
