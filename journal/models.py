@@ -13,7 +13,6 @@ class Entry(models.Model):
         API = "api", "API"  # free text from a device, read by brigit like the log box
         QUICK = "quick", "Quick action"  # a device's fixed action; no LLM, text is a label
         WATCH = "watch", "From the watch"  # a watch gym session nothing was logged for
-        CALENDAR = "calendar", "From your calendar"  # an event that came in with no kind
 
     text = models.TextField()
     source = models.CharField(max_length=16, choices=Source.choices, default=Source.WEB)

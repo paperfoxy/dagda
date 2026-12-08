@@ -176,12 +176,6 @@ class Tracker(ABC):
     # tells brigit what it means. Gym swaps in LEAVE_BLANK: it never guesses.
     fallback_choice: str = ESTIMATE
     fallback_rule: str = ESTIMATE_RULE
-
-    def fallback_for(self, job) -> tuple[str, str]:
-        """The last button and its rule for this task: fallback_choice and fallback_rule
-        unless a tracker has its own for some tasks (Calendar's kind questions)."""
-        return self.fallback_choice, self.fallback_rule
-
     # The date words this tracker's tools take, as the task's rules describe them.
     # Calendar looks forward, so it swaps in its own.
     date_words: str = DATE_WORDS

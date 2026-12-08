@@ -554,13 +554,6 @@ else the phone adds to an event are kept when Dagda edits it. Settings → Calen
 shows the last round and has a Sync now key; an alert fires if syncing fails for 30
 minutes.
 
-**Kinds for what comes in.** An event made on your phone, or in a read-only calendar, with
-no kind Dagda knows is sent to brigit (as an entry "from your calendar") to pick one:
-appointment, social, work, gym, travel or other. When the title doesn't make it clear,
-brigit asks in the bell drawer. The kind goes back to the phone as a category; on a
-read-only calendar it stays in Dagda and survives the refresh. Events more than a day old
-are left alone, and ones more than 60 days off wait until they come closer.
-
 Setting it up:
 
 1. **Radicale on the docker server.** Copy `deploy/radicale/` there, then make the login

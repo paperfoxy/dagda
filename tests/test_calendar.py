@@ -762,7 +762,7 @@ def test_dashboard_card_shows_the_next_three_as_stickers(logged_in, user):
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert "widget-calendar" in page and "cld-note k-appointment" in page
     assert "Pub" in page and "Train" in page and "Fourth" not in page
-    assert "cld-note k-gym" not in page and "is-lap" not in page
+    assert "cld-note k-gym" not in page and "is-clash" not in page
 
 
 def test_dashboard_card_lays_clashes_side_by_side(logged_in, user):

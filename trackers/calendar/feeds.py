@@ -71,32 +71,16 @@ def refresh(cal: Calendar) -> int:
         Calendar.objects.filter(pk=cal.pk).update(last_error=str(exc)[:500] or "failed")
         logger.warning("Calendar feed %s failed: %s", cal.name, exc)
         return 0
-    # a kind picked for a feed's event (by brigit or you) survives the refresh (Ben, 8 Dec)
-    known = {
-        uid: (kind, queued)
-        for uid, kind, queued in Event.objects.filter(calendar=cal, needs_kind=False).values_list(
-            "uid", "kind", "kind_queued_at"
-        )
-    }
-    asked = dict(
-        Event.objects.filter(calendar=cal, needs_kind=True)
-        .exclude(kind_queued_at=None)
-        .values_list("uid", "kind_queued_at")
-    )
     rows = []
     for text in pieces:
         fields = from_ical(text)
         if fields is None:
             continue
         uid = fields.pop("uid") or f"feed-{len(rows)}"
-        key = f"feed{cal.pk}:{uid}"[:255]
-        if fields["needs_kind"] and key in known:
-            fields["kind"], fields["needs_kind"] = known[key][0], False
-        fields["kind_queued_at"] = asked.get(key)
         rows.append(
             Event(
                 calendar=cal,
-                uid=key,
+                uid=f"feed{cal.pk}:{uid}"[:255],
                 source=Event.Source.FEED,
                 ical=text,
                 dirty=False,

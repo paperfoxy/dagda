@@ -139,7 +139,7 @@ def from_ical(text: str) -> dict | None:
     groups = vevent.get("CATEGORIES") or []
     groups = groups if isinstance(groups, list) else [groups]
     categories = [str(c).lower() for g in groups for c in getattr(g, "cats", [g])]
-    kind = next((c for c in categories if c in _KINDS), None)
+    kind = next((c for c in categories if c in _KINDS), Event.Kind.OTHER)
     rrule = vevent.get("RRULE")
     return {
         "uid": str(vevent.get("UID", "")),
@@ -149,8 +149,7 @@ def from_ical(text: str) -> dict | None:
         "all_day": all_day,
         "location": str(vevent.get("LOCATION", "")).strip()[:200],
         "notes": str(vevent.get("DESCRIPTION", "")).strip(),
-        "kind": kind or Event.Kind.OTHER,
-        "needs_kind": kind is None,
+        "kind": kind,
         "rrule": rrule.to_ical().decode()[:300] if rrule else "",
     }
 
@@ -198,9 +197,6 @@ def _take_remote(e: Event, text: str, etag: str, href: str) -> None:
     if fields is None:
         return
     fields.pop("uid")
-    if fields["needs_kind"] and not e.needs_kind:  # a kind picked here stays (Ben, 8 Dec)
-        fields.pop("kind")
-        fields.pop("needs_kind")
     for k, v in fields.items():
         setattr(e, k, v)
     e.ical, e.etag, e.href, e.dirty = text, etag, href, False
@@ -342,8 +338,7 @@ def pull(dav=None) -> int:
             continue
         if e.etag and etag and e.etag == etag:
             continue  # our own push coming back
-        skip = {"uid", "needs_kind"} | ({"kind"} if fields["needs_kind"] else set())
-        if e.dirty and _differs(e, {k: v for k, v in fields.items() if k not in skip}):
+        if e.dirty and _differs(e, {k: v for k, v in fields.items() if k != "uid"}):
             _lost(e, "changed here and on your phone; the phone's version was kept.")
         if e.cancelled_at:  # cancelled here, but the phone still has it and changed it
             e.cancelled_at, e.cancelled_by_entry, e.cancelled_by_job = None, None, None

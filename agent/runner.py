@@ -457,7 +457,7 @@ def _ask_user(
         else:
             # Earlier answers first, then the tracker's last button (estimate, or leave
             # it blank), which is always offered.
-            last = {choice.casefold() for choice in (*prompts.FALLBACKS, fallback)}
+            last = {choice.casefold() for choice in prompts.FALLBACKS}
             choices = [
                 c.strip() for c in args.choices if c.strip() and c.strip().casefold() not in last
             ][:MAX_CHOICES]
@@ -563,8 +563,8 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
                 name=tracker.name,
                 mode=job.mode,
                 guidance=tracker.guidance_for(job.mode),
-                fallback=tracker.fallback_for(job)[0],
-                fallback_rule=tracker.fallback_for(job)[1],
+                fallback=tracker.fallback_choice,
+                fallback_rule=tracker.fallback_rule,
                 dates=tracker.date_words,
             ),
         },
@@ -609,7 +609,7 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
                 result = _remember(job, ctx, tool_call)
             elif tool_call.name == ASK_USER:
                 tracker = registry.get(job.tracker)
-                fallback = tracker.fallback_for(job)[0] if tracker else prompts.ESTIMATE
+                fallback = tracker.fallback_choice if tracker else prompts.ESTIMATE
                 result, question = _ask_user(job, tool_call, fallback)
                 if question is not None:
                     asked = question
