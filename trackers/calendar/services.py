@@ -227,10 +227,16 @@ def gym_days(first: date, last: date, today: date | None = None) -> dict[date, G
         if e.is_gym:
             for i in range((min(e.last_day, last) - max(e.first_day, first)).days + 1):
                 out[max(e.first_day, first) + timedelta(days=i)].planned.append(e)
-    start, end = midnight(first), midnight(last + timedelta(days=1))
+    # a workout counts on its Dagda day (05:00 to 05:00 by default), like everywhere
+    # else, so a session that runs past midnight ticks the day it started (review 5)
+    from dagda import days
+
+    start, end = days.bounds(first)[0], days.bounds(last)[1]
     found = Workout.objects.filter(started_at__gte=start, started_at__lt=end)
     for w in found.order_by("started_at"):
-        out[timezone.localtime(w.started_at).date()].workouts.append(w)
+        day = days.day_of(w.started_at)
+        if day in out:
+            out[day].workouts.append(w)
     for g in out.values():
         g.state = gym_state(bool(g.planned), bool(g.workouts), g.day, today)
     return out

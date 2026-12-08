@@ -59,8 +59,9 @@ network.
    ones that need input, failed or were undone. **Undo** removes what the entry
    added (meal items, sets, and any meal, dish or workout left empty) and stops its
    unfinished tasks; **Re-run** does the same, then reads the entry again from the start.
-   Both keys flip to Confirm / Cancel and say what will go before doing it. Changes an entry made to older records, such
-   as a correction or a deletion, are not reversed. Tasks read dates like "this morning"
+   Both keys flip to Confirm / Cancel and say what will go before doing it. Changes an entry made to older records (a
+   correction, a moved event, a deletion) are put back too: the tool saves how the record
+   looked first (journal.revisions), and the entry page lists them as "Changed: …". Tasks read dates like "this morning"
    from when the entry was typed, so a re-run days later still lands on the right day.
    While an entry is still running, the entry page's **Stop this entry** card has
    **Cancel entry**, which stops everything and removes all it logged, and a **Stop task**

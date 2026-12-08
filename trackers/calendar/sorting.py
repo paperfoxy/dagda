@@ -45,11 +45,43 @@ def _text(e: Event) -> str:
     return f"Event with no category, {where}: {services.describe(e)}. Which category is it?"
 
 
+def file_known_titles() -> int:
+    """Q1 (review 5): an uncategorised event whose exact title (any case) already has a
+    category on another event is filed the same way, without brigit. The latest such
+    event wins. Returns how many were filed."""
+    known: dict[str, tuple] = {}
+    filed = (
+        Event.objects.live()
+        .filter(category__isnull=False)
+        .prefetch_related("also")
+        .order_by("start")  # later ones overwrite earlier: the latest wins
+    )
+    for e in filed:
+        known[e.title.strip().casefold()] = (e.category, list(e.also.all()))
+    count = 0
+    for e in waiting().filter(category_queued_at__isnull=True):
+        found = known.get(e.title.strip().casefold())
+        if found is None:
+            continue
+        main, also = found
+        Event.objects.filter(pk=e.pk).update(category=main)
+        e.also.set(also)
+        if e.calendar.is_default:
+            Event.objects.filter(pk=e.pk).update(dirty=True)
+        count += 1
+    if count:
+        from trackers.calendar import sync
+
+        sync.flush_quietly()
+    return count
+
+
 def queue(now: datetime | None = None) -> int:
     """Send the next few uncategorised events to brigit. Returns how many."""
     from journal.models import Entry, Job
 
     now = now or timezone.now()
+    file_known_titles()
     # every one gets asked about, past or future (Ben, 8 Dec): coming ones first,
     # soonest first, then past ones, latest first
     todo = waiting()

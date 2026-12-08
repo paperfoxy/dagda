@@ -31,6 +31,7 @@ from agent.contract import (
 )
 from agent.dates import FUTURE_DATE_WORDS, WEEKDAYS, AmbiguousDate, resolve_event_date
 from agent.prompts import ALL_DAY, ALL_DAY_RULE
+from journal.revisions import keep
 from trackers.calendar import feeds, repeats, services, sorting, sync
 from trackers.calendar.models import Calendar, Event, Holiday
 
@@ -130,13 +131,15 @@ class UpdateEventArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     event_id: int = Field(description="The id from find_events")
-    title: str | None = None
+    title: str | None = Field(default=None, description="New title, only if they renamed it")
     date: str | None = Field(default=None, description=f"New day: {FUTURE_DATE_WORDS}")
     start_time: str | None = Field(default=None, description=f"New start: {CLOCK}")
     end_time: str | None = Field(default=None, description=f"New end: {CLOCK}")
     minutes: int | None = Field(default=None, gt=0, le=60 * 24 * 14, description="New length")
-    all_day: bool | None = None
-    location: str | None = None
+    all_day: bool | None = Field(
+        default=None, description="true to make it all-day, false to give it times"
+    )
+    location: str | None = Field(default=None, description="New place, only if they gave one")
     notes: str | None = Field(default=None, description="New notes, replacing the old ones")
     category: str | None = Field(default=None, description="New category, as for add_event")
 
@@ -501,6 +504,7 @@ def _set_event_category(ctx: ToolContext, args: CategoryArgs) -> ToolResult:
     cats, ask = _category(ctx, args.category, event.title)
     if ask:
         return ToolResult(False, _ask_then_set(ask, event))
+    keep(ctx, event, label=f"Category changed: {services.describe(event)}")
     # "Leave uncategorised" (or none named) is the person's choice: not asked again
     event.category, event.category_left = (cats[0] if cats else None), not cats
     writable = event.calendar.writable
@@ -578,6 +582,7 @@ def _update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
     missing = _untyped(ctx, args)
     if missing:
         return ToolResult(False, missing)
+    keep(ctx, event, label=f"Changed: {services.describe(event)}")
     start_local = timezone.localtime(event.start)
     day = start_local.date()
     if args.date:
@@ -641,7 +646,7 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.9.1"
+    version = "0.10.0"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 5  # the leftmost card (Ben, 8 Dec)

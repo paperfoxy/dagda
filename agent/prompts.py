@@ -84,9 +84,8 @@ saved it.
 CHANGE_RULES = """- Never invent numbers the person did not give unless your rules below say a \
 default is fine. Ask instead: call ask_user before saving that item, with one short \
 question. One question can cover several missing numbers. Choices come only from \
-the records: answers the person gave before, or a saved recipe as written (your rules \
-below say where to find them). "{fallback}" and a box for any answer are always \
-shown. {fallback_rule}
+the records: answers the person gave before (your rules below say where to find \
+them). "{fallback}" and a box for any answer are always shown. {fallback_rule}
 - To correct or delete a record, look it up first to get its id, then use \
 that id.
 - If none of your tools can do the task, say so. Never use another tool as a stand-in \

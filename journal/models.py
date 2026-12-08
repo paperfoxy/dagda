@@ -220,6 +220,34 @@ class Clarification(models.Model):
         return self.job.entry
 
 
+class Revision(models.Model):
+    """How a record looked before an entry changed or deleted it (Q4, review 5), so
+    undoing the entry (or stopping the task) puts it back. One per record per entry:
+    the first, so it holds the state from before the entry touched it."""
+
+    entry = models.ForeignKey(Entry, on_delete=models.CASCADE, related_name="revisions")
+    job = models.ForeignKey(
+        "Job", null=True, blank=True, on_delete=models.SET_NULL, related_name="revisions"
+    )
+    tracker = models.CharField(max_length=32, blank=True)
+    model = models.CharField(max_length=100, help_text='"app_label.model"')
+    object_pk = models.CharField(max_length=64)
+    data = models.TextField(help_text="The record as Django's JSON serializer wrote it")
+    label = models.CharField(max_length=300, blank=True, help_text="Shown on the entry")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["entry", "model", "object_pk"], name="one_revision_per_record"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.model} {self.object_pk} before entry {self.entry_id}"
+
+
 class Note(models.Model):
     """Something brigit learned from an answer: what a word or phrase means to the person
     ("the bike" = the stationary bike at the gym), so the same question isn't asked twice.
