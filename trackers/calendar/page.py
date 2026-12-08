@@ -244,7 +244,10 @@ def _month(first: date, today: date) -> dict:
                     "holiday": d in off,
                     "weekend": d.weekday() >= 5,
                     "events": es,
-                    "shown": [{"e": e, "tilt": _tilt(e.pk, d), "order": _order(e.pk, d)} for e in notes[:4]],
+                    "shown": [
+                        {"e": e, "tilt": _tilt(e.pk, d), "order": _order(e.pk, d)}
+                        for e in notes[:4]
+                    ],
                     "more": max(0, len(notes) - 4),
                     "gym": _gym_state(gym, d in done_days, d, today),
                     "gym_e": gym_e,
