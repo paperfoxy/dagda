@@ -301,16 +301,20 @@ svg.ring, svg.reel { overflow: visible; }
    bulge and no glare. A shadow-mask dot raster over every screen (counted once, so a seven-seg
    inside an LCD isn't a second tube), a slow faint roll bar drifting down, and phosphor
    persistence: lit segments fade out slowly instead of snapping off. Glow levels unchanged. */
-@property --crt-roll { syntax: "<percentage>"; inherits: false; initial-value: -40%; }
 :root { --crt-mask: radial-gradient(circle at 1.5px 1.5px, transparent 0 .8px, rgba(0,0,0,.34) 1.4px); }
 :where(:is(.lcd, .sevenseg, .meal-clock, .hm-window)):not(:is(.lcd, .sevenseg, .meal-clock, .hm-window) *) { position: relative; }
 :is(.lcd, .sevenseg, .meal-clock, .hm-window):not(:is(.lcd, .sevenseg, .meal-clock, .hm-window) *)::before {
   content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none; border-radius: inherit;
   background:
-    linear-gradient(to bottom, transparent 0, rgba(255,255,255,.04) 50%, transparent 100%) 0 var(--crt-roll) / 100% 30% no-repeat,
+    linear-gradient(to bottom, transparent 0, rgba(255,255,255,.04) 50%, transparent 100%) 0 -40% / 100% 30% no-repeat,
     var(--crt-mask) 0 0 / 3px 3px;
   animation: crt-roll 9s linear infinite; }
-@keyframes crt-roll { from { --crt-roll: -40%; } to { --crt-roll: 140%; } }
+/* The roll bar moves by background-position (it was a registered custom property, which cost a
+   full style pass for every screen on every frame). It rests on screens scrolled out of view
+   (data-crt-idle, set in dagda.js) and on every screen while you type, so typing stays quick
+   (Ben, 8 Dec: typing lagged while brigit worked). */
+@keyframes crt-roll { from { background-position: 0 -40%, 0 0; } to { background-position: 0 140%, 0 0; } }
+[data-crt-idle]::before, :root:has(:is(textarea, input):focus) :is(.lcd, .sevenseg, .meal-clock, .hm-window)::before { animation-play-state: paused; }
 /* Calendar stickers are stuck on the outside of the glass, so they stay above the raster. */
 :is(.cal-grid, .cal-wgrid, .cld-notes).lcd.lcd.lcd::before { z-index: 1; }
 .cld-row { position: relative; } /* z-index from dagda.css: sooner rows on top, all above the raster (Ben, 8 Dec) */

@@ -1124,3 +1124,20 @@ document.addEventListener("click", (e) => {
   document.addEventListener("visibilitychange", check);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check); else check();
 })();
+
+/* CRT screens scrolled out of view rest their roll bar (cassette.css), so a long page full of
+   screens isn't repainting dozens nobody can see. Screens that turn up later (htmx swaps, the
+   bell's lists) are picked up on the next swap; until then they just keep rolling. */
+(() => {
+  if (!window.IntersectionObserver) return;
+  const S = ".lcd, .sevenseg, .meal-clock, .hm-window";
+  const io = new IntersectionObserver((seen) => seen.forEach((e) => e.target.toggleAttribute("data-crt-idle", !e.isIntersecting)), { rootMargin: "100px" });
+  const seen = new WeakSet();
+  const scan = () => document.querySelectorAll(S).forEach((el) => {
+    if (seen.has(el) || el.parentElement?.closest(S)) return;
+    seen.add(el); io.observe(el);
+  });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan); else scan();
+  document.addEventListener("htmx:afterSettle", scan);
+  setInterval(scan, 5000); // the bell's own swaps aren't htmx
+})();
