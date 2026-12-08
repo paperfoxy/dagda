@@ -974,7 +974,7 @@ document.addEventListener("click", (e) => {
 /* Processing indicator (Ben, 8 Dec): pixel cubes in the little square CRT left of the
    wordmark, three animations in turn while it shows. 1 rain: cubes drop in from the top one
    after another, filling the rows from the bottom. 2 spiral: cubes come in from the sides,
-   round the edge and inwards. 3 columns: cubes come in from the sides, building columns out
+   spiralling out from the centre. 3 columns: cubes come in from the sides, building columns out
    from the centre. Each fills the screen, holds, then fades, and the next begins. */
 (() => {
   const N = 5;
@@ -994,7 +994,7 @@ document.addEventListener("click", (e) => {
       if (l < rt) for (let r = b - 1; r > t; r--) out.push({ r, c: l, from: "bottom" });
       t++; b--; l++; rt--;
     }
-    return out;
+    return out.reverse(); // Ben: built from the centre outwards
   };
   const columns = () => {
     const mid = (N - 1) / 2, out = [];
@@ -1008,11 +1008,12 @@ document.addEventListener("click", (e) => {
     return out;
   };
   const shows = [rain, spiral, columns];
-  const slow = matchMedia("(prefers-reduced-motion: reduce)").matches ? 2 : 1;
+  const slow = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1.5 : 1;
   const run = (btn) => {
     const scr = btn.querySelector(".proc-scr"); if (!scr || scr.dataset.on) return;
     scr.dataset.on = "1";
-    const size = scr.clientWidth, cell = size / N, cube = Math.max(2, Math.round(cell - 1));
+    // One cell = two raster tiles (the CRT mask is 3px), so every cube covers 2x2 dots.
+    const cell = 6, cube = 5;
     scr.style.setProperty("--cube", cube + "px");
     const pad = (cell - cube) / 2, cubes = {};
     all.forEach(({ r, c }) => {
@@ -1024,7 +1025,7 @@ document.addEventListener("click", (e) => {
     const once = async () => {
       if (!btn.classList.contains("is-busy") || document.hidden) { delete scr.dataset.on; scr.replaceChildren(); return; }
       const order = shows[n++ % shows.length]();
-      const step = 70 * slow, fly = 260 * slow;
+      const step = 140 * slow, fly = 520 * slow; // half speed (Ben, 8 Dec)
       const anims = order.map(({ r, c, from }, k) => {
         const dx = from === "left" ? -(c + 1) * cell : from === "right" ? (N - c) * cell : 0;
         const dy = from === "top" ? -(r + 1) * cell : from === "bottom" ? (N - r) * cell : 0;
@@ -1033,11 +1034,11 @@ document.addEventListener("click", (e) => {
           { duration: fly, delay: k * step, easing: from === "top" && order[0].from === "top" ? "cubic-bezier(.5,0,1,1)" : "cubic-bezier(.2,.7,.3,1)", fill: "both" });
       });
       await anims.at(-1).finished.catch(() => {});
-      await new Promise((ok) => setTimeout(ok, 350 * slow));
-      const fades = Object.values(cubes).map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500 * slow, easing: "ease-out", fill: "both" }));
+      await new Promise((ok) => setTimeout(ok, 700 * slow));
+      const fades = Object.values(cubes).map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1000 * slow, easing: "ease-out", fill: "both" }));
       await fades[0].finished.catch(() => {});
       anims.forEach((a) => a.cancel()); fades.forEach((a) => a.cancel());
-      setTimeout(once, 150);
+      setTimeout(once, 300);
     };
     once();
   };

@@ -2751,7 +2751,8 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
   border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer;
   opacity: 0; visibility: hidden; transform: scale(.8); transition: opacity .35s, transform .35s, visibility 0s .35s; }
 button.proc.is-busy { opacity: 1; visibility: visible; transform: none; transition: opacity .35s, transform .35s cubic-bezier(.3,1.6,.5,1); }
-.proc-scr.lcd { position: relative; display: block; box-sizing: border-box; width: 100%; height: 100%; padding: 0; overflow: hidden; border-radius: 5px; }
+/* The screen's inside is exactly 5 cells of 6px, lined up with the 3px CRT raster. */
+.proc-scr.lcd { position: relative; display: block; box-sizing: content-box; width: 30px; height: 30px; padding: 0; overflow: hidden; border-radius: 5px; }
 .proc-scr .pc { position: absolute; width: var(--cube); height: var(--cube); border-radius: 1px; opacity: 0;
   background: var(--lcd-fg); box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.35), 0 0 4px color-mix(in srgb, var(--lcd-fg) 70%, transparent); }
-@media (max-width: 640px) { .brand-wrap { --proc: 32px; padding: 0 0 0 calc(var(--proc) + 8px); } }
+@media (max-width: 640px) { .brand-wrap { padding: 0 0 0 calc(var(--proc) + 8px); } }
