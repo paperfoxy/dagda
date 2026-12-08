@@ -45,6 +45,9 @@ class Workout(models.Model):
     started_at = models.DateTimeField()
     duration_seconds = models.PositiveIntegerField(null=True, blank=True)
     notes = models.TextField(blank=True)
+    # Where it happened (Ben, 8 Dec): a session at home is still Gym, but it doesn't
+    # count as a gym visit (lamps, 4-week count, calendar gym ticks).
+    at_home = models.BooleanField(default=False)
     source = models.CharField(max_length=16, choices=Source.choices, default=Source.TYPED)
     source_entry = models.ForeignKey(
         "journal.Entry",
