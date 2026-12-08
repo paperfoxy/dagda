@@ -55,6 +55,7 @@ class FoodForm(forms.ModelForm):
             "fat_g",
             "fibre_g",
             "is_raw",
+            "is_ingredient",
         ]
         labels = {
             "protein_g": "Protein (g)",
@@ -63,6 +64,7 @@ class FoodForm(forms.ModelForm):
             "fibre_g": "Fibre (g)",
             "serving_grams": "Serving weight (g)",
             "is_raw": "Raw or dry values",
+            "is_ingredient": "Ingredient only",
         }
 
     def clean_name(self):

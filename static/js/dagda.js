@@ -79,32 +79,11 @@ document.addEventListener("htmx:responseError", (event) => {
   form.classList.add("refused");
 });
 
-// Quick add keys on the meals page log straight away; the key flashes to confirm.
-document.addEventListener("dagda:logged", (event) => {
-  const form = event.target.closest && event.target.closest(".quickkey");
-  if (!form) return;
-  form.classList.remove("sent");
-  void form.offsetWidth;
-  form.classList.add("sent");
-});
-
-// The side third is sized from the screen: record the header height for its CSS,
-// and show only the quick add keys that fit, whole rows at a time.
+// The side third is sized from the screen: record the header height for its CSS.
 (() => {
   const fit = () => {
     const bar = document.querySelector(".topbar");
     if (bar) document.documentElement.style.setProperty("--topbar-h", `${bar.offsetHeight}px`);
-    for (const grid of document.querySelectorAll(".quickkeys")) {
-      const keys = [...grid.children];
-      keys.forEach((k) => { k.hidden = false; });
-      if (getComputedStyle(grid).overflow !== "hidden") continue;
-      const bottom = grid.getBoundingClientRect().bottom;
-      keys.forEach((k) => { if (k.getBoundingClientRect().bottom > bottom + 1) k.hidden = true; });
-      // keep rows whole: a row with a hidden key loses its partner too
-      const shown = keys.filter((k) => !k.hidden);
-      const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
-      shown.slice(shown.length - (shown.length % cols || 0)).forEach((k) => { if (shown.length % cols) k.hidden = true; });
-    }
   };
   window.addEventListener("resize", fit);
   document.addEventListener("DOMContentLoaded", fit);
@@ -242,15 +221,17 @@ document.addEventListener("input", (e) => {
     rows.forEach((r, n) => r.setAttribute("aria-selected", n === s.i));
     rows[s.i].scrollIntoView({ block: "nearest" });
   };
+  const amountFor = (box) => box.closest(".re-add")?.querySelector("[data-add-amount]") || box.closest("form")?.querySelector('input[name="add_amount"]');
   const pick = (box, row) => {
     const input = box.querySelector(".fs-input");
     if (row.dataset.new !== undefined) {
       const dlg = document.getElementById(box.dataset.newDialog);
+      if (dlg) dlg.forBox = box;
       const nm = dlg?.querySelector('input[name="name"]');
       if (nm) nm.value = input.value.trim();
-      const amt = box.closest("form")?.querySelector('input[name="add_amount"]')?.value, nfa = dlg?.querySelector('input[name="nf_amount"]');
+      const amt = amountFor(box)?.value, nfa = dlg?.querySelector('input[name="nf_amount"]');
       if (nfa && amt) nfa.value = amt;
-      open(box, false); dlg?.showModal(); dlg?.querySelector('input[name="nf_amount"]')?.focus();
+      open(box, false); dlg?.showModal(); (dlg?.querySelector('input[name="nf_amount"]') || dlg?.querySelector('input[name="kcal"]'))?.focus();
       return;
     }
     box.querySelector(".fs-value").value = row.dataset.pk;
@@ -258,10 +239,21 @@ document.addEventListener("input", (e) => {
     box.classList.add("is-picked");
     box.querySelector(".fs-clear").hidden = false;
     open(box, false);
-    const amount = box.closest("form")?.querySelector('input[name="add_amount"]');
+    const amount = amountFor(box);
     const unit = amount?.parentElement.querySelector("small");
-    if (unit) unit.textContent = row.dataset.unit || "g"; // grams, or × servings for a per-serving food
-    amount?.focus();
+    if (unit) unit.textContent = row.dataset.unit || "g"; // grams, or × servings for a per-serving food or recipe
+    if (amount && row.dataset.usual) amount.value = row.dataset.usual; // the amount last logged
+    const addRow = box.closest("[data-add-row]");
+    if (addRow) addRow.dataset.one = row.dataset.one || "";
+    amount?.focus(); amount?.select?.();
+    box.dispatchEvent(new CustomEvent("fs:picked", { bubbles: true }));
+    amount?.dispatchEvent(new Event("input", { bubbles: true })); // the meal ring follows
+  };
+  window.dagdaPickFood = (box, f) => {
+    const li = document.createElement("li");
+    li.dataset.pk = f.pk; li.dataset.name = f.name; li.dataset.unit = f.unit || "g"; li.dataset.one = (f.one || []).join(",");
+    if (f.usual) li.dataset.usual = f.usual;
+    pick(box, li);
   };
   const load = async (box) => {
     const input = box.querySelector(".fs-input");
@@ -271,10 +263,11 @@ document.addEventListener("input", (e) => {
     const url = new URL(box.dataset.url, location.href);
     url.searchParams.set("q", q);
     if (box.dataset.exclude) url.searchParams.set("exclude", box.dataset.exclude);
+    if (box.dataset.recipes) url.searchParams.set("recipes", "1");
     const data = await (await fetch(url)).json();
     if (seq !== s.seq) return;
     const list = box.querySelector(".fs-list");
-    let html = data.results.map((f) => `<li class="fs-opt" role="option" data-pk="${f.pk}" data-name="${esc(f.name)}" data-unit="${esc(f.unit || "g")}"><span class="fs-name">${mark(f.name, q)}${f.est ? ' <span class="fl-est">~</span>' : ""}</span><span class="fs-kcal">${f.kcal}<small> kcal / ${esc(f.per)}</small></span></li>`).join("");
+    let html = data.results.map((f) => `<li class="fs-opt" role="option" data-pk="${f.pk}" data-name="${esc(f.name)}" data-unit="${esc(f.unit || "g")}" data-one="${(f.one || []).join(",")}"${f.usual ? ` data-usual="${f.usual}"` : ""}><span class="fs-name">${mark(f.name, q)}${f.est ? ' <span class="fl-est">~</span>' : ""}${f.recipe ? ' <span class="fl-tag">recipe</span>' : ""}</span><span class="fs-kcal">${f.kcal}<small> kcal / ${esc(f.per)}</small></span></li>`).join("");
     if (data.more) html += `<li class="fs-more" aria-hidden="true">${data.more} more, keep typing</li>`;
     if (box.dataset.newDialog && q) html += `<li class="fs-opt fs-new" role="option" data-new><i class="ph ph-plus" aria-hidden="true"></i> New food “${esc(q)}”${data.results.length ? "" : '<small> nothing saved matches, Enter to add it</small>'}</li>`;
     if (!html) html = '<li class="fs-more">No saved foods yet</li>';
@@ -317,9 +310,43 @@ document.addEventListener("input", (e) => {
     const clr = e.target.closest(".fs-clear"); if (!clr) return;
     const box = clr.closest("[data-food-search]"), input = box.querySelector(".fs-input");
     input.value = ""; box.querySelector(".fs-value").value = ""; box.classList.remove("is-picked"); clr.hidden = true; input.focus(); load(box);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 })();
 document.addEventListener("click", (e) => { if (e.target.closest("[data-dialog-close]")) e.target.closest("dialog")?.close(); });
+document.addEventListener("click", (e) => {
+  const key = e.target.closest("[data-dialog-open]"); if (!key) return;
+  const dlg = document.getElementById(key.dataset.dialogOpen); dlg?.showModal(); dlg?.querySelector("input:not([type=hidden])")?.focus();
+});
+
+// Meal pages: a fresh add row appears once the last one has a food picked, so several
+// foods and recipes can go in before one save.
+document.addEventListener("fs:picked", (e) => {
+  const adds = e.target.closest("[data-me-adds]"); if (!adds) return;
+  const rows = adds.querySelectorAll("[data-add-row]");
+  if (e.target.closest("[data-add-row]") !== rows[rows.length - 1]) return;
+  const tpl = document.getElementById("me-add-tpl"); if (!tpl) return;
+  const used = [...adds.querySelectorAll('input[name^="add_food-"]')].map((i) => +i.name.split("-")[1]);
+  const n = Math.max(-1, ...used) + 1;
+  adds.insertAdjacentHTML("beforeend", tpl.innerHTML.replaceAll("__i__", n));
+});
+
+// The New food dialog on the meal pages: made with fetch, then dropped into the add row
+// it was opened from. "how" comes from the key pressed (submitter).
+document.addEventListener("submit", async (e) => {
+  const form = e.target.closest("form[data-quick-food]"); if (!form) return;
+  e.preventDefault();
+  const body = new FormData(form);
+  if (e.submitter?.name) body.set(e.submitter.name, e.submitter.value);
+  const err = form.querySelector("[data-quick-error]");
+  const res = await fetch(form.action, { method: "POST", body, headers: { "X-CSRFToken": body.get("csrfmiddlewaretoken") } });
+  const data = await res.json().catch(() => ({ error: "Something went wrong." }));
+  if (!res.ok) { err.textContent = data.error; err.hidden = false; return; }
+  err.hidden = true;
+  const dlg = form.closest("dialog");
+  dlg.close(); form.reset();
+  if (dlg.forBox) window.dagdaPickFood(dlg.forBox, data);
+});
 
 /* Delete keys flip in place into Confirm and Cancel; Cancel, Escape or a click
    elsewhere flips them back. */
@@ -357,6 +384,12 @@ document.addEventListener("input", (e) => {
     const en = { protein: p * 4, carbs: c * 4, fat: f * 9 }, sum = en.protein + en.carbs + en.fat;
     row.querySelectorAll(".mvl-bar i").forEach((i) => { const n = i.className.replace("bar-", ""); i.style.flexGrow = sum ? Math.round(en[n] * 100 / sum) : 0; });
     tot.kcal += kcal; tot.p += p; tot.c += c; tot.f += f;
+  });
+  form.querySelectorAll("[data-add-row]").forEach((row) => {
+    const one = (row.dataset.one || "").split(",").map(parseFloat);
+    const amt = parseFloat(row.querySelector("[data-add-amount]").value);
+    if (one.length !== 4 || isNaN(amt) || !row.querySelector(".fs-value").value) return;
+    tot.kcal += one[0] * amt; tot.p += one[1] * amt; tot.c += one[2] * amt; tot.f += one[3] * amt;
   });
   const ringForm = form; // reuse the food-edit ring drawing by faking its inputs
   const fake = { kcal: tot.kcal, protein_g: tot.p, carbs_g: tot.c, fat_g: tot.f };
@@ -709,7 +742,36 @@ document.addEventListener("click", (e) => {
     el.classList.add("is-fitting");  // a sticker stacked behind must not count as overflow
     try { fit1(el); } finally { el.classList.remove("is-fitting"); }
   };
+  // week stickers (Ben, 8 Dec): the title grows into a big empty sticker, a word a line if
+  // it needs to, then shrinks back the same way; the time and sharpie rows stay as they are
+  const TITLE_MAX = 24;
+  // the tilted sharpie pokes a pixel or two past its row; that is not the title overflowing
+  const overB = (el) => el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 3;
+  const fitBlock = (el) => {
+    const over = overB;
+    const t = el.querySelector(".cal-btl"), place = el.querySelector(".cal-bl"), mark = el.querySelector(".cal-offmark");
+    el.style.fontSize = ""; t.style.fontSize = ""; if (mark) mark.style.fontSize = "";
+    if (place) place.hidden = false;
+    // a sharpie wider than a narrow sticker shrinks on its own first
+    const row = mark?.parentElement;
+    if (row) {
+      let m = parseFloat(getComputedStyle(mark).fontSize);
+      while (row.scrollWidth > row.clientWidth + 3 && m > 12) { m -= 1; mark.style.fontSize = m + "px"; }
+    }
+    const base = parseFloat(getComputedStyle(t).fontSize);
+    let size = TITLE_MAX;
+    t.style.fontSize = size + "px";
+    while (over(el) && size > base) { size -= 1; t.style.fontSize = size + "px"; }
+    if (!over(el)) return;
+    if (place) { place.hidden = true; if (!over(el)) return; }
+    while (over(el) && size > 8) { size -= 0.5; t.style.fontSize = size + "px"; }
+    if (mark && over(el)) {
+      let m = parseFloat(getComputedStyle(mark).fontSize);
+      while (over(el) && m > 14) { m -= 1; mark.style.fontSize = m + "px"; }
+    }
+  };
   const fit1 = (el) => {
+    if (el.matches(".cal-block") && el.querySelector(".cal-btl")) return fitBlock(el);
     el.style.fontSize = "";
     const place = el.querySelector(".cal-bl");
     if (place) place.hidden = false;
@@ -1061,4 +1123,21 @@ document.addEventListener("click", (e) => {
   document.querySelectorAll("[data-proc]").forEach((b) => mo.observe(b, { attributes: true, attributeFilter: ["class"] }));
   document.addEventListener("visibilitychange", check);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check); else check();
+})();
+
+/* CRT screens scrolled out of view rest their roll bar (cassette.css), so a long page full of
+   screens isn't repainting dozens nobody can see. Screens that turn up later (htmx swaps, the
+   bell's lists) are picked up on the next swap; until then they just keep rolling. */
+(() => {
+  if (!window.IntersectionObserver) return;
+  const S = ".lcd, .sevenseg, .meal-clock, .hm-window";
+  const io = new IntersectionObserver((seen) => seen.forEach((e) => e.target.toggleAttribute("data-crt-idle", !e.isIntersecting)), { rootMargin: "100px" });
+  const seen = new WeakSet();
+  const scan = () => document.querySelectorAll(S).forEach((el) => {
+    if (seen.has(el) || el.parentElement?.closest(S)) return;
+    seen.add(el); io.observe(el);
+  });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan); else scan();
+  document.addEventListener("htmx:afterSettle", scan);
+  setInterval(scan, 5000); // the bell's own swaps aren't htmx
 })();

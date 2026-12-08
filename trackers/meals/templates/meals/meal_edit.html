@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% load meals_extras %}
-{% block title %}Edit meal · Dagda{% endblock %}
+{% block title %}{% if is_new %}New meal{% else %}Edit meal{% endif %} · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
-{% block back %}{% url 'meals:meal' meal.pk as u %}{% with l=meal.get_meal_type_display %}{% include "includes/back.html" with url=u label=l %}{% endwith %}{% endblock %}
+{% block back %}{% if is_new %}{% include "includes/back.html" with url=cancel_url label="Meals" %}{% else %}{% url 'meals:meal' meal.pk as u %}{% with l=meal.get_meal_type_display %}{% include "includes/back.html" with url=u label=l %}{% endwith %}{% endif %}{% endblock %}
 {% block content %}
 {% comment %}
 Edit a meal: its type as keys, when it was in sunk LCD boxes, and each food as a row with
 its amounts in LCD boxes, a live kcal and energy bar, and a remove key. The ring follows
 the amounts as you type (static/js/dagda.js, [data-meal-form]). Dishes group their foods.
+Add rows at the bottom pick a food or recipe with the LCD search (a new one appears after
+each pick); "New food" in the search opens a dialog that makes one and drops it in. With
+is_new the same page makes a meal by hand.
 {% endcomment %}
 <div class="split-layout mv fe me">
   <div class="split-main">
@@ -16,6 +19,7 @@ the amounts as you type (static/js/dagda.js, [data-meal-form]). Dishes group the
     {% for e in form.non_field_errors %}<p class="message error">{{ e }}</p>{% endfor %}
     {% for e in items.non_form_errors %}<p class="message error">{{ e }}</p>{% endfor %}
     {{ items.management_form }}
+    {% if is_new %}<h1 class="day-title">New meal</h1>{% endif %}
 
     <div class="fe-basis me-types" role="radiogroup" aria-label="Meal">
       {% for value, label in types %}<label class="key fl-key fe-radio"><input type="radio" name="meal_type" value="{{ value }}"{% if form.meal_type.value == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
@@ -28,7 +32,7 @@ the amounts as you type (static/js/dagda.js, [data-meal-form]). Dishes group the
 
     <div class="fe-body">
       <div class="re-list me-list">
-        <div class="re-head me-head"><span>food</span><span>grams</span><span>servings</span><span>kcal</span><span></span></div>
+        {% if groups %}<div class="re-head me-head"><span>food</span><span>grams</span><span>servings</span><span>kcal</span><span></span></div>{% endif %}
         {% for g in groups %}
           {% if g.dish %}<div class="me-dish"><span>{{ g.dish.name }}</span>{% if g.dish.recipe %}<span class="dish-chip"><i class="ph ph-book-open" aria-hidden="true"></i> recipe</span>{% endif %}</div>{% endif %}
           {% for f in g.forms %}
@@ -47,7 +51,12 @@ the amounts as you type (static/js/dagda.js, [data-meal-form]). Dishes group the
             </div>
           {% endfor %}
         {% endfor %}
-        <p class="muted small">To add a food, type it in the log bar, e.g. "add a banana to breakfast".</p>
+        {% for e in add_errors %}<p class="message error">{{ e }}</p>{% endfor %}
+        <div class="me-adds" data-me-adds>
+          {% for p in picked %}{% include "meals/_add_row.html" with i=forloop.counter0 %}{% endfor %}
+          {% with i=picked|length %}{% include "meals/_add_row.html" with p=None %}{% endwith %}
+        </div>
+        <template id="me-add-tpl">{% include "meals/_add_row.html" with i="__i__" p=None %}</template>
         <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea data-grow name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
       </div>
       <div class="mv-readout">
@@ -57,11 +66,12 @@ the amounts as you type (static/js/dagda.js, [data-meal-form]). Dishes group the
 
     <div class="mv-bigkeys fe-keys is-narrow">
       <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save meal</button>
-      <a class="btn mv-key" href="{% url 'meals:meal' meal.pk %}">Cancel</a>
+      <a class="btn mv-key" href="{{ cancel_url }}">Cancel</a>
     </div>
   </div></form>
   </div>
-{% url 'meals:meal' meal.pk as cancel %}
-  {% include "includes/edit_side.html" with id="me-side" title="Meal as saved" rows=saved note=saved_note form_id="me-form" save_label="Save meal" cancel_url=cancel %}
+  {% if is_new %}{% firstof "The day so far" as side_title %}{% else %}{% firstof "Meal as saved" as side_title %}{% endif %}
+  {% include "includes/edit_side.html" with id="me-side" title=side_title rows=saved note=saved_note form_id="me-form" save_label="Save meal" cancel_url=cancel_url %}
+  {% include "meals/_new_food_dialog.html" %}
 </div>
 {% endblock %}

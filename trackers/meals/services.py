@@ -398,6 +398,41 @@ def _add_recipe_dish(
     return dish
 
 
+def add_to_meal(meal: Meal, food: Food, amount: float) -> None:
+    """Add a food picked by hand to a meal. A recipe goes in as a dish with its
+    ingredients copied (amount = servings of it); a food measured per serving takes
+    servings, any other food grams."""
+    if amount is None or amount <= 0:
+        raise ValueError(f"Give an amount of {food.name} more than 0.")
+    if food.is_recipe:
+        _add_recipe_dish(meal, food, None, amount, None)
+        return
+    if food.basis == Food.Basis.PER_SERVING:
+        grams, servings = None, amount
+    else:
+        grams, servings = amount, None
+    food.nutrition_for(grams=grams, servings=servings)  # raises if it cannot be measured
+    MealItem.objects.create(meal=meal, food=food, grams=grams, servings=servings)
+
+
+def usual_amount(food: Food) -> float | None:
+    """The amount of a food last logged, in the unit it is added in (servings for
+    recipes and per-serving foods, else grams), to prefill a hand-made meal."""
+    if food.is_recipe:
+        dish = Dish.objects.filter(recipe=food).order_by("-meal__date", "-id").first()
+        whole = food.recipe_servings or 1
+        return round(dish.portion * whole, 2) if dish and dish.portion else 1.0
+    item = (
+        MealItem.objects.filter(food=food, dish__isnull=True).order_by("-meal__date", "-id").first()
+        or MealItem.objects.filter(food=food).order_by("-meal__date", "-id").first()
+    )
+    if item is None:
+        return 1.0 if food.basis == Food.Basis.PER_SERVING else None
+    if food.basis == Food.Basis.PER_SERVING:
+        return item.servings or 1.0
+    return item.grams
+
+
 @transaction.atomic
 def save_recipe(
     name: str,
