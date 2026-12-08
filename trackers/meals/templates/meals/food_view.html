@@ -70,7 +70,7 @@ where the numbers came from and the Edit food and All foods keys.
           <div class="rt-score"><b data-rt-score>{{ latest.stars|default:"–" }}</b><span>/5</span></div>
           {% include "meals/_stars.html" with value=latest.stars|default:0 size="big" %}
         </div>
-        <label class="lcd fe-box rt-notes"><span class="lcd-label">notes</span><textarea name="notes" rows="2" placeholder="What would you change next time?">{{ latest.notes }}</textarea></label>
+        <label class="lcd fe-box rt-notes"><span class="lcd-label">notes</span><textarea data-grow name="notes" rows="2" placeholder="What would you change next time?">{{ latest.notes }}</textarea></label>
         <button type="submit" class="btn primary mv-key big rt-save"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Save rating</button>
       </form>
       {% if ratings|length > 1 or latest %}

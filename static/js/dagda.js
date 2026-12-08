@@ -20,24 +20,41 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// The log bar: one line tall, growing as you type; Enter sends, Shift+Enter starts a new line.
+// Text boxes that grow as you type ([data-grow]: the log bar, question answers, notes),
+// so everything written stays in view. A box stops at its CSS max-height (if any) and
+// scrolls from there. Enter sends where [data-enter-sends]; Shift+Enter starts a new line.
 function grow(box) {
+  if (!box || !box.clientWidth) return; // hidden (a closed drawer): sized when it shows
+  const frame = box.offsetHeight - box.clientHeight; // borders, as box-sizing is border-box
   box.style.height = "auto";
-  box.style.height = box.scrollHeight + "px";
+  const want = box.scrollHeight + frame;
+  box.style.height = want + "px";
+  box.style.overflowY = box.offsetHeight < want - 1 ? "auto" : "hidden";
+  if (box.style.overflowY === "auto" && document.activeElement === box && box.selectionEnd === box.value.length) box.scrollTop = box.scrollHeight;
 }
 document.addEventListener("input", (event) => {
   if (event.target.matches("textarea[data-grow]")) grow(event.target);
 });
+// Sized again when one comes into view or the page is reflowed: drawers, htmx swaps, rotating.
+document.addEventListener("focusin", (event) => {
+  if (event.target.matches?.("textarea[data-grow]")) grow(event.target);
+});
+// A box is watched for width changes: shown from a closed drawer, rotated, page reflowed.
+const growWidths = new WeakMap();
+const growWatch = window.ResizeObserver && new ResizeObserver((seen) => seen.forEach(({ target }) => {
+  if (growWidths.get(target) === target.clientWidth) return; // its own height change
+  growWidths.set(target, target.clientWidth); grow(target);
+}));
+const growAll = (root = document) => root.querySelectorAll?.("textarea[data-grow]").forEach((box) => { grow(box); growWatch?.observe(box); });
+document.addEventListener("htmx:load", (event) => growAll(event.target));
 document.addEventListener("keydown", (event) => {
   const box = event.target;
   if (!box.matches("textarea[data-enter-sends]")) return;
   if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
   event.preventDefault();
-  if (box.value.trim()) box.form.requestSubmit();
+  if (box.value.trim()) box.form.requestSubmit(box.form.querySelector(".qc-send") || undefined);
 });
-document.addEventListener("DOMContentLoaded", () => {
-  document.querySelectorAll("textarea[data-grow]").forEach(grow);
-});
+document.addEventListener("DOMContentLoaded", () => growAll());
 
 // Logging from the dashboard stays on the dashboard: once the entry is saved the
 // bar empties and shrinks back to one line, ready for the next one.
@@ -431,7 +448,7 @@ document.addEventListener("change", (e) => {
       if (card) {
         p.querySelectorAll(".qc.is-focus").forEach((c) => c.classList.remove("is-focus"));
         card.classList.add("is-focus"); card.scrollIntoView({ block: "start" });
-        setTimeout(() => card.querySelector(".qc-type input")?.focus({ preventScroll: true }), 350);
+        setTimeout(() => card.querySelector(".qc-type textarea")?.focus({ preventScroll: true }), 350);
       }
       return;
     }
@@ -500,17 +517,6 @@ document.addEventListener("change", (e) => {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
   document.addEventListener("dagda:logged", () => { busy = true; setTimeout(poll, 600); });
 })();
-
-/* Question cards: Enter in the typed answer line sends what you typed, not the first
-   choice key (which the browser would otherwise treat as the form's default button). */
-document.addEventListener("keydown", (e) => {
-  if (e.key !== "Enter" || e.isComposing || !e.target.matches?.(".qc-type input, .answer .logbox input")) return;
-  const form = e.target.form; if (!form) return;
-  e.preventDefault();
-  if (!e.target.value.trim()) return;
-  const send = form.querySelector(".qc-send, .logbox button[type=submit]");
-  form.requestSubmit(send || undefined);
-});
 
 /* Recipe rating: picking a star lights it and those before it, and the LCD score follows. */
 document.addEventListener("change", (e) => {

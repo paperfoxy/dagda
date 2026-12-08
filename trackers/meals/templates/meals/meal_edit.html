@@ -48,7 +48,7 @@ the amounts as you type (static/js/dagda.js, [data-meal-form]). Dishes group the
           {% endfor %}
         {% endfor %}
         <p class="muted small">To add a food, type it in the log bar, e.g. "add a banana to breakfast".</p>
-        <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
+        <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea data-grow name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
       </div>
       <div class="mv-readout">
         <div class="lcd meal-lcd mv-ring">{% include "meals/_ring.html" %}</div>

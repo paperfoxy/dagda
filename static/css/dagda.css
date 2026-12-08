@@ -123,7 +123,7 @@ button.link .ph { font-size: 1.1em; }
 .logbar { position: relative; margin: 0; }
 /* The send bubble sits in the bar's right-hand corner with a --send-gap all round. */
 .logbar { --send-size: 36px; --send-gap: 8px; }
-.logbar textarea { display: block; width: 100%; min-height: calc(var(--send-size) + 2 * var(--send-gap)); resize: none; overflow: hidden; padding: 12px calc(var(--send-size) + 2 * var(--send-gap) + 4px) 12px 16px; font-size: 1.05rem; line-height: 1.5; border-radius: var(--radius); }
+.logbar textarea { display: block; width: 100%; min-height: calc(var(--send-size) + 2 * var(--send-gap)); max-height: calc((100dvh - var(--kb, 0px)) * .4); resize: none; overflow: hidden; padding: 12px calc(var(--send-size) + 2 * var(--send-gap) + 4px) 12px 16px; font-size: 1.05rem; line-height: 1.5; border-radius: var(--radius); }
 .logbar .send { position: absolute; right: var(--send-gap); bottom: var(--send-gap); margin: 0; width: var(--send-size); height: var(--send-size); padding: 0; display: grid; place-items: center; border-radius: 50%; font-size: 1.2rem; }
 .logcard .message { margin: 8px 0 0; }
 
@@ -1010,7 +1010,7 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .me-when { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 12px; }
 .me-when input, .me-notes textarea { background: transparent; border: 0; padding: 0; color: var(--lcd-fg); font-family: var(--mono); font-size: 1.1rem; width: 100%; color-scheme: dark; }
 .me-clock input { color: var(--amber, #e9a23b); font-size: 1.4rem; }
-.me-notes textarea { font-size: .95rem; resize: vertical; }
+.me-notes textarea { font-size: .95rem; resize: none; overflow: hidden; }
 .me-head, .me-row { grid-template-columns: minmax(0, 1fr) 104px 96px 84px 44px; }
 .me-row .mvl-bar, .me-row .me-err { grid-column: 1 / -1; }
 .me-row .me-err { margin: 0; }
@@ -1379,9 +1379,10 @@ a.hx-chip:hover { color: var(--accent); }
 .qc-choices { display: flex; flex-wrap: wrap; gap: 6px; }
 .qc-choice { cursor: pointer; font-size: .85rem; }
 .qc-line { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
-.qc-type { display: flex; align-items: center; gap: 8px; }
-.qc-type input { flex: 1; min-width: 0; background: transparent; border: 0; box-shadow: none; padding: 2px 0; color: var(--lcd-fg); font-family: var(--mono); font-size: 1rem; border-radius: 0; }
-.qc-type input:focus { outline: none; }
+.qc-type { display: flex; align-items: flex-end; gap: 8px; }
+/* The typed answer grows as you write (dagda.js grow), up to about half the drawer, then scrolls. */
+.qc-type textarea { flex: 1; min-width: 0; display: block; resize: none; overflow: hidden; max-height: calc((100dvh - var(--kb, 0px)) * .45); background: transparent; background-image: none; border: 0; box-shadow: none; padding: 6px 0; line-height: 1.4; color: var(--lcd-fg); font-family: var(--mono); font-size: 1rem; border-radius: 0; }
+.qc-type textarea:focus { outline: none; }
 .qc-send { margin: 0; box-shadow: none; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--accent); color: var(--on-accent, #fff); padding: 0; }
 .qc-send::before, .qc-send::after { content: none !important; }
 .qc-dismiss { margin: 0; display: flex; justify-content: flex-end; }
@@ -1436,7 +1437,7 @@ a.qa { color: inherit; text-decoration: none; } a.qa:hover { border-color: var(-
 .rt-score { font-family: var(--mono); display: flex; align-items: baseline; gap: 2px; }
 .rt-score b { font-size: 2.6rem; line-height: 1; color: var(--amber, var(--lcd-fg)); min-width: 1.2ch; text-align: right; }
 .rt-score span { color: var(--lcd-dim); }
-.rt-notes textarea { background: transparent; border: 0; box-shadow: none; color: var(--lcd-fg); font-family: var(--mono); resize: vertical; padding: 2px 0; width: 100%; border-radius: 0; }
+.rt-notes textarea { background: transparent; border: 0; box-shadow: none; color: var(--lcd-fg); font-family: var(--mono); resize: none; overflow: hidden; padding: 2px 0; width: 100%; border-radius: 0; }
 .rt-notes textarea:focus { outline: none; }
 .rt-save { grid-column: 1 / -1; border: 0; cursor: pointer; }
 .rt-stars { display: inline-flex; gap: 4px; align-items: center; }
@@ -2611,6 +2612,8 @@ body.log-open .logdock-backdrop { display: block; }
 }
 @media (max-width: 640px) {
   .logdock .logdock-card { --rest: calc(var(--dock-h, 0px) + env(safe-area-inset-bottom)); z-index: 29; width: 100vw; padding-bottom: calc(14px + var(--overhang)); }
+  /* under the card (which sits behind the dock), so a tap in the bar moves the cursor, not closes it */
+  .logdock-backdrop { z-index: 28; }
 }
 /* Header app bar (Ben, 8 Dec): no dropdown. Calendar, Meals, Body sit left of Dagda;
    Activity, Gym, Out and about right of it, as printed labels spread across each half.
