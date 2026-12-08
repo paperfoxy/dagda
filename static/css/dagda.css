@@ -2451,3 +2451,8 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .cal-didslot.is-short .did-cap i { font-size: 1.15rem; }
 .cal-fullkey .did-cap { font-size: .85rem; }
 @media (prefers-reduced-motion: reduce) { .cal-page :is(.cal-hours span, .cal-hline) { animation: none !important; } }
+/* week stickers (Ben, 8 Dec): the place always sits at the bottom, the title floats in the
+   free space between the time and the place */
+.cal-block.cal-sticker { display: flex; flex-direction: column; }
+.cal-block.cal-sticker .cal-btl { margin-block: auto; }
+.cal-block.cal-sticker .cal-bl { flex: none; }
