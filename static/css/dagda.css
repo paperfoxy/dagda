@@ -2454,5 +2454,5 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 /* week stickers (Ben, 8 Dec): the place always sits at the bottom, the title floats in the
    free space between the time and the place */
 .cal-block.cal-sticker { display: flex; flex-direction: column; }
-.cal-block.cal-sticker .cal-btl { margin-block: auto; }
+.cal-block.cal-sticker .cal-btl { margin-block: auto; padding-left: var(--tx, 0); rotate: var(--tt, 0deg); transform-origin: left center; }
 .cal-block.cal-sticker .cal-bl { flex: none; }

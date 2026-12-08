@@ -123,6 +123,9 @@ def _grid(
                     "height": round(mins / span * 100, 2),
                     "time": label,
                     "tilt": 0 if multi else _tilt(e.pk, d) // 3,  # a day's pieces line up
+                    # the title is written at its own slant (Ben, 8 Dec: "the angle can change")
+                    "ttilt": ((e.pk * 53 + d.toordinal() * 7) % 13) - 6,
+                    "tshift": (e.pk * 29 + d.toordinal() * 5) % 9,
                     "end": f"{f:%H:%M}",
                     "from_before": multi and d != e.first_day,
                     "goes_on": multi and d != e.last_day,
