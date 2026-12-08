@@ -2042,14 +2042,26 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 :is(.cal-page, .cal-ev) .k-appointment { --kc: var(--k-appointment); } :is(.cal-page, .cal-ev) .k-social { --kc: var(--k-social); } :is(.cal-page, .cal-ev) .k-work { --kc: var(--k-work); }
 :is(.cal-page, .cal-ev) .k-gym { --kc: var(--k-gym); } :is(.cal-page, .cal-ev) .k-travel { --kc: var(--k-travel); } :is(.cal-page, .cal-ev) .k-other { --kc: var(--k-other); }
 .cal-page .day-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
-.cal-didkey { margin-left: auto; font-size: .8rem; }
 .cal-grid { padding: 6px 8px 10px; font-family: var(--font); color: var(--lcd-fg); }
 .cal-ghead, .cal-allday { display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 3px; }
 .cal-dh { text-align: center; font-size: .78rem; color: var(--lcd-dim); padding: 2px 0 4px; }
 .cal-dh b { color: var(--lcd-fg); font-family: var(--head, inherit); }
-.cal-dh.is-today { color: var(--lcd-fg); border-bottom: 2px solid var(--lcd-fg); }
+.cal-dh.is-today { color: var(--lcd-fg); }
 .cal-allday { padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 15%, transparent); }
-.cal-allday > div { display: flex; flex-direction: column; gap: 2px; }
+/* the all-day row never grows (Ben, 8 Dec): more stickers overlap, spilling up over the day
+   names and down over the top of the hours */
+.cal-allday { position: relative; z-index: 3; min-height: 28px; align-items: center; }
+.cal-allday .cal-hl { grid-column: 1; grid-row: 1; }
+.cal-allday > a.cal-chip { grid-row: 1; position: relative; translate: 0 calc(var(--shift, 0) * 11px); }
+.cal-allday > a.cal-chip:hover { z-index: 6; }
+/* all day over several days: one long sticker across them (Ben, 8 Dec) */
+.cal-allday > a.cal-chip { min-width: 0; text-overflow: ellipsis; }
+.cal-allday > a.cal-chip small { display: inline; font-size: .85em; margin-left: .4em; }
+.cal-allday > a.cal-chip.is-cut-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cal-allday > a.cal-chip.is-cut-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* timed over several days: a sticker a day, square where it runs on (Ben, 8 Dec) */
+.cal-block.cal-sticker.is-from { border-top-left-radius: 0; border-top-right-radius: 0; }
+.cal-block.cal-sticker.is-on { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .cal-hl { font-size: .58rem; text-transform: uppercase; color: var(--lcd-dim); align-self: center; }
 .cal-chip { font-size: .7rem; padding: 1px 5px; border-radius: 3px; background: color-mix(in srgb, var(--kc) 28%, transparent); border-left: 3px solid var(--kc); color: var(--lcd-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-gbody { display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 3px; height: 620px; position: relative; border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 15%, transparent); }
@@ -2112,8 +2124,6 @@ a.cal-ticket:hover { border-color: var(--kc); }
 .cal-ghead button.cal-dh:focus-visible { outline: 2px solid var(--lcd-fg); }
 .cal-ghead button.cal-dh:hover { background: color-mix(in srgb, var(--lcd-fg) 10%, transparent); }
 .cal-ghead .cal-dh.is-holiday, .cal-ghead .cal-dh.is-holiday b { color: var(--hol); text-shadow: 0 0 6px color-mix(in srgb, var(--hol) 60%, transparent); }
-.cal-ghead .cal-dh.is-today { border-bottom: 2px solid var(--lcd-fg); border-radius: 0; }
-.cal-dh.is-holiday.is-today { border-bottom-color: var(--hol); }
 .cal-col.is-holiday { background: color-mix(in srgb, var(--hol) 5%, transparent); }
 .cal-row button.cal-rdate { all: unset; box-sizing: border-box; width: 100%; display: flex; flex-direction: column; align-items: center; padding: 4px 0; line-height: 1.1; font-size: .7rem; text-transform: uppercase; color: var(--lcd-dim); cursor: pointer; background: var(--lcd-bg, #1a1d16); border-radius: 6px; }
 .cal-row.is-holiday .cal-rdate span, .cal-row.is-holiday .cal-rdate b { color: var(--hol); }
@@ -2175,3 +2185,274 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 .cal-ggym.is-planned { color: color-mix(in srgb, var(--k-gym) 45%, transparent); }
 .cal-ggym.is-done { color: var(--k-gym); filter: drop-shadow(0 0 6px var(--k-gym)); font-size: 1.25rem; }
 .cal-ggym.is-missed { color: var(--over, #ff2b3d); opacity: .85; }
+/* Week / Month keys, month drum */
+.cal-viewbar { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.cal-viewkeys { display: inline-flex; }
+/* "What I did" under a sliding cover (Ben, 7 Dec): shut on the month, open on the week. */
+/* "What I did" (Ben, 7 Dec): a tape-deck key in its own hole cut in the panel, no housing.
+   On the month two plain doors meet over the hole on a stepped seam; for the week they slide
+   apart under the panel and the key springs up, filling the hole. */
+.cal-didslot { position: relative; overflow: hidden; display: inline-block; width: 150px; height: 46px; border-radius: 6px;
+  background: #8f8164; box-shadow: inset 0 3px 6px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.55); }
+.cal-didkey { position: absolute; inset: 2px 2px 0; display: block; text-decoration: none; }
+.did-cap { display: flex; align-items: center; justify-content: center; gap: 6px; height: calc(100% - 5px); border-radius: 4px; box-sizing: border-box; transform: translateY(-3px);
+  font-family: var(--head); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; color: #3a332c;
+  background: linear-gradient(#f4ecd6, #d4c8aa 80%, #b8aa88); box-shadow: 0 5px 0 #8f8164, 0 7px 6px rgba(0,0,0,.5), inset 0 1px 0 #fff; position: relative; }
+.did-cap i { font-size: 1.1rem; }
+.did-cap::after { content: ""; position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: #4a3a2a; }
+.cal-didkey.is-down .did-cap { transform: translateY(2px); background: linear-gradient(#e2d6b8, #c9bc9b); box-shadow: inset 0 2px 5px rgba(0,0,0,.35); }
+.cal-didkey.is-down .did-cap::after { background: var(--lcd-fg); box-shadow: 0 0 5px var(--lcd-fg), 0 0 2px var(--lcd-fg); }
+/* The doors close all the way, flush with the card and in its finish, so only the hole's
+   outline and a hairline seam show until they open (Ben, 7 Dec). */
+.cal-door { position: absolute; inset: 0; z-index: 4; pointer-events: none; transition: transform .34s cubic-bezier(.55, 0, .6, 1);
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.18) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px), #f3ecda; }
+.cal-door-l { clip-path: polygon(0 0, 80px 0, 80px 24%, 69px 40%, 69px 60%, 81px 76%, 81px 100%, 0 100%); transform: translateX(calc(var(--slide, 86px) * -1)); }
+.cal-door-r { clip-path: polygon(80px 0, 100% 0, 100% 100%, 81px 100%, 81px 76%, 69px 60%, 69px 40%, 80px 24%); transform: translateX(var(--slide, 86px)); }
+.cal-seam { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .08s; }
+.cal-seam polyline { fill: none; stroke: rgba(80, 64, 44, .32); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cal-didslot.is-covered .cal-seam, .cal-didslot.is-closing .cal-seam { opacity: 1; transition-delay: .3s; }
+.cal-didslot::after { content: ""; position: absolute; inset: 0; z-index: 6; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(80, 64, 44, .3), inset 0 1px 0 rgba(80, 64, 44, .12); }
+.cal-didslot.is-covered, .cal-didslot.is-closing { box-shadow: 0 1px 0 rgba(255,255,255,.55); }
+.cal-didslot.is-covered .cal-door, .cal-didslot.is-closing .cal-door { transform: none; }
+/* under the doors the key sits flush with the panel */
+.cal-didslot.is-covered .did-cap, .cal-didslot.is-closing .did-cap { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); transition: transform .15s, box-shadow .15s; }
+.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-door-l { animation: cal-door-l .36s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
+.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-door-r { animation: cal-door-r .36s .12s cubic-bezier(.45, 0, .7, .4) backwards; }
+.cal-page.is-arriving .cal-didslot:not(.is-covered) .cal-seam { animation: cal-seam-off .12s linear backwards; }
+@keyframes cal-seam-off { from { opacity: 1; } to { opacity: 0; } }
+.cal-page.is-arriving .cal-didslot:not(.is-covered) .did-cap { animation: cal-key-spring .62s .46s linear backwards; }
+@keyframes cal-door-l { from { transform: none; } to { transform: translateX(calc(var(--slide, 86px) * -1)); } }
+@keyframes cal-door-r { from { transform: none; } to { transform: translateX(var(--slide, 86px)); } }
+/* the 24h key's hole (Ben, 8 Dec): the same doors, narrower */
+.cal-didslot.is-short { width: 96px; --slide: 58px; }
+.cal-didslot.is-short .cal-door-l { clip-path: polygon(0 0, 52px 0, 52px 24%, 41px 40%, 41px 60%, 53px 76%, 53px 100%, 0 100%); }
+.cal-didslot.is-short .cal-door-r { clip-path: polygon(52px 0, 100% 0, 100% 100%, 53px 100%, 53px 76%, 41px 60%, 41px 40%, 52px 24%); }
+.cal-fullkey .did-cap { font-family: var(--mono); font-size: 1rem; letter-spacing: .06em; }
+.cal-didslot.is-short .did-cap i { font-size: 1.35rem; }  /* What I did as just its symbol (Ben, 8 Dec) */
+/* spring loaded: shoots up past flush, bounces and settles */
+@keyframes cal-key-spring { 0% { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+  28% { transform: translateY(-7px); } 46% { transform: translateY(-1px); } 62% { transform: translateY(-4.5px); } 78% { transform: translateY(-2.5px); } 100% { transform: translateY(-3px); } }
+
+.monthstrip .dwk { font-size: .7rem; } .monthstrip .dnum { text-transform: uppercase; }
+
+/* Stickers (Ben, 7 Dec, from his wall calendar): events are pastel sticky notes with a
+   faint grid, a marker hand and a small slant (--tilt, tenths of a degree, from page.py). */
+.cal-page { --st-appointment: #ffcf96; --st-social: #ffb8cb; --st-work: #b4c2ff; --st-gym: #c9f19b; --st-travel: #a5e9e1; --st-other: #fff0a8; --marker: "Permanent Marker", "Comic Sans MS", cursive; }
+.cal-page .k-appointment { --st: var(--st-appointment); } .cal-page .k-social { --st: var(--st-social); } .cal-page .k-work { --st: var(--st-work); }
+.cal-page .k-gym { --st: var(--st-gym); } .cal-page .k-travel { --st: var(--st-travel); } .cal-page .k-other { --st: var(--st-other); }
+a.cal-sticker { display: block; box-sizing: border-box; text-decoration: none; color: #2a2522; font-family: var(--marker); font-weight: 400; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase;
+  background-color: var(--st);
+  background-image: linear-gradient(color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px);
+  background-size: 7px 7px; border: 0; border-radius: 7px; box-shadow: 0 2px 4px rgba(0,0,0,.35), inset 0 -10px 14px -12px rgba(0,0,0,.25);
+  transform: rotate(calc(var(--tilt, 0) * .1deg)); transition: transform .12s ease; text-shadow: none; filter: none; }
+a.cal-sticker:hover { transform: rotate(0deg) scale(1.05); z-index: 5; filter: none; }
+a.cal-sticker small { display: block; font-family: var(--font); font-weight: 700; font-size: .78em; letter-spacing: .04em; opacity: .7; text-transform: none; }
+a.cal-sticker b { color: inherit; font-weight: 400; }
+/* on the week grid: same paper, sized by time */
+.cal-block.cal-sticker { left: 4px; right: 4px; padding: 3px 6px; font-size: .78rem; overflow: hidden; z-index: 2; }
+.cal-block.cal-sticker .cal-bt { font-family: var(--font); font-weight: 700; font-size: .85em; color: inherit; opacity: .65; display: block; }
+.cal-block.cal-sticker .cal-bl { color: inherit; opacity: .7; font-family: var(--font); text-transform: none; font-size: .85em; }
+.cal-block.cal-sticker .ph { opacity: .6; }
+.cal-chip.cal-sticker { font-size: .72rem; padding: 2px 6px; white-space: nowrap; overflow: hidden; }
+/* Titles keep whole words; dagda.js shrinks the text until it fits the note (Ben, 7 Dec). */
+:is(.cal-block, .cal-chip, .cal-wstick a).cal-sticker { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+/* phone rows: tickets become stickers too */
+a.cal-ticket.cal-sticker { display: flex; text-transform: none; }
+a.cal-ticket.cal-sticker { border: 0; padding: 8px 12px; font-size: .95rem; text-transform: uppercase; }
+a.cal-ticket.cal-sticker .cal-bt { font-family: var(--font); font-weight: 700; color: inherit; opacity: .65; text-transform: none; }
+a.cal-ticket.cal-sticker b { color: inherit; }
+a.cal-ticket.cal-sticker .cal-bl, a.cal-ticket.cal-sticker .cal-tag { color: inherit; opacity: .65; font-family: var(--font); text-transform: none; }
+/* The month (Ben, 7 Dec): laid out like his paper wall calendar (a row per weekday, a column
+   per week, red weekends) but in the cassette style: one LCD window with faint glowing rules
+   and LCD digits. It fills the screen height (dagda.js sizes it) and each day's stickers
+   overlap to stay in their box. Fold open and desktop only: the closed phone keeps the week. */
+.cal-wall { --rule: color-mix(in srgb, var(--lcd-fg) 22%, transparent); }
+.cal-wgrid { display: grid; grid-template-columns: 4.2em repeat(var(--weeks), minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr)); padding: 8px 10px 10px; }
+.cal-wday, .cal-wcell { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.cal-wday { display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; font-family: var(--head); font-weight: 700; letter-spacing: .12em; font-size: .85rem; color: var(--lcd-fg); }
+.cal-wday, .cal-wnum, .cal-wmore { --gc: color-mix(in srgb, currentColor var(--glow-k, 80%), transparent); text-shadow: 0 0 5px var(--gc), 0 0 2px var(--gc); }
+.cal-wday.is-holiday, .cal-wcell.is-holiday .cal-wnum { color: var(--hol, #ff3b4e); }
+.cal-wcell { position: relative; min-height: 0; padding: 6px 6px 6px 8px; display: flex; flex-direction: column; }
+.cal-wcell.is-holiday { background: color-mix(in srgb, var(--hol, #ff3b4e) 6%, transparent); }
+.cal-wcell.is-today { background: color-mix(in srgb, var(--lcd-fg) 14%, transparent); box-shadow: inset 0 0 0 2px var(--lcd-fg), inset 0 0 12px color-mix(in srgb, var(--lcd-fg) 45%, transparent); }
+.cal-wcell.is-out { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--lcd-fg) 5%, transparent) 6px 7px); }
+.cal-wtop { display: flex; align-items: center; gap: 8px; flex: none; }
+.cal-wnum { font-family: var(--mono); font-weight: 700; font-size: 1.6rem; line-height: 1; color: var(--lcd-fg); text-decoration: none; }
+/* Stickers are only as long as what's on them (Ben, 7 Dec), alternate left and right so they
+   stack with less overlap, and may edge over the date and the cell's sides a little. */
+.cal-wstick { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; margin: -9px -5px 0; position: relative; z-index: 1; }
+.cal-wstick a.cal-sticker { flex: none; width: max-content; max-width: calc(100% + 4px); padding: 5px 7px; font-size: .78rem; overflow: hidden; position: relative; }
+.cal-wstick a.cal-sticker:nth-child(even) { align-self: flex-end; }
+.cal-wstick a.cal-sticker:only-child, .cal-wstick a.cal-sticker:first-child { margin-left: 28px; max-width: calc(100% - 24px); }
+.cal-wstick a.cal-sticker + a.cal-sticker { margin-top: var(--lap, 3px); }
+.cal-wstick a.cal-sticker:hover { z-index: 6; }
+.cal-wmore { position: absolute; right: 4px; bottom: 2px; z-index: 7; font-family: var(--mono); color: var(--lcd-fg); text-decoration: none; }
+/* Gym (Ben, 7 Dec): a clear round sticker with the dumbbell. Planned, it just sits on the
+   glass; once done (green) or missed (red) the LCD lights it up from behind. */
+a.cal-sticker.cal-gymst { width: 28px; height: 28px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 1rem; flex: none;
+  position: absolute; z-index: 2; left: calc(38% + var(--gx, 20) * .9%); top: calc(100% - 38px + var(--gy, 10) * .1px);
+  background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 1px 1px rgba(0,0,0,.3);
+  color: color-mix(in srgb, var(--lcd-fg) 55%, transparent); }
+/* Over more than a day on the month (Ben, 8 Dec). Tape: a strip of washi tape down the
+   week's column from the first day to the last, under the stickers, written down its length;
+   torn ends, a straight cut where it breaks at the bottom of a week and carries on. A timed
+   event into the next morning is one sticker across the line between the two days. */
+.cal-wgrid > a.cal-tape { position: absolute; z-index: 0; top: 5px; bottom: 5px; right: calc(10px + var(--lane, 0) * 30px); width: 25px;
+  border-radius: 0; padding: 8px 0; font-size: .74rem; overflow: hidden;
+  background-color: color-mix(in srgb, var(--st) 80%, transparent);
+  background-image: repeating-linear-gradient(0deg, transparent 0 9px, rgba(255,255,255,.16) 9px 11px), linear-gradient(90deg, rgba(255,255,255,.22), transparent 30%, transparent 70%, rgba(0,0,0,.08));
+  background-size: auto; box-shadow: none; transform: none;
+  clip-path: polygon(0 3px, 3px 0, 6px 3px, 9px 0, 12px 3px, 15px 0, 18px 3px, 21px 0, 25px 3px, 25px calc(100% - 3px), 22px 100%, 19px calc(100% - 3px), 16px 100%, 13px calc(100% - 3px), 10px 100%, 7px calc(100% - 3px), 4px 100%, 0 calc(100% - 3px)); }
+.cal-wgrid > a.cal-tape.is-cut-top { top: 0; clip-path: polygon(0 0, 25px 0, 25px calc(100% - 3px), 22px 100%, 19px calc(100% - 3px), 16px 100%, 13px calc(100% - 3px), 10px 100%, 7px calc(100% - 3px), 4px 100%, 0 calc(100% - 3px)); }
+.cal-wgrid > a.cal-tape.is-cut-bottom { bottom: 0; clip-path: polygon(0 3px, 3px 0, 6px 3px, 9px 0, 12px 3px, 15px 0, 18px 3px, 21px 0, 25px 3px, 25px 100%, 0 100%); }
+.cal-wgrid > a.cal-tape.is-cut-top.is-cut-bottom { clip-path: none; }
+/* written down the tape; on an inner span, as a vertical anchor breaks its grid placement */
+.cal-tape-t { display: block; height: 100%; writing-mode: vertical-rl; line-height: 25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-wgrid > a.cal-tape small { display: inline; font-size: .8em; margin-top: .6em; }
+.cal-wgrid > a.cal-tape:hover { transform: none; z-index: 4; }
+.cal-wgrid > a.cal-strad { position: absolute; z-index: 2; top: 50%; left: 34%; translate: 0 -50%; width: max-content; max-width: 62%; padding: 5px 7px; font-size: .78rem; overflow: hidden; }
+/* Done or missed (Ben, 7 Dec, picked C): the LCD's own fine dots light up behind the clear
+   sticker, an old LCD glow sitting a pixel or so off, inside the sticker so its edge shows. */
+a.cal-gymst.is-done, a.cal-gymst.is-missed { --lit: var(--k-gym, #9dff3b); color: #0b0d0a; background: rgba(255,255,255,.06);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.42), 0 1px 1px rgba(0,0,0,.35); }
+a.cal-gymst.is-done::before, a.cal-gymst.is-missed::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 25px; height: 25px; border-radius: 50%;
+  transform: translate(calc(-50% + var(--mx, 1px)), calc(-50% + var(--my, -1px)));
+  background: radial-gradient(circle, var(--lit) 0 .9px, transparent 1.2px) 0 0 / 3px 3px, radial-gradient(circle, color-mix(in srgb, var(--lit) 55%, transparent) 0 55%, transparent 75%);
+  -webkit-mask-image: radial-gradient(circle, #000 0 60%, transparent 74%); mask-image: radial-gradient(circle, #000 0 60%, transparent 74%);
+  filter: drop-shadow(0 0 2px var(--lit)); }
+a.cal-gymst.is-missed { --lit: var(--hol, #ff3b4e); }
+/* Gym sticker anywhere in the box (Ben, 7 Dec): down in the free space under the notes on a
+   busy day, nearer the middle when it's the only thing that day. */
+a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: calc(32% + var(--gy, 10) * 1%); }
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.45), transparent 50%), radial-gradient(circle, var(--lit) 0 45%, color-mix(in srgb, var(--lit) 55%, transparent) 75%);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35), 0 0 10px color-mix(in srgb, var(--lit) 80%, transparent), 0 0 22px color-mix(in srgb, var(--lit) 45%, transparent); }
+a.cal-gymst.is-missed { --lit: var(--hol, #ff3b4e); }
+/* Gym sticker anywhere in the box (Ben, 7 Dec): down in the free space under the notes on a
+   busy day, nearer the middle when it's the only thing that day. */
+a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: calc(32% + var(--gy, 10) * 1%); }
+/* Month change (Ben, 7 Dec): the stickers peel off and vanish (dagda.js holds the turn while
+   they go), then the new month's stickers pop in and stick down, one after another. */
+/* Placing a sticker (Ben, 8 Dec: no bounce, it's being put on a screen): it comes down from
+   just above, a little larger with a soft lifted shadow, and settles flat onto the glass. */
+@keyframes cal-stick { 0% { opacity: 0; transform: translate(3px, -6px) scale(1.08) rotate(calc(var(--tilt, 0) * .1deg + 2deg)); box-shadow: 0 12px 16px rgba(0,0,0,.3); }
+  25% { opacity: 1; } 100% { opacity: 1; transform: rotate(calc(var(--tilt, 0) * .1deg)); } }
+/* Taking a sticker off (Ben, 8 Dec): peeled from a random angle (edge or corner). The fold line
+   runs across from that edge and the peeled part curls back over the sticker as a flap, the
+   pale back of the paper with a shadow at the fold, until the whole sticker has come away. */
+@property --peel { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+@keyframes cal-peel-go { 0% { --peel: 0%; } 100% { --peel: 100%; opacity: 1; } }
+/* Switching week and month (Ben, 7 Dec): stickers peel, the LCD flickers back on, then the
+   other view's stickers stick down. */
+/* Old LCD redraw (Ben, 8 Dec): the glass clears, then the picture is redrawn line by line
+   from the top, a band at a time, each line coming up slowly from faint like a slow LCD. */
+@keyframes cal-lcd-clear { 0% { filter: none; } 100% { filter: brightness(.25) contrast(.6); } }
+@keyframes cal-lcd-wipe { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+@keyframes cal-lcd-settle { 0% { filter: brightness(.55) contrast(.7) blur(.4px); } 100% { filter: none; } }
+.cal-page a.cal-sticker { transform-origin: 85% 90%; }
+/* stickers go on once the numbers are drawn (Ben, 8 Dec) */
+.cal-wall a.cal-sticker, .cal-page.is-arriving a.cal-sticker { animation: cal-stick .4s cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(850ms + var(--n, 0) * 22ms); }
+.cal-grid, .cal-wgrid { position: relative; }
+.cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after { content: ""; position: absolute; inset: 0; z-index: 8; pointer-events: none; transform-origin: 50% 100%;
+  background: linear-gradient(to bottom, rgba(20, 23, 18, .55), #171a15 14px), #171a15; border-radius: 7px;
+  animation: cal-lcd-wipe .55s .08s steps(14, end) both; }
+.cal-page.is-arriving :is(.cal-grid, .cal-wgrid) > * { animation: cal-lcd-settle .7s .1s ease-out backwards; }
+.cal-page.is-switching :is(.cal-grid, .cal-wgrid) > :not(a) { animation: cal-lcd-clear .3s .15s ease-in forwards; }
+.cal-page.is-arriving a.cal-sticker { animation-delay: calc(900ms + var(--n, 0) * 22ms); }
+/* the tape is laid first, unrolled down its length; the stickers go on over it (Ben, 8 Dec) */
+@property --lay { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+@keyframes cal-tape-lay { from { --lay: 0%; opacity: .6; } to { --lay: 100%; opacity: 1; } }
+.cal-wall .cal-wgrid > a.cal-tape { mask-image: linear-gradient(to bottom, #000 var(--lay), transparent var(--lay)); animation: cal-tape-lay .45s cubic-bezier(.3, .6, .4, 1) backwards; animation-delay: calc(850ms + var(--n, 0) * 40ms); }
+.cal-wall :is(.cal-wcell, .cal-wgrid > .cal-strad) a.cal-sticker, .cal-wall .cal-wgrid > a.cal-strad { animation-delay: calc(1100ms + var(--n, 0) * 22ms); }
+.cal-page.is-turning a.cal-sticker { animation: cal-stick .4s cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(200ms + var(--n, 0) * 22ms); }
+.cal-chip.cal-sticker, a.cal-ticket.cal-sticker { position: relative; }
+.cal-page.is-peeling a.cal-sticker { animation: cal-peel-go .5s cubic-bezier(.5, 0, .8, .6) forwards; animation-delay: calc(var(--n, 0) * 6ms); pointer-events: none; overflow: visible; }
+.cal-page.is-peeling a.cal-sticker { mask-image: linear-gradient(var(--pa, 90deg), transparent var(--peel), #000 var(--peel)); mask-clip: no-clip; }
+.cal-page.is-peeling a.cal-sticker::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; border-radius: inherit;
+  --back: color-mix(in srgb, var(--st, #fff0a8) 45%, #fffdf6);
+  background: linear-gradient(var(--pa, 90deg), transparent var(--peel), rgba(0,0,0,.32) var(--peel), var(--back) calc(var(--peel) + 4%), var(--back) calc(var(--peel) * 2 - 3%), color-mix(in srgb, var(--back) 70%, #fff) calc(var(--peel) * 2 - .5%), transparent calc(var(--peel) * 2));
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.cal-page.is-peeling a.cal-gymst::after { --back: rgba(235, 245, 255, .32); }
+/* Turning the month (Ben, 8 Dec): the date numbers redraw like an old LCD. The old ones
+   fade slowly away while the stickers peel; the new ones come up faint and settle, a row at a
+   time from the top. */
+@keyframes cal-num-out { to { opacity: .08; filter: blur(.5px); } }
+@keyframes cal-num-in { 0% { opacity: 0; filter: blur(.6px); } 35% { opacity: .35; } 100% { opacity: 1; filter: none; } }
+.cal-page.is-peeling:not(.is-switching, .is-rehour) .cal-wnum { animation: cal-num-out .38s ease-in forwards; }
+.cal-wall .cal-wnum { animation: cal-num-in .5s calc(var(--r, 0) * 55ms) steps(6, end) backwards; }
+@media (prefers-reduced-motion: reduce) { .cal-wall .cal-wnum, .cal-page.is-peeling .cal-wnum { animation: none; } }
+/* Turning the week (Ben, 8 Dec): the dates fade out and redraw left to right (a day name only when its colour changes),
+   and a day whose colour changes (holiday, today, outside the month) is redrawn top-down in
+   line bands, the old colour giving way to the new one, like an old LCD. */
+.cal-ghead .cal-dn { display: inline-block; }
+.cal-page.is-peeling:not(.is-switching, .is-rehour) .cal-ghead .cal-dn { animation: cal-num-out .38s ease-in forwards; }
+.cal-page.is-turning .cal-ghead .cal-dn { display: inline-block; animation: cal-num-in .5s calc(var(--c, 0) * 55ms) steps(6, end) backwards; }
+.cal-ghead .cal-dh { position: relative; }
+.cal-page.is-turning .cal-ghead .cal-dh.is-recolour > b:not(.cal-dh-was) { display: inline-block; animation: cal-num-in .5s calc(380ms + var(--c, 0) * 55ms) steps(6, end) backwards; }
+/* the old name fades out in its old colour before the new one redraws (Ben, 8 Dec) */
+.cal-ghead b.cal-dh-was { position: absolute; pointer-events: none; animation: cal-dh-fade .45s ease-out forwards; }
+@keyframes cal-dh-fade { from { opacity: 1; } to { opacity: 0; } }
+.cal-col.is-recolour, .cal-wcell.is-recolour { background: none; isolation: isolate; --oldbg: none;
+  --newbg: color-mix(in srgb, var(--lcd-fg) 3%, transparent); }
+.cal-wcell.is-recolour { --newbg: none; }
+.cal-col.is-recolour.is-today { --newbg: color-mix(in srgb, var(--lcd-fg) 8%, transparent); }
+.cal-col.is-recolour.is-holiday { --newbg: color-mix(in srgb, var(--hol) 5%, transparent); }
+.cal-col.is-recolour.was-today { --oldbg: color-mix(in srgb, var(--lcd-fg) 8%, transparent); }
+.cal-col.is-recolour.was-holiday { --oldbg: color-mix(in srgb, var(--hol) 5%, transparent); }
+.cal-col.is-recolour:not(.was-today, .was-holiday) { --oldbg: color-mix(in srgb, var(--lcd-fg) 3%, transparent); }
+.cal-wcell.is-recolour.is-holiday { --newbg: color-mix(in srgb, var(--hol, #ff3b4e) 6%, transparent); }
+.cal-wcell.is-recolour.is-today { --newbg: color-mix(in srgb, var(--lcd-fg) 14%, transparent); }
+.cal-wcell.is-recolour.is-out { --newbg: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--lcd-fg) 5%, transparent) 6px 7px); }
+.cal-wcell.is-recolour.was-holiday { --oldbg: color-mix(in srgb, var(--hol, #ff3b4e) 6%, transparent); }
+.cal-wcell.is-recolour.was-today { --oldbg: color-mix(in srgb, var(--lcd-fg) 14%, transparent); }
+.cal-wcell.is-recolour.was-out { --oldbg: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--lcd-fg) 5%, transparent) 6px 7px); }
+.cal-col.is-recolour::before, .cal-col.is-recolour::after, .cal-wcell.is-recolour::before, .cal-wcell.is-recolour::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.cal-col.is-recolour::before, .cal-wcell.is-recolour::before { background: var(--oldbg); animation: cal-recol-old .6s .15s steps(10, end) forwards; }
+.cal-col.is-recolour::after, .cal-wcell.is-recolour::after { background: var(--newbg); animation: cal-recol-new .6s .15s steps(10, end) both; }
+@keyframes cal-recol-old { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(100% 0 0 0); } }
+@keyframes cal-recol-new { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .cal-page .cal-ghead .cal-dn, .cal-page .cal-ghead .cal-dh b, .cal-col.is-recolour::before, .cal-col.is-recolour::after, .cal-wcell.is-recolour::before, .cal-wcell.is-recolour::after { animation: none; } .is-recolour::before { content: none; } }
+@media (prefers-reduced-motion: reduce) { .cal-page a.cal-sticker, .cal-page.is-peeling a.cal-sticker, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after, .cal-page.is-arriving :is(.cal-grid, .cal-wgrid) > * { animation: none; display: revert; } .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after { content: none; } }
+@media (max-width: 640px) { .cal-viewkeys { display: none; } }
+/* Week/Month switch (Ben, 7 Dec picked B): tape-deck piano keys. */
+.vs { align-items: center; font-family: var(--head); text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; }
+.vs a { text-decoration: none; }
+/* tape-deck piano keys; the latched one sits down with its lamp lit, the other pops up */
+/* no housing and no labels under the keys (Ben, 8 Dec): the keys sit straight on the panel */
+.vs { gap: 4px; padding: 0; background: none; box-shadow: none; }
+.vs-deck { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 70px; }
+.vs-cap { position: relative; display: grid; place-items: center; width: 64px; height: 34px; border-radius: 3px 3px 5px 5px; font-size: 1.15rem; color: #3a332c;
+  background: linear-gradient(#f4ecd6, #d4c8aa 80%, #b8aa88); box-shadow: 0 6px 0 #8f8164, 0 8px 6px rgba(0,0,0,.6), inset 0 1px 0 #fff; transform: translateY(-4px); transition: transform .12s, box-shadow .12s; }
+.vs-deck.is-down .vs-cap, .vs.is-flip .vs-deck:not(.is-down) .vs-cap { transform: translateY(2px); box-shadow: 0 0 0 #8f8164, 0 1px 2px rgba(0,0,0,.6), inset 0 2px 5px rgba(0,0,0,.35); background: linear-gradient(#e2d6b8, #c9bc9b); }
+.vs.is-flip .vs-deck.is-down .vs-cap { transform: translateY(-4px); box-shadow: 0 6px 0 #8f8164, 0 8px 6px rgba(0,0,0,.6), inset 0 1px 0 #fff; }
+.vs-cap::after { content: ""; position: absolute; top: 4px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: #4a3a2a; }
+.vs-deck.is-down .vs-cap::after, .vs.is-flip .vs-deck:not(.is-down) .vs-cap::after { background: var(--lcd-fg); box-shadow: 0 0 5px var(--lcd-fg), 0 0 2px var(--lcd-fg); }
+.vs.is-flip .vs-deck.is-down .vs-cap::after { background: #4a3a2a; box-shadow: none; }
+.vs .vs-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vs-deck { position: relative; }
+.vs-ico { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
+/* What I did swaps in place (Ben, 8 Dec): the logged workouts and walks fade up */
+.cal-ghost { animation: cal-ghost-in .35s ease-out backwards; }
+@keyframes cal-ghost-in { from { opacity: 0; } }
+/* a sticker partly or wholly outside 07-23 gets a bold sharpie /\ (earlier) or \/ (later)
+   on its right (Ben, 8 Dec) */
+.cal-block.cal-sticker .cal-offmark { position: absolute; right: 5px; top: 50%; translate: 0 -50%; font-family: var(--marker); font-size: 1.6rem; line-height: 1;
+  letter-spacing: -.1em; color: #1c1816; opacity: .9; -webkit-text-stroke: 2.5px #1c1816; paint-order: stroke fill; transform: rotate(-4deg); pointer-events: none; }
+.cal-block.cal-sticker .cal-offmark b { font: inherit; font-size: 1.15rem; letter-spacing: .04em; -webkit-text-stroke: .4px #1c1816; margin-right: .2em; text-shadow: 0 0 2px rgb(255 255 255 / .9), 0 0 4px rgb(255 255 255 / .7); vertical-align: .12em; }
+/* 24h (Ben, 8 Dec): only the hour labels and their lines redraw, top down like an old LCD;
+   the stickers peel off first and go back on at their new places */
+.cal-page.is-rehour :is(.cal-hours span, .cal-hline) { animation: cal-num-out .32s ease-in forwards; }
+.cal-page.is-hourdraw :is(.cal-hours span, .cal-hline) { animation: cal-num-in .45s calc(var(--h, 0) * 28ms) steps(6, end) backwards; }
+.cal-page.is-hourdraw a.cal-sticker { animation: cal-stick .4s cubic-bezier(.2, .7, .3, 1) backwards; animation-delay: calc(650ms + var(--n, 0) * 22ms); }
+/* the small keys are the size of the Week/Month keys (Ben, 8 Dec) */
+.cal-didslot.is-short { width: 64px; height: 38px; --slide: 38px; }
+.cal-didslot.is-short .cal-door-l { clip-path: polygon(0 0, 35px 0, 35px 24%, 28px 40%, 28px 60%, 36px 76%, 36px 100%, 0 100%); }
+.cal-didslot.is-short .cal-door-r { clip-path: polygon(35px 0, 100% 0, 100% 100%, 36px 100%, 36px 76%, 28px 60%, 28px 40%, 35px 24%); }
+.cal-didslot.is-short .did-cap i { font-size: 1.15rem; }
+.cal-fullkey .did-cap { font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { .cal-page :is(.cal-hours span, .cal-hline) { animation: none !important; } }
+/* week stickers (Ben, 8 Dec): the place always sits at the bottom, the title floats in the
+   free space between the time and the place */
+.cal-block.cal-sticker { display: flex; flex-direction: column; }
+.cal-block.cal-sticker .cal-btl { margin-block: auto; padding-left: var(--tx, 0); rotate: var(--tt, 0deg); transform-origin: left center; }
+.cal-block.cal-sticker .cal-bl { flex: none; }

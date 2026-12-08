@@ -780,3 +780,179 @@ document.addEventListener("click", (e) => {
   document.addEventListener("keydown", (e) => { const d = drawer(); if (e.key === "Escape" && d?.open) { e.preventDefault(); shut(d); } });
   document.addEventListener("DOMContentLoaded", () => { const d = drawer(); if (d?.dataset.openUrl) load(d, d.dataset.openUrl); });
 })();
+
+/* Calendar stickers (Ben, 7 Dec): a title shrinks until it fits its sticky note, whole words
+   kept. A block too short for its place line drops the place first. Floor 8px. */
+(() => {
+  const SEL = ".cal-block.cal-sticker, .cal-chip.cal-sticker, .cal-wstick a.cal-sticker:not(.cal-gymst)";
+  const over = (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+  const fit = (el) => {
+    el.style.fontSize = "";
+    const place = el.querySelector(".cal-bl");
+    if (place) place.hidden = false;
+    if (!over(el)) return;
+    if (place) { place.hidden = true; if (!over(el)) return; }
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (over(el) && size > 8) { size -= 0.5; el.style.fontSize = size + "px"; }
+  };
+  const all = () => document.querySelectorAll(SEL).forEach(fit);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(all);
+  document.addEventListener("htmx:afterSettle", all);
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(all, 120); });
+})();
+
+/* Month wall (Ben, 7 Dec): the grid fills the window below its top edge, never taller, and
+   each day's stickers overlap just enough to stay inside their box. */
+(() => {
+  let grid;
+  // A gym sticker on a day with notes goes in the free space under them, or beside the
+  // date when the notes fill the box (Ben, 7 Dec: anywhere in the box, never forced).
+  const gym = () => grid.querySelectorAll(".cal-wcell a.cal-gymst:not(.is-alone)").forEach((g) => {
+    const cell = g.closest(".cal-wcell"), notes = [...cell.querySelectorAll(".cal-wstick a.cal-sticker")];
+    g.style.left = g.style.top = g.style.right = "";
+    if (!notes.length) return;
+    // layout offsets, not screen boxes: the notes may still be mid stick-down animation
+    const box = cell.querySelector(".cal-wstick");
+    const low = box.offsetTop + Math.max(...notes.map((n) => n.offsetTop + n.offsetHeight));
+    const room = cell.clientHeight - low, size = g.offsetHeight;
+    if (room >= size + 4) g.style.top = low + (room - size) * 0.5 + "px";
+    else { g.style.top = "2px"; g.style.left = "auto"; g.style.right = 8 + ((parseFloat(getComputedStyle(g).getPropertyValue("--gx")) || 0) % 30) + "px"; }
+  });
+  const lap = () => grid.querySelectorAll(".cal-wstick").forEach((box) => {
+    const notes = [...box.querySelectorAll("a.cal-sticker")];
+    notes.forEach((n) => n.style.removeProperty("--lap"));
+    if (notes.length < 2) return;
+    const room = box.clientHeight, used = notes.reduce((t, n) => t + n.offsetHeight, 0);
+    const gap = used + 3 * (notes.length - 1) > room ? (room - used) / (notes.length - 1) : 3;
+    notes.forEach((n) => n.style.setProperty("--lap", gap + "px"));
+  });
+  // the day card is zoomed to fit on the fold, so screen px are divided by that zoom (Ben, 8 Dec)
+  const zoom = (el) => { let z = 1; for (let e = el; e; e = e.parentElement) z *= parseFloat(getComputedStyle(e).zoom) || 1; return z; };
+  const size = () => {
+    // the week fills the screen to the same bottom edge as the month (Ben, 8 Dec)
+    const body = document.querySelector(".cal-grid .cal-gbody");
+    if (body && body.offsetParent) {
+      const top = body.getBoundingClientRect().top + scrollY;
+      body.style.height = Math.max(360, (innerHeight - top - 40) / zoom(body) - 13) + "px";
+    }
+    grid = document.querySelector(".cal-wgrid");
+    if (!grid) return;
+    const top = grid.getBoundingClientRect().top + scrollY;
+    grid.style.height = Math.max(460, (innerHeight - top - 40) / zoom(grid)) + "px";
+    lap(); gym();
+  };
+  // Size it at once and again in the same frame as an htmx swap, so a turning month never
+  // shows a collapsed grid for a frame (Ben, 8 Dec: it flashed between months).
+  size();
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(size);
+  document.addEventListener("htmx:afterSwap", size);
+  document.addEventListener("htmx:afterSettle", size);
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(size, 120); });
+})();
+
+/* Calendar changes (Ben, 7 Dec): turning the month, or switching week and month, peels every
+   sticker off first. The month drum then swaps the page and the new month's stickers stick
+   down; a switch also has the LCD flicker back on before the stickers come in. The closed
+   phone (640px and under) has no month view: it goes to the week. */
+(() => {
+  const PEEL = 640;
+  const page = () => document.querySelector(".cal-page");
+  const wall = document.querySelector(".cal-wall[data-week-url]");
+  if (wall && matchMedia("(max-width: 640px)").matches) { location.replace(wall.dataset.weekUrl); return; }
+  // random order, not left to right (Ben, 8 Dec)
+  const number = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--n", Math.floor(Math.random() * 24)));
+  // each sticker peels from an edge picked at random (Ben, 8 Dec)
+  const edges = (root) => root.querySelectorAll("a.cal-sticker").forEach((s) => s.style.setProperty("--pa", `${Math.floor(Math.random() * 360)}deg`));
+  // turning the week (Ben, 8 Dec): the new week's stickers go on once the swap lands
+  // days whose colour changes (holiday, today, outside the month) redraw it (Ben, 8 Dec)
+  let turning = false, arriving = false, rehour = false, strip = null, before = [], names = [];
+  const roll = (p, was) => {
+    const drum = p.querySelector("nav[data-drum] .drum"), days = drum && drum.querySelector(".days");
+    if (!days) return;
+    const t = document.createElement("template");
+    t.innerHTML = was.html.trim();
+    const ghost = t.content.firstElementChild;
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.querySelectorAll("a").forEach((k) => { k.removeAttribute("href"); k.removeAttribute("hx-get"); });
+    Object.assign(ghost.style, { position: "absolute", inset: "0", pointerEvents: "none" });
+    drum.appendChild(ghost);
+    const d = was.down ? 1 : -1, ease = { duration: 420, easing: "cubic-bezier(.3,.7,.3,1)" };
+    days.animate([{ transform: `translateY(${-d * 100}%)` }, { transform: "none" }], ease);
+    ghost.animate([{ transform: "none" }, { transform: `translateY(${d * 100}%)` }], { ...ease, fill: "forwards" }).finished.then(() => ghost.remove());
+  };
+  const KEYS = ["is-holiday", "is-today", "is-out"];
+  const cells = (p) => [...p.querySelectorAll(".cal-col, .cal-wcell, .cal-ghead .cal-dh")];
+  // a day name only changes colour for a holiday; today just lights the column (Ben, 8 Dec)
+  const state = (c) => KEYS.filter((k) => c.classList.contains(k) && (k === "is-holiday" || !c.classList.contains("cal-dh"))).join(" ");
+  document.addEventListener("htmx:afterSwap", () => {
+    if (rehour) {
+      rehour = false;
+      const p = page();
+      if (p) { number(p); p.classList.add("is-hourdraw"); }
+      return;
+    }
+    if (arriving) {
+      arriving = false;
+      const p = page();
+      if (p) { number(p); p.classList.add("is-arriving"); if (strip) roll(p, strip); }
+      strip = null;
+      return;
+    }
+    if (!turning) return;
+    turning = false;
+    const p = page();
+    if (!p) return;
+    cells(p).forEach((c, i) => {
+      const was = before[i];
+      if (was === undefined || was === state(c)) return;
+      c.classList.add("is-recolour", ...was.split(" ").filter(Boolean).map((k) => k.replace("is-", "was-")));
+    });
+    if (!p.querySelector(".cal-wall")) { number(p); p.classList.add("is-turning"); }
+    // a day name changing colour fades out in its old colour first (Ben, 8 Dec)
+    p.querySelectorAll(".cal-ghead .cal-dh").forEach((h, i) => {
+      const old = names[i], b = h.querySelector("b");
+      if (!old || !b || !h.classList.contains("is-recolour")) return;
+      const g = document.createElement("b");
+      g.className = "cal-dh-was"; g.setAttribute("aria-hidden", "true"); g.textContent = old.t;
+      g.style.color = old.c; g.style.textShadow = old.s; g.style.left = `${b.offsetLeft}px`; g.style.top = `${b.offsetTop}px`;
+      h.appendChild(g);
+      const rb = b.getBoundingClientRect(), rg = g.getBoundingClientRect();
+      g.style.left = `${b.offsetLeft + rb.left - rg.left}px`; g.style.top = `${b.offsetTop + rb.top - rg.top}px`;
+      g.addEventListener("animationend", () => g.remove());
+    });
+
+  });
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest(".cal-viewkeys a[href], .cal-page .weekstrip a[href], a.cal-fullkey[href]");
+    const view = a && !!a.closest(".cal-viewkeys"), hours = a && a.classList.contains("cal-fullkey");
+    if (!a || a.dataset.peeled || (view && a.classList.contains("is-down")) || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+    const p = page();
+    if (!p || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    number(p); edges(p); p.classList.add("is-peeling");
+    // the 24h key redraws the grid like a switch: stickers off, LCD redrawn, new ones on (Ben, 8 Dec)
+    if (view) p.classList.add("is-switching");
+    if (hours) p.classList.add("is-rehour");  // only the hours and their lines redraw
+    a.closest(".vs")?.classList.add("is-flip");
+    if (hours) a.classList.toggle("is-down");
+    const swap = view || hours;
+    if (swap && a.href.includes("month=")) p.querySelector(".cal-didslot")?.classList.add("is-closing");
+    setTimeout(() => {
+      // swapped in place, no reload (Ben, 8 Dec); the other view redraws on arrival
+      if (swap && window.htmx) {
+        if (view) arriving = true;
+        else rehour = true;
+        // the drum's segments are pushed out by the other view's coming in (Ben, 8 Dec):
+        // to the week they come down from above, back to the month up from below
+        const old = view && p.querySelector("nav[data-drum] .days");
+        strip = old ? { html: old.outerHTML, down: !a.href.includes("month=") } : null;
+        htmx.ajax("GET", a.href, { target: "#page", select: "#page", swap: "outerHTML" })
+          .then(() => history.pushState({ htmx: true }, "", a.href));
+        return;
+      }
+      if (swap) { location.href = a.href; return; }
+      turning = true; before = cells(p).map(state);
+      names = [...p.querySelectorAll(".cal-ghead .cal-dh b")].map((b) => { const cs = getComputedStyle(b); return { t: b.textContent, c: cs.color, s: cs.textShadow }; }); a.dataset.peeled = "1"; a.click(); delete a.dataset.peeled;
+    }, PEEL);
+  }, true);
+})();

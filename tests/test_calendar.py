@@ -1,6 +1,6 @@
 """Calendar (Phase 7, 0.7.1): typed events, Ben's 7 Dec answers."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 from django.urls import reverse
@@ -647,3 +647,90 @@ def test_brigit_marks_days_off_and_undo_puts_them_back():
 def test_a_weekend_day_off_is_already_one():
     result = _run("set_holiday", _ctx("saturday off"), date="saturday")
     assert result.ok and "weekends always count" in result.message
+
+
+def test_the_month_view_puts_events_on_as_stickers(logged_in):
+    _dentist()
+    page = logged_in.get(reverse("calendar:agenda") + "?month=2026-12").content.decode()
+    assert "December 2026" in page and "cal-sticker k-appointment" in page and "Dentist" in page
+
+
+def test_month_tape_and_straddling_stickers(user):
+    """Ben, 8 Dec: one night over midnight straddles the line; 2+ all-day or 3+ timed days
+    become tape from the first day to the last, broken at the bottom of a week."""
+    from trackers.calendar.models import Calendar
+    from trackers.calendar.page import _month
+
+    tz = timezone.get_current_timezone()
+
+    def add(title, start, hours, all_day=False):
+        s = datetime(*start, tzinfo=tz)
+        return Event.objects.create(
+            calendar=Calendar.default(),
+            user=user,
+            title=title,
+            start=s,
+            end=s + timedelta(hours=hours),
+            all_day=all_day,
+            kind="social",
+        )
+
+    add("Gig", (2026, 12, 11, 22), 4)  # Fri into Sat: same column
+    add("Trip", (2026, 12, 19), 72, all_day=True)  # Sat to Mon: breaks at the week
+    add("Conference", (2026, 12, 29, 9), 56)  # Tue to Thu, timed
+    add("Late one", (2026, 12, 13, 23), 3)  # Sun into Mon: next column, stays as notes
+    m = _month(date(2026, 12, 1), MON)
+    assert [(s["e"].title, s["col"], s["row"]) for s in m["straddles"]] == [("Gig", 3, 5)]
+    tapes = [
+        (t["e"].title, t["col"], t["r0"], t["r1"], t["cut_top"], t["cut_bottom"])
+        for t in m["tapes"]
+    ]
+    assert tapes == [
+        ("Trip", 4, 6, 8, False, True),
+        ("Trip", 5, 1, 2, True, False),
+        ("Conference", 6, 2, 5, False, False),
+    ]
+    cells = {c["day"]: c for w in m["weeks"] for c in w}
+    shown = lambda d: [s["e"].title for s in cells[d]["shown"]]  # noqa: E731
+    assert shown(date(2026, 12, 12)) == [] and shown(date(2026, 12, 20)) == []
+    assert shown(date(2026, 12, 13)) == ["Late one"] and shown(date(2026, 12, 14)) == ["Late one"]
+
+
+def test_week_splits_timed_days_and_lays_all_day_across(user):
+    """Ben, 8 Dec: a timed event over several days is a sticker a day filling its time; an
+    all-day one is one long sticker across its days in the all-day row."""
+    from trackers.calendar.models import Calendar
+    from trackers.calendar.page import _grid
+
+    tz = timezone.get_current_timezone()
+
+    def add(title, start, hours, all_day=False):
+        s = datetime(*start, tzinfo=tz)
+        return Event.objects.create(
+            calendar=Calendar.default(),
+            user=user,
+            title=title,
+            start=s,
+            end=s + timedelta(hours=hours),
+            all_day=all_day,
+            kind="work",
+        )
+
+    add("Office days", (2026, 12, 8, 9), 56)  # Tue 09:00 to Thu 17:00
+    add("Leave", (2026, 12, 9), 48, all_day=True)  # Wed and Thu
+    add("Trip", (2026, 12, 12), 72, all_day=True)  # Sat to Mon: runs past the week
+    g = _grid(MON, list(services.between(MON, MON + timedelta(days=6))), {}, MON, NOW, False, set())
+    pieces = [
+        (c["day"].day, b["time"], b["from_before"], b["goes_on"])
+        for c in g["cols"]
+        for b in c["blocks"]
+    ]
+    assert pieces == [
+        (8, "09:00 →", False, True),
+        (9, "Tue 09:00 → Thu 17:00", True, True),
+        (10, "→ 17:00", True, False),
+    ]
+    mid = g["cols"][2]["blocks"][0]
+    assert mid["top"] == 0 and mid["height"] == 100
+    row = [(a["e"].title, a["c0"], a["c1"], a["cut_r"]) for a in g["allday"]]
+    assert row == [("Leave", 4, 6, False), ("Trip", 7, 9, True)]

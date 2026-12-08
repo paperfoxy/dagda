@@ -2,10 +2,10 @@
   {% for r in rows %}
     <li class="cal-row{% if r.today %} is-today{% endif %}{% if r.holiday %} is-holiday{% endif %}">
       {% if r.weekend %}<div class="lcd cal-rdate" title="Weekend"><span>{{ r.day|date:"D" }}</span><b>{{ r.day|date:"j" }}</b><span>{{ r.day|date:"M" }}</span></div>
-      {% else %}<form method="post" action="{% url 'calendar:holiday' r.day|date:'Y-m-d' %}" class="cal-dhform">{% csrf_token %}{% if not show_did %}<input type="hidden" name="did" value="0">{% endif %}<button type="submit" class="lcd cal-rdate" title="{% if r.holiday %}A holiday: tap to make it a working day{% else %}Tap to mark as a holiday{% endif %}"><span>{{ r.day|date:"D" }}</span><b>{{ r.day|date:"j" }}</b><span>{% if r.holiday %}<i class="ph ph-island" aria-hidden="true"></i>{% else %}{{ r.day|date:"M" }}{% endif %}</span></button></form>{% endif %}
+      {% else %}<form method="post" action="{% url 'calendar:holiday' r.day|date:'Y-m-d' %}" class="cal-dhform">{% csrf_token %}{% if show_did %}<input type="hidden" name="did" value="1">{% endif %}{% if show_full %}<input type="hidden" name="full" value="1">{% endif %}<button type="submit" class="lcd cal-rdate" title="{% if r.holiday %}A holiday: tap to make it a working day{% else %}Tap to mark as a holiday{% endif %}"><span>{{ r.day|date:"D" }}</span><b>{{ r.day|date:"j" }}</b><span>{{ r.day|date:"M" }}</span></button></form>{% endif %}
       <div class="cal-rbody">
         {% for e in r.events %}
-          <a data-cal-open class="cal-ticket k-{{ e.kind }}" href="{% url 'calendar:event' e.pk %}{% if e.rrule %}?on={{ r.day|date:'Y-m-d' }}{% endif %}">
+          <a data-cal-open class="cal-ticket cal-sticker k-{{ e.kind }}" href="{% url 'calendar:event' e.pk %}{% if e.rrule %}?on={{ r.day|date:'Y-m-d' }}{% endif %}">
             <span class="cal-bt">{% if e.all_day %}all day{% else %}{{ e.start|time:"H:i" }}–{{ e.end|time:"H:i" }}{% endif %}</span>
             <b>{{ e.title }}</b>{% if e.rrule %} <i class="ph ph-repeat" title="Repeats"></i>{% endif %}
             {% if e.location %}<span class="cal-bl"><i class="ph ph-map-pin"></i> {{ e.location }}</span>{% endif %}

@@ -16,26 +16,56 @@ Side third: today, next up, gym days this week, sync and other calendars.
 <div class="split-layout cal-page">
   <div class="split-main">
     <section class="card daycard"><div class="panel">
+      {% if view == "month" %}
+        {% include "includes/drum.html" with drum="cal-month" unit="month" strip=month_strip %}
+        <h1 class="day-title">Calendar <span class="muted small">{{ month.first|date:"F Y" }}</span>
+          {% include "calendar/_viewswitch.html" %}</h1>
+        <div class="cal-wall" data-week-url="{{ week_url }}">
+          <div class="cal-wgrid lcd" style="--weeks: {{ month.weeks|length }}">
+            {% for row in month.rows %}
+              <div class="cal-wday{% if row.0.weekend %} is-holiday{% endif %}">{{ row.0.day|date:"D"|upper }}</div>
+              {% for c in row %}
+                <div class="cal-wcell{% if c.wrap %} is-wrap{% endif %}{% if not c.in %} is-out{% endif %}{% if c.today %} is-today{% endif %}{% if c.holiday %} is-holiday{% endif %}">
+                  {% if c.in %}
+                    <div class="cal-wtop">
+                      <a class="cal-wnum" style="--r: {{ forloop.parentloop.counter0 }}" href="{{ c.week_url }}" title="Open the week of {{ c.day|date:'j F' }}">{{ c.day.day }}</a>
+                    </div>
+                    {% if c.gym %}<a class="cal-sticker cal-gymst{% if not c.shown %} is-alone{% endif %} is-{{ c.gym }} k-gym" style="--tilt: {{ c.gym_tilt }}; --gx: {{ c.gym_dx }}; --gy: {{ c.gym_dy }}; --mx: {{ c.gym_mx }}px; --my: {{ c.gym_my }}px; --n: {{ c.gym_order }}" title="Gym {{ c.gym }}" {% if c.gym_e %}data-cal-open href="{% url 'calendar:event' c.gym_e.pk %}{% if c.gym_e.rrule %}?on={{ c.day|date:'Y-m-d' }}{% endif %}"{% else %}href="{{ c.week_url }}"{% endif %}><span class="{% if c.gym == 'done' %}ph-fill{% else %}ph{% endif %} ph-barbell" aria-hidden="true"></span></a>{% endif %}
+                    <div class="cal-wstick">
+                      {% for s in c.shown %}<a data-cal-open class="cal-sticker k-{{ s.e.kind }}" style="--tilt: {{ s.tilt }}; --n: {{ s.order }}" href="{% url 'calendar:event' s.e.pk %}{% if s.e.rrule %}?on={{ c.day|date:'Y-m-d' }}{% endif %}" title="{{ s.e.title }}{% if not s.e.all_day %} {{ s.e.start|time:'H:i' }}{% endif %}">{% if not s.e.all_day %}<small>{{ s.e.start|time:"H:i" }}</small>{% endif %}{{ s.e.title }}</a>{% endfor %}
+                      {% if c.more %}<a class="cal-wmore" href="{{ c.week_url }}">+{{ c.more }}</a>{% endif %}
+                    </div>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            {% endfor %}
+            {# over more than a day (Ben, 8 Dec): tape from the first day to the last, written down its length; a sticker across the line for one night #}
+            {% for t in month.tapes %}<a class="cal-sticker cal-tape k-{{ t.e.kind }}{% if t.cut_top %} is-cut-top{% endif %}{% if t.cut_bottom %} is-cut-bottom{% endif %}" style="grid-column: {{ t.col }} / span 1; grid-row: {{ t.r0 }} / {{ t.r1 }}; --lane: {{ t.lane }}; --n: {{ t.order }}" data-cal-open href="{% url 'calendar:event' t.e.pk %}{% if t.e.rrule %}?on={{ t.on|date:'Y-m-d' }}{% endif %}" title="{{ t.e.title }}"><span class="cal-tape-t"><b>{{ t.e.title }}</b> <small>{% if t.e.all_day %}{{ t.e.first_day|date:"j M" }} – {{ t.e.last_day|date:"j M" }}{% else %}{{ t.e.start|date:"D H:i" }} – {{ t.end|date:"D H:i" }}{% endif %}</small></span></a>{% endfor %}
+            {% for s in month.straddles %}<a class="cal-sticker cal-strad k-{{ s.e.kind }}" style="grid-column: {{ s.col }} / span 1; grid-row: {{ s.row }} / span 2; --tilt: {{ s.tilt }}; --n: {{ s.order }}" data-cal-open href="{% url 'calendar:event' s.e.pk %}{% if s.e.rrule %}?on={{ s.e.first_day|date:'Y-m-d' }}{% endif %}" title="{{ s.e.title }} {{ s.e.start|time:'H:i' }} to {{ s.end|time:'H:i' }}"><small>{{ s.e.start|time:"H:i" }} – {{ s.end|time:"H:i" }}</small>{{ s.e.title }}</a>{% endfor %}
+          </div>
+        </div>
+      {% else %}
         {% include "includes/drum.html" with drum="cal-week" unit="week" %}
         <h1 class="day-title">Calendar <span class="muted small">{{ week|date:"j M" }} – {{ week_end|date:"j M" }}</span>
-          <a class="key fl-key cal-didkey{% if show_did %} is-down{% endif %}" href="{{ did_toggle }}" title="Show the workouts and walks you logged"><i class="ph ph-sneaker-move" aria-hidden="true"></i> What I did</a></h1>
+          {% include "calendar/_viewswitch.html" %}</h1>
 
         <div class="lcd cal-grid">
-          <div class="cal-ghead"><span></span>{% for c in grid.cols %}{% if c.weekend %}<span class="cal-dh is-holiday{% if c.today %} is-today{% endif %}" title="Weekend"><b>{{ c.day|date:"D" }}</b> {{ c.day|date:"j" }}</span>{% else %}<form method="post" action="{% url 'calendar:holiday' c.day|date:'Y-m-d' %}" class="cal-dhform">{% csrf_token %}{% if not show_did %}<input type="hidden" name="did" value="0">{% endif %}<button type="submit" class="cal-dh{% if c.holiday %} is-holiday{% endif %}{% if c.today %} is-today{% endif %}" title="{% if c.holiday %}A holiday: tap to make it a working day{% else %}Tap to mark as a holiday{% endif %}"><b>{{ c.day|date:"D" }}</b> {{ c.day|date:"j" }}{% if c.holiday %} <i class="ph ph-island" aria-hidden="true"></i>{% endif %}</button></form>{% endif %}{% endfor %}</div>
-          {% if grid.any_allday %}<div class="cal-allday"><span class="cal-hl">all day</span>{% for c in grid.cols %}<div>{% for e in c.allday %}<a data-cal-open class="cal-chip k-{{ e.kind }}" href="{% url 'calendar:event' e.pk %}{% if e.rrule %}?on={{ c.day|date:'Y-m-d' }}{% endif %}">{{ e.title }}</a>{% endfor %}</div>{% endfor %}</div>{% endif %}
+          <div class="cal-ghead"><span></span>{% for c in grid.cols %}{% if c.weekend %}<span class="cal-dh is-holiday{% if c.today %} is-today{% endif %}" style="--c: {{ forloop.counter0 }}" title="Weekend"><b>{{ c.day|date:"D" }}</b> <span class="cal-dn">{{ c.day|date:"j" }}</span></span>{% else %}<form method="post" action="{% url 'calendar:holiday' c.day|date:'Y-m-d' %}" class="cal-dhform">{% csrf_token %}{% if show_did %}<input type="hidden" name="did" value="1">{% endif %}{% if show_full %}<input type="hidden" name="full" value="1">{% endif %}<button type="submit" class="cal-dh{% if c.holiday %} is-holiday{% endif %}{% if c.today %} is-today{% endif %}" style="--c: {{ forloop.counter0 }}" title="{% if c.holiday %}A holiday: tap to make it a working day{% else %}Tap to mark as a holiday{% endif %}"><b>{{ c.day|date:"D" }}</b> <span class="cal-dn">{{ c.day|date:"j" }}</span></button></form>{% endif %}{% endfor %}</div>
+          <div class="cal-allday"><span class="cal-hl">all day</span>{% for a in grid.allday %}<a class="cal-chip cal-sticker k-{{ a.e.kind }}{% if a.cut_l %} is-cut-l{% endif %}{% if a.cut_r %} is-cut-r{% endif %}" style="grid-column: {{ a.c0 }} / {{ a.c1 }}; --shift: {{ a.shift }}; --tilt: {{ a.tilt }}; --n: {{ a.row }}" data-cal-open href="{% url 'calendar:event' a.e.pk %}{% if a.e.rrule %}?on={{ a.on|date:'Y-m-d' }}{% endif %}" title="{{ a.e.title }}">{{ a.e.title }}{% if a.wide %} <small>{{ a.e.first_day|date:"j M" }} – {{ a.e.last_day|date:"j M" }}</small>{% endif %}</a>{% endfor %}</div>
           <div class="cal-gbody">
-            <div class="cal-hours">{% for h in grid.hours %}<span style="top: {{ h.y }}%">{{ h.h|stringformat:"02d" }}</span>{% endfor %}</div>
+            <div class="cal-hours">{% for h in grid.hours %}<span style="top: {{ h.y }}%; --h: {{ forloop.counter0 }}">{{ h.h|stringformat:"02d" }}</span>{% endfor %}</div>
             {% for c in grid.cols %}
               <div class="cal-col{% if c.today %} is-today{% endif %}{% if c.holiday %} is-holiday{% endif %}">
-                {% for h in grid.hours %}<i class="cal-hline" style="top: {{ h.y }}%"></i>{% endfor %}
+                {% for h in grid.hours %}<i class="cal-hline" style="top: {{ h.y }}%; --h: {{ forloop.counter0 }}"></i>{% endfor %}
                 {% for g in c.ghosts %}<div class="cal-ghost" style="top: {{ g.top }}%; height: {{ g.height }}%" title="Logged: {{ g.title }}"><i class="ph ph-{{ g.icon }}" aria-hidden="true"></i> {{ g.title }}</div>{% endfor %}
-                {% for b in c.blocks %}<a data-cal-open class="cal-block k-{{ b.e.kind }}" style="top: {{ b.top }}%; height: {{ b.height }}%" id="event-{{ b.e.pk }}-{{ c.day|date:'md' }}" href="{% url 'calendar:event' b.e.pk %}{% if b.e.rrule %}?on={{ c.day|date:'Y-m-d' }}{% endif %}"><span class="cal-bt">{{ b.time }}</span> <b>{{ b.e.title }}</b>{% if b.e.rrule %} <i class="ph ph-repeat"></i>{% endif %}{% if b.e.location %}<span class="cal-bl">{{ b.e.location }}</span>{% endif %}</a>{% endfor %}
+                {% for b in c.blocks %}<a data-cal-open class="cal-block cal-sticker k-{{ b.e.kind }}{% if b.from_before %} is-from{% endif %}{% if b.goes_on %} is-on{% endif %}" style="top: {{ b.top }}%; height: {{ b.height }}%; --tilt: {{ b.tilt }}" id="event-{{ b.e.pk }}-{{ c.day|date:'md' }}" href="{% url 'calendar:event' b.e.pk %}{% if b.e.rrule %}?on={{ c.day|date:'Y-m-d' }}{% endif %}"><span class="cal-bt">{{ b.time }}</span> <span class="cal-btl" style="--tt: {{ b.ttilt }}deg; --tx: {{ b.tshift }}%"><b>{{ b.e.title }}</b>{% if b.e.rrule %} <i class="ph ph-repeat"></i>{% endif %}</span>{% if b.e.location %}<span class="cal-bl">{{ b.e.location }}</span>{% endif %}{% if b.off %}<span class="cal-offmark" title="{% if b.off == 'up' %}Starts before 07:00{% else %}Runs past 23:00{% endif %}"><b>{{ b.off_at }}</b>{% if b.off == "up" %}/\{% else %}\/{% endif %}</span>{% endif %}</a>{% endfor %}
                 {% if c.now_y is not None %}<i class="cal-now" style="top: {{ c.now_y }}%"></i>{% endif %}
               </div>
             {% endfor %}
           </div>
         </div>
         <div class="cal-phone">{% include "calendar/_rows.html" with rows=phone_rows %}</div>
+      {% endif %}
     </div></section>
   </div>
 
