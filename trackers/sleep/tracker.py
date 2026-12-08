@@ -11,6 +11,7 @@ from agent.amounts import typed_numbers
 from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE
+from journal.revisions import keep
 from trackers.sleep import services
 from trackers.sleep.models import Night
 
@@ -179,6 +180,7 @@ def _update_night(ctx: ToolContext, args: UpdateNightArgs) -> ToolResult:
     missing = _untyped(ctx, args)
     if missing:
         return _refuse(missing)
+    keep(ctx, night, label=f"Changed: {services.describe(night)}")
     woke_local = timezone.localtime(night.woke_at)
     woke_text = args.woke_time or woke_local.strftime("%H:%M")
     asleep_text = args.asleep_time or timezone.localtime(night.asleep_at).strftime("%H:%M")
@@ -194,6 +196,7 @@ def _update_night(ctx: ToolContext, args: UpdateNightArgs) -> ToolResult:
 def _delete_night(ctx: ToolContext, args: NightIdArgs) -> ToolResult:
     night = _get(args.night_id)
     description = services.describe(night)
+    keep(ctx, night, label=f"Deleted: {description}")
     night.delete()
     return ToolResult(True, f"Deleted {description}", {"night_id": args.night_id})
 
@@ -201,7 +204,7 @@ def _delete_night(ctx: ToolContext, args: NightIdArgs) -> ToolResult:
 class SleepTracker(Tracker):
     slug = "sleep"
     name = "Sleep"
-    version = "0.4.0"
+    version = "0.5.0"
     icon = "moon-stars"
     dashboard_order = 50
     description = (

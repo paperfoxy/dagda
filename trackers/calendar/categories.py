@@ -58,8 +58,9 @@ def with_uses(qs=None):
 
 
 def top(n: int = 3) -> list[Category]:
-    """The most used categories, for brigit's question buttons."""
-    return list(with_uses().order_by("-uses", "name")[:n])
+    """The most used categories, for brigit's question buttons. One made with the +
+    key and never used isn't offered (review 5)."""
+    return list(with_uses().filter(uses__gt=0).order_by("-uses", "name")[:n])
 
 
 def split(text: str) -> list[str]:
@@ -78,3 +79,56 @@ def set_on(event, cats: list[Category]) -> None:
     event.category = cats[0] if cats else None
     event.save(update_fields=["category"])
     event.also.set(cats[1:])
+
+
+def _resend(events) -> None:
+    """Events whose categories changed here: send them to the phone again."""
+    from trackers.calendar import sync
+    from trackers.calendar.models import Event
+
+    Event.objects.filter(pk__in=[e.pk for e in events], calendar__is_default=True).update(
+        dirty=True
+    )
+    sync.flush_quietly()
+
+
+def merge(cat: Category, into: Category) -> int:
+    """Fold one category into another (Q3, review 5): its events move to `into`, then it
+    goes. Returns how many events moved."""
+    from trackers.calendar.models import Event
+
+    if cat.pk == into.pk:
+        return 0
+    events = list(Event.objects.filter(Q(category=cat) | Q(also=cat)).distinct())
+    for e in events:
+        if e.category_id == cat.pk:
+            e.category = into
+            e.save(update_fields=["category"])
+            e.also.remove(into)
+        else:
+            e.also.remove(cat)
+            if e.category_id != into.pk:
+                e.also.add(into)
+    cat.delete()
+    _resend(events)
+    return len(events)
+
+
+def delete(cat: Category) -> int:
+    """Remove a category (Q3, review 5). An event keeps any other categories it has (the
+    next becomes its main one); one left with none is Uncategorised and isn't asked about
+    again. Returns how many events it was on."""
+    from trackers.calendar.models import Event
+
+    events = list(Event.objects.filter(Q(category=cat) | Q(also=cat)).distinct())
+    for e in events:
+        if e.category_id == cat.pk:
+            rest = [c for c in e.also.order_by("name") if c.pk != cat.pk]
+            e.category = rest[0] if rest else None
+            e.category_left = not rest
+            e.save(update_fields=["category", "category_left"])
+            if rest:
+                e.also.remove(rest[0])
+    cat.delete()
+    _resend(events)
+    return len(events)

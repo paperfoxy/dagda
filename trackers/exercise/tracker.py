@@ -12,6 +12,7 @@ from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, 
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE, TIME_WORDS
 from dagda import days
+from journal.revisions import keep, made
 from trackers.exercise import services
 from trackers.exercise.models import Set, Workout
 
@@ -195,15 +196,23 @@ def _find_workouts(ctx: ToolContext, args: FindWorkoutsArgs) -> ToolResult:
     return ToolResult(True, f"{len(workouts)} workout(s).", {"workouts": lines})
 
 
+def _whole(workout: Workout) -> list:
+    """A workout with its exercises and sets, to put back on undo (review 5, Q4)."""
+    exercises = list(workout.exercises.all())
+    return [workout, exercises, Set.objects.filter(workout_exercise__in=exercises)]
+
+
 def _delete_workout(ctx: ToolContext, args: WorkoutIdArgs) -> ToolResult:
     workout = _get_workout(args.workout_id)
     description = services.describe_workout(workout)
+    keep(ctx, *_whole(workout), label=f"Deleted: {description}")
     workout.delete()
     return ToolResult(True, f"Deleted {description}", {"workout_id": args.workout_id})
 
 
 def _update_workout(ctx: ToolContext, args: UpdateWorkoutArgs) -> ToolResult:
     workout = _get_workout(args.workout_id)
+    keep(ctx, workout, label=f"Changed: {services.describe_workout(workout)}")
     local = timezone.localtime(workout.started_at)
     day = resolve_date(args.date, ctx.today) if args.date else days.day_of(local)
     start = _parse_time(args.start_time) or local.time()
@@ -220,14 +229,18 @@ def _update_workout(ctx: ToolContext, args: UpdateWorkoutArgs) -> ToolResult:
 
 def _replace_sets(ctx: ToolContext, args: ReplaceSetsArgs) -> ToolResult:
     workout = _get_workout(args.workout_id)
-    services.replace_sets(
+    keep(ctx, *_whole(workout), label=f"Corrected: {services.describe_workout(workout)}")
+    we = services.replace_sets(
         workout, args.exercise.name, _set_data(args.exercise), source_entry=ctx.entry
     )
+    made(ctx, we.sets.exclude(source_entry=ctx.entry))  # kept by their first entry
     return ToolResult(True, f"Corrected {_with_id(workout)}", {"workout_id": workout.pk})
 
 
 def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
     workout = _get_workout(args.workout_id)
+    keep(ctx, *_whole(workout), label=f"Removed {args.exercise} from: "
+         f"{services.describe_workout(workout)}")  # fmt: skip
     if services.remove_exercise(workout, args.exercise):
         return ToolResult(
             True, f"Removed {args.exercise}; the workout was empty, so it was deleted."
@@ -238,7 +251,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Gym"
-    version = "0.35.0"
+    version = "0.36.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     dashboard_inside = "activity"  # Gym sits inside the Activity card

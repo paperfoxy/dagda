@@ -316,25 +316,32 @@ BUSY = "Dagda is working on this entry right now. Try again when it has finished
 
 def entry_records(entry: Entry):
     """What the entry added, per tracker: [(tracker, [EntryRecord, ...]), ...]."""
+    from agent.contract import EntryRecord
     from agent.registry import registry
+    from journal import revisions
 
+    changed = revisions.records(entry)
     found = []
     for tracker in registry.all():
         records = tracker.entry_records(entry)
+        records += [EntryRecord(label) for label in changed.get(tracker.slug, [])]
         if records:
             found.append((tracker, records))
     return found
 
 
 def _remove_records(entry: Entry) -> int:
+    """Remove what the entry added, then put back what it changed or deleted (Q4)."""
     from agent.registry import registry
+    from journal import revisions
 
-    return sum(tracker.undo_entry(entry) for tracker in registry.all())
+    removed = sum(tracker.undo_entry(entry) for tracker in registry.all())
+    return removed + revisions.undo_entry(entry)
 
 
 def undo(entry: Entry, now=None) -> int:
-    """Remove everything the entry added and stop its unfinished tasks. Changes it
-    made to older records (edits, deletions) stay. Returns how many records went."""
+    """Remove everything the entry added, put back what it changed or deleted, and stop
+    its unfinished tasks. Returns how many records went or came back."""
     now = now or timezone.now()
     with transaction.atomic():
         if entry.jobs.filter(status=Job.Status.RUNNING).exists():
@@ -446,6 +453,7 @@ def sweep_cancelled(entry: Entry, now=None) -> None:
 
 def _finish_stopped(job: Job, now) -> int:
     from agent.registry import registry
+    from journal import revisions
 
     _close_questions(job.clarifications.all(), now)
     job.status = Job.Status.CANCELLED
@@ -454,6 +462,7 @@ def _finish_stopped(job: Job, now) -> int:
     job.finished_at = now
     job.save()
     removed = sum(tracker.undo_job(job) for tracker in registry.all())
+    removed += revisions.undo_job(job)
     for dependent in job.dependents.filter(status__in=[Job.Status.BLOCKED, Job.Status.QUEUED]):
         dependent.status = Job.Status.SKIPPED
         dependent.error = f"Skipped because task #{job.plan_ref or job.id} was stopped."

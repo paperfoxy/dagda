@@ -89,6 +89,8 @@ def refresh(cal: Calendar) -> int:
         elif fields["category"] is None and e.category_id:
             fields.pop("category")
             fields.pop("also")
+        if fields.get("category", 1) is None and e.category_id is None and cal.default_category_id:
+            fields["category"] = cal.default_category  # Q2, review 5
         e.ical, e.dirty = text, False
         rows.append((e, fields))
     with transaction.atomic():
@@ -97,6 +99,16 @@ def refresh(cal: Calendar) -> int:
             save_with(e, fields)
         Calendar.objects.filter(pk=cal.pk).update(last_synced_at=timezone.now(), last_error="")
     return len(rows)
+
+
+def file_under_default(cal: Calendar) -> int:
+    """Put this calendar's uncategorised events in its default category (Q2, review 5).
+    Returns how many."""
+    if cal.default_category_id is None:
+        return 0
+    return Event.objects.filter(calendar=cal, category__isnull=True).update(
+        category=cal.default_category, category_left=False
+    )
 
 
 def refresh_all() -> int:

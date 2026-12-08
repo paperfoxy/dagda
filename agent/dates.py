@@ -6,6 +6,33 @@ import re
 from datetime import date, timedelta
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+# Short forms typed on a phone (review 5): "sat", "thurs", "weds".
+_WEEKDAY_SHORT = {
+    "mon": 0, "tue": 1, "tues": 1, "wed": 2, "weds": 2, "thu": 3, "thur": 3, "thurs": 3,
+    "fri": 4, "sat": 5, "sun": 6,
+}  # fmt: skip
+
+
+def weekday_word(word: str) -> str | None:
+    """The full weekday name for a short form or a small typo ("weds", "wenesday",
+    "thrusday"), or None if the word isn't a weekday."""
+    from difflib import get_close_matches
+
+    word = word.strip(".").lower()
+    if word in WEEKDAYS:
+        return word
+    if word in _WEEKDAY_SHORT:
+        return WEEKDAYS[_WEEKDAY_SHORT[word]]
+    if len(word) >= 6:
+        close = get_close_matches(word, WEEKDAYS, n=1, cutoff=0.75)
+        if close:
+            return close[0]
+    return None
+
+
+def _weekdays_spelled_out(text: str) -> str:
+    """The text with every weekday word in full ("next weds" is "next wednesday")."""
+    return " ".join(weekday_word(w) or w for w in text.split())
 
 
 def resolve_date(value: str | None, today: date) -> date:
@@ -13,7 +40,7 @@ def resolve_date(value: str | None, today: date) -> date:
     or an ISO date. Raises ValueError for anything else."""
     if value is None or not str(value).strip():
         return today
-    text = str(value).strip().lower()
+    text = _weekdays_spelled_out(str(value).strip().lower())
     if text == "today":
         return today
     if text == "yesterday":
@@ -54,7 +81,7 @@ _NUMBERS = {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six":
 
 FUTURE_DATE_WORDS = (
     "the person's own words: today, tomorrow, a weekday (the coming one), next <weekday>, "
-    "this <weekday>, in 3 days, in 2 weeks, the 14th, 14 Jan, or YYYY-MM-DD; "
+    "this <weekday>, <weekday> week, in 3 days, in 2 weeks, the 14th, 14 Jan, or YYYY-MM-DD; "
     "yesterday or last <weekday> for one already past"
 )
 
@@ -112,7 +139,7 @@ def resolve_event_date(value: str | None, today: date) -> date:
     already happened. Raises ValueError for words it doesn't know."""
     if value is None or not str(value).strip():
         return today
-    text = " ".join(str(value).strip().lower().replace(",", " ").split())
+    text = _weekdays_spelled_out(" ".join(str(value).strip().lower().replace(",", " ").split()))
     if text in ("today", "tonight", "this evening", "this morning", "this afternoon"):
         return today
     if text in ("tomorrow", "tmrw", "tomorrow night", "tomorrow morning"):
@@ -126,6 +153,11 @@ def resolve_event_date(value: str | None, today: date) -> date:
             return _coming(today, WEEKDAYS.index(text[len(prefix) :]), include_today=True)
     if text in WEEKDAYS:
         return _coming(today, WEEKDAYS.index(text), include_today=True)
+    # British "Friday week" / "a week on Friday": the Friday after the coming one
+    match = re.fullmatch(r"(\w+) week|a week (?:on |on the )?(\w+)", text)
+    if match and (match.group(1) or match.group(2)) in WEEKDAYS:
+        day = WEEKDAYS.index(match.group(1) or match.group(2))
+        return _coming(today, day, include_today=True) + timedelta(days=7)
     if text.startswith("next ") and text[5:] in WEEKDAYS:
         first = _coming(today, WEEKDAYS.index(text[5:]), include_today=False)
         choices = [first, first + timedelta(days=7)]

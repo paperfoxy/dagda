@@ -14,6 +14,7 @@ urlpatterns = [
     path("categories/add/", views.category_add, name="category_add"),
     path("sync/", views.sync_now, name="sync_now"),
     path("calendars/add/", views.feed_add, name="feed_add"),
+    path("calendars/<int:pk>/category/", views.feed_category, name="feed_category"),
     path("calendars/<int:pk>/toggle/", views.feed_toggle, name="feed_toggle"),
     path("calendars/<int:pk>/delete/", views.feed_delete, name="feed_delete"),
 ]

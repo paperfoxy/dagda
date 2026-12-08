@@ -30,6 +30,11 @@ class Calendar(models.Model):
     # A read-only calendar's .ics link (a Google secret address, another Radicale
     # calendar's address...). Fetched every half hour; its events are replaced each time.
     feed_url = models.CharField(max_length=500, blank=True)
+    # Q2 (review 5): every event that comes in from this calendar with no category of
+    # its own is filed here, so brigit needn't ask about each one
+    default_category = models.ForeignKey(
+        "Category", null=True, blank=True, related_name="+", on_delete=models.SET_NULL
+    )
     # CalDAV (0.7.2). The default calendar's collection comes from CALDAV_URL.
     sync_token = models.TextField(blank=True)
     last_synced_at = models.DateTimeField(null=True, blank=True)
@@ -173,6 +178,10 @@ class Event(models.Model):
 
     objects = EventQuerySet.as_manager()
 
+    # Undoing an entry that changed this event (journal.revisions) keeps what the server
+    # holds now, and sends the old version back to the phone (review 5, Q4).
+    RESTORE_KEEP = ("href", "etag", "ical")
+
     class Meta:
         ordering = ["start", "id"]
         indexes = [models.Index(fields=["start"]), models.Index(fields=["end"])]
@@ -227,6 +236,13 @@ class Event(models.Model):
         if self.all_day or (end.hour, end.minute) == (0, 0) and self.end > self.start:
             end -= timedelta(minutes=1)
         return max(end.date(), self.first_day)
+
+    def after_restore(self) -> None:
+        from trackers.calendar import sync
+
+        Event.objects.filter(pk=self.pk, calendar__is_default=True).update(dirty=True)
+        self.refresh_from_db()
+        sync.push_quietly(self)
 
 
 class PendingDelete(models.Model):
