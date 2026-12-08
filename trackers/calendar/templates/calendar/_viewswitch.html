@@ -14,6 +14,6 @@ of the hole and the key rises up ready to press.
     <svg class="cal-seam" viewBox="0 0 150 46" preserveAspectRatio="none" aria-hidden="true"><polyline points="80,0 80,11 69,18.4 69,27.6 81,35 81,46"/></svg>
   </span>
   <span class="cal-viewkeys vs is-{{ view }}" role="group" aria-label="Week or month">
-    <a class="vs-deck{% if view == 'week' %} is-down{% endif %}" href="{{ week_url }}"{% if view == 'week' %} aria-current="page"{% endif %}><span class="vs-cap"><i class="ph ph-columns" aria-hidden="true"></i></span><span class="vs-lbl">Week</span></a><a class="vs-deck{% if view == 'month' %} is-down{% endif %}" href="{{ month_url }}"{% if view == 'month' %} aria-current="page"{% endif %}><span class="vs-cap"><i class="ph ph-grid-nine" aria-hidden="true"></i></span><span class="vs-lbl">Month</span></a>
+    <a class="vs-deck{% if view == 'week' %} is-down{% endif %}" href="{{ week_url }}"{% if view == 'week' %} aria-current="page"{% endif %}><span class="vs-cap"><svg class="vs-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4.6" height="16" rx="1"/><rect x="9.7" y="4" width="4.6" height="16" rx="1"/><rect x="16.4" y="4" width="4.6" height="16" rx="1"/></svg></span><span class="vs-lbl">Week</span></a><a class="vs-deck{% if view == 'month' %} is-down{% endif %}" href="{{ month_url }}"{% if view == 'month' %} aria-current="page"{% endif %}><span class="vs-cap"><i class="ph ph-grid-nine" aria-hidden="true"></i></span><span class="vs-lbl">Month</span></a>
   </span>
 </span>

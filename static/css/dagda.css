@@ -2412,7 +2412,8 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .vs { align-items: center; font-family: var(--head); text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; }
 .vs a { text-decoration: none; }
 /* tape-deck piano keys; the latched one sits down with its lamp lit, the other pops up */
-.vs { gap: 0; padding: 4px 4px 0; background: #1d211b; border-radius: 6px 6px 3px 3px; box-shadow: inset 0 2px 6px rgba(0,0,0,.8); }
+/* no housing and no labels under the keys (Ben, 8 Dec): the keys sit straight on the panel */
+.vs { gap: 4px; padding: 0; background: none; box-shadow: none; }
 .vs-deck { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 70px; }
 .vs-cap { position: relative; display: grid; place-items: center; width: 64px; height: 34px; border-radius: 3px 3px 5px 5px; font-size: 1.15rem; color: #3a332c;
   background: linear-gradient(#f4ecd6, #d4c8aa 80%, #b8aa88); box-shadow: 0 6px 0 #8f8164, 0 8px 6px rgba(0,0,0,.6), inset 0 1px 0 #fff; transform: translateY(-4px); transition: transform .12s, box-shadow .12s; }
@@ -2421,4 +2422,6 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .vs-cap::after { content: ""; position: absolute; top: 4px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: #4a3a2a; }
 .vs-deck.is-down .vs-cap::after, .vs.is-flip .vs-deck:not(.is-down) .vs-cap::after { background: var(--lcd-fg); box-shadow: 0 0 5px var(--lcd-fg), 0 0 2px var(--lcd-fg); }
 .vs.is-flip .vs-deck.is-down .vs-cap::after { background: #4a3a2a; box-shadow: none; }
-.vs .vs-lbl { color: color-mix(in srgb, var(--lcd-fg) 70%, transparent); font-size: .6rem; padding: 6px 0 4px; }
+.vs .vs-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vs-deck { position: relative; }
+.vs-ico { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
