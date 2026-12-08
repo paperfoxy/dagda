@@ -780,3 +780,53 @@ def test_dashboard_card_laps_clashing_notes(logged_in, user):
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert page.count("cld-note k-") == 4 and page.count("is-lap") == 1
     assert "Call mum" in page and "Later" not in page
+
+
+def test_another_calendars_events_get_a_kind_that_survives_its_refresh(monkeypatch):
+    """Ben, 8 Dec: a read-only calendar's events are sorted by brigit too; the kind stays
+    in Dagda and is kept when the calendar is fetched again."""
+    from trackers.calendar import feeds, kinds
+    from trackers.calendar.models import Calendar
+
+    monkeypatch.setattr(feeds, "fetch", lambda url: FEED)
+    work = Calendar.objects.create(name="Work", feed_url="https://example.org/w.ics")
+    feeds.refresh(work)
+    review = Event.objects.get(title="Review")
+    assert review.needs_kind
+    assert kinds.queue(timezone.make_aware(NOW)) == 2
+    assert Job.objects.filter(entry__text__contains="from Work").count() == 2
+    result = _run("set_event_kind", _ctx("x"), event_id=review.pk, kind="work")
+    assert result.ok, result.message
+    feeds.refresh(work)
+    review = Event.objects.get(title="Review")
+    assert review.kind == "work" and not review.needs_kind
+    office = Event.objects.get(title="Office day")
+    assert office.needs_kind and office.kind_queued_at is not None  # not asked twice
+    assert kinds.queue(timezone.make_aware(NOW)) == 0
+
+
+def test_old_events_with_no_kind_are_left_alone():
+    from trackers.calendar import kinds
+    from trackers.calendar.models import Calendar
+
+    s = timezone.make_aware(NOW) - timedelta(days=10)
+    e = Event.objects.create(
+        calendar=Calendar.default(),
+        title="Old",
+        start=s,
+        end=s + timedelta(hours=1),
+        needs_kind=True,
+    )
+    assert kinds.queue(timezone.make_aware(NOW)) == 0
+    e.refresh_from_db()
+    assert not e.needs_kind
+
+
+def test_a_kind_question_ends_with_other():
+    entry = Entry.objects.create(text="New event", source="calendar")
+    job = Job.objects.create(entry=entry, kind=Job.Kind.TASK, tracker="calendar")
+    assert CalendarTracker().fallback_for(job)[0] == "Other"
+    typed = Job.objects.create(
+        entry=Entry.objects.create(text="x"), kind=Job.Kind.TASK, tracker="calendar"
+    )
+    assert CalendarTracker().fallback_for(typed)[0] == "Make it all-day"

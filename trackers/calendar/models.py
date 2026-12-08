@@ -92,6 +92,10 @@ class Event(models.Model):
     ical = models.TextField(blank=True)
     rrule = models.CharField(max_length=300, blank=True, help_text="Repeat rule (shown in 0.7.3)")
     dirty = models.BooleanField(default=True, help_text="Changed here, not yet on the server")
+    # Came from the phone or another calendar with no kind Dagda knows: brigit sorts it
+    # out, asking when it can't tell (Ben, 8 Dec).
+    needs_kind = models.BooleanField(default=False)
+    kind_queued_at = models.DateTimeField(null=True, blank=True)
     source_entry = models.ForeignKey(
         "journal.Entry",
         null=True,

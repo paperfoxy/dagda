@@ -31,7 +31,7 @@ from agent.contract import (
 )
 from agent.dates import FUTURE_DATE_WORDS, WEEKDAYS, AmbiguousDate, resolve_event_date
 from agent.prompts import ALL_DAY, ALL_DAY_RULE
-from trackers.calendar import feeds, repeats, services, sync
+from trackers.calendar import feeds, kinds, repeats, services, sync
 from trackers.calendar.models import Calendar, Event, Holiday
 
 CLOCK = "HH:MM, 24-hour (3pm = 15:00)"
@@ -114,6 +114,13 @@ class EventIdArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     event_id: int = Field(description="The id from find_events")
+
+
+class KindArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event_id: int = Field(description="The id from find_events or the task")
+    kind: Kind
 
 
 class UpdateEventArgs(BaseModel):
@@ -463,6 +470,25 @@ def _update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
     )
 
 
+def _set_event_kind(ctx: ToolContext, args: KindArgs) -> ToolResult:
+    """Only the kind: allowed on other calendars' events too, where it stays in Dagda
+    (Ben, 8 Dec: events that come in are sorted by brigit)."""
+    event = Event.objects.live().filter(pk=args.event_id).first()
+    if event is None:
+        return ToolResult(False, f"No event has id {args.event_id}. Use find_events to get the id.")
+    event.kind, event.needs_kind = args.kind, False
+    writable = event.calendar.writable
+    event.dirty = event.dirty or writable
+    event.save(update_fields=["kind", "needs_kind", "dirty", "updated_at"])
+    if writable:
+        sync.push_quietly(event)
+    return ToolResult(
+        True,
+        f"[id {event.pk}] {event.title} is now {event.get_kind_display().lower()}.",
+        {"event_id": event.pk},
+    )
+
+
 def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
     event = _get(args.event_id)
     event.cancelled_at = timezone.now()
@@ -538,6 +564,13 @@ class CalendarTracker(Tracker):
     )
     fallback_choice = ALL_DAY
     fallback_rule = ALL_DAY_RULE
+
+    def fallback_for(self, job) -> tuple[str, str]:
+        # a question about an event's kind ends with "Other", not "Make it all-day"
+        if job.entry.source == "calendar":
+            return "Other", 'If the answer is "Other", set the kind to other.'
+        return self.fallback_choice, self.fallback_rule
+
     date_words = FUTURE_DATE_WORDS
     guidance = """Calendar rules:
 - Pass dates in the person's own words ("tuesday", "next friday", "the 14th"). Never \
@@ -558,7 +591,12 @@ to do it on their phone.
 - Days off (a holiday, booked off, annual leave, a bank holiday) go in set_holiday, not \
 add_event; for a run of days give date and last_date. "Back at work Thursday" or "not \
 off after all" is set_holiday with off false.
-- Events marked read-only are from another calendar: you can't change them.
+- Events marked read-only are from another calendar: you can't change them, except \
+their kind with set_event_kind.
+- An event "from your phone" or another calendar needs its kind: if the title and place \
+make it clear, call set_event_kind. If not, call ask_user "What kind of event is <title>?" \
+with the three kinds it most likely is as choices (Other is always added), then \
+set_event_kind with the answer.
 - If a tool result says it clashes with something, say so in your last sentence.
 - To move, change or cancel an event, call find_events first, then update_event or \
 cancel_event with its id. If two events could be the one they mean, call ask_user \
@@ -579,6 +617,12 @@ find something by name. Give times as they are listed."""
                 description="Move or change an event: day, times, title, place, notes, kind.",
                 args=UpdateEventArgs,
                 handler=_update_event,
+            ),
+            Tool(
+                name="set_event_kind",
+                description="Set just an event's kind, also on another calendar's events.",
+                args=KindArgs,
+                handler=_set_event_kind,
             ),
             Tool(
                 name="cancel_event",
@@ -642,11 +686,11 @@ find something by name. Give times as they are listed."""
 
         if cache.add(FEED_LOCK, now.isoformat(), timeout=feeds.FEED_MINUTES * 60):
             feeds.refresh_all()
-        if not sync.enabled():
-            return
-        if not cache.add(SYNC_LOCK, now.isoformat(), timeout=settings.CALDAV_SYNC_MINUTES * 60):
-            return
-        sync.run(now)
+        if sync.enabled() and cache.add(
+            SYNC_LOCK, now.isoformat(), timeout=settings.CALDAV_SYNC_MINUTES * 60
+        ):
+            sync.run(now)
+        kinds.queue(now)  # brigit sorts out what came in with no kind (Ben, 8 Dec)
 
     def alert_types(self) -> list[AlertType]:
         return [

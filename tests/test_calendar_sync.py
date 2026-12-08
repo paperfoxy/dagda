@@ -224,3 +224,29 @@ def test_calendar_check_can_make_the_calendar(radicale, settings):
     dav = caldav.DAVClient(radicale, username="ben", password="x", require_tls=False)
     names = [c.get_display_name() for c in dav.principal().calendars()]
     assert "Dagda" in names
+
+
+def test_a_phone_event_with_no_kind_goes_to_brigit_and_its_kind_goes_back(server):
+    """Ben, 8 Dec: what comes in with no kind is sorted by brigit; the kind it picks is
+    sent back to the server, and the phone's next change doesn't wipe it."""
+    from django.utils import timezone as tz
+
+    from journal.models import Job
+    from trackers.calendar import kinds
+
+    _phone_event(server, "k1", "Dinner at Sam's")
+    _phone_event(server, "k2", "Physio", extra="CATEGORIES:appointment\r\n")
+    assert sync.run()["ok"]
+    dinner, physio = Event.objects.get(title="Dinner at Sam's"), Event.objects.get(title="Physio")
+    assert dinner.needs_kind and dinner.kind == "other" and not physio.needs_kind
+    assert kinds.queue(tz.make_aware(datetime(2026, 12, 8, 12))) == 1
+    job = Job.objects.get(tracker="calendar")
+    assert job.status == "queued" and f"[id {dinner.pk}]" in job.instruction
+    assert job.entry.source == "calendar" and "from your phone" in job.entry.text
+    assert kinds.queue(tz.make_aware(datetime(2026, 12, 8, 12))) == 0  # only once
+
+    assert _run("set_event_kind", _ctx("x"), event_id=dinner.pk, kind="social").ok
+    dinner.refresh_from_db()
+    assert dinner.kind == "social" and not dinner.needs_kind and not dinner.dirty
+    remote = _on_server(server)["Dinner at Sam's"].icalendar_component
+    assert "social" in remote["CATEGORIES"].to_ical().decode()
