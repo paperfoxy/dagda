@@ -1,5 +1,5 @@
 {% comment %}
-Edit an event (a series as a whole): the title, kind as keys, then when in sunk LCD boxes (the
+Edit an event (a series as a whole): the title, its category as keys (or a new one typed), then when in sunk LCD boxes (the
 All day key swaps the times for a last day), where and notes. Shared by the left drawer and
 the edit page. Saving sends it to the phone straight away.
 {% endcomment %}
@@ -7,8 +7,9 @@ the edit page. Saving sends it to the phone straight away.
     {% for err in form.non_field_errors %}<p class="message error">{{ err }}</p>{% endfor %}
     {% for field in form %}{% for err in field.errors %}<p class="message error">{{ field.label }}: {{ err }}</p>{% endfor %}{% endfor %}
     <label class="lcd fe-box cal-ftitle"><span class="lcd-label">what</span><input type="text" name="title" value="{{ form.title.value|default:'' }}" maxlength="200" required></label>
-    <div class="fe-basis cal-kinds" role="radiogroup" aria-label="Kind">
-      {% for value, label in kinds %}<label class="key fl-key fe-radio k-{{ value }}"><input type="radio" name="kind" value="{{ value }}"{% if form.kind.value == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
+    <div class="fe-basis cal-kinds" role="group" aria-label="Categories (tick one or more; none = Uncategorised)">
+      {% for c in categories %}<label class="key fl-key fe-radio {{ c.kclass }}"><input type="checkbox" name="category" value="{{ c.name }}"{% if c.name|lower in checked %} checked{% endif %}> {{ c.name }}</label>{% endfor %}
+      <label class="lcd fe-box cal-newcat"><span class="lcd-label">new category</span><input type="text" name="new_category" maxlength="40" placeholder="type one (or a few, with commas)"></label>
     </div>
     <div class="me-when cal-fwhen{% if form.all_day.value %} is-allday{% endif %}">
       <label class="lcd fe-box"><span class="lcd-label">{% if e.rrule %}first day{% else %}day{% endif %}</span><input type="date" name="date" value="{{ form.date.value|date:'Y-m-d'|default:form.date.value }}" required></label>

@@ -116,7 +116,7 @@ def series_starting_before(end: datetime):
 def expand(start: datetime, end: datetime, plain) -> list[Event]:
     """Plain events in the window plus every repeat's dates in it, in time order."""
     rows = list(plain)
-    for series in series_starting_before(end).select_related("calendar"):
+    for series in series_starting_before(end).with_cats():
         rows += occurrences(series, start, end)
     return sorted(rows, key=lambda e: (e.start, e.pk))
 

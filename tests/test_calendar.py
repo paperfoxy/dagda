@@ -91,7 +91,6 @@ def test_dentist_tuesday_3pm():
         title="Dentist",
         date="tuesday",
         start_time="15:00",
-        kind="appointment",
     )
     assert result.ok, result.message
     e = Event.objects.get()
@@ -177,7 +176,6 @@ def test_clashes_are_added_and_named():
         date="tuesday",
         start_time="14:00",
         end_time="16:00",
-        kind="work",
     )
     result = _run(
         "add_event",
@@ -197,7 +195,6 @@ def test_a_holiday_over_several_days_is_all_day():
         title="Away",
         date="the 14th",
         end_date="the 18th",
-        kind="travel",
     )
     assert result.ok, result.message
     e = Event.objects.get()
@@ -239,7 +236,6 @@ def test_find_events_by_day_for_an_ask_task():
         title="Dinner at Sam's",
         date="thursday",
         start_time="19:00",
-        kind="social",
     )
     result = _run("find_events", _ctx("what have I got thursday"), date="thursday", days=1)
     assert result.ok and "Dinner at Sam's" in result.data["events"][0]
@@ -286,7 +282,6 @@ def _dentist():
         date="tuesday",
         start_time="15:00",
         location="Smile Dental",
-        kind="appointment",
     )
     return Event.objects.get(title="Dentist")
 
@@ -378,7 +373,6 @@ def test_brigit_makes_a_weekly_repeat_only_when_said():
         date="thursday",
         start_time="19:00",
         repeat="weekly",
-        kind="social",
     )
     assert ok.ok and "repeats weekly" in ok.message
     found = services.between(MON, date(2027, 1, 3))
@@ -484,6 +478,7 @@ def test_phone_repeats_keep_their_skipped_and_moved_dates():
     )
     fields = sync.from_ical(text)
     fields.pop("uid")
+    fields.pop("also")
     Event.objects.create(
         calendar=Calendar.default(), uid="yoga", ical=text, dirty=False, source="phone", **fields
     )
@@ -652,7 +647,7 @@ def test_a_weekend_day_off_is_already_one():
 def test_the_month_view_puts_events_on_as_stickers(logged_in):
     _dentist()
     page = logged_in.get(reverse("calendar:agenda") + "?month=2026-12").content.decode()
-    assert "December 2026" in page and "cal-sticker k-appointment" in page and "Dentist" in page
+    assert "December 2026" in page and "cal-sticker k-none" in page and "Dentist" in page
 
 
 def test_month_tape_and_straddling_stickers(user):
@@ -672,7 +667,6 @@ def test_month_tape_and_straddling_stickers(user):
             start=s,
             end=s + timedelta(hours=hours),
             all_day=all_day,
-            kind="social",
         )
 
     add("Gig", (2026, 12, 11, 22), 4)  # Fri into Sat: same column
@@ -713,7 +707,6 @@ def test_week_splits_timed_days_and_lays_all_day_across(user):
             start=s,
             end=s + timedelta(hours=hours),
             all_day=all_day,
-            kind="work",
         )
 
     add("Office days", (2026, 12, 8, 9), 56)  # Tue 09:00 to Thu 17:00
@@ -738,6 +731,7 @@ def test_week_splits_timed_days_and_lays_all_day_across(user):
 
 def test_dashboard_card_shows_the_next_ones_as_stickers(logged_in, user):
     """Ben picked C (8 Dec): the next three events (gym left to the lamps) as sticky notes."""
+    from trackers.calendar.categories import get_or_make
     from trackers.calendar.models import Calendar
 
     now = timezone.localtime()
@@ -759,12 +753,12 @@ def test_dashboard_card_shows_the_next_ones_as_stickers(logged_in, user):
             title=title,
             start=s,
             end=s + timedelta(hours=1),
-            kind=kind,
+            category=get_or_make(kind)[0],
         )
     page = logged_in.get(reverse("dashboard")).content.decode()
-    assert "widget-calendar" in page and "cld-note k-appointment" in page
+    assert "widget-calendar" in page and "cld-note k-c" in page
     assert "Pub" in page and "Event 10" in page and "Event 11" not in page  # ten rows sent
-    assert "cld-note k-gym" not in page and "is-clash" not in page
+    assert "Leg day" not in page and "is-clash" not in page  # gym days are the lamps
 
 
 def test_dashboard_card_lays_clashes_side_by_side(logged_in, user):

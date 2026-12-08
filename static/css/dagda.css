@@ -2038,9 +2038,10 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 .bd-strack .bd-sbar.bd-snap { background: var(--bd-sleep); opacity: .35; }
 .bd-sh .bd-snaph { display: block; font-size: .62rem; opacity: .8; white-space: nowrap; }
 /* Calendar page (Phase 7, Ben picked the week grid, 7 Dec) and event pages. Kind colours glow on the LCD. */
-.cal-page, .cal-ev, .cld { --k-appointment: #ffb340; --k-social: #ff3ea8; --k-work: #6f8cff; --k-gym: #9dff3b; --k-travel: #2ff5e3; --k-other: #d8c8a8; }
-:is(.cal-page, .cal-ev, .cld) .k-appointment { --kc: var(--k-appointment); } :is(.cal-page, .cal-ev, .cld) .k-social { --kc: var(--k-social); } :is(.cal-page, .cal-ev, .cld) .k-work { --kc: var(--k-work); }
-:is(.cal-page, .cal-ev, .cld) .k-gym { --kc: var(--k-gym); } :is(.cal-page, .cal-ev, .cld) .k-travel { --kc: var(--k-travel); } :is(.cal-page, .cal-ev, .cld) .k-other { --kc: var(--k-other); }
+/* category colours come from each category (calendar_tags.category_css); gym green is fixed */
+.cal-page, .cal-ev, .cld { --k-gym: #9dff3b; }
+
+
 .cal-page .day-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
 .cal-grid { padding: 6px 8px 10px; font-family: var(--font); color: var(--lcd-fg); }
 .cal-ghead, .cal-allday { display: grid; grid-template-columns: 34px repeat(7, 1fr); gap: 3px; }
@@ -2111,6 +2112,7 @@ a.cal-ticket:hover { border-color: var(--kc); }
 .cal-ftitle input { font-size: 1.2rem; }
 .cal-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
 .cal-kinds .fe-radio { border-left: 4px solid var(--kc); }
+.cal-kinds .cal-newcat { flex: 1 1 160px; margin: 0; padding: 4px 10px; } .cal-kinds .cal-newcat input { width: 100%; }
 .cal-fwhen { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin-bottom: 10px; }
 .cal-fwhen .fe-box { margin-bottom: 0 !important; }
 .cal-fwhen .cal-untimed { display: none !important; }
@@ -2238,9 +2240,9 @@ a.cal-sidelink { display: block; text-decoration: none; color: inherit; }
 
 /* Stickers (Ben, 7 Dec, from his wall calendar): events are pastel sticky notes with a
    faint grid, a marker hand and a small slant (--tilt, tenths of a degree, from page.py). */
-.cal-page, .cld { --st-appointment: #ffcf96; --st-social: #ffb8cb; --st-work: #b4c2ff; --st-gym: #c9f19b; --st-travel: #a5e9e1; --st-other: #fff0a8; --marker: "Permanent Marker", "Comic Sans MS", cursive; }
-:is(.cal-page, .cld) .k-appointment { --st: var(--st-appointment); } :is(.cal-page, .cld) .k-social { --st: var(--st-social); } :is(.cal-page, .cld) .k-work { --st: var(--st-work); }
-:is(.cal-page, .cld) .k-gym { --st: var(--st-gym); } :is(.cal-page, .cld) .k-travel { --st: var(--st-travel); } :is(.cal-page, .cld) .k-other { --st: var(--st-other); }
+.cal-page, .cld { --marker: "Permanent Marker", "Comic Sans MS", cursive; }
+
+
 a.cal-sticker { display: block; box-sizing: border-box; text-decoration: none; color: #2a2522; font-family: var(--marker); font-weight: 400; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase;
   background-color: var(--st);
   background-image: linear-gradient(color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px);
@@ -2480,3 +2482,39 @@ a.cld-note { display: block; padding: 5px 10px 6px; font-size: .95rem; white-spa
 .cld-lamp.is-holiday small { color: var(--hol); }
 .cld-lamp.is-planned { color: var(--lcd-dim); } .cld-lamp.is-done { color: var(--k-gym); text-shadow: 0 0 8px var(--k-gym); } .cld-lamp.is-missed { color: var(--hol); text-shadow: 0 0 6px var(--hol); }
 .cld-row[hidden] { display: none; }
+
+/* Category colours (Settings > Calendar, Ben 8 Dec): sticker, name, hue slider, gym key */
+.st-catlink { margin: 4px 0 10px; }
+.cc-list { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 16px; }
+.cc-row { display: grid; grid-template-columns: 150px minmax(120px, 1fr) minmax(160px, 1.4fr) auto; gap: 12px; align-items: center; }
+.cc-stick { display: block; padding: 8px 10px; font-size: .95rem; text-align: center; }
+.cc-stick small { margin-top: 2px; }
+.cc-hue { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; }
+.cc-hue input[type=range] { width: 100%; height: 14px; -webkit-appearance: none; appearance: none; border-radius: 7px; cursor: pointer;
+  background: linear-gradient(90deg, hsl(0 100% 62%), hsl(60 100% 62%), hsl(120 100% 62%), hsl(180 100% 62%), hsl(240 100% 62%), hsl(300 100% 62%), hsl(359 100% 62%)); }
+.cc-hue input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 22px; border-radius: 4px; background: var(--kc); border: 2px solid #111; box-shadow: 0 0 6px var(--kc); }
+.cc-hue input[type=range]::-moz-range-thumb { width: 16px; height: 20px; border-radius: 4px; background: var(--kc); border: 2px solid #111; box-shadow: 0 0 6px var(--kc); }
+.cc-gym { cursor: pointer; white-space: nowrap; }
+.cc-gym input { position: absolute; opacity: 0; pointer-events: none; }
+.cc-gym.is-down { color: var(--k-gym); }
+@media (max-width: 640px) {
+  .cc-row { grid-template-columns: 110px 1fr; }
+  .cc-hue { grid-column: 1 / -1; }
+}
+
+/* Stickers in several categories (Ben, 8 Dec). MOCK: ?mc=a split | b edge stripes |
+   c stacked stickers | d dot labels (a is the default until Ben picks). */
+a.cal-sticker.is-multi { --grid: linear-gradient(color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, #3a4a6a 9%, transparent) 1px, transparent 1px);
+  background-image: var(--grid), linear-gradient(135deg, var(--st) 0 50%, var(--st2) 50% 100%);
+  background-size: 7px 7px, 7px 7px, 100% 100%; }
+a.cal-sticker.is-multi3 { background-image: var(--grid), linear-gradient(135deg, var(--st) 0 34%, var(--st2) 34% 67%, var(--st3) 67% 100%); }
+html[data-mc=b] a.cal-sticker.is-multi { background-image: var(--grid), linear-gradient(90deg, color-mix(in srgb, var(--st2) 60%, var(--kc2)) 0 7px, var(--st) 7px 100%); padding-left: 13px; }
+html[data-mc=b] a.cal-sticker.is-multi3 { background-image: var(--grid), linear-gradient(90deg, color-mix(in srgb, var(--st2) 60%, var(--kc2)) 0 6px, color-mix(in srgb, var(--st3) 60%, var(--kc3)) 6px 12px, var(--st) 12px 100%); padding-left: 17px; }
+html[data-mc=c] a.cal-sticker.is-multi, html[data-mc=d] a.cal-sticker.is-multi { background-image: var(--grid); background-size: 7px 7px; }
+html[data-mc=c] a.cal-sticker.is-multi { overflow: visible; box-shadow: 4px -4px 0 -1px var(--st2), 4px -4px 3px -1px rgba(0,0,0,.25), 0 2px 4px rgba(0,0,0,.35), inset 0 -10px 14px -12px rgba(0,0,0,.25); }
+html[data-mc=c] a.cal-sticker.is-multi3 { box-shadow: 4px -4px 0 -1px var(--st2), 8px -8px 0 -2px var(--st3), 8px -8px 3px -2px rgba(0,0,0,.25), 0 2px 4px rgba(0,0,0,.35), inset 0 -10px 14px -12px rgba(0,0,0,.25); }
+html[data-mc=d] a.cal-sticker.is-multi:not(.cal-block, .cal-tape, .cal-strad, .cld-note) { position: relative; }
+html[data-mc=d] a.cal-sticker.is-multi::before { content: ""; position: absolute; top: 3px; right: 3px; width: 11px; height: 11px; border-radius: 50%; z-index: 2; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 45%), color-mix(in srgb, var(--kc2) 85%, #000); box-shadow: 0 1px 1.5px rgba(0,0,0,.45); }
+html[data-mc=d] a.cal-sticker.is-multi3::before { width: 24px; border-radius: 6px;
+  background: radial-gradient(circle at 5.5px 5.5px, color-mix(in srgb, var(--kc3) 85%, #000) 5px, transparent 5.6px), radial-gradient(circle at 18.5px 5.5px, color-mix(in srgb, var(--kc2) 85%, #000) 5px, transparent 5.6px); box-shadow: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }

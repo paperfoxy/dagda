@@ -97,7 +97,6 @@ def test_a_typed_event_reaches_the_server(server):
         title="Dentist",
         date="tuesday",
         start_time="15:00",
-        kind="appointment",
         location="Smile Dental",
     )
     assert result.ok, result.message
@@ -106,7 +105,15 @@ def test_a_typed_event_reaches_the_server(server):
     remote = _on_server(server)["Dentist"].icalendar_component
     assert remote["LOCATION"] == "Smile Dental"
     assert remote.decoded("DTSTART") == e.start
-    assert "appointment" in remote["CATEGORIES"].to_ical().decode()
+    assert "CATEGORIES" not in remote  # brigit asks which category first (Ben, 8 Dec)
+    from trackers.calendar.categories import get_or_make
+
+    e.category = get_or_make("Health")[0]
+    e.dirty = True
+    e.save()
+    sync.push(e)
+    remote = _on_server(server)["Dentist"].icalendar_component
+    assert "Health" in remote["CATEGORIES"].to_ical().decode()
 
 
 def test_phone_events_come_in_and_their_changes_and_deletes_follow(server):

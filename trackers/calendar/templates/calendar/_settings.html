@@ -12,6 +12,7 @@
   {% if cal.enabled or cal.feeds %}
     <form method="post" action="{% url 'calendar:sync_now' %}">{% csrf_token %}<button type="submit" class="btn mv-key"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Sync now</button></form>
   {% endif %}
+  <a class="btn mv-key st-catlink" href="{% url 'calendar:categories' %}"><i class="ph ph-palette" aria-hidden="true"></i> Category colours</a>
   <h3 class="al-group">Other calendars (read-only)</h3>
   {% if cal.feeds %}
     <div class="dv-list">

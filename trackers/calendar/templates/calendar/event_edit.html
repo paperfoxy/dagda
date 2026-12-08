@@ -2,7 +2,7 @@
 {% block title %}Edit {{ e.title }} · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block back %}{% url 'calendar:event' e.pk as u %}{% include "includes/back.html" with url=u label=e.title %}{% endblock %}
-{% block content %}
+{% block content %}{% load calendar_tags %}{% category_css %}
 {% comment %}
 Edit an event (a series as a whole): kind as keys, the title, then when in sunk LCD boxes
 (an all-day key swaps the times for a last day), where and notes. Saving sends it to the

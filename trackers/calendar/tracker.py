@@ -31,11 +31,10 @@ from agent.contract import (
 )
 from agent.dates import FUTURE_DATE_WORDS, WEEKDAYS, AmbiguousDate, resolve_event_date
 from agent.prompts import ALL_DAY, ALL_DAY_RULE
-from trackers.calendar import feeds, repeats, services, sync
+from trackers.calendar import feeds, repeats, services, sorting, sync
 from trackers.calendar.models import Calendar, Event, Holiday
 
 CLOCK = "HH:MM, 24-hour (3pm = 15:00)"
-Kind = Literal["appointment", "social", "work", "gym", "travel", "other"]
 Repeat = Literal[
     "none",
     "weekly",
@@ -76,7 +75,11 @@ class AddEventArgs(BaseModel):
     )
     location: str = Field(default="", description="Where, if they said")
     notes: str = Field(default="", description="Anything else they said about it")
-    kind: Kind = Field(default="other", description="What sort of event it is")
+    category: str = Field(
+        default="",
+        description="Its category: one the person named or picked, or a known one it clearly "
+        "is. Several are fine, separated by commas (main one first)",
+    )
     repeat: Repeat = Field(
         default="none",
         description='Only if they said it repeats ("every Thursday", "fortnightly", '
@@ -116,6 +119,13 @@ class EventIdArgs(BaseModel):
     event_id: int = Field(description="The id from find_events")
 
 
+class CategoryArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event_id: int = Field(description="The id from find_events or the task")
+    category: str = Field(description="One of the person's categories, or their answer")
+
+
 class UpdateEventArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -128,7 +138,7 @@ class UpdateEventArgs(BaseModel):
     all_day: bool | None = None
     location: str | None = None
     notes: str | None = Field(default=None, description="New notes, replacing the old ones")
-    kind: Kind | None = None
+    category: str | None = Field(default=None, description="New category, as for add_event")
 
     @field_validator("start_time", "end_time")
     @classmethod
@@ -201,6 +211,44 @@ def _untyped(ctx: ToolContext, args) -> str | None:
             "the usual length is used."
         )
     return None
+
+
+NO_CATEGORY = "Uncategorised"  # grey, until brigit or the person sorts it (Ben, 8 Dec)
+LEAVE = "Leave uncategorised"
+_NONE_WORDS = {w.casefold() for w in (NO_CATEGORY, LEAVE, "No category", "Uncategorized", "None")}
+SETTLED = 3  # a category used this often may be picked without asking (Ben, 8 Dec)
+
+
+def _category(ctx: ToolContext, name: str, title: str) -> tuple[list, ToolResult | None]:
+    """The categories to file under (the first is the main one), or a question to ask
+    first. Categories are the person's own (Ben, 8 Dec): a new one only comes from a name
+    they typed or answered; a known one brigit may pick by itself only once it has been
+    used a few times. An event can be in several ("Work, Gigs")."""
+    from trackers.calendar import categories
+
+    names = categories.split(name)
+    if not names or any(n.casefold() in _NONE_WORDS for n in names):
+        return [], None
+    # only an answer to brigit's question counts: a word from the entry ("dentist") is
+    # not the person choosing a category
+    typed = {p.casefold() for a in _answers(ctx) for p in categories.split(a)}
+    found = []
+    for n in names:
+        if n.casefold() in typed or ctx.entry is None:
+            found.append(categories.get_or_make(n)[0])
+            continue
+        known = categories.find(n)
+        if known is None or categories.with_uses().get(pk=known.pk).uses < SETTLED:
+            top = [c.name for c in categories.top()]
+            hint = f" with choices {', '.join(top)}" if top else " with no choices"
+            return [], ToolResult(
+                False,
+                f'Ask which category it is: call ask_user "Which category is {title}?"{hint}. '
+                "Then pass their answer as category exactly as they gave it (several are "
+                "fine, separated by commas).",
+            )
+        found.append(known)
+    return found, None
 
 
 def _ask_time(title: str) -> ToolResult:
@@ -337,6 +385,8 @@ def _add_event(ctx: ToolContext, args: AddEventArgs) -> ToolResult:
         problem = _passed_today(ctx, day, args.date, start)
         if problem:
             return problem
+    # saved straight away; with no settled category brigit then asks and sets it
+    cats, ask = _category(ctx, args.category, title)
     event = Event.objects.create(
         calendar=Calendar.default(),
         user=ctx.entry.user if ctx.entry else None,
@@ -346,14 +396,44 @@ def _add_event(ctx: ToolContext, args: AddEventArgs) -> ToolResult:
         all_day=all_day,
         location=args.location.strip(),
         notes=args.notes.strip(),
-        kind=args.kind,
+        category=cats[0] if cats else None,
         rrule=rrule,
         source_entry=ctx.entry,
     )
+    event.also.set(cats[1:])
     sync.push_quietly(event)
     return ToolResult(
         True,
-        f"Added [id {event.pk}] {services.describe(event)}.{_clash_text(event)}",
+        f"Added [id {event.pk}] {services.describe(event)}.{_clash_text(event)}"
+        + (f" {_ask_then_set(ask, event)}" if ask else ""),
+        {"event_id": event.pk},
+    )
+
+
+def _ask_then_set(ask: ToolResult, event: Event) -> str:
+    then = f"call set_event_category with event_id {event.pk} and their answer as category"
+    return ask.message.replace("pass their answer as category", then)
+
+
+def _set_event_category(ctx: ToolContext, args: CategoryArgs) -> ToolResult:
+    """Only the category: allowed on other calendars' events too, where it stays in
+    Dagda (Ben, 8 Dec: events that come in are sorted by brigit, asking when unsure)."""
+    event = Event.objects.live().filter(pk=args.event_id).first()
+    if event is None:
+        return ToolResult(False, f"No event has id {args.event_id}. Use find_events to get the id.")
+    cats, ask = _category(ctx, args.category, event.title)
+    if ask:
+        return ToolResult(False, _ask_then_set(ask, event))
+    event.category, event.needs_category = (cats[0] if cats else None), False
+    writable = event.calendar.writable
+    event.dirty = event.dirty or writable
+    event.save(update_fields=["category", "needs_category", "dirty", "updated_at"])
+    event.also.set(cats[1:])
+    if writable:
+        sync.push_quietly(event)
+    return ToolResult(
+        True,
+        f"[id {event.pk}] {event.title} is now {event.category_name}.",
         {"event_id": event.pk},
     )
 
@@ -448,7 +528,13 @@ def _update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
         event.rrule = repeats.moved_rule(event.rrule, day)
     if args.title is not None and args.title.strip():
         event.title = args.title.strip()
-    for name in ("location", "notes", "kind"):
+    if args.category is not None:
+        cats, problem = _category(ctx, args.category, event.title)
+        if problem:
+            return problem
+        event.category = cats[0] if cats else None
+        event.also.set(cats[1:])
+    for name in ("location", "notes"):
         value = getattr(args, name)
         if value is not None:
             setattr(event, name, value.strip() if isinstance(value, str) else value)
@@ -496,7 +582,7 @@ class CalendarTracker(Tracker):
         ahead = [
             e
             for e in services.between(today, today + timedelta(days=60))
-            if e.end > now and e.kind != "gym"
+            if e.end > now and not e.is_gym
         ]
         # the next ones, where events that clash share one row, laid side by side and
         # lapping each other; they don't count towards the three (Ben, 8 Dec)
@@ -536,6 +622,13 @@ class CalendarTracker(Tracker):
     )
     fallback_choice = ALL_DAY
     fallback_rule = ALL_DAY_RULE
+
+    def fallback_for(self, job, question: str = "") -> tuple[str, str]:
+        # a category question ends with "Leave uncategorised", not "Make it all-day"
+        if job.entry.source == "calendar" or "categor" in question.casefold():
+            return LEAVE, f'If the answer is "{LEAVE}", pass category "{NO_CATEGORY}".'
+        return self.fallback_choice, self.fallback_rule
+
     date_words = FUTURE_DATE_WORDS
     guidance = """Calendar rules:
 - Pass dates in the person's own words ("tuesday", "next friday", "the 14th"). Never \
@@ -545,9 +638,12 @@ work out a date yourself: the tools do that, and tell you when to ask which one.
 ask_user with exactly the question and choices it gives.
 - Leave minutes and end_time out unless the person gave a length or an end: the usual \
 length is filled in for you.
-- kind: appointment (dentist, doctor, haircut, viewing), social (friends, family, \
-parties, dinners out), work, gym (a planned gym session), travel (flights, trains, \
-trips), else other.
+- category: the person's own categories (listed below with how often each is used). \
+Pass one they named, or one listed that it clearly is; if add_event says to ask, ask \
+exactly as it says. An event can be in several categories: pass them separated by \
+commas, the main one first. set_event_category sets only the category (for events that came \
+in from the phone or another calendar). Never make up a new category name yourself: new \
+ones come only from the person's words. "Uncategorised" means leave it without one.
 - Put extras in notes ("bring passport"). Put a place in location only if they named one.
 - repeat only when they said it repeats ("every Thursday", "fortnightly"). For several \
 weekdays ("Mon, Wed and Fri") add one weekly event per day. Changing or cancelling a \
@@ -556,7 +652,8 @@ to do it on their phone.
 - Days off (a holiday, booked off, annual leave, a bank holiday) go in set_holiday, not \
 add_event; for a run of days give date and last_date. "Back at work Thursday" or "not \
 off after all" is set_holiday with off false.
-- Events marked read-only are from another calendar: you can't change them.
+- Events marked read-only are from another calendar: you can't change them, except \
+their category with set_event_category.
 - If a tool result says it clashes with something, say so in your last sentence.
 - To move, change or cancel an event, call find_events first, then update_event or \
 cancel_event with its id. If two events could be the one they mean, call ask_user \
@@ -574,9 +671,15 @@ find something by name. Give times as they are listed."""
             ),
             Tool(
                 name="update_event",
-                description="Move or change an event: day, times, title, place, notes, kind.",
+                description="Move or change an event: day, times, title, place, notes, category.",
                 args=UpdateEventArgs,
                 handler=_update_event,
+            ),
+            Tool(
+                name="set_event_category",
+                description="Set just an event's category, also on another calendar's events.",
+                args=CategoryArgs,
+                handler=_set_event_category,
             ),
             Tool(
                 name="cancel_event",
@@ -606,6 +709,15 @@ find something by name. Give times as they are listed."""
         coming = services.between(ctx.today, last)[:12]
         off = sorted(d for d in services.holidays(ctx.today, last) if d.weekday() < 5)
         holidays = f"\nHolidays off work: {', '.join(f'{d:%a %d %b}' for d in off)}" if off else ""
+        from trackers.calendar import categories
+
+        used = categories.top(12)
+        cats = (
+            "\nCategories (times used): " + ", ".join(f"{c.name} ({c.uses})" for c in used)
+            if used
+            else "\nNo categories yet: ask for each one."
+        )
+        holidays += cats
         if not coming:
             return f"No events in the next 7 days.{holidays}"
         lines = "\n".join(f"[id {e.pk}] {services.describe(e)}" for e in coming)
@@ -640,11 +752,11 @@ find something by name. Give times as they are listed."""
 
         if cache.add(FEED_LOCK, now.isoformat(), timeout=feeds.FEED_MINUTES * 60):
             feeds.refresh_all()
-        if not sync.enabled():
-            return
-        if not cache.add(SYNC_LOCK, now.isoformat(), timeout=settings.CALDAV_SYNC_MINUTES * 60):
-            return
-        sync.run(now)
+        if sync.enabled() and cache.add(
+            SYNC_LOCK, now.isoformat(), timeout=settings.CALDAV_SYNC_MINUTES * 60
+        ):
+            sync.run(now)
+        sorting.queue(now)  # brigit sorts out what came in uncategorised (Ben, 8 Dec)
 
     def alert_types(self) -> list[AlertType]:
         return [

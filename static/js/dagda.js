@@ -1,3 +1,5 @@
+// MOCK (Ben, 8 Dec): ?mc=a|b|c|d picks how stickers in several categories look.
+{ const mc = new URLSearchParams(location.search).get("mc"); if (mc) document.documentElement.dataset.mc = mc; }
 // The header's menus (apps, bell, menu button) are <details>; close them on a click
 // elsewhere or Escape, and keep only one open at a time.
 document.addEventListener("toggle", (event) => {
