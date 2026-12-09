@@ -102,6 +102,39 @@ def test_fail_skips_dependents_recursively(enqueue, now):
     assert other.status == Job.Status.QUEUED
 
 
+def test_entry_is_queued_until_one_of_its_tasks_runs(enqueue, now):
+    entry = enqueue("bench 3x8 at 60, then oats")
+    analyse = queue.claim_next("w1", now)
+    first = Job.objects.create(
+        entry=entry,
+        parent=analyse,
+        kind=Job.Kind.TASK,
+        tracker="exercise",
+        mode="change",
+        instruction="log bench",
+        status=Job.Status.QUEUED,
+    )
+    second = Job.objects.create(
+        entry=entry,
+        parent=analyse,
+        kind=Job.Kind.TASK,
+        tracker="meals",
+        mode="change",
+        instruction="log oats",
+        status=Job.Status.BLOCKED,
+    )
+    second.depends_on.add(first)
+    queue.complete(analyse, "2 tasks", now)
+    assert entry.status == "queued"
+    queue.claim_next("w1", now)
+    assert entry.status == "processing"
+    first.refresh_from_db()
+    queue.complete(first, "Logged", now)
+    second.refresh_from_db()
+    assert second.status == Job.Status.QUEUED
+    assert entry.status == "queued"
+
+
 def test_entry_status_follows_the_pipeline(enqueue, now):
     entry = enqueue("bench 3x8 at 60")
     assert entry.status == "queued" and entry.is_active
@@ -117,7 +150,7 @@ def test_entry_status_follows_the_pipeline(enqueue, now):
         status=Job.Status.QUEUED,
     )
     queue.complete(analyse, "1 task", now)
-    assert entry.status == "processing"
+    assert entry.status == "queued" and entry.is_active  # its task waits its turn
     queue.claim_next("w1", now)
     assert entry.status == "processing"
     task.refresh_from_db()
