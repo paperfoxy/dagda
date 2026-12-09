@@ -125,7 +125,8 @@ def test_new_meal_needs_a_food_and_amounts(logged_in):
     page = logged_in.post(
         reverse("meals:meal_new"), {**base, "add_food-0": str(rice.pk), "add_amount-0": ""}
     ).content.decode()
-    assert "Rice: give an amount" in page and 'value="Rice"' in page  # still picked
+    assert "Rice: give an amount" in page
+    assert f'name="add_food-0" value="{rice.pk}" data-new-food' in page  # still in the list
     assert not Meal.objects.exists()
 
 

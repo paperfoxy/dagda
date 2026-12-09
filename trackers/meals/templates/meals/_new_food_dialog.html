@@ -1,4 +1,5 @@
-{% comment %}New food from a meal page's search: type its values, or have brigit estimate them
+{% comment %}New food from a meal page's or the recipe edit page's search (ingredient=1 there
+ticks "ingredient only"): type its values, or have brigit estimate them
 (the food is saved now, marked to check, and its values fill in later). Sent with fetch to
 meals:food_quick_new; the new food drops into the add row the dialog was opened from.{% endcomment %}
 <dialog class="nf-modal card" id="new-food">
@@ -10,7 +11,7 @@ meals:food_quick_new; the new food drops into the add row the dialog was opened 
       <span class="fe-cap">values are</span>
       <label class="key fl-key fe-radio"><input type="radio" name="nf_basis" value="100g" checked> per 100 g</label>
       <label class="key fl-key fe-radio"><input type="radio" name="nf_basis" value="serving"> per serving</label>
-      <label class="key fl-key fe-radio fe-raw" title="Never suggested to eat on its own"><input type="checkbox" name="is_ingredient"> ingredient only</label>
+      <label class="key fl-key fe-radio fe-raw" title="Never suggested to eat on its own"><input type="checkbox" name="is_ingredient"{% if ingredient %} checked{% endif %}> ingredient only</label>
     </div>
     <div class="nf-split">
       <div class="nf-col">
@@ -26,7 +27,7 @@ meals:food_quick_new; the new food drops into the add row the dialog was opened 
       <div class="nf-or"><span>or</span></div>
       <div class="nf-col nf-brigit">
         <h3 class="nf-sub">Let brigit estimate</h3>
-        <p class="muted small">brigit looks up typical values in the background. The food goes into this meal straight away and is marked <span class="fl-est">~</span> to check; the meal's numbers fill in when brigit is done.</p>
+        <p class="muted small">brigit looks up typical values in the background. The food goes into this {% if ingredient %}recipe{% else %}meal{% endif %} straight away and is marked <span class="fl-est">~</span> to check; the {% if ingredient %}recipe{% else %}meal{% endif %}'s numbers fill in when brigit is done.</p>
         <button type="submit" name="how" value="estimate" class="btn mv-key big nf-key"><i class="ph ph-sparkle" aria-hidden="true"></i> Ask brigit and add</button>
       </div>
     </div>
