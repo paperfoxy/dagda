@@ -1,0 +1,11 @@
+{% load meals_extras %}{% comment %}A new food (or recipe) on the recipe edit or meal new/edit page, sent up from the
+entry row (_entry_row.html) by its plus key and saved with the page. p = a picked row shown again after a failed save, i = its
+number; with p=None this is the blank the page's script fills in.{% endcomment %}
+<div class="re-row re-new{% if meal_rows %} me-row{% endif %}" data-new-row data-one="{{ p.one|join:',' }}">
+  <span class="re-name"><span data-new-name>{{ p.name }}</span> <span class="fl-tag">new</span></span>
+  <input type="hidden" name="add_food-{{ i }}" value="{{ p.pk|default:'' }}" data-new-food>
+  <label class="lcd fe-box re-amt"><span class="fe-in"><input type="number" step="any" min="0" name="add_amount-{{ i }}" value="{{ p.amount|default:'' }}" inputmode="decimal" aria-label="amount" data-new-amount><small data-new-unit>{{ p.unit|default:'g' }}</small></span></label>
+  <span class="re-kcal" data-kcal="0"><span class="sr-only">0 kcal</span>{% include "includes/sevenseg.html" with digits=0|segdigits cls="re-seg" %}</span>
+  <button type="button" class="key fl-key fe-radio re-remove" data-new-remove title="Take it off"><i class="ph ph-trash" aria-hidden="true"></i></button>
+  <span class="mvl-bar"><i class="bar-protein"></i><i class="bar-carbs"></i><i class="bar-fat"></i></span>
+</div>
