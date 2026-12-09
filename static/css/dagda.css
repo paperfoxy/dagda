@@ -2816,12 +2816,12 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .needs-list li.needs-today { font-weight: 600; }
 
 /* -- Stock list (Phase 8.1, plain until 8.6) -- */
-.st-table .st-section th { text-align: left; padding-top: .8rem; opacity: .7; font-weight: 600; }
-.st-table tr.st-low td:nth-child(2) { font-weight: 700; color: var(--warn); }
+.sk-table .sk-section th { text-align: left; padding-top: .8rem; opacity: .7; font-weight: 600; }
+.sk-table tr.sk-low td:nth-child(2) { font-weight: 700; color: var(--warn); }
 .needs-list .needs-link { color: inherit; text-decoration: none; display: block; }
 .needs-list .needs-link:hover { color: var(--accent); }
-.st-receipt-text textarea { width: 100%; background: transparent; border: 0; color: inherit; font: inherit; resize: vertical; }
-.st-receipt-row { display: flex; gap: .5rem; margin-top: .5rem; align-items: stretch; }
-.st-receipt-shop { flex: 1; }
-.st-receipt-shop input { width: 100%; background: transparent; border: 0; color: inherit; font: inherit; }
-.st-line-waiting td:nth-child(2), .st-line-skipped td:nth-child(2) { opacity: .7; }
+.sk-receipt-text textarea { width: 100%; background: transparent; border: 0; color: inherit; font: inherit; resize: vertical; }
+.sk-receipt-row { display: flex; gap: .5rem; margin-top: .5rem; align-items: stretch; }
+.sk-receipt-shop { flex: 1; }
+.sk-receipt-shop input { width: 100%; background: transparent; border: 0; color: inherit; font: inherit; }
+.sk-line-waiting td:nth-child(2), .sk-line-skipped td:nth-child(2) { opacity: .7; }

@@ -8,11 +8,11 @@
   {% if receipt.entry_id %}<a class="key fl-key" href="{% url 'entry_detail' receipt.entry_id %}">Entry</a>{% endif %}</div>
   {% if lines %}
   <div class="lcd exl-table-wrap">
-    <table class="wd-table fl-table st-table">
+    <table class="wd-table fl-table sk-table">
       <thead><tr><th>on the receipt</th><th>logged as</th><th>£</th></tr></thead>
       <tbody>
         {% for line in lines %}
-          <tr class="st-line st-line-{{ line.status }}">
+          <tr class="sk-line sk-line-{{ line.status }}">
             <td>{{ line.text }}{% if line.amount_text %} <span class="fl-basis">{{ line.amount_text }}</span>{% endif %}</td>
             <td>{% if line.move %}{{ line.move.item.name }}{% else %}<span class="muted">{{ line.get_status_display }}</span>{% endif %}</td>
             <td>{{ line.price_text }}</td>
