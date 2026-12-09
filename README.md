@@ -611,6 +611,15 @@ purchase. Each item is kept in grams, ml or a count, with a usual pack size: "bo
 milk" with no amount is one pack, and rough words ("half a bag", "nearly out") use the
 pack size. A food item links to the meals food of the same name.
 
+Meals move stock too. A logged meal takes its stocked foods out (a food is stocked when
+a stock item links to it), unless brigit was told it was eaten out, a takeaway or at
+someone else's (`Meal.away`). Cooking a batch ("made a pot of chilli, 4 portions")
+takes its ingredients out and puts the portions in as the stock item for its recipe;
+eating that recipe later takes portions while there are some, not the ingredients
+again. A meal's moves are rebuilt whenever the meal changes, so edits, deletes and undo
+keep stock in step. Weights are taken as logged: a cooked weight of a food kept dry
+(rice, pasta) over-counts until the next stock check.
+
 "Always keep 2 milk" sets a keep-at-least level; below it the item shows on the
 dashboard's Needs doing list (out of it: at the top). The list gathers what every
 tracker says needs doing (`Tracker.attention`); Phase 13 turns it into the board.
@@ -715,6 +724,7 @@ How the current versions were reached:
 | | Phase 6 | Water strip under the gauges on the day page and the dashboard card (one segment per glass); gauge digits fit on phones | 0.27.0 |
 | | #81 | Fix: a far-off day no longer crashes the day page; macro boxes fit a phone in Cassette; the Foods list key gets its spacing back | 0.27.1 |
 | | Notes | brigit's notes may hold amounts ("my usual bowl" is 350 g) | 0.30.0 |
+| | Phase 8 | A meal takes its stocked foods out of stock (not when eaten out: `away`); cook_batch records a batch, its ingredients out and its portions in | 0.34.0 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
@@ -757,6 +767,7 @@ How the current versions were reached:
 | | Phase 7 | brigit is sent every uncategorised event (old ones and ones made here too), not only pulled ones; a failed task is tried again (3 tries); "Leave uncategorised" or unticking every key is never asked again | 0.8.2 |
 | | Phase 7 | The calendar's name comes from .env: `CALDAV_CALENDAR_NAME`, else the end of `CALDAV_URL` (`-` as a space); the server copy is renamed to match | 0.11.2 |
 | Stock | Phase 8 | Added: food and household things bought, used, thrown away and counted from typed text, as a ledger of moves; keep-at-least levels; shop sections; a plain list page; running low on the Needs doing list | 0.1.0 |
+| | Phase 8 | Meals and batch cooking move stock; cooked portions are stock items for their recipe | 0.2.0 |
 
 ## Layout
 

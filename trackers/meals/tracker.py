@@ -116,6 +116,10 @@ class LogMealArgs(BaseModel):
     )
     items: list[MealItemArgs] = Field(min_length=1)
     notes: str = Field(default="", description="Anything else the person said about it")
+    away: bool = Field(
+        default=False,
+        description="Eaten out, a takeaway, or at someone else's house (not from home)",
+    )
 
 
 class SaveFoodArgs(BaseModel):
@@ -143,6 +147,24 @@ class SaveRecipeArgs(BaseModel):
     cooked_grams: float | None = Field(
         default=None, gt=0, description="Weight of the finished dish, if known"
     )
+
+
+class CookBatchArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, description='The dish, e.g. "Chilli"; a saved recipe\'s name')
+    portions: float | None = Field(
+        default=None,
+        gt=0,
+        le=100,
+        description="How many portions it made. Leave out to use the saved recipe's servings",
+    )
+    ingredients: list[ItemArgs] | None = Field(
+        default=None,
+        description="What went in, with amounts. Leave out to use the saved recipe as written",
+    )
+    date: str = Field(default="today", description=DATE_WORDS)
+    time: str | None = Field(default=None, description=f"{TIME_WORDS}. Leave out unless said")
 
 
 class FindMealsArgs(BaseModel):
@@ -280,6 +302,7 @@ def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
         notes=args.notes,
         source_entry=ctx.entry,
         user=ctx.entry.user if ctx.entry else None,
+        away=args.away,
     )
     verb = "Logged" if created else "Added to"
     return ToolResult(True, f"{verb} {services.describe_meal(meal)}", {"meal_id": meal.pk})
@@ -304,6 +327,55 @@ def _save_recipe(ctx: ToolContext, args: SaveRecipeArgs) -> ToolResult:
     services.refresh_recipes_using(recipe)
     verb = "Saved recipe" if created else "Updated recipe"
     return ToolResult(True, f"{verb} {_food_line(recipe)}")
+
+
+def _cook_batch(ctx: ToolContext, args: CookBatchArgs) -> ToolResult:
+    from dagda import days
+    from trackers.stock import meal_sync
+
+    weighed = [i.food for i in args.ingredients or [] if i.grams is not None]
+    if (weighed or args.portions is not None) and not gave_numbers(ctx):
+        what = f"the amount of {weighed[0]}" if weighed else "how many portions"
+        return ToolResult(
+            False, f"The person didn't give {what}, so it would be a guess. Call ask_user."
+        )
+    recipe = services.find_food(args.name)
+    recipe = recipe if recipe is not None and recipe.is_recipe else None
+    note = ""
+    if args.ingredients:
+        items = [item.to_item() for item in args.ingredients]
+        if recipe is None:
+            recipe, _ = services.save_recipe(args.name, items, servings=args.portions)
+            note = " Saved it as a recipe."
+        ingredients = services._resolve_items(items)
+    elif recipe is not None:
+        ingredients = [
+            (i.food, i.grams, i.servings) for i in recipe.ingredients.select_related("food")
+        ]
+    else:
+        return ToolResult(
+            False,
+            f"No saved recipe called {args.name!r}. Give its ingredients, or call ask_user "
+            "what went in it and how much.",
+        )
+    portions = args.portions or recipe.recipe_servings
+    if not portions:
+        return ToolResult(False, "Call ask_user how many portions it made.")
+    if not meal_sync.enabled():
+        return ToolResult(True, f"Stock is switched off, so only the recipe was kept.{note}")
+    day = resolve_date(args.date, ctx.today)
+    at = _parse_time(args.time)
+    if at is not None:
+        when = days.at_on(day, at)
+    elif day == ctx.today:
+        when = ctx.entered_at.replace(second=0, microsecond=0)
+    else:
+        when = days.at_on(day, time(18, 0))
+    meal_sync.cook(recipe, ingredients, portions, when, entry=ctx.entry)
+    return ToolResult(
+        True,
+        f"Cooked {recipe.name}: {portions:g} portions into stock, its ingredients out.{note}",
+    )
 
 
 def _find_meals(ctx: ToolContext, args: FindMealsArgs) -> ToolResult:
@@ -451,7 +523,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.33.0"
+    version = "0.34.0"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"
@@ -502,6 +574,12 @@ ingredient as its own item, following the rules here, with dish set to the dish 
 ("Rice bowl"). If the answer is "Use your best estimate", log a typical version as \
 separate ingredients (e.g. rice, a protein, vegetables) with estimated amounts and the \
 dish name, never one food named after the dish.
+- Cooking a batch to eat over several meals ("made a pot of chilli, 4 portions", \
+"batch cooked curry for the week"): call cook_batch with the dish name, portions and \
+what went in (leave ingredients out if it was a saved recipe as written). If they ate \
+some then, also log_meal with the dish (servings eaten). Eating it later is an ordinary \
+log_meal of the recipe.
+- Meals eaten out, takeaways and meals at someone else's house: away true.
 - To save a homemade dish for reuse, call save_recipe with its ingredients as weighed. \
 To save a dish already logged ("save tonight's rice bowl as a recipe"), call find_meals \
 for that day and copy the dish's foods and amounts into save_recipe.
@@ -580,6 +658,13 @@ remove_dish or delete_meal."""
     def tools(self) -> list[Tool]:
         return [
             Tool("log_meal", "Record foods eaten at one meal.", LogMealArgs, _log_meal),
+            Tool(
+                "cook_batch",
+                "Record a batch cooked to eat over several meals: its ingredients come out "
+                "of stock and its portions go in.",
+                CookBatchArgs,
+                _cook_batch,
+            ),
             Tool(
                 "save_food",
                 "Add a food or replace its nutrition values.",

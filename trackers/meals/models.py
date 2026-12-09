@@ -194,6 +194,10 @@ class Meal(models.Model):
     meal_type = models.CharField(max_length=12, choices=Type.choices)
     time = models.TimeField(null=True, blank=True)
     notes = models.TextField(blank=True)
+    away = models.BooleanField(
+        default=False,
+        help_text="Eaten out, a takeaway or at someone else's: nothing comes out of stock.",
+    )
     source_entry = models.ForeignKey(
         "journal.Entry", null=True, blank=True, related_name="meals", on_delete=models.SET_NULL
     )

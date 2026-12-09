@@ -11,3 +11,7 @@ class StockConfig(AppConfig):
         from trackers.stock.tracker import StockTracker
 
         registry.register(StockTracker())
+
+        from trackers.stock import meal_sync
+
+        meal_sync.connect()

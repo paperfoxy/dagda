@@ -127,12 +127,45 @@ class Product(models.Model):
         return " ".join(p for p in (self.brand, self.name or self.item.name) if p)
 
 
+class Batch(models.Model):
+    """A batch cooked to eat over several meals ("made a pot of chilli, 4 portions",
+    Ben, 9 Dec): its ingredients came out of stock and its portions went in, as the
+    item for its recipe. Eating the dish later takes portions, not the ingredients."""
+
+    recipe = models.ForeignKey("meals.Food", related_name="batches", on_delete=models.CASCADE)
+    portions = models.FloatField()
+    at = models.DateTimeField()
+    source_entry = models.ForeignKey(
+        "journal.Entry",
+        null=True,
+        blank=True,
+        related_name="stock_batches",
+        on_delete=models.SET_NULL,
+    )
+    source_job = models.ForeignKey(
+        "journal.Job",
+        null=True,
+        blank=True,
+        related_name="stock_batches",
+        on_delete=models.SET_NULL,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-at", "-id"]
+        verbose_name_plural = "batches"
+
+    def __str__(self) -> str:
+        return f"{self.recipe} x{self.portions:g}"
+
+
 class Move(models.Model):
     """One change to what's in stock. A check sets the amount outright; the others add
     (bought) or take away (used, thrown) `amount`, in the item's unit."""
 
     class Kind(models.TextChoices):
         BOUGHT = "bought", "Bought"
+        MADE = "made", "Made"
         USED = "used", "Used"
         THROWN = "thrown", "Thrown away"
         CHECKED = "checked", "Checked"
@@ -143,6 +176,22 @@ class Move(models.Model):
     )
     kind = models.CharField(max_length=8, choices=Kind.choices)
     amount = models.FloatField()
+    meal = models.ForeignKey(
+        "meals.Meal",
+        null=True,
+        blank=True,
+        related_name="stock_moves",
+        on_delete=models.CASCADE,
+        help_text="The meal that ate it; kept in step with the meal (stock.meal_sync).",
+    )
+    batch = models.ForeignKey(
+        Batch,
+        null=True,
+        blank=True,
+        related_name="moves",
+        on_delete=models.CASCADE,
+        help_text="The batch cooking that used or made it.",
+    )
     price_pence = models.PositiveIntegerField(
         null=True, blank=True, help_text="What a purchase cost in all, when known."
     )
@@ -177,4 +226,7 @@ class Move(models.Model):
 
     @property
     def sign(self) -> int:
-        return 1 if self.kind == self.Kind.BOUGHT else -1
+        return 1 if self.kind in ADDS else -1
+
+
+ADDS = (Move.Kind.BOUGHT, Move.Kind.MADE)

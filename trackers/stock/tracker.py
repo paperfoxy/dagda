@@ -372,7 +372,7 @@ def _delete_move(ctx: ToolContext, args: MoveIdArgs) -> ToolResult:
 class StockTracker(Tracker):
     slug = "stock"
     name = "Stock"
-    version = "0.1.0"
+    version = "0.2.0"
     icon = "package"
     menu_url = "stock:list"
     dashboard_order = 70
