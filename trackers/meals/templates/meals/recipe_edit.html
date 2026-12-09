@@ -5,8 +5,8 @@
 {% block back %}{% url 'meals:food' recipe.pk as u %}{% include "includes/back.html" with url=u label=recipe.name %}{% endblock %}
 {% block content %}
 {% comment %}
-Edit a recipe: the amount of each ingredient in its own LCD box, a remove key each, add
-rows for new ingredients (a fresh one appears once the last has a food picked), and how many servings it makes and its cooked weight. The macros
+Edit a recipe: the amount of each ingredient in its own LCD box, a remove key each, an
+entry row (food, amount, plus key) that sends new ingredients up into the list, and how many servings it makes and its cooked weight. The macros
 follow from the ingredients (ring and per-serving numbers move as you type). Meals already
 logged keep their own copy.
 {% endcomment %}
@@ -34,12 +34,7 @@ logged keep their own copy.
             <span class="mvl-bar">{% for b in r.bars %}<i class="bar-{{ b.name }}" style="flex-grow: {{ b.share }}"></i>{% endfor %}</span>
           </div>
         {% endfor %}
-        {% for e in add_errors %}<p class="message error">{{ e }}</p>{% endfor %}
-        <div class="me-adds" data-me-adds>
-          {% for p in picked %}{% include "meals/_add_row.html" with i=forloop.counter0 ingredients=1 exclude=recipe.pk %}{% endfor %}
-          {% with i=picked|length %}{% include "meals/_add_row.html" with p=None ingredients=1 exclude=recipe.pk %}{% endwith %}
-        </div>
-        <template id="me-add-tpl">{% include "meals/_add_row.html" with i="__i__" p=None ingredients=1 exclude=recipe.pk %}</template>
+        {% include "meals/_entry_row.html" with exclude=recipe.pk %}
       </div>
       <div class="mv-readout">
         <div class="lcd meal-lcd mv-ring">{% with totals=whole %}{% include "meals/_ring.html" %}{% endwith %}</div>

@@ -146,7 +146,8 @@ def test_recipe_edit_adds_several_ingredients_at_once(logged_in, foods):
     recipe = Food.objects.get(is_recipe=True)
     url = reverse("meals:recipe_edit", args=[recipe.pk])
     page = logged_in.get(url).content.decode()
-    assert "data-me-adds" in page and 'id="me-add-tpl"' in page and 'name="add_food-0"' in page
+    # One entry row (food, amount, plus key) and a blank new row for the page to fill in.
+    assert "data-re-entry" in page and "data-re-plus" in page and 'id="re-new-tpl"' in page
     rice, chicken = recipe.ingredients.order_by("food__name").reverse()
     kimchi = Food.objects.create(name="Kimchi", kcal=20)
     oil = Food.objects.create(name="Chilli oil", kcal=800)
@@ -165,7 +166,7 @@ def test_recipe_edit_adds_several_ingredients_at_once(logged_in, foods):
     # One missing amount stops the save and keeps every picked row on the page.
     bad = logged_in.post(url, form).content.decode()
     assert "Chilli oil: give an amount." in bad
-    assert f'name="add_food-2" class="fs-value" value="{oil.pk}"' in bad
+    assert f'name="add_food-2" value="{oil.pk}" data-new-food' in bad
     assert recipe.ingredients.count() == 2
     form["add_amount-2"] = "5"
     assert logged_in.post(url, form).status_code == 302

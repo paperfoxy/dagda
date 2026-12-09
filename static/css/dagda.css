@@ -1331,6 +1331,13 @@ a.hx-chip:hover { color: var(--accent); }
 /* The add row: the amount box is the same height as the search box beside it. */
 .re-row.re-add { align-items: stretch; }
 .re-add > .re-amt { display: flex; flex-direction: column; justify-content: space-between; }
+/* Recipe edit: new rows sent up from the entry row, and its plus key under kcal + remove. */
+.re-news { display: contents; }
+.re-add.re-entry { grid-template-columns: minmax(0, 1fr) 130px 138px; }
+.re-plus { justify-content: center; align-items: center; align-self: stretch; font-size: 1.4rem; padding: 0; min-height: 44px; }
+.re-new .re-name { font-weight: 600; }
+.me-row.re-new .re-amt { grid-column: span 2; }
+@media (max-width: 700px) { .re-add.re-entry { grid-template-columns: minmax(0, 1fr) 108px; } .re-entry > .re-pick { grid-column: 1 / -1; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* kcal in edit rows: a small seven-segment counter, themed like the other counters. */
 .re-kcal { display: flex; justify-content: flex-end; }
@@ -2755,7 +2762,6 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .fl-titlerow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .fl-titlerow .day-title { margin-bottom: 0; }
 .fl-new { white-space: nowrap; }
-.me-adds { display: grid; gap: 8px; margin-top: 10px; }
 .fn-keys { flex-wrap: wrap; }
 .fe-flags { display: flex; flex-wrap: wrap; gap: 8px; }
 .nr-modal { max-width: 440px; }

@@ -1,0 +1,14 @@
+{% comment %}The entry row under a recipe's or a meal's list: pick a food with the LCD search, give
+the amount, and the plus key (or Enter in the amount) sends it up into the list as a new
+row (_new_row.html; static/js/dagda.js). recipes=1 lets it pick recipes too (meals);
+exclude = a pk to leave out (the recipe itself). meal_rows=1 lays new rows out as meal rows.{% endcomment %}
+<div class="re-news" data-new-rows>
+  {% for p in picked %}{% include "meals/_new_row.html" with i=forloop.counter0 %}{% endfor %}
+</div>
+{% for e in add_errors %}<p class="message error">{{ e }}</p>{% endfor %}
+<div class="re-row re-add re-entry" data-add-row data-re-entry>
+  <div class="re-pick">{% if recipes %}{% include "includes/food_search.html" with name="entry_food" label="add a food or recipe" exclude=exclude new_dialog="new-food" recipes=1 placeholder="Type to search foods and recipes" %}{% else %}{% include "includes/food_search.html" with name="entry_food" label="add an ingredient" exclude=exclude new_dialog="new-food" %}{% endif %}</div>
+  <label class="lcd fe-box re-amt"><span class="lcd-label">amount</span><span class="fe-in"><input type="number" step="any" min="0" inputmode="decimal" data-add-amount aria-label="amount"><small>g</small></span></label>
+  <button type="button" class="key fl-key re-plus" data-re-plus aria-label="Add to the list" title="Add to the list"><i class="ph ph-plus" aria-hidden="true"></i></button>
+</div>
+<template id="re-new-tpl">{% include "meals/_new_row.html" with i="__i__" p=None %}</template>

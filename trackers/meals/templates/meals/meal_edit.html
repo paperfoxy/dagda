@@ -8,8 +8,9 @@
 Edit a meal: its type as keys, when it was in sunk LCD boxes, and each food as a row with
 its amounts in LCD boxes, a live kcal and energy bar, and a remove key. The ring follows
 the amounts as you type (static/js/dagda.js, [data-meal-form]). Dishes group their foods.
-Add rows at the bottom pick a food or recipe with the LCD search (a new one appears after
-each pick); "New food" in the search opens a dialog that makes one and drops it in. With
+The entry row at the bottom picks a food or recipe with the LCD search and an amount, and
+its plus key sends it up into the list; "New food" in the search opens a dialog that makes
+one and drops it into the entry row. With
 is_new the same page makes a meal by hand.
 {% endcomment %}
 <div class="split-layout mv fe me">
@@ -51,12 +52,7 @@ is_new the same page makes a meal by hand.
             </div>
           {% endfor %}
         {% endfor %}
-        {% for e in add_errors %}<p class="message error">{{ e }}</p>{% endfor %}
-        <div class="me-adds" data-me-adds>
-          {% for p in picked %}{% include "meals/_add_row.html" with i=forloop.counter0 %}{% endfor %}
-          {% with i=picked|length %}{% include "meals/_add_row.html" with p=None %}{% endwith %}
-        </div>
-        <template id="me-add-tpl">{% include "meals/_add_row.html" with i="__i__" p=None %}</template>
+        {% include "meals/_entry_row.html" with recipes=1 meal_rows=1 %}
         <label class="lcd fe-box me-notes"><span class="lcd-label">notes</span><textarea data-grow name="notes" rows="2">{{ form.notes.value|default:'' }}</textarea></label>
       </div>
       <div class="mv-readout">

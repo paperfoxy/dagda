@@ -176,6 +176,22 @@ function setKcal(el, value) {
   cells.forEach((cell, i) => cell.querySelectorAll("polygon").forEach((poly, j) => poly.classList.toggle("on", (SEG[text[i]] || "").includes("abcdefg"[j]))));
 }
 
+/* New rows sent up from the entry row (recipe edit, meal pages): each one's kcal and bar
+   from the picked food's values for one gram or serving; returns their totals. */
+function newRowTotals(form) {
+  const t = { kcal: 0, p: 0, c: 0, f: 0 };
+  form.querySelectorAll("[data-new-row]").forEach((row) => {
+    const one = (row.dataset.one || "").split(",").map(parseFloat);
+    const amt = parseFloat(row.querySelector("[data-new-amount]").value) || 0;
+    const [kc, pr, cb, ft] = one.length === 4 ? one.map((v) => (v || 0) * amt) : [0, 0, 0, 0];
+    setKcal(row.querySelector(".re-kcal"), kc);
+    const en = { protein: pr * 4, carbs: cb * 4, fat: ft * 9 }, sum = en.protein + en.carbs + en.fat;
+    row.querySelectorAll(".mvl-bar i").forEach((i) => { const n = i.className.replace("bar-", ""); i.style.flexGrow = sum ? Math.round(en[n] * 100 / sum) : 0; });
+    t.kcal += kc; t.p += pr; t.c += cb; t.f += ft;
+  });
+  return t;
+}
+
 /* Recipe edit: each row's kcal, the ring and the whole-recipe line follow the amounts. */
 document.addEventListener("input", (e) => {
   const form = e.target.closest("form[data-recipe-form]");
@@ -190,12 +206,7 @@ document.addEventListener("input", (e) => {
     setKcal(row.querySelector(".re-kcal"), scale ? kcal : 0);
     k += scale ? kcal : 0; p += (parseFloat(row.dataset.p) || 0) * scale; c += (parseFloat(row.dataset.c) || 0) * scale; f += (parseFloat(row.dataset.f) || 0) * scale;
   });
-  form.querySelectorAll("[data-add-row]").forEach((row) => { // new ingredients not saved yet
-    const one = (row.dataset.one || "").split(",").map(parseFloat);
-    const amt = parseFloat(row.querySelector("[data-add-amount]").value);
-    if (one.length !== 4 || isNaN(amt) || !row.querySelector(".fs-value").value) return;
-    k += one[0] * amt; p += one[1] * amt; c += one[2] * amt; f += one[3] * amt;
-  });
+  const add = newRowTotals(form); k += add.kcal; p += add.p; c += add.c; f += add.f;
   const t = form.querySelector(".ring-kcal"); if (t) t.textContent = Math.round(k);
   const key = form.querySelectorAll(".ring-key li");
   if (key.length === 3) { key[0].lastChild.textContent = `P ${Math.round(p)}g`; key[1].lastChild.textContent = `C ${Math.round(c)}g`; key[2].lastChild.textContent = `F ${Math.round(f)}g`; }
@@ -203,6 +214,57 @@ document.addEventListener("input", (e) => {
   const per = form.querySelector("[data-per-serving]");
   if (per) per.textContent = `Whole recipe ${Math.round(k)} kcal · ${Math.round(k / s)} kcal a serving (${s} serving${s === 1 ? "" : "s"}).`;
 });
+
+/* Recipe edit and meal pages: the entry row's plus key sends the picked food and its amount up into the
+   list as a new row (the same food again adds to its row). A food picked but not sent up
+   when the recipe is saved goes in too. */
+(() => {
+  const push = (form, quiet) => {
+    const entry = form.querySelector("[data-re-entry]"); if (!entry) return true;
+    const box = entry.querySelector("[data-food-search]"), pk = box.querySelector(".fs-value").value;
+    const amtIn = entry.querySelector("[data-add-amount]"), amt = parseFloat(amtIn.value);
+    if (!pk) { if (!quiet) box.querySelector(".fs-input").focus(); return !box.querySelector(".fs-input").value.trim(); }
+    if (!(amt > 0)) { if (!quiet) amtIn.focus(); return false; }
+    const list = form.querySelector("[data-new-rows]");
+    const same = [...list.querySelectorAll("[data-new-row]")].find((r) => r.querySelector("[data-new-food]").value === pk);
+    if (same) {
+      const a = same.querySelector("[data-new-amount]"); a.value = +((parseFloat(a.value) || 0) + amt).toFixed(2);
+    } else {
+      const used = [...form.querySelectorAll('input[name^="add_food-"]')].map((i) => +i.name.split("-")[1]);
+      const n = Math.max(-1, ...used) + 1;
+      const tpl = document.getElementById("re-new-tpl");
+      list.insertAdjacentHTML("beforeend", tpl.innerHTML.replaceAll("__i__", n));
+      const row = list.lastElementChild;
+      row.dataset.one = entry.dataset.one || "";
+      row.querySelector("[data-new-name]").textContent = box.querySelector(".fs-input").value;
+      row.querySelector("[data-new-food]").value = pk;
+      row.querySelector("[data-new-amount]").value = amt;
+      row.querySelector("[data-new-unit]").textContent = amtIn.parentElement.querySelector("small").textContent;
+    }
+    const input = box.querySelector(".fs-input");
+    input.value = ""; box.querySelector(".fs-value").value = ""; box.classList.remove("is-picked");
+    box.querySelector(".fs-clear").hidden = true; amtIn.value = ""; delete entry.dataset.one;
+    amtIn.parentElement.querySelector("small").textContent = "g";
+    form.dispatchEvent(new Event("input", { bubbles: true }));
+    if (!quiet) input.focus();
+    return true;
+  };
+  document.addEventListener("click", (e) => {
+    const plus = e.target.closest("[data-re-plus]");
+    if (plus) { push(plus.closest("form")); return; }
+    const rm = e.target.closest("[data-new-remove]");
+    if (rm) { const form = rm.closest("form"); rm.closest("[data-new-row]").remove(); form.dispatchEvent(new Event("input", { bubbles: true })); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !e.target.matches("[data-re-entry] [data-add-amount]")) return;
+    e.preventDefault(); push(e.target.closest("form"));
+  });
+  document.addEventListener("submit", (e) => {
+    const form = e.target.closest("form"); if (!form?.querySelector("[data-re-entry]")) return;
+    if (!push(form, true)) { e.preventDefault(); push(form); }
+  });
+  document.querySelectorAll("form").forEach((form) => { if (form.querySelector("[data-new-row]")) form.dispatchEvent(new Event("input", { bubbles: true })); });
+})();
 
 /* LCD food search (includes/food_search.html): the box opens downwards into matching foods.
    Typing narrows them (server search), arrows move, Enter or a tap picks one. With no
@@ -325,18 +387,6 @@ document.addEventListener("click", (e) => {
   const dlg = document.getElementById(key.dataset.dialogOpen); dlg?.showModal(); dlg?.querySelector("input:not([type=hidden])")?.focus();
 });
 
-// Meal pages: a fresh add row appears once the last one has a food picked, so several
-// foods and recipes can go in before one save.
-document.addEventListener("fs:picked", (e) => {
-  const adds = e.target.closest("[data-me-adds]"); if (!adds) return;
-  const rows = adds.querySelectorAll("[data-add-row]");
-  if (e.target.closest("[data-add-row]") !== rows[rows.length - 1]) return;
-  const tpl = document.getElementById("me-add-tpl"); if (!tpl) return;
-  const used = [...adds.querySelectorAll('input[name^="add_food-"]')].map((i) => +i.name.split("-")[1]);
-  const n = Math.max(-1, ...used) + 1;
-  adds.insertAdjacentHTML("beforeend", tpl.innerHTML.replaceAll("__i__", n));
-});
-
 // The New food dialog on the meal pages: made with fetch, then dropped into the add row
 // it was opened from. "how" comes from the key pressed (submitter).
 document.addEventListener("submit", async (e) => {
@@ -379,7 +429,7 @@ document.addEventListener("input", (e) => {
   const form = e.target.closest("form[data-meal-form]");
   if (!form) return;
   const tot = { kcal: 0, p: 0, c: 0, f: 0 };
-  form.querySelectorAll(".me-row").forEach((row) => {
+  form.querySelectorAll(".me-row:not([data-new-row])").forEach((row) => {
     const g = parseFloat(row.querySelector("[data-amt=g]").value);
     const s = parseFloat(row.querySelector("[data-amt=s]").value);
     const off = row.querySelector(".re-remove input")?.checked;
@@ -391,12 +441,8 @@ document.addEventListener("input", (e) => {
     row.querySelectorAll(".mvl-bar i").forEach((i) => { const n = i.className.replace("bar-", ""); i.style.flexGrow = sum ? Math.round(en[n] * 100 / sum) : 0; });
     tot.kcal += kcal; tot.p += p; tot.c += c; tot.f += f;
   });
-  form.querySelectorAll("[data-add-row]").forEach((row) => {
-    const one = (row.dataset.one || "").split(",").map(parseFloat);
-    const amt = parseFloat(row.querySelector("[data-add-amount]").value);
-    if (one.length !== 4 || isNaN(amt) || !row.querySelector(".fs-value").value) return;
-    tot.kcal += one[0] * amt; tot.p += one[1] * amt; tot.c += one[2] * amt; tot.f += one[3] * amt;
-  });
+  const added = newRowTotals(form);
+  tot.kcal += added.kcal; tot.p += added.p; tot.c += added.c; tot.f += added.f;
   const ringForm = form; // reuse the food-edit ring drawing by faking its inputs
   const fake = { kcal: tot.kcal, protein_g: tot.p, carbs_g: tot.c, fat_g: tot.f };
   const ORDER = ["protein", "carbs", "fat"], GAP = 1.6;

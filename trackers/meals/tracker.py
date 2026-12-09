@@ -451,7 +451,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.32.1"
+    version = "0.33.0"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"
