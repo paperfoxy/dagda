@@ -138,7 +138,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps,calendar` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps,calendar,stock` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -594,6 +594,27 @@ Setting it up:
    app beside your other calendars. For a reminder on every event, set a default alarm in
    DAVx⁵'s account settings.
 
+## Stock
+
+What's in the house, food and household (Phase 8). Type what you buy ("bought 2 pints
+of milk, eggs and bin bags"), use ("finished the rice", "used a tin of tomatoes"), throw
+away ("the spinach went off") or count ("about half a bag of pasta left", "out of bin
+bags"). brigit files each new thing into a shop section without asking (Fruit and veg,
+Meat and fish, Dairy and eggs, Bakery, Cupboard, Frozen, Drinks, Household, Toiletries;
+edit them in Admin).
+
+Stock is a ledger: every purchase, use, throw-away and stock check is a move, and what
+you have is the last check plus what came and went since. Each move keeps its entry, so
+undo takes back only that entry's moves. Items are generic ("semi-skimmed milk"); a
+brand you name becomes a product under the item, and a price you give is kept on the
+purchase. Each item is kept in grams, ml or a count, with a usual pack size: "bought
+milk" with no amount is one pack, and rough words ("half a bag", "nearly out") use the
+pack size. A food item links to the meals food of the same name.
+
+"Always keep 2 milk" sets a keep-at-least level; below it the item shows on the
+dashboard's Needs doing list (out of it: at the top). The list gathers what every
+tracker says needs doing (`Tracker.attention`); Phase 13 turns it into the board.
+
 ## Development
 
 ```bash
@@ -735,6 +756,7 @@ How the current versions were reached:
 | | Phase 7 | Edit form: a + key makes a new category (with its colour) and latches it, so several can be added before Save | 0.8.1 |
 | | Phase 7 | brigit is sent every uncategorised event (old ones and ones made here too), not only pulled ones; a failed task is tried again (3 tries); "Leave uncategorised" or unticking every key is never asked again | 0.8.2 |
 | | Phase 7 | The calendar's name comes from .env: `CALDAV_CALENDAR_NAME`, else the end of `CALDAV_URL` (`-` as a space); the server copy is renamed to match | 0.11.2 |
+| Stock | Phase 8 | Added: food and household things bought, used, thrown away and counted from typed text, as a ledger of moves; keep-at-least levels; shop sections; a plain list page; running low on the Needs doing list | 0.1.0 |
 
 ## Layout
 

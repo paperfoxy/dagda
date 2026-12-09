@@ -147,6 +147,22 @@ class AlertEvent:
 
 
 @dataclass
+class Attention:
+    """Something that needs doing ("Out of milk"), for the Needs doing list. Each tracker
+    adds its own from Phase 8 on; Phase 13's board sorts them into Today, This week and
+    Can wait (`when`)."""
+
+    TODAY = "today"
+    WEEK = "week"
+    LATER = "later"
+
+    text: str
+    url: str = ""
+    when: str = WEEK
+    key: str = ""  # stable id, for done and snooze on the board later
+
+
+@dataclass
 class AlertType:
     """Something a tracker can alert about. Each one is on or off in Settings, with its
     params adjustable; quiet hours and the daily cap apply to all of them.
@@ -229,6 +245,10 @@ class Tracker(ABC):
 
     def quick_actions(self) -> list[QuickAction]:
         """Actions devices can run with no LLM (the device API)."""
+        return []
+
+    def attention(self, today: date) -> list[Attention]:
+        """What needs doing now, from this tracker (running low, use soon...)."""
         return []
 
     def alert_types(self) -> list[AlertType]:

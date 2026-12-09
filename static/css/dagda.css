@@ -2807,3 +2807,16 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
   background-image: var(--grid), linear-gradient(90deg, color-mix(in srgb, var(--st2) 85%, transparent) 50%, color-mix(in srgb, var(--st3) 85%, transparent) 50%); }
 .cal-wgrid > a.cal-tape.is-multi:is(.is-cut-top)::before { top: 0; }
 .cal-wgrid > a.cal-tape.is-multi:is(.is-cut-bottom)::before { bottom: 0; }
+
+/* -- Needs doing (Phase 8): a plain list under the dashboard cards until Phase 13's board -- */
+.needs-doing { margin-top: 1rem; }
+.needs-list { list-style: none; margin: 0; padding: 0; }
+.needs-list li { padding: .35rem 0; border-top: 1px solid var(--line, rgba(0,0,0,.1)); }
+.needs-list li:first-child { border-top: 0; }
+.needs-list li.needs-today { font-weight: 600; }
+
+/* -- Stock list (Phase 8.1, plain until 8.6) -- */
+.st-table .st-section th { text-align: left; padding-top: .8rem; opacity: .7; font-weight: 600; }
+.st-table tr.st-low td:nth-child(2) { font-weight: 700; color: var(--warn); }
+.needs-list .needs-link { color: inherit; text-decoration: none; display: block; }
+.needs-list .needs-link:hover { color: var(--accent); }

@@ -11,4 +11,14 @@
 </div></div>
 {% endif %}
 
+{% if needs %}
+{# A plain list for now (Phase 8); Phase 13 turns it into the needs-doing board. #}
+<section class="card needs-doing">
+  <h2><i class="ph ph-list-checks" aria-hidden="true"></i>Needs doing <span class="muted small">{{ needs|length }}</span></h2>
+  <ul class="needs-list">
+    {% for a in needs %}<li class="needs-{{ a.when }}">{% if a.url %}<a class="needs-link" href="{{ a.url }}">{{ a.text }}</a>{% else %}{{ a.text }}{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
 </div>

@@ -1,0 +1,180 @@
+"""Stock (Phase 8): food and household things kept at home, as a ledger.
+
+Every purchase, use, throw-away and stock check is a Move; what you have now is worked
+out from the moves (services.levels), never stored. Each move carries the entry and
+task that made it, so undo removes only what that entry did.
+
+A StockItem is generic ("semi-skimmed milk", "washing-up liquid"): the shopping list
+says "milk", not a brand. Brands and packs are Products under it, which carry barcodes,
+receipt names and prices (Ben, 9 Dec). A food item links to its meals Food.
+"""
+
+from __future__ import annotations
+
+import re
+
+from django.conf import settings
+from django.db import models
+from django.urls import reverse
+
+
+def normalise(name: str) -> str:
+    return " ".join(name.lower().split())
+
+
+def singular(key: str) -> str:
+    """ "tins of tomatoes" -> "tin of tomatoes", "eggs" -> "egg", "batteries" -> "battery"."""
+    words = key.split(" ")
+    i = words.index("of") - 1 if "of" in words[1:] else len(words) - 1
+    w = words[i]
+    if len(w) > 3 and w.endswith("ies"):
+        w = w[:-3] + "y"
+    elif len(w) > 3 and re.search(r"(ches|shes|xes|sses|oes)$", w):
+        w = w[:-2]
+    elif len(w) > 2 and w.endswith("s") and not w.endswith("ss"):
+        w = w[:-1]
+    words[i] = w
+    return " ".join(words)
+
+
+class Section(models.Model):
+    """A part of the shop, for sorting the shopping list ("Dairy and eggs")."""
+
+    name = models.CharField(max_length=40, unique=True)
+    order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class StockItem(models.Model):
+    class Kind(models.TextChoices):
+        FOOD = "food", "Food"
+        HOUSEHOLD = "household", "Household"
+
+    class Unit(models.TextChoices):
+        GRAMS = "g", "g"
+        ML = "ml", "ml"
+        COUNT = "count", "count"
+
+    name = models.CharField(max_length=80)
+    key = models.CharField(max_length=80, unique=True, editable=False)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.FOOD)
+    unit = models.CharField(
+        max_length=5,
+        choices=Unit.choices,
+        default=Unit.COUNT,
+        help_text="What amounts are kept in: grams, ml, or a count of things.",
+    )
+    pack_size = models.FloatField(
+        null=True, blank=True, help_text="How much one usual pack holds, in the unit."
+    )
+    pack_label = models.CharField(
+        max_length=40, blank=True, help_text='What one pack is called: "bottle", "bag", "tin".'
+    )
+    section = models.ForeignKey(
+        Section, null=True, blank=True, related_name="items", on_delete=models.SET_NULL
+    )
+    keep_at_least = models.FloatField(
+        null=True, blank=True, help_text="Put on the shopping list below this, in the unit."
+    )
+    shelf_days = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Roughly how many days it keeps once bought."
+    )
+    food = models.ForeignKey(
+        "meals.Food",
+        null=True,
+        blank=True,
+        related_name="stock_items",
+        on_delete=models.SET_NULL,
+        help_text="The meals food this is, for food items.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+    def save(self, *args, **kwargs):
+        self.name = " ".join(self.name.split())
+        self.key = normalise(self.name)
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self) -> str:
+        return reverse("stock:list") + f"#item-{self.pk}"
+
+
+class Product(models.Model):
+    """A brand or pack of a stock item ("Cravendale 2 l"). Several can share one item."""
+
+    item = models.ForeignKey(StockItem, related_name="products", on_delete=models.CASCADE)
+    brand = models.CharField(max_length=60, blank=True)
+    name = models.CharField(max_length=120, blank=True, help_text="As the pack says it.")
+    barcode = models.CharField(max_length=20, blank=True, db_index=True)
+    pack_size = models.FloatField(null=True, blank=True, help_text="In the item's unit.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["item__name", "brand", "name"]
+
+    def __str__(self) -> str:
+        return " ".join(p for p in (self.brand, self.name or self.item.name) if p)
+
+
+class Move(models.Model):
+    """One change to what's in stock. A check sets the amount outright; the others add
+    (bought) or take away (used, thrown) `amount`, in the item's unit."""
+
+    class Kind(models.TextChoices):
+        BOUGHT = "bought", "Bought"
+        USED = "used", "Used"
+        THROWN = "thrown", "Thrown away"
+        CHECKED = "checked", "Checked"
+
+    item = models.ForeignKey(StockItem, related_name="moves", on_delete=models.CASCADE)
+    product = models.ForeignKey(
+        Product, null=True, blank=True, related_name="moves", on_delete=models.SET_NULL
+    )
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+    amount = models.FloatField()
+    price_pence = models.PositiveIntegerField(
+        null=True, blank=True, help_text="What a purchase cost in all, when known."
+    )
+    at = models.DateTimeField()
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
+    )
+    source_entry = models.ForeignKey(
+        "journal.Entry",
+        null=True,
+        blank=True,
+        related_name="stock_moves",
+        on_delete=models.SET_NULL,
+        help_text="The entry that added it; undoing that entry removes it.",
+    )
+    source_job = models.ForeignKey(
+        "journal.Job",
+        null=True,
+        blank=True,
+        related_name="stock_moves",
+        on_delete=models.SET_NULL,
+        help_text="The task that added it; stopping that task removes it.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-at", "-id"]
+        indexes = [models.Index(fields=["item", "at"])]
+
+    def __str__(self) -> str:
+        return f"{self.kind} {self.amount:g} {self.item.unit} {self.item.name}"
+
+    @property
+    def sign(self) -> int:
+        return 1 if self.kind == self.Kind.BOUGHT else -1
