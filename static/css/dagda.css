@@ -1075,7 +1075,8 @@ a.hx-chip:hover { color: var(--accent); }
 .hx-lamp.lamp-needs_input i { background: var(--ask); box-shadow: 0 0 6px var(--ask); }
 .hx-lamp.lamp-failed i, .hx-lamp.lamp-partial i { background: var(--error); box-shadow: 0 0 6px var(--error); }
 .hx-lamp.lamp-undone i, .hx-lamp.lamp-cancelled i { background: transparent; box-shadow: none; border: 2px solid var(--muted); }
-.hx-lamp.lamp-queued i, .hx-lamp.lamp-analysing i, .hx-lamp.lamp-processing i { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: blink 1s steps(1) infinite; }
+.hx-lamp.lamp-queued i { background: transparent; box-shadow: none; border: 2px solid var(--accent); }
+.hx-lamp.lamp-analysing i, .hx-lamp.lamp-processing i { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: blink 1s steps(1) infinite; }
 .hx-keys { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .hx-keys .confirm-key .btn { padding: 7px 12px; font-size: .78rem; }
 .hx-keys:has(.is-asking) .confirm-key:not(.is-asking) { display: none; }
@@ -2022,9 +2023,11 @@ a.db-row { color: inherit; text-decoration: none; } a.db-row:hover .db-track { b
 .cal-allday { padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--lcd-fg) 15%, transparent); }
 /* the all-day row never grows (Ben, 8 Dec): more stickers overlap, spilling up over the day
    names and down over the top of the hours */
-.cal-allday { position: relative; z-index: 3; min-height: 28px; align-items: center; }
+.cal-allday { position: relative; z-index: 3; min-height: 44px; align-items: center; }
 .cal-allday .cal-hl { grid-column: 1; grid-row: 1; }
-.cal-allday > a.cal-chip { grid-row: 1; position: relative; translate: 0 calc(var(--shift, 0) * 11px); }
+.cal-allday > a.cal-chip { grid-row: 1; position: relative; translate: 0 calc(var(--shift, 0) * 15px); }
+/* wider all-day stickers (Ben, 9 Dec) */
+.cal-allday > a.cal-chip.cal-sticker { font-size: .86rem; padding: 6px 9px; }
 .cal-allday > a.cal-chip:hover { z-index: 6; }
 /* all day over several days: one long sticker across them (Ben, 8 Dec) */
 .cal-allday > a.cal-chip { min-width: 0; text-overflow: ellipsis; }
@@ -2253,7 +2256,7 @@ a.cal-ticket.cal-sticker .cal-bl, a.cal-ticket.cal-sticker .cal-tag { color: inh
 .cal-wnum { font-family: var(--mono); font-weight: 700; font-size: 1.6rem; line-height: 1; color: var(--lcd-fg); text-decoration: none; }
 /* Stickers are only as long as what's on them (Ben, 7 Dec), alternate left and right so they
    stack with less overlap, and may edge over the date and the cell's sides a little. */
-.cal-wstick { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; margin: -9px -5px 0; position: relative; z-index: 1; }
+.cal-wstick { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; margin: -9px -5px 0; position: relative; z-index: 3; }
 .cal-wstick a.cal-sticker { flex: none; width: max-content; max-width: calc(100% + 4px); padding: 5px 7px; font-size: .78rem; overflow: hidden; position: relative; }
 .cal-wstick a.cal-sticker:nth-child(even) { align-self: flex-end; }
 .cal-wstick a.cal-sticker:only-child, .cal-wstick a.cal-sticker:first-child { margin-left: 28px; max-width: calc(100% - 24px); }
@@ -2263,7 +2266,7 @@ a.cal-ticket.cal-sticker .cal-bl, a.cal-ticket.cal-sticker .cal-tag { color: inh
 /* Gym (Ben, 7 Dec): a clear round sticker with the dumbbell. Planned, it just sits on the
    glass; once done (green) or missed (red) the LCD lights it up from behind. */
 a.cal-sticker.cal-gymst { width: 28px; height: 28px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 1rem; flex: none;
-  position: absolute; z-index: 2; left: calc(38% + var(--gx, 20) * .9%); top: calc(100% - 38px + var(--gy, 10) * .1px);
+  position: absolute; z-index: 3; left: calc(38% + var(--gx, 20) * .9%); top: calc(100% - 38px + var(--gy, 10) * .1px);
   background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 1px 1px rgba(0,0,0,.3);
   color: color-mix(in srgb, var(--lcd-fg) 55%, transparent); }
 /* Over more than a day on the month (Ben, 8 Dec). Tape: a strip of washi tape down the
@@ -2282,8 +2285,8 @@ a.cal-sticker.cal-gymst { width: 28px; height: 28px; padding: 0; border-radius: 
 /* written down the tape; on an inner span, as a vertical anchor breaks its grid placement */
 .cal-tape-t { display: block; height: 100%; writing-mode: vertical-rl; line-height: 25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-wgrid > a.cal-tape small { display: inline; font-size: .8em; margin-top: .6em; }
-.cal-wgrid > a.cal-tape:hover { transform: none; z-index: 4; }
-.cal-wgrid > a.cal-strad { position: absolute; z-index: 2; top: 50%; left: 34%; translate: 0 -50%; width: max-content; max-width: 62%; padding: 5px 7px; font-size: .78rem; overflow: hidden; }
+.cal-wgrid > a.cal-tape:hover { transform: none; }
+.cal-wgrid > a.cal-strad { position: absolute; z-index: 3; top: 50%; left: 34%; translate: 0 -50%; width: max-content; max-width: 62%; padding: 5px 7px; font-size: .78rem; overflow: hidden; }
 /* Done or missed (Ben, 7 Dec, picked C): the LCD's own fine dots light up behind the clear
    sticker, an old LCD glow sitting a pixel or so off, inside the sticker so its edge shows. */
 a.cal-gymst.is-done, a.cal-gymst.is-missed { --lit: var(--k-gym, #9dff3b); color: #0b0d0a; background: rgba(255,255,255,.06);
@@ -2344,8 +2347,8 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 .cal-page.is-arriving :is(.cal-grid, .cal-wgrid)::after { content: ""; position: absolute; inset: 0; z-index: 8; pointer-events: none; transform-origin: 50% 100%;
   background: linear-gradient(to bottom, rgba(20, 23, 18, .55), #171a15 14px), #171a15; border-radius: 7px;
   animation: cal-lcd-wipe .55s .08s steps(14, end) both; }
-.cal-page.is-arriving :is(.cal-grid, .cal-wgrid) > * { animation: cal-lcd-settle .7s .1s ease-out backwards; }
-.cal-page.is-switching :is(.cal-grid, .cal-wgrid) > :not(a) { animation: cal-lcd-clear .3s .15s ease-in forwards; }
+.cal-page.is-arriving :is(:is(.cal-grid, .cal-wgrid) > :not(.cal-wcell, .cal-gbody), .cal-wcell > *, .cal-gbody > :not(.cal-col), .cal-col > *) { animation: cal-lcd-settle .7s .1s ease-out backwards; }
+.cal-page.is-switching :is(:is(.cal-grid, .cal-wgrid) > :not(a, .cal-wcell, .cal-gbody), .cal-wcell > *, .cal-gbody > :not(.cal-col), .cal-col > *) { animation: cal-lcd-clear .3s .15s ease-in forwards; }
 .cal-page.is-arriving a.cal-sticker { animation-delay: calc(900ms + var(--n, 0) * 22ms); }
 /* the tape is laid first, unrolled down its length; the stickers go on over it (Ben, 8 Dec) */
 @property --lay { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
@@ -2380,7 +2383,7 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 /* the old name fades out in its old colour before the new one redraws (Ben, 8 Dec) */
 .cal-ghead b.cal-dh-was { position: absolute; pointer-events: none; animation: cal-dh-fade .45s ease-out forwards; }
 @keyframes cal-dh-fade { from { opacity: 1; } to { opacity: 0; } }
-.cal-col.is-recolour, .cal-wcell.is-recolour { background: none; isolation: isolate; --oldbg: none;
+.cal-col.is-recolour, .cal-wcell.is-recolour { background: none; --oldbg: none;
   --newbg: color-mix(in srgb, var(--lcd-fg) 3%, transparent); }
 .cal-wcell.is-recolour { --newbg: none; }
 .cal-col.is-recolour.is-today { --newbg: color-mix(in srgb, var(--lcd-fg) 8%, transparent); }
@@ -2445,7 +2448,11 @@ a.cal-sticker.cal-gymst.is-alone { left: calc(28% + var(--gx, 20) * .8%); top: c
 /* week stickers (Ben, 8 Dec): the place always sits at the bottom, the title floats in the
    free space between the time and the place */
 .cal-block.cal-sticker { display: flex; flex-direction: column; }
-.cal-block.cal-sticker .cal-btl { margin-block: auto; min-height: 0; padding-left: var(--tx, 0); rotate: var(--tt, 0deg); transform-origin: left center; }
+/* the title keeps its full height, so a title too big for the sticker shows up as overflow and
+   dagda.js shrinks it (or drops the place) instead of the title running over the place line;
+   a dropped place really goes ([hidden] lost to display: block before) (Ben, 9 Dec) */
+.cal-sticker .cal-bl[hidden] { display: none; }
+.cal-block.cal-sticker .cal-btl { margin-block: auto; flex: none; padding-left: var(--tx, 0); rotate: var(--tt, 0deg); transform-origin: left center; }
 .cal-block.cal-sticker .cal-bl { flex: none; }
 /* Dashboard Calendar card (Ben picked C, 8 Dec): the next three stickers, then the week's gym lamps */
 .cld { display: flex; flex-direction: column; gap: 8px; flex: 1; --marker: "Permanent Marker", "Comic Sans MS", cursive; }
@@ -2782,3 +2789,21 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
    under it, so you can see where one ends and the other begins */
 .cal-block.cal-sticker.is-over { box-shadow: -3px 0 0 -1px rgb(0 0 0 / .45), -5px 4px 8px rgb(0 0 0 / .55), 0 -2px 5px rgb(0 0 0 / .3), inset 0 -10px 14px -12px rgba(0,0,0,.25); }
 .cal-block.cal-sticker.is-split.is-over { box-shadow: -2px 0 0 0 rgb(0 0 0 / .35), -4px 3px 6px rgb(0 0 0 / .5), inset 0 -10px 14px -12px rgba(0,0,0,.25); }
+
+/* Washi tape in several categories (Ben, 9 Dec): the main category's tape on top, the others
+   laid first underneath it, a strip of each showing down the sides (second on the left, third
+   on the right), their torn ends a little lower. The tape's own tear moves onto its layers. */
+.cal-wgrid > a.cal-tape.is-multi { clip-path: none; overflow: visible; background: none; mask-clip: no-clip;
+  --grid: repeating-linear-gradient(0deg, transparent 0 9px, rgba(255,255,255,.16) 9px 11px), linear-gradient(90deg, rgba(255,255,255,.22), transparent 30%, transparent 70%, rgba(0,0,0,.08));
+  --tear: polygon(0 3px, 12% 0, 24% 3px, 36% 0, 48% 3px, 60% 0, 72% 3px, 84% 0, 100% 3px, 100% calc(100% - 3px), 88% 100%, 76% calc(100% - 3px), 64% 100%, 52% calc(100% - 3px), 40% 100%, 28% calc(100% - 3px), 16% 100%, 0 calc(100% - 3px)); }
+.cal-wgrid > a.cal-tape.is-multi.is-cut-top { --tear: polygon(0 0, 100% 0, 100% calc(100% - 3px), 88% 100%, 76% calc(100% - 3px), 64% 100%, 52% calc(100% - 3px), 40% 100%, 28% calc(100% - 3px), 16% 100%, 0 calc(100% - 3px)); }
+.cal-wgrid > a.cal-tape.is-multi.is-cut-bottom { --tear: polygon(0 3px, 12% 0, 24% 3px, 36% 0, 48% 3px, 60% 0, 72% 3px, 84% 0, 100% 3px, 100% 100%, 0 100%); }
+.cal-wgrid > a.cal-tape.is-multi.is-cut-top.is-cut-bottom { --tear: none; }
+.cal-wgrid > a.cal-tape.is-multi::after, .cal-wgrid > a.cal-tape.is-multi::before { border-radius: 0; box-shadow: none; background-size: auto; clip-path: var(--tear); }
+.cal-wgrid > a.cal-tape.is-multi::after { background-color: color-mix(in srgb, var(--st) 92%, transparent); }
+.cal-wgrid > a.cal-tape.is-multi::before { inset: 4px 0 -4px -6px; --twist: rotate(.3deg); transform: var(--twist);
+  background-color: transparent; background-image: var(--grid), linear-gradient(color-mix(in srgb, var(--st2) 85%, transparent), color-mix(in srgb, var(--st2) 85%, transparent)); }
+.cal-wgrid > a.cal-tape.is-multi3::before { inset: 4px -6px -4px -6px;
+  background-image: var(--grid), linear-gradient(90deg, color-mix(in srgb, var(--st2) 85%, transparent) 50%, color-mix(in srgb, var(--st3) 85%, transparent) 50%); }
+.cal-wgrid > a.cal-tape.is-multi:is(.is-cut-top)::before { top: 0; }
+.cal-wgrid > a.cal-tape.is-multi:is(.is-cut-bottom)::before { bottom: 0; }

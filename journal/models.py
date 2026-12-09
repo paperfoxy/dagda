@@ -55,9 +55,10 @@ class Entry(models.Model):
     def status(self) -> str:
         """Overall state, worked out from the entry's jobs.
 
-        queued: waiting for the worker to split it up. analysing: being split up.
-        processing: its tasks are waiting or running. Then done, partial, failed or
-        needs_input. undone: what it added was removed. cancelled: stopped part way.
+        queued: nothing of it is running yet (waiting to be split up, or every task
+        still waiting its turn). analysing: being split up. processing: one of its
+        tasks is running right now. Then done, partial, failed or needs_input.
+        undone: what it added was removed. cancelled: stopped part way.
         """
         if self.cancelled_at is not None:
             return "cancelled"
@@ -72,8 +73,12 @@ class Entry(models.Model):
             return "analysing"
         if any(j.status == Job.Status.QUEUED for j in analyse):
             return "queued"
-        if any(j.status in (Job.Status.QUEUED, Job.Status.RUNNING) for j in tasks):
+        if any(j.status == Job.Status.RUNNING for j in tasks):
             return "processing"
+        # Only a running task makes an entry "processing" (Ben, 9 Dec): tasks that are
+        # all still waiting their turn leave it queued.
+        if any(j.status == Job.Status.QUEUED for j in tasks):
+            return "queued"
         statuses = {j.status for j in jobs} - {Job.Status.CANCELLED}
         if not statuses:
             return "done"
@@ -81,7 +86,7 @@ class Entry(models.Model):
         if Job.Status.NEEDS_INPUT in statuses:
             return "needs_input"
         if Job.Status.BLOCKED in statuses:
-            return "processing"
+            return "queued"
         if statuses & {Job.Status.FAILED, Job.Status.SKIPPED}:
             return "failed" if statuses <= {Job.Status.FAILED, Job.Status.SKIPPED} else "partial"
         return "done"

@@ -315,11 +315,16 @@ svg.ring, svg.reel { overflow: visible; }
    (Ben, 8 Dec: typing lagged while brigit worked). */
 @keyframes crt-roll { from { background-position: 0 -40%, 0 0; } to { background-position: 0 140%, 0 0; } }
 [data-crt-idle]::before, :root:has(:is(textarea, input):focus) :is(.lcd, .sevenseg, .meal-clock, .hm-window)::before { animation-play-state: paused; }
-/* Calendar stickers are stuck on the outside of the glass, so they stay above the raster. */
+/* Calendar stickers are stuck on the outside of the glass, so they stay above the raster.
+   Each calendar screen is its own stacking context, and nothing inside it between the raster
+   and a sticker (a day cell, the week's columns) may start one: a cell that did (the colour
+   change on a week turn isolated it, a fade used filter on it) took its stickers down to
+   z 0, under the raster (Ben, 9 Dec). Layers: raster 1, washi tape 2, stickers 3. */
+:is(.cal-grid, .cal-wgrid, .cld-notes).lcd { isolation: isolate; }
 :is(.cal-grid, .cal-wgrid, .cld-notes).lcd.lcd.lcd::before { z-index: 1; }
 .cld-row { position: relative; } /* z-index from dagda.css: sooner rows on top, all above the raster (Ben, 8 Dec) */
-/* Washi tape too (Ben, 8 Dec): z 1 paints after the raster, still under the stickers (z 2). */
-.cal-wgrid.lcd > a.cal-tape { z-index: 1; }
+/* Washi tape too (Ben, 8 Dec): over the raster, but under every sticker, text and all (9 Dec). */
+.cal-wgrid.lcd > a.cal-tape { z-index: 2; }
 /* The phone agenda's date keys are buttons with all: unset, which knocks out the position the
    raster needs, so it spread over the whole screen (Ben, 8 Dec). Hold it to the key. */
 .cal-row button.cal-rdate { position: relative; }

@@ -4,6 +4,7 @@ form and flip delete, other calendars and Sync now in Settings."""
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from django import forms
 from django.conf import settings
@@ -13,6 +14,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from trackers.calendar import categories, feeds, page, repeats, services, sync
@@ -26,6 +28,25 @@ def agenda(request):
 
 def week_url(day: date) -> str:
     return f"{reverse('calendar:agenda')}?week={day.isoformat()}"
+
+
+def _return_to(request, day: date) -> str:
+    """Where a save or delete from the calendar page goes: the same view (month or week, the
+    same dates, What I did / 24h as they were) the drawer was opened over (Ben, 9 Dec). From
+    anywhere else, the week the event is in."""
+    ref = request.META.get("HTTP_REFERER", "")
+    if ref and url_has_allowed_host_and_scheme(
+        ref, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        u = urlsplit(ref)
+        if u.path == reverse("calendar:agenda"):
+            q = [
+                (k, v)
+                for k, v in parse_qsl(u.query, keep_blank_values=True)
+                if k not in ("drawer", "event")
+            ]
+            return u.path + (f"?{urlencode(q)}" if q else "")
+    return week_url(day)
 
 
 def _live(pk: int) -> Event:
@@ -197,8 +218,8 @@ def event_edit(request, pk: int):
         Event.objects.filter(pk=e.pk).update(category_left=left)
         sync.push_quietly(e)
         messages.success(request, f"Saved {e.title}.")
-        if drawer:  # back to the week it's now in, the drawer shut
-            return redirect(week_url(e.first_day))
+        if drawer:  # back to the view it was opened over, the drawer shut
+            return redirect(_return_to(request, e.first_day))
         return redirect("calendar:event", pk=e.pk)
     return render(
         request,
@@ -230,7 +251,7 @@ def event_delete(request, pk: int):
     sync.push_quietly(e)
     series = " and every date in its series" if e.rrule else ""
     messages.success(request, f"Deleted {e.title}{series}.")
-    return redirect(week_url(e.first_day))
+    return redirect(_return_to(request, e.first_day))
 
 
 @require_POST
