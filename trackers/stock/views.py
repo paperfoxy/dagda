@@ -40,8 +40,6 @@ def stock_list(request):
         if not groups or groups[-1]["name"] != name:
             groups.append({"name": name, "rows": []})
         groups[-1]["rows"].append(row)
-    for group in groups:
-        group["open"] = any(not r.ticked for r in group["rows"])
     moves = [(m, services.describe_move(m)) for m in services.recent_moves(20)]
     return render(
         request,
