@@ -1334,7 +1334,7 @@ a.hx-chip:hover { color: var(--accent); }
 /* Recipe edit: new rows sent up from the entry row, and its plus key under kcal + remove. */
 .re-news { display: contents; }
 .re-add.re-entry { grid-template-columns: minmax(0, 1fr) 130px 138px; }
-.re-plus { justify-content: center; align-items: center; align-self: stretch; font-size: 1.4rem; padding: 0; min-height: 44px; }
+.re-plus { justify-content: center; align-items: center; align-self: stretch; font-size: 1.4rem; padding: 0; min-height: 44px; margin: 0 0 3px; } /* the 3px under it is the key's own edge, so key and edge end level with the boxes */
 .re-new .re-name { font-weight: 600; }
 .me-row.re-new .re-amt { grid-column: span 2; }
 @media (max-width: 700px) { .re-add.re-entry { grid-template-columns: minmax(0, 1fr) 108px; } .re-entry > .re-pick { grid-column: 1 / -1; } }
