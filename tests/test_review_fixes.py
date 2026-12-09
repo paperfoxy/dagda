@@ -81,7 +81,7 @@ def test_recipe_edit_adds_a_per_serving_food_in_servings(logged_in):
     recipe, _ = services.save_recipe("Bowl", [ItemData(food="Rice", grams=200)])
     rice = recipe.ingredients.get()
     url = reverse("meals:recipe_edit", args=[recipe.pk])
-    form = {f"amount-{rice.pk}": "200", "add_food": str(egg.pk), "add_amount": "2"}
+    form = {f"amount-{rice.pk}": "200", "add_food-0": str(egg.pk), "add_amount-0": "2"}
     assert logged_in.post(url, form).status_code == 302
     row = recipe.ingredients.get(food=egg)
     assert (row.servings, row.grams) == (2, None)
@@ -89,8 +89,8 @@ def test_recipe_edit_adds_a_per_serving_food_in_servings(logged_in):
     form = {
         f"amount-{rice.pk}": "200",
         f"amount-{row.pk}": "2",
-        "add_food": str(egg.pk),
-        "add_amount": "1",
+        "add_food-0": str(egg.pk),
+        "add_amount-0": "1",
     }
     logged_in.post(url, form)
     assert recipe.ingredients.get(food=egg).servings == 3

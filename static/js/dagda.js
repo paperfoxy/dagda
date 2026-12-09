@@ -190,6 +190,12 @@ document.addEventListener("input", (e) => {
     setKcal(row.querySelector(".re-kcal"), scale ? kcal : 0);
     k += scale ? kcal : 0; p += (parseFloat(row.dataset.p) || 0) * scale; c += (parseFloat(row.dataset.c) || 0) * scale; f += (parseFloat(row.dataset.f) || 0) * scale;
   });
+  form.querySelectorAll("[data-add-row]").forEach((row) => { // new ingredients not saved yet
+    const one = (row.dataset.one || "").split(",").map(parseFloat);
+    const amt = parseFloat(row.querySelector("[data-add-amount]").value);
+    if (one.length !== 4 || isNaN(amt) || !row.querySelector(".fs-value").value) return;
+    k += one[0] * amt; p += one[1] * amt; c += one[2] * amt; f += one[3] * amt;
+  });
   const t = form.querySelector(".ring-kcal"); if (t) t.textContent = Math.round(k);
   const key = form.querySelectorAll(".ring-key li");
   if (key.length === 3) { key[0].lastChild.textContent = `P ${Math.round(p)}g`; key[1].lastChild.textContent = `C ${Math.round(c)}g`; key[2].lastChild.textContent = `F ${Math.round(f)}g`; }

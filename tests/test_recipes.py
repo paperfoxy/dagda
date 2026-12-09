@@ -8,7 +8,7 @@ from django.urls import reverse
 
 from journal.models import Entry
 from trackers.meals import services
-from trackers.meals.models import Dish, Food, Meal
+from trackers.meals.models import Dish, Food
 from trackers.meals.services import FoodValues, ItemData
 
 pytestmark = pytest.mark.django_db
@@ -122,8 +122,10 @@ def test_recipe_page_list_and_edit(logged_in, foods):
         f"amount-{rice.pk}": "250",
         f"amount-{chicken.pk}": "150",
         f"remove-{chicken.pk}": "on",
-        "add_food": str(foods["Sauce"].pk),
-        "add_amount": "40",
+        "add_food-0": str(foods["Sauce"].pk),
+        "add_amount-0": "40",
+        "add_food-1": "",
+        "add_amount-1": "",
     }
     assert logged_in.post(url, data).status_code == 302
     recipe.refresh_from_db()
@@ -138,37 +140,67 @@ def test_recipe_page_list_and_edit(logged_in, foods):
     assert "not a number" in bad
 
 
-def test_new_food_from_recipe_edit(logged_in, foods):
+def test_recipe_edit_adds_several_ingredients_at_once(logged_in, foods):
     _bowl(DAY - timedelta(days=1))
     _bowl(DAY)
     recipe = Food.objects.get(is_recipe=True)
-    url = reverse("meals:recipe_add_food", args=[recipe.pk])
-    logged_in.post(
+    url = reverse("meals:recipe_edit", args=[recipe.pk])
+    page = logged_in.get(url).content.decode()
+    assert "data-me-adds" in page and 'id="me-add-tpl"' in page and 'name="add_food-0"' in page
+    rice, chicken = recipe.ingredients.order_by("food__name").reverse()
+    kimchi = Food.objects.create(name="Kimchi", kcal=20)
+    oil = Food.objects.create(name="Chilli oil", kcal=800)
+    base = {f"amount-{rice.pk}": "250", f"amount-{chicken.pk}": "150", "servings": "2"}
+    form = {
+        **base,
+        "add_food-0": str(foods["Sauce"].pk),
+        "add_amount-0": "40",
+        "add_food-1": str(kimchi.pk),
+        "add_amount-1": "50",
+        "add_food-2": str(oil.pk),
+        "add_amount-2": "",
+        "add_food-3": "",
+        "add_amount-3": "",
+    }
+    # One missing amount stops the save and keeps every picked row on the page.
+    bad = logged_in.post(url, form).content.decode()
+    assert "Chilli oil: give an amount." in bad
+    assert f'name="add_food-2" class="fs-value" value="{oil.pk}"' in bad
+    assert recipe.ingredients.count() == 2
+    form["add_amount-2"] = "5"
+    assert logged_in.post(url, form).status_code == 302
+    assert {(i.food.name, i.grams) for i in recipe.ingredients.all()} == {
+        ("Rice", 250),
+        ("Chicken", 150),
+        ("Sauce", 40),
+        ("Kimchi", 50),
+        ("Chilli oil", 5),
+    }
+    # A recipe can't be added to itself.
+    logged_in.post(url, {**base, "add_food-0": str(recipe.pk), "add_amount-0": "1"})
+    assert not recipe.ingredients.filter(food=recipe).exists()
+
+
+def test_new_food_dialog_on_recipe_edit(logged_in, foods):
+    _bowl(DAY - timedelta(days=1))
+    _bowl(DAY)
+    recipe = Food.objects.get(is_recipe=True)
+    page = logged_in.get(reverse("meals:recipe_edit", args=[recipe.pk])).content.decode()
+    # The dialog makes the food with fetch and drops it into an add row, so typed
+    # changes on the page are kept; "ingredient only" starts ticked here.
+    assert reverse("meals:food_quick_new") in page and "data-quick-food" in page
+    assert 'name="is_ingredient" checked' in page
+    url = reverse("meals:food_quick_new")
+    res = logged_in.post(
         url,
-        {
-            "name": "Kimchi",
-            "nf_basis": "100g",
-            "nf_amount": "50",
-            "kcal": "20",
-            "protein_g": "1",
-            "carbs_g": "3",
-            "fat_g": "0.5",
-            "how": "save",
-        },
+        {"name": "Kimchi", "nf_basis": "100g", "kcal": "20", "how": "save", "is_ingredient": "on"},
     )
     kimchi = Food.objects.get(name="Kimchi")
-    assert kimchi.kcal == 20 and not kimchi.is_estimate
-    assert recipe.ingredients.get(food=kimchi).grams == 50
-    logged_in.post(
-        url, {"name": "Chilli oil", "nf_basis": "100g", "nf_amount": "5", "how": "estimate"}
-    )
+    assert res.json()["pk"] == kimchi.pk and kimchi.is_ingredient and not kimchi.is_estimate
+    logged_in.post(url, {"name": "Chilli oil", "nf_basis": "100g", "how": "estimate"})
     oil = Food.objects.get(name="Chilli oil")
     assert oil.is_estimate and oil.kcal == 0
     assert "Chilli oil" in Entry.objects.latest("created_at").text  # queued for brigit
-    # A name that's already saved is refused.
-    logged_in.post(url, {"name": "rice", "nf_amount": "5", "how": "save"})
-    assert Food.objects.filter(key="rice").count() == 1
-    assert Meal.objects.count() == 2
 
 
 def test_find_meals_lists_a_saved_recipe_for_the_question(foods):
