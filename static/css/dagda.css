@@ -1075,7 +1075,8 @@ a.hx-chip:hover { color: var(--accent); }
 .hx-lamp.lamp-needs_input i { background: var(--ask); box-shadow: 0 0 6px var(--ask); }
 .hx-lamp.lamp-failed i, .hx-lamp.lamp-partial i { background: var(--error); box-shadow: 0 0 6px var(--error); }
 .hx-lamp.lamp-undone i, .hx-lamp.lamp-cancelled i { background: transparent; box-shadow: none; border: 2px solid var(--muted); }
-.hx-lamp.lamp-queued i, .hx-lamp.lamp-analysing i, .hx-lamp.lamp-processing i { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: blink 1s steps(1) infinite; }
+.hx-lamp.lamp-queued i { background: transparent; box-shadow: none; border: 2px solid var(--accent); }
+.hx-lamp.lamp-analysing i, .hx-lamp.lamp-processing i { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: blink 1s steps(1) infinite; }
 .hx-keys { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .hx-keys .confirm-key .btn { padding: 7px 12px; font-size: .78rem; }
 .hx-keys:has(.is-asking) .confirm-key:not(.is-asking) { display: none; }
