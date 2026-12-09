@@ -18,15 +18,16 @@ keep-at-least level and the last purchase. The proper Stock page comes in 8.6, m
     {% else %}
       <div class="lcd exl-table-wrap">
         <table class="wd-table fl-table st-table">
-          <thead><tr><th>item</th><th>left</th><th>keep</th><th>bought</th></tr></thead>
+          <thead><tr><th>item</th><th>left</th><th>keep</th><th><span class="th-long">runs out</span><span class="th-short" aria-hidden="true">out</span></th><th>bought</th></tr></thead>
           {% for group in groups %}
             <tbody>
-              <tr class="st-section"><th colspan="4">{{ group.name }}</th></tr>
+              <tr class="st-section"><th colspan="5">{{ group.name }}</th></tr>
               {% for row in group.rows %}
                 <tr id="item-{{ row.item.pk }}" data-filter-item="{{ row.item.name|lower }}"{% if row.low %} class="st-low"{% endif %}>
                   <td>{{ row.item.name }}</td>
                   <td title="{{ row.left_full }}">{% if row.out %}<b>out</b>{% else %}{{ row.left }}{% endif %}</td>
                   <td>{{ row.keep|default:"–" }}</td>
+                  <td>{% if row.runs_out %}{{ row.runs_out|date:"j M" }}{% else %}–{% endif %}{% if row.use_by %} <span class="fl-basis" title="Use by">use {{ row.use_by|date:"j M" }}</span>{% endif %}</td>
                   <td>{% if row.bought %}{{ row.bought|date:"j M" }}{% else %}–{% endif %}</td>
                 </tr>
               {% endfor %}

@@ -6,7 +6,8 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from trackers.stock import receipts, services
+from dagda import days
+from trackers.stock import forecast, receipts, services
 from trackers.stock.models import Move, Receipt, StockItem
 
 
@@ -15,6 +16,7 @@ def stock_list(request):
     when it was last bought; then the latest changes."""
     items = list(StockItem.objects.select_related("section").order_by("section__order", "name"))
     have = services.levels(items)
+    outlook = forecast.outlooks(days.today(), items)
     last_bought = dict(
         Move.objects.filter(kind=Move.Kind.BOUGHT)
         .order_by("item_id", "at")
@@ -31,6 +33,8 @@ def stock_list(request):
             "low": item.keep_at_least is not None and left < item.keep_at_least,
             "out": left <= 0,
             "bought": last_bought.get(item.pk),
+            "runs_out": outlook[item.pk].runs_out if left > 0 else None,
+            "use_by": outlook[item.pk].use_by,
         }
         name = item.section.name if item.section else "Other"
         if not groups or groups[-1]["name"] != name:

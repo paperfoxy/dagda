@@ -630,6 +630,15 @@ item or skips it (bag charges), and the line's name is saved so it skips brigit 
 time. Each receipt has its own page. Prices give a price per pack each time an item is
 bought (the price trend; the page shows it in 8.6, and budgeting reads it later).
 
+Forecasts are worked out in Python (`trackers/stock/forecast.py`). An item's use rate is
+what went in the last four weeks, counting a stock check that finds less as used, once
+it has a week of history; what's left divided by it gives the run-out date. Each
+purchase keeps a use-by date: one you typed ("use by Friday"), else the day bought plus
+the item's shelf life, which brigit estimates once for a new item (cooked portions: 3
+days). Uses take the oldest first, so the next use-by is the oldest still in stock. Food
+due within two days shows as "Use the … soon" on the Needs doing list, and past its date
+as "Check the …". No phone alerts for now.
+
 "Always keep 2 milk" sets a keep-at-least level; below it the item shows on the
 dashboard's Needs doing list (out of it: at the top). The list gathers what every
 tracker says needs doing (`Tracker.attention`); Phase 13 turns it into the board.
@@ -779,6 +788,7 @@ How the current versions were reached:
 | Stock | Phase 8 | Added: food and household things bought, used, thrown away and counted from typed text, as a ledger of moves; keep-at-least levels; shop sections; a plain list page; running low on the Needs doing list | 0.1.0 |
 | | Phase 8 | Meals and batch cooking move stock; cooked portions are stock items for their recipe | 0.2.0 |
 | | Phase 8 | Pasted receipts: Python reads the lines and logs the ones it knows, brigit does the rest and Dagda learns them; price per pack kept for a price trend | 0.3.0 |
+| | Phase 8 | Forecasts: use rate, run-out date, use-by from shelf life or a typed date; use soon and gone off on the Needs doing list | 0.4.0 |
 
 ## Layout
 

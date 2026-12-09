@@ -195,6 +195,9 @@ class Move(models.Model):
     price_pence = models.PositiveIntegerField(
         null=True, blank=True, help_text="What a purchase cost in all, when known."
     )
+    use_by = models.DateField(
+        null=True, blank=True, help_text="A purchase's use-by date, when typed."
+    )
     at = models.DateTimeField()
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
