@@ -1115,7 +1115,7 @@ def recipe_edit(request, pk: int):
     macros follow from those. Meals already logged keep their own copy."""
     recipe = get_object_or_404(Food, pk=pk, is_recipe=True)
     items = list(recipe.ingredients.select_related("food"))
-    errors = []
+    errors, add_errors = [], []
     if request.method == "POST":
 
         def number(name):
@@ -1141,16 +1141,10 @@ def recipe_edit(request, pk: int):
             if amount is None:
                 errors.append(f"{item.food.name}: give an amount or remove it")
             keep.append((item, amount))
-        new_food = request.POST.get("add_food")
-        new_amount = number("add_amount")
-        add = None
-        if new_food:
-            add = Food.objects.filter(pk=new_food).exclude(pk=recipe.pk).first()
-            if add is None or new_amount is None:
-                errors.append("New ingredient: pick a food and give an amount")
-        if not keep and add is None:
+        adds, add_errors = _read_ingredient_adds(request, recipe)
+        if not keep and not adds and not add_errors:
             errors.append("A recipe needs at least one ingredient")
-        if not errors:
+        if not errors and not add_errors:
             with transaction.atomic():
                 for item, amount in keep:
                     if item.grams is not None:
@@ -1160,8 +1154,8 @@ def recipe_edit(request, pk: int):
                     item.save()
                 kept = {item.pk for item, _ in keep}
                 recipe.ingredients.exclude(pk__in=kept).delete()
-                if add is not None:
-                    _add_ingredient(recipe, add, new_amount)
+                for food, amount in adds:
+                    _add_ingredient(recipe, food, amount)
                 recipe.recipe_servings = servings
                 recipe.cooked_grams = cooked
                 recipe.save()
@@ -1197,10 +1191,36 @@ def recipe_edit(request, pk: int):
             "whole": whole,
             "ring": ring(whole),
             "errors": errors,
-            "foods": Food.objects.filter(is_recipe=False).order_by("name"),
+            "add_errors": add_errors,
+            "picked": _picked(request) if request.method == "POST" else [],
             "times": len(services.dish_times(recipe)),
         },
     )
+
+
+def _read_ingredient_adds(request, recipe: Food) -> tuple[list[tuple[Food, float]], list[str]]:
+    """The recipe edit page's add rows: add_food-N (a food pk) and add_amount-N, as many
+    as were filled in. Rows with no food picked are skipped; a recipe can't hold itself."""
+    adds, errors = [], []
+    keys = [k for k in request.POST if k.startswith("add_food-") and k[9:].isdigit()]
+    for key in sorted(keys, key=lambda k: int(k[9:])):
+        pk = request.POST.get(key, "")
+        if not pk.isdigit():
+            continue
+        food = Food.objects.filter(pk=int(pk)).exclude(pk=recipe.pk).first()
+        if food is None:
+            errors.append("A picked food no longer exists.")
+            continue
+        raw = (request.POST.get("add_amount-" + key.removeprefix("add_food-")) or "").strip()
+        try:
+            amount = float(raw)
+        except ValueError:
+            amount = 0
+        if amount <= 0:
+            errors.append(f"{food.name}: give an amount.")
+            continue
+        adds.append((food, amount))
+    return adds, errors
 
 
 def _add_ingredient(recipe: Food, food: Food, amount: float) -> None:
@@ -1279,40 +1299,6 @@ def _queue_estimate(food: Food, user) -> None:
         "It is already saved with blank values, so replace them.",
         user=user,
     )
-
-
-@require_http_methods(["POST"])
-def recipe_add_food(request, pk: int):
-    """Create a new food from the recipe edit dialog and add it to the recipe."""
-    recipe = get_object_or_404(Food, pk=pk, is_recipe=True)
-    back = redirect("meals:recipe_edit", recipe.pk)
-    raw = (request.POST.get("nf_amount") or "").strip()
-    try:
-        amount = float(raw) if raw else None
-    except ValueError:
-        amount = None
-    if not amount or amount <= 0:
-        messages.error(request, "Give the new food a name and an amount in this recipe.")
-        return back
-    with transaction.atomic():
-        food, problem = _dialog_food(request)
-        if food is None:
-            messages.error(request, problem)
-            return back
-        per_serving = food.basis == Food.Basis.PER_SERVING
-        recipe.ingredients.create(
-            food=food,
-            grams=None if per_serving else amount,
-            servings=amount if per_serving else None,
-        )
-        services.recompute_recipe(recipe)
-        services.refresh_recipes_using(recipe)
-    if food.is_estimate:
-        _queue_estimate(food, request.user)
-        messages.success(request, f"Added {food.name}. brigit is estimating its values.")
-    else:
-        messages.success(request, f"Added {food.name}.")
-    return back
 
 
 @require_http_methods(["POST"])
