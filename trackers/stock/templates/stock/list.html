@@ -39,7 +39,25 @@ keep-at-least level and the last purchase. The proper Stock page comes in 8.6, m
   </div>
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="st-side" aria-expanded="false" aria-label="Latest changes"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
-  <aside class="split-side mv-side" id="st-side" aria-label="Latest changes">
+  <aside class="split-side mv-side" id="st-side" aria-label="Receipts and latest changes">
+    <section class="card sidepanel">
+      <h2>Paste a receipt</h2>
+      <form method="post" action="{% url 'stock:receipt_new' %}" class="st-receipt-form">
+        {% csrf_token %}
+        <label class="lcd st-receipt-text"><textarea name="text" rows="6" placeholder="Paste the receipt's text" aria-label="Receipt text" data-grow required></textarea></label>
+        <div class="st-receipt-row">
+          <label class="lcd st-receipt-shop"><input name="shop" list="st-shops" placeholder="Shop (optional)" aria-label="Shop"></label>
+          <datalist id="st-shops">{% for s in shops %}<option value="{{ s }}">{% endfor %}</datalist>
+          <button type="submit" class="key">Read it</button>
+        </div>
+      </form>
+      <p class="muted small">Lines Dagda has seen before are logged straight away; brigit sorts out the rest. A receipt pasted in the log box works too.</p>
+      {% if recent_receipts %}
+        <div class="lcd fl-side-lcd">
+          {% for r in recent_receipts %}<a class="fl-side-row" href="{{ r.get_absolute_url }}"><span>{{ r.shop|default:"Receipt" }}</span><span>{{ r.at|date:"j M" }}</span></a>{% endfor %}
+        </div>
+      {% endif %}
+    </section>
     <section class="card sidepanel">
       <h2>Latest changes</h2>
       {% if moves %}

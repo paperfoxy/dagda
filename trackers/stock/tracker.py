@@ -77,6 +77,9 @@ class PurchaseLine(BaseModel):
     section: str | None = Field(
         default=None, description="For a NEW item: its shop section, from the list"
     )
+    receipt_line: int | None = Field(
+        default=None, description="For a receipt: the line number it came from"
+    )
 
 
 class LogPurchaseArgs(WhenArgs):
@@ -140,6 +143,12 @@ class SetItemArgs(BaseModel):
     rename: str | None = Field(default=None, max_length=80)
 
 
+class SkipLinesArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    lines: list[int] = Field(min_length=1, description="Receipt line numbers that aren't stock")
+
+
 class FindStockArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -193,7 +202,20 @@ def _set_pack(item: StockItem, size: float | None, unit: str | None, label: str 
         item.save(update_fields=changed)
 
 
+def _receipt_line(ctx: ToolContext, number: int | None):
+    from trackers.stock.models import ReceiptLine
+
+    if number is None:
+        return None
+    line = ReceiptLine.objects.select_related("receipt").filter(pk=number).first()
+    if line is None or ctx.entry is None or line.receipt.entry_id != ctx.entry.pk:
+        raise StockError(f"Line {number} is not on this receipt.")
+    return line
+
+
 def _log_purchase(ctx: ToolContext, args: LogPurchaseArgs) -> ToolResult:
+    from trackers.stock import receipts
+
     for line in args.items:
         why = _guard(ctx, line.amount, line.pack_size, line.price)
         if why:
@@ -202,6 +224,9 @@ def _log_purchase(ctx: ToolContext, args: LogPurchaseArgs) -> ToolResult:
     done = []
     try:
         for line in args.items:
+            printed = _receipt_line(ctx, line.receipt_line)
+            if printed is not None:
+                at = printed.receipt.at
             item, new = services.get_or_make(
                 NewItem(line.name, line.kind, line.section, line.kept_in, line.unit)
             )
@@ -211,11 +236,17 @@ def _log_purchase(ctx: ToolContext, args: LogPurchaseArgs) -> ToolResult:
                 _set_pack(item, None, None, line.pack_label)
             if line.amount is not None:
                 amount = services.to_units(item, line.amount, line.unit)
+            elif printed is not None and printed.weight_g and item.unit == StockItem.Unit.GRAMS:
+                amount = printed.weight_g
             else:
-                amount = services.to_units(item, 1, "pack" if item.pack_size else "")
+                packs = printed.quantity if printed is not None else 1
+                amount = services.to_units(item, packs, "pack" if item.pack_size else "")
             product = services.product_for(item, line.brand, item.pack_size)
-            price = round(line.price * 100) if line.price is not None else None
-            services.add_move(
+            if line.price is not None:
+                price = round(line.price * 100)
+            else:
+                price = printed.price_pence if printed is not None else None
+            move = services.add_move(
                 item,
                 Move.Kind.BOUGHT,
                 amount,
@@ -224,12 +255,26 @@ def _log_purchase(ctx: ToolContext, args: LogPurchaseArgs) -> ToolResult:
                 product=product,
                 price_pence=price,
             )
+            if printed is not None:
+                receipts.learn(printed, move)
             done.append(
                 f"{services.fmt_amount(item, amount)} {item.name}" + (" (new)" if new else "")
             )
     except StockError as exc:
         return ToolResult(False, str(exc) + (f" Saved so far: {', '.join(done)}." if done else ""))
     return ToolResult(True, "Bought " + "; ".join(done) + ".")
+
+
+def _skip_lines(ctx: ToolContext, args: SkipLinesArgs) -> ToolResult:
+    from trackers.stock import receipts
+
+    try:
+        lines = [_receipt_line(ctx, n) for n in args.lines]
+    except StockError as exc:
+        return ToolResult(False, str(exc))
+    for line in lines:
+        receipts.skip(line)
+    return ToolResult(True, "Skipped: " + "; ".join(line.text for line in lines) + ".")
 
 
 def _log_use(ctx: ToolContext, args: LogUseArgs) -> ToolResult:
@@ -372,7 +417,7 @@ def _delete_move(ctx: ToolContext, args: MoveIdArgs) -> ToolResult:
 class StockTracker(Tracker):
     slug = "stock"
     name = "Stock"
-    version = "0.2.0"
+    version = "0.3.0"
     icon = "package"
     menu_url = "stock:list"
     dashboard_order = 70
@@ -403,6 +448,10 @@ bin bags"): set_stock. A number goes in amount; a rough word goes in rough.
 - "Always keep 2 milk", "keep a spare pack of batteries": set_item keep_at_least.
 - A pack size the person gave ("the big 2 l bottles") goes in pack_size and pack_unit.
 - When a tool says an item has no pack size, call ask_user how much one pack holds.
+- A receipt: each line's name is as printed ("TESCO SS MILK 2.272L"). Log it as the \
+generic item ("semi-skimmed milk") with receipt_line, its brand and pack size if the \
+line shows them. The line's quantity, weight and price are used for you: leave \
+amount and price out unless the line needs more (a 4-pack: amount 4, unit item).
 - To correct something, call find_moves, then delete_move, then log it again."""
 
     def tools(self) -> list[Tool]:
@@ -429,6 +478,12 @@ bin bags"): set_stock. A number goes in amount; a rough word goes in rough.
                 _set_item,
             ),
             Tool("delete_move", "Delete one stock change, by id.", MoveIdArgs, _delete_move),
+            Tool(
+                "skip_receipt_lines",
+                "Mark receipt lines that aren't stock (bag charges, deposits, services).",
+                SkipLinesArgs,
+                _skip_lines,
+            ),
             Tool(
                 "find_stock",
                 "List stock items with what's left and their ids.",

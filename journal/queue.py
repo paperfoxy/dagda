@@ -29,6 +29,12 @@ FINISH_FIELDS = ["status", "error", "locked_until", "finished_at", "updated_at"]
 
 
 def enqueue_entry(text: str, *, source: str = Entry.Source.WEB, user=None, device=None) -> Entry:
+    if source in (Entry.Source.WEB, Entry.Source.API):
+        from trackers.stock import receipts
+
+        # A pasted receipt skips the analyse step: Python reads its lines (Phase 8.3).
+        if receipts.looks_like_receipt(text):
+            return receipts.take(text, user=user).entry
     with transaction.atomic():
         entry = Entry.objects.create(text=text, source=source, user=user, device=device)
         Job.objects.create(entry=entry, kind=Job.Kind.ANALYSE, status=Job.Status.QUEUED)
