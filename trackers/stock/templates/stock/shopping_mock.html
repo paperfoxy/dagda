@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% load meals_extras %}
+{% block title %}Shopping · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'stock:list' as u %}{% include "includes/back.html" with url=u label="Stock" %}{% endblock %}
+{% block content %}
+{% comment %}
+MOCK for Ben (Phase 8.5). ?v=a LCD checklist, ?v=b till roll, ?v=c two trays; ?step=finish
+is the Finish shop step (the same for all three). Ticks here fill the basket and log
+nothing; Finish shop puts the basket and the receipt together.
+{% endcomment %}
+<div class="mockbar"><b>Mock</b>
+  {% for key, label in variants %}<a class="fl-key{% if v == key and not step %} is-down{% endif %}" href="?v={{ key }}">{{ key|upper }} · {{ label }}</a>{% endfor %}
+  <a class="fl-key{% if step %} is-down{% endif %}" href="?v={{ v }}&step=finish">Finish shop</a>
+</div>
+
+{% if step == "finish" %}
+{# ---------------------------------------------------------------- Finish shop step #}
+<div class="shp-finish">
+  <section class="card"><div class="panel">
+    <div class="fl-titlerow"><h1 class="day-title">Finish shop <span class="muted small">{{ basket|length }} in the basket</span></h1></div>
+    <ol class="shp-steps"><li class="is-done">Basket</li><li class="is-on">Receipt</li><li>Check</li></ol>
+    <div class="shp-finish-grid">
+      <div>
+        <h2 class="shp-h">In the basket</h2>
+        <div class="lcd shp-basket-lcd">
+          {% for row in basket %}<div class="shp-brow"><span>{{ row.item.name }}</span><span>{{ row.buy_text }}</span></div>{% endfor %}
+        </div>
+      </div>
+      <div>
+        <h2 class="shp-h">Receipt <span class="muted small">optional</span></h2>
+        <label class="lcd shp-paste"><textarea rows="8" aria-label="Receipt text">TESCO Stores Ltd
+SEMI SKIMMED MILK 2.272L   £1.65
+WHOLEMEAL LOAF 800G        £1.15
+TOILET TISSUE 9PK          £4.50
+DARK CHOC 100G             £1.10
+TOTAL                      £8.40</textarea></label>
+        <div class="shp-finish-keys"><a class="fl-key" href="#">Read it</a><a class="fl-key shp-ghost" href="#">No receipt</a></div>
+      </div>
+    </div>
+    <h2 class="shp-h">What gets logged</h2>
+    <div class="lcd exl-table-wrap">
+      <table class="wd-table fl-table shp-check">
+        <thead><tr><th>bought</th><th>from</th><th>receipt line</th><th>£</th></tr></thead>
+        <tbody>
+          {% for line, price, item, how in receipt_check %}
+            <tr class="{% if 'only' in how %}is-extra{% elif 'not on' in how %}is-tick{% endif %}"><td>{{ item }}</td><td><span class="shp-how">{{ how }}</span></td><td>{{ line|default:"–" }}</td><td>{{ price|default:"–" }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">Each thing counts once: a ticked item that's also on the receipt is one purchase, with the receipt's price and pack. Ticked but not on the receipt: logged as ticked. On the receipt but not ticked: added too.</p>
+    <div class="shp-finish-keys shp-end"><a class="fl-key shp-go" href="#"><i class="ph ph-check" aria-hidden="true"></i> Save the shop</a></div>
+  </div></section>
+</div>
+
+{% elif v == "a" %}
+{# ---------------------------------------------------------------- A: LCD checklist #}
+<div class="split-layout mv fl shp-a">
+  <div class="split-main">
+  <section class="card mealcard-full"><div class="panel">
+    <div class="fl-titlerow"><h1 class="day-title">Shopping <span class="muted small">{{ count }} to get</span></h1>
+      <div class="shp-cover" title="Put things on the list that run out within this many days">
+        <span class="shp-cover-l">cover</span><a class="fl-key shp-step" href="?v=a&cover={{ cover|add:'-1' }}">−</a>
+        <span class="lcd shp-cover-lcd">{% include "includes/sevenseg.html" with digits=cover|segdigits:1 cls="shp-seg" %}<small>days</small></span>
+        <a class="fl-key shp-step" href="?v=a&cover={{ cover|add:'1' }}">+</a></div>
+    </div>
+    <div class="lcd shp-a-lcd">
+      {% for group in groups %}
+        <div class="shp-sec">{{ group.name }}</div>
+        {% for row in group.rows %}
+          <label class="shp-row{% if row.ticked %} is-ticked{% endif %}{% if row.urgent %} is-urgent{% endif %}">
+            <input type="checkbox"{% if row.ticked %} checked{% endif %}><span class="shp-tick" aria-hidden="true"><i class="ph ph-check"></i></span>
+            <span class="shp-name">{{ row.item.name }}</span>
+            <span class="shp-buy">{{ row.buy_text }}</span>
+            <span class="shp-why">{{ row.reason }}</span>
+          </label>
+        {% endfor %}
+      {% endfor %}
+    </div>
+    <div class="shp-addrow"><label class="fl-search lcd"><i class="ph ph-plus" aria-hidden="true"></i><input placeholder="Add something" aria-label="Add something"></label></div>
+  </div></section>
+  <div class="shp-basketbar"><span class="shp-bcount"><i class="ph ph-basket" aria-hidden="true"></i> {{ basket|length }} in the basket</span><a class="fl-key shp-go" href="?v=a&step=finish">Finish shop</a></div>
+  </div>
+  <aside class="split-side mv-side" aria-label="Keep levels">
+    <section class="card sidepanel">
+      <h2>Keep levels <span class="muted small">suggested</span></h2>
+      <div class="lcd fl-side-lcd">
+        {% for name, keep, why in suggest %}<div class="shp-sug"><span><b>{{ name }}</b><small>{{ why }}</small></span><span class="shp-sugk"><a class="fl-key shp-step" href="#">−</a><b>{{ keep }}</b><a class="fl-key shp-step" href="#">+</a><a class="fl-key" href="#">Keep</a></span></div>{% endfor %}
+      </div>
+      <p class="muted small">After three weeks of use Dagda suggests a level. Every row's amount and level can be changed by tapping it.</p>
+    </section>
+  </aside>
+</div>
+
+{% elif v == "b" %}
+{# ---------------------------------------------------------------- B: till roll #}
+<div class="split-layout mv fl shp-b">
+  <div class="split-main">
+  <section class="card mealcard-full"><div class="panel">
+    <div class="fl-titlerow"><h1 class="day-title">Shopping <span class="muted small">{{ count }} to get</span></h1>
+      <div class="shp-cover"><span class="shp-cover-l">cover</span><a class="fl-key shp-step" href="?v=b&cover={{ cover|add:'-1' }}">−</a><span class="lcd shp-cover-lcd">{% include "includes/sevenseg.html" with digits=cover|segdigits:1 cls="shp-seg" %}<small>days</small></span><a class="fl-key shp-step" href="?v=b&cover={{ cover|add:'1' }}">+</a></div>
+    </div>
+    <div class="shp-printer"><span class="shp-slot" aria-hidden="true"></span>
+      <div class="shp-roll">
+        <div class="shp-rhead">DAGDA · SHOPPING<br>{% now "D j M H:i" %}</div>
+        {% for group in groups %}
+          <div class="shp-rsec">— {{ group.name|upper }} —</div>
+          {% for row in group.rows %}
+            <label class="shp-rline{% if row.ticked %} is-ticked{% endif %}">
+              <input type="checkbox"{% if row.ticked %} checked{% endif %}>
+              <span class="shp-rname">{{ row.item.name|upper }}</span><span class="shp-rdots"></span><span class="shp-rbuy">{{ row.buy_text|upper }}</span>
+              <span class="shp-rwhy">{{ row.reason }}</span>
+              <span class="shp-mark" aria-hidden="true">got</span>
+            </label>
+          {% endfor %}
+        {% endfor %}
+        <div class="shp-rfoot">{{ count }} ITEMS · {{ basket|length }} GOT</div>
+      </div>
+    </div>
+  </div></section>
+  <div class="shp-basketbar"><span class="shp-bcount"><i class="ph ph-basket" aria-hidden="true"></i> {{ basket|length }} got</span><a class="fl-key shp-go" href="?v=b&step=finish">Finish shop</a></div>
+  </div>
+  <aside class="split-side mv-side" aria-label="Add and keep levels">
+    <section class="card sidepanel">
+      <h2>Add to the list</h2>
+      <label class="fl-search lcd"><i class="ph ph-plus" aria-hidden="true"></i><input placeholder="Add something" aria-label="Add something"></label>
+    </section>
+    <section class="card sidepanel">
+      <h2>Keep levels <span class="muted small">suggested</span></h2>
+      <div class="lcd fl-side-lcd">
+        {% for name, keep, why in suggest %}<div class="shp-sug"><span><b>{{ name }}</b><small>{{ why }}</small></span><span class="shp-sugk"><b>{{ keep }}</b><a class="fl-key" href="#">Keep</a></span></div>{% endfor %}
+      </div>
+    </section>
+  </aside>
+</div>
+
+{% else %}
+{# ---------------------------------------------------------------- C: two trays #}
+<div class="shp-c">
+  <section class="card"><div class="panel">
+    <div class="fl-titlerow"><h1 class="day-title">Shopping <span class="muted small">{{ count }} to get</span></h1>
+      <div class="shp-cover"><span class="shp-cover-l">cover</span><a class="fl-key shp-step" href="?v=c&cover={{ cover|add:'-1' }}">−</a><span class="lcd shp-cover-lcd">{% include "includes/sevenseg.html" with digits=cover|segdigits:1 cls="shp-seg" %}<small>days</small></span><a class="fl-key shp-step" href="?v=c&cover={{ cover|add:'1' }}">+</a></div>
+    </div>
+    <div class="shp-trays">
+      <div class="shp-tray">
+        <h2 class="shp-h">To get</h2>
+        <div class="shp-keytray">
+          {% for group in groups %}{% if group.open %}
+            <div class="shp-ksec">{{ group.name }}</div>
+            <div class="shp-kset">
+            {% for row in group.rows %}{% if not row.ticked %}
+              <button type="button" class="shp-k{% if row.urgent %} is-urgent{% endif %}"><span class="shp-kname">{{ row.item.name }}</span><span class="shp-kbuy">{{ row.buy_text }}</span><span class="shp-kwhy">{{ row.reason }}</span></button>
+            {% endif %}{% endfor %}
+            </div>
+          {% endif %}{% endfor %}
+        </div>
+        <div class="shp-addrow"><label class="fl-search lcd"><i class="ph ph-plus" aria-hidden="true"></i><input placeholder="Add something" aria-label="Add something"></label></div>
+      </div>
+      <div class="shp-tray shp-basket">
+        <h2 class="shp-h"><i class="ph ph-basket" aria-hidden="true"></i> Basket <span class="muted small">{{ basket|length }}</span></h2>
+        <div class="lcd shp-basket-lcd">
+          {% for row in basket %}<div class="shp-brow"><span>{{ row.item.name }}</span><span>{{ row.buy_text }}</span></div>{% endfor %}
+        </div>
+        <p class="muted small">Tap a key to drop it in the basket; tap it here to take it back out.</p>
+        <a class="fl-key shp-go" href="?v=c&step=finish">Finish shop</a>
+      </div>
+    </div>
+  </div></section>
+</div>
+{% endif %}
+{% endblock %}
