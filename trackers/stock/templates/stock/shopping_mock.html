@@ -135,6 +135,86 @@ TOTAL                      £8.40</textarea></label>
   </aside>
 </div>
 
+{% elif v == "d" %}
+{# ---------------------------------------------------------------- D: split-flap board #}
+<div class="shp-d">
+  <section class="card"><div class="panel">
+    <div class="fl-titlerow"><h1 class="day-title">Shopping <span class="muted small">{{ count }} to get</span></h1><div class="shp-cover"><span class="shp-cover-l">cover</span><a class="fl-key shp-step" href="?v={{ v }}&cover={{ cover|add:'-1' }}">−</a><span class="lcd shp-cover-lcd">{% include "includes/sevenseg.html" with digits=cover|segdigits:1 cls="shp-seg" %}<small>days</small></span><a class="fl-key shp-step" href="?v={{ v }}&cover={{ cover|add:'1' }}">+</a></div></div>
+    <div class="shp-board">
+      <div class="shp-bhead"><span>ITEM</span><span>QTY</span><span>STATUS</span></div>
+      {% for group in groups %}
+        <div class="shp-bsec">{{ group.name|upper }}</div>
+        {% for row in group.rows %}
+          <label class="shp-flaprow{% if row.ticked %} is-ticked{% endif %}{% if row.urgent %} is-urgent{% endif %}">
+            <input type="checkbox"{% if row.ticked %} checked{% endif %}>
+            <span class="shp-flaps">{% for ch in row.item.name|upper|slice:":16"|make_list %}<i>{{ ch }}</i>{% endfor %}</span>
+            <span class="shp-flaps shp-fq">{% for ch in row.buy_text|upper|slice:":7"|make_list %}<i>{{ ch }}</i>{% endfor %}</span>
+            <span class="shp-fstat">{% if row.ticked %}GOT{% elif row.urgent %}OUT{% else %}{{ row.reason|upper|slice:":12" }}{% endif %}</span>
+          </label>
+        {% endfor %}
+      {% endfor %}
+    </div>
+    <div class="shp-addrow"><label class="fl-search lcd"><i class="ph ph-plus" aria-hidden="true"></i><input placeholder="Add something" aria-label="Add something"></label></div>
+  </div></section>
+  <div class="shp-basketbar"><span class="shp-bcount"><i class="ph ph-basket" aria-hidden="true"></i> {{ basket|length }} got</span><a class="fl-key shp-go" href="?v=d&step=finish">Finish shop</a></div>
+</div>
+
+{% elif v == "e" %}
+{# ---------------------------------------------------------------- E: embossed label strips #}
+<div class="split-layout mv fl shp-e">
+  <div class="split-main">
+  <section class="card mealcard-full"><div class="panel">
+    <div class="fl-titlerow"><h1 class="day-title">Shopping <span class="muted small">{{ count }} to get</span></h1><div class="shp-cover"><span class="shp-cover-l">cover</span><a class="fl-key shp-step" href="?v={{ v }}&cover={{ cover|add:'-1' }}">−</a><span class="lcd shp-cover-lcd">{% include "includes/sevenseg.html" with digits=cover|segdigits:1 cls="shp-seg" %}<small>days</small></span><a class="fl-key shp-step" href="?v={{ v }}&cover={{ cover|add:'1' }}">+</a></div></div>
+    <div class="shp-strips">
+      {% for group in groups %}
+        <div class="shp-ssec">{{ group.name }}</div>
+        {% for row in group.rows %}
+          <label class="shp-strip shp-tape{{ forloop.counter0|divisibleby:2|yesno:'1,2' }}{% if row.ticked %} is-ticked{% endif %}{% if row.urgent %} is-urgent{% endif %}" style="--tilt: {% cycle '-.6deg' '.4deg' '-.2deg' '.7deg' %}">
+            <input type="checkbox"{% if row.ticked %} checked{% endif %}>
+            <span class="shp-emb">{{ row.item.name|upper }}</span><span class="shp-emb shp-embq">{{ row.buy_text|upper }}</span>
+            <span class="shp-swhy">{{ row.reason }}</span>
+          </label>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div></section>
+  <div class="shp-basketbar"><span class="shp-bcount"><i class="ph ph-basket" aria-hidden="true"></i> {{ basket|length }} peeled off</span><a class="fl-key shp-go" href="?v=e&step=finish">Finish shop</a></div>
+  </div>
+  <aside class="split-side mv-side" aria-label="Add">
+    <section class="card sidepanel">
+      <h2>Punch a new label</h2>
+      <div class="shp-dial" aria-hidden="true">{% for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" %}<i>{{ ch }}</i>{% endfor %}</div>
+      <label class="fl-search lcd"><i class="ph ph-plus" aria-hidden="true"></i><input placeholder="Add something" aria-label="Add something"></label>
+    </section>
+  </aside>
+</div>
+
+{% elif v == "f" %}
+{# ---------------------------------------------------------------- F: card file #}
+<div class="shp-f">
+  <section class="card"><div class="panel">
+    <div class="fl-titlerow"><h1 class="day-title">Shopping <span class="muted small">{{ count }} to get</span></h1><div class="shp-cover"><span class="shp-cover-l">cover</span><a class="fl-key shp-step" href="?v={{ v }}&cover={{ cover|add:'-1' }}">−</a><span class="lcd shp-cover-lcd">{% include "includes/sevenseg.html" with digits=cover|segdigits:1 cls="shp-seg" %}<small>days</small></span><a class="fl-key shp-step" href="?v={{ v }}&cover={{ cover|add:'1' }}">+</a></div></div>
+    <div class="shp-file">
+      {% for group in groups %}
+        <div class="shp-drawer">
+          <div class="shp-divider"><span>{{ group.name }}</span></div>
+          {% for row in group.rows %}
+            <label class="shp-card{% if row.ticked %} is-ticked{% endif %}{% if row.urgent %} is-urgent{% endif %}">
+              <input type="checkbox"{% if row.ticked %} checked{% endif %}>
+              <span class="shp-cname">{{ row.item.name }}</span>
+              <span class="shp-cbuy">{{ row.buy_text }}</span>
+              <span class="shp-cwhy">{{ row.reason }}</span>
+              <span class="shp-stamp" aria-hidden="true">GOT</span>
+            </label>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="shp-addrow"><label class="fl-search lcd"><i class="ph ph-plus" aria-hidden="true"></i><input placeholder="Add something" aria-label="Add something"></label></div>
+  </div></section>
+  <div class="shp-basketbar"><span class="shp-bcount"><i class="ph ph-basket" aria-hidden="true"></i> {{ basket|length }} stamped</span><a class="fl-key shp-go" href="?v=f&step=finish">Finish shop</a></div>
+</div>
+
 {% else %}
 {# ---------------------------------------------------------------- C: two trays #}
 <div class="shp-c">

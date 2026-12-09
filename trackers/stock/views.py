@@ -84,7 +84,9 @@ def shopping_mock(request):
 
     from trackers.stock import shopping
 
-    variant = request.GET.get("v") if request.GET.get("v") in ("a", "b", "c") else "a"
+    variant = (
+        request.GET.get("v") if request.GET.get("v") in ("a", "b", "c", "d", "e", "f") else "a"
+    )
     cover = int(request.GET.get("cover") or shopping.COVER_DAYS)
     rows = shopping.needs(days.today(), cover)
     extra = [
@@ -138,7 +140,14 @@ def shopping_mock(request):
         "stock/shopping_mock.html",
         {
             "v": variant,
-            "variants": [("a", "LCD checklist"), ("b", "Till roll"), ("c", "Two trays")],
+            "variants": [
+                ("a", "LCD checklist"),
+                ("b", "Till roll"),
+                ("c", "Two trays"),
+                ("d", "Flap board"),
+                ("e", "Label strips"),
+                ("f", "Card file"),
+            ],
             "step": request.GET.get("step", ""),
             "groups": groups,
             "count": len(rows),
