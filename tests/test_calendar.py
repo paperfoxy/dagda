@@ -830,3 +830,30 @@ def test_dashboard_card_lays_clashes_side_by_side(logged_in, user):
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert page.count('class="cld-row') == 10 and page.count("cld-row is-clash") == 1
     assert "Call mum" in page and ">E8<" in page and ">E9<" not in page  # a token can hold E9
+
+
+def test_saving_or_deleting_in_the_drawer_goes_back_to_the_view_it_was_opened_over(logged_in):
+    # Ben, 9 Dec: edit on the month and land back on the same month, not the event's week
+    e = _dentist()
+    agenda = reverse("calendar:agenda")
+    month = f"http://testserver{agenda}?month=2027-01&did=1&event={e.pk}"
+    data = {
+        "title": "Dentist",
+        "kind": "appointment",
+        "date": "2026-12-10",
+        "start": "09:00",
+        "end": "09:30",
+    }
+    saved = logged_in.post(
+        reverse("calendar:event_edit", args=[e.pk]) + "?drawer=1", data, HTTP_REFERER=month
+    )
+    assert saved.status_code == 302 and saved.url == f"{agenda}?month=2027-01&did=1"
+    # a page somewhere else, or another site, doesn't count: the event's week
+    other = logged_in.post(
+        reverse("calendar:event_edit", args=[e.pk]) + "?drawer=1",
+        data,
+        HTTP_REFERER="https://evil.example/calendar/?month=2027-01",
+    )
+    assert other.url.endswith("?week=2026-12-10")
+    gone = logged_in.post(reverse("calendar:event_delete", args=[e.pk]), HTTP_REFERER=month)
+    assert gone.url == f"{agenda}?month=2027-01&did=1"
