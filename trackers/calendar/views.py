@@ -35,10 +35,16 @@ def _return_to(request, day: date) -> str:
     same dates, What I did / 24h as they were) the drawer was opened over (Ben, 9 Dec). From
     anywhere else, the week the event is in."""
     ref = request.META.get("HTTP_REFERER", "")
-    if ref and url_has_allowed_host_and_scheme(ref, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+    if ref and url_has_allowed_host_and_scheme(
+        ref, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
         u = urlsplit(ref)
         if u.path == reverse("calendar:agenda"):
-            q = [(k, v) for k, v in parse_qsl(u.query, keep_blank_values=True) if k not in ("drawer", "event")]
+            q = [
+                (k, v)
+                for k, v in parse_qsl(u.query, keep_blank_values=True)
+                if k not in ("drawer", "event")
+            ]
             return u.path + (f"?{urlencode(q)}" if q else "")
     return week_url(day)
 
