@@ -142,9 +142,23 @@ def _amount(saved: ReceiptName, line: ReceiptLine) -> float:
 
 
 @transaction.atomic
-def take(text: str, *, user=None, shop: str = "", at=None, source: str = "web"):
+def take(
+    text: str,
+    *,
+    user=None,
+    shop: str = "",
+    at=None,
+    source: str = "web",
+    pairs: dict | None = None,
+    skips: set | None = None,
+):
     """Read a pasted receipt: an entry for it, known lines logged now, and one stock task
-    for brigit with the rest. Returns the Receipt."""
+    for brigit with the rest. Returns the Receipt.
+
+    From Finish shop, `pairs` maps a new line's place (0 = first item line) to the
+    basket tick it is, so it's logged as that item and learned; `skips` are places
+    marked "not stock"."""
+    pairs, skips = pairs or {}, skips or set()
     from journal.models import Entry, Job
 
     at = at or timezone.now()
@@ -152,7 +166,7 @@ def take(text: str, *, user=None, shop: str = "", at=None, source: str = "web"):
     entry = Entry.objects.create(text=text, source=Entry.Source.RECEIPT, user=user)
     receipt = Receipt.objects.create(shop=shop, at=at, text=text, entry=entry)
     unknown = []
-    for parsed in parse(text):
+    for place, parsed in enumerate(parse(text)):
         line = ReceiptLine.objects.create(
             receipt=receipt,
             text=parsed.text[:120],
@@ -162,7 +176,19 @@ def take(text: str, *, user=None, shop: str = "", at=None, source: str = "web"):
             price_pence=parsed.price_pence,
         )
         saved = name_for(shop, line.key)
-        if saved is None:
+        if saved is None and place in skips:
+            skip(line)
+        elif saved is None and place in pairs and pairs[place].item is not None:
+            tick = pairs[place]
+            if line.weight_g and tick.item.unit == "g":
+                amount = line.weight_g
+            else:
+                amount = tick.amount or (tick.item.pack_size or 1) * line.quantity
+            move = services.add_move(
+                tick.item, Move.Kind.BOUGHT, amount, at, entry=entry, price_pence=line.price_pence
+            )
+            learn(line, move)
+        elif saved is None:
             unknown.append(line)
         elif saved.skip or saved.item is None:
             line.status = ReceiptLine.Status.SKIPPED

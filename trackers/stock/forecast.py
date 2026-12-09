@@ -29,6 +29,7 @@ class Outlook:
     runs_out: date | None = None
     use_by: date | None = None  # the oldest lot still in stock
     lots: list = field(default_factory=list)  # [amount, use_by or None], oldest first
+    days_seen: int = 0  # days since its first move
 
     @property
     def per_week(self) -> float | None:
@@ -93,6 +94,7 @@ def outlooks(today: date, items=None) -> dict[int, Outlook]:
     for item_id, o in found.items():
         o.have = round(o.have, 3)
         if item_id in first:
+            o.days_seen = int((end - first[item_id]).total_seconds() // 86400)
             span = (end - max(first[item_id], window_start)).total_seconds() / 86400
             if span >= MIN_HISTORY_DAYS and used.get(item_id):
                 o.per_day = used[item_id] / span

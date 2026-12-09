@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Finish shop · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'stock:shopping' as u %}{% include "includes/back.html" with url=u label="Shopping" %}{% endblock %}
+{% block content %}
+{% comment %}
+Finish shop (Phase 8.5): the basket and the receipt logged together, each thing once.
+"Read it" shows what will be logged, with a pairing choice for receipt lines Dagda
+hasn't seen before; "Save the shop" logs it (stock.trips.finish).
+{% endcomment %}
+<div class="shp-finish">
+  <section class="card"><div class="panel">
+    <div class="fl-titlerow"><h1 class="day-title">Finish shop <span class="muted small">{{ ticks|length }} in the basket</span></h1></div>
+    <ol class="shp-steps"><li class="is-done">Basket</li><li class="{% if read %}is-done{% else %}is-on{% endif %}">Receipt</li><li class="{% if read %}is-on{% endif %}">Check</li></ol>
+    <form method="post">{% csrf_token %}
+    <div class="shp-finish-grid">
+      <div>
+        <h2 class="shp-h">In the basket</h2>
+        <div class="lcd shp-basket-lcd">
+          {% for tick in ticks %}<div class="shp-brow"><span>{{ tick.name }}</span><span>{{ tick.amount_text }}</span></div>
+          {% empty %}<div class="shp-brow"><span>Nothing ticked</span></div>{% endfor %}
+        </div>
+      </div>
+      <div>
+        <h2 class="shp-h">Receipt <span class="muted small">optional</span></h2>
+        <label class="lcd shp-paste"><textarea name="text" rows="8" placeholder="Paste the receipt's text" aria-label="Receipt text" data-grow>{{ text }}</textarea></label>
+        <div class="shp-finish-keys"><button type="submit" name="action" value="read" class="fl-key">Read it</button>{% if not read %}<button type="submit" name="action" value="save" class="fl-key shp-go" formnovalidate>No receipt: save</button>{% endif %}</div>
+      </div>
+    </div>
+    {% if read %}
+      <h2 class="shp-h">What gets logged</h2>
+      <div class="lcd exl-table-wrap">
+        <table class="wd-table fl-table shp-check">
+          <thead><tr><th>receipt line</th><th>£</th><th>is</th></tr></thead>
+          <tbody>
+            {% for line in plan.lines %}
+              <tr class="{% if line.skip %}is-skip{% elif line.item and not line.tick %}is-extra{% elif not line.known %}is-new{% endif %}">
+                <td>{{ line.text }}</td><td>{{ line.price_text|default:"–" }}</td>
+                <td>{% if line.known %}{% if line.item %}{{ line.item.name }} {% endif %}<span class="shp-how">{{ line.how }}</span>
+                  {% else %}<label class="lcd shp-pick"><select name="line_{{ line.place }}" aria-label="What {{ line.text }} is">
+                    <option value="brigit">new: brigit reads it</option>
+                    {% for tick in stocked %}<option value="{{ tick.pk }}"{% if line.tick == tick %} selected{% endif %}>{{ tick.name }} (ticked)</option>{% endfor %}
+                    <option value="skip">not stock (bag, deposit)</option>
+                  </select></label>{% endif %}</td>
+              </tr>
+            {% endfor %}
+            {% for tick in plan.left %}
+              <tr class="is-tick"><td>–</td><td>–</td><td>{{ tick.name }} <span class="shp-how">ticked, not on the receipt</span></td></tr>
+            {% endfor %}
+            {% for tick in plan.loose %}
+              <tr class="is-skip"><td>–</td><td>–</td><td>{{ tick.name }} <span class="shp-how">ticked off, not kept in stock</span></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small">Each thing counts once. A receipt line that is a ticked thing is one purchase, at the receipt's price. A new line you pair with a ticked thing is learned for next time. Ticked things the receipt doesn't have are logged as ticked; receipt lines nothing was ticked for are added too.</p>
+      <div class="shp-finish-keys shp-end"><button type="submit" name="action" value="save" class="fl-key shp-go"><i class="ph ph-check" aria-hidden="true"></i> Save the shop</button></div>
+    {% endif %}
+    </form>
+  </div></section>
+</div>
+{% endblock %}

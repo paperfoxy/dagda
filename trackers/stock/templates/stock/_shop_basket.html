@@ -1,0 +1,4 @@
+<div class="shp-basketbar" id="shp-basket"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <span class="shp-bcount"><i class="ph ph-basket" aria-hidden="true"></i> {{ basket|length }} in the basket</span>
+  <a class="fl-key shp-go{% if not basket %} is-off{% endif %}" href="{% url 'stock:shopping_finish' %}">Finish shop</a>
+</div>

@@ -1,0 +1,22 @@
+<div class="shp-card{% if row.tick %} is-ticked{% endif %}{% if row.urgent %} is-urgent{% endif %}" id="card-{{ row.key }}">
+  <form method="post" action="{% url 'stock:shopping_tick' row.key %}" hx-post="{% url 'stock:shopping_tick' row.key %}" hx-target="#card-{{ row.key }}" hx-swap="outerHTML" class="shp-cform">
+    {% csrf_token %}{% if levels %}<input type="hidden" name="levels" value="1">{% endif %}
+    <button type="submit" class="shp-cbtn" aria-pressed="{% if row.tick %}true{% else %}false{% endif %}">
+      <span class="shp-cname">{{ row.name }}</span>
+      <span class="shp-cbuy">{{ row.buy_text }}</span>
+      <span class="shp-cwhy">{{ row.reason }}</span>
+      <span class="shp-stamp" aria-hidden="true">GOT</span>
+    </button>
+  </form>
+  {% if levels and row.item %}
+    <div class="shp-clevel"><span>keep</span>
+      <form method="post" action="{% url 'stock:shopping_level' row.item.pk %}">{% csrf_token %}<input type="hidden" name="dir" value="down"><button type="submit" class="fl-key shp-step" aria-label="Keep less {{ row.name }}">−</button></form>
+      <b>{{ row.keep_text }}</b>
+      <form method="post" action="{% url 'stock:shopping_level' row.item.pk %}">{% csrf_token %}<input type="hidden" name="dir" value="up"><button type="submit" class="fl-key shp-step" aria-label="Keep more {{ row.name }}">+</button></form>
+    </div>
+  {% endif %}
+  {% if row.add and not row.tick %}
+    <form method="post" action="{% url 'stock:shopping_remove' row.add.pk %}" class="shp-cdel">{% csrf_token %}{% if levels %}<input type="hidden" name="levels" value="1">{% endif %}<button type="submit" aria-label="Take {{ row.name }} off the list" title="Take off the list"><i class="ph ph-x" aria-hidden="true"></i></button></form>
+  {% endif %}
+</div>
+{% if oob_basket %}{% include "stock/_shop_basket.html" with oob=1 %}{% endif %}
