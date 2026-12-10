@@ -248,6 +248,7 @@ def add_move(
     entry=None,
     product: Product | None = None,
     price_pence: int | None = None,
+    use_by=None,
 ) -> Move:
     return Move.objects.create(
         item=item,
@@ -255,6 +256,7 @@ def add_move(
         kind=kind,
         amount=max(0.0, amount),
         price_pence=price_pence,
+        use_by=use_by,
         at=at,
         user=entry.user if entry is not None else None,
         source_entry=entry if entry is not None and entry.pk else None,

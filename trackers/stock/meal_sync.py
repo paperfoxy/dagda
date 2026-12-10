@@ -23,6 +23,7 @@ from trackers.stock import services
 from trackers.stock.models import Batch, Move, StockItem
 
 PORTION = "portion"
+FRIDGE_DAYS = 3  # cooked portions keep about three days in the fridge
 
 
 def enabled() -> bool:
@@ -109,6 +110,7 @@ def batch_item(recipe) -> StockItem:
         unit=StockItem.Unit.COUNT,
         pack_label=PORTION,
         food=recipe,
+        shelf_days=FRIDGE_DAYS,
     )
 
 

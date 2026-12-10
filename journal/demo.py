@@ -558,6 +558,15 @@ class Seeder:
         from trackers.stock.services import link_food
 
         sections = {s.name: s for s in Section.objects.all()}
+        SHELF = {  # noqa: N806
+            "semi-skimmed milk": 7,
+            "egg": 21,
+            "wholemeal bread": 5,
+            "chicken breast": 3,
+            "banana": 6,
+            "chopped tomatoes": 700,
+            "rolled oats": 300,
+        }
         # name, kind, unit, pack size, pack label, section, keep at least, packs a shop,
         # used a week (in packs)
         plan = [
@@ -586,6 +595,8 @@ class Seeder:
                 section=sections[section],
                 keep_at_least=keep,
             )
+            item.shelf_days = SHELF.get(name)
+            item.save(update_fields=["shelf_days"])
             link_food(item)
             size = pack or 1
             # Things not bought in the weekly shop start with a stock check.

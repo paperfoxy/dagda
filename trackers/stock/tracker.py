@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agent.amounts import gave_numbers
 from agent.contract import Attention, EntryRecord, Tool, ToolContext, ToolResult, Tracker
-from agent.dates import resolve_date
+from agent.dates import resolve_date, resolve_event_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
 from dagda import days
 from journal.revisions import keep
@@ -80,6 +80,16 @@ class PurchaseLine(BaseModel):
     receipt_line: int | None = Field(
         default=None, description="For a receipt: the line number it came from"
     )
+    shelf_days: int | None = Field(
+        default=None,
+        ge=1,
+        le=3650,
+        description="For a NEW item: about how many days it keeps once bought (milk 7, "
+        "bread 5, frozen 90, tins 700). Your estimate is fine",
+    )
+    use_by: str | None = Field(
+        default=None, description='Only a use-by date the person gave ("use by Friday")'
+    )
 
 
 class LogPurchaseArgs(WhenArgs):
@@ -140,6 +150,9 @@ class SetItemArgs(BaseModel):
     pack_unit: str | None = Field(default=None, description="With pack_size: g, kg, ml, l, pint")
     pack_label: str | None = Field(default=None, max_length=40)
     section: str | None = Field(default=None, description="Move it to this shop section")
+    shelf_days: int | None = Field(
+        default=None, ge=1, le=3650, description="About how many days it keeps once bought"
+    )
     rename: str | None = Field(default=None, max_length=80)
 
 
@@ -230,6 +243,9 @@ def _log_purchase(ctx: ToolContext, args: LogPurchaseArgs) -> ToolResult:
             item, new = services.get_or_make(
                 NewItem(line.name, line.kind, line.section, line.kept_in, line.unit)
             )
+            if line.shelf_days and (new or not item.shelf_days):
+                item.shelf_days = line.shelf_days
+                item.save(update_fields=["shelf_days"])
             if new or (line.pack_size and not item.pack_size):
                 _set_pack(item, line.pack_size, line.pack_unit, line.pack_label)
             elif line.pack_label and not item.pack_label:
@@ -246,6 +262,7 @@ def _log_purchase(ctx: ToolContext, args: LogPurchaseArgs) -> ToolResult:
                 price = round(line.price * 100)
             else:
                 price = printed.price_pence if printed is not None else None
+            use_by = resolve_event_date(line.use_by, ctx.today) if line.use_by else None
             move = services.add_move(
                 item,
                 Move.Kind.BOUGHT,
@@ -254,6 +271,7 @@ def _log_purchase(ctx: ToolContext, args: LogPurchaseArgs) -> ToolResult:
                 entry=ctx.entry,
                 product=product,
                 price_pence=price,
+                use_by=use_by,
             )
             if printed is not None:
                 receipts.learn(printed, move)
@@ -365,6 +383,8 @@ def _set_item(ctx: ToolContext, args: SetItemArgs) -> ToolResult:
                     False, f"No section {args.section!r}: {services.sections_line()}."
                 )
             item.section = section
+        if args.shelf_days:
+            item.shelf_days = args.shelf_days
         if args.rename:
             item.name = args.rename
         item.save()
@@ -384,12 +404,20 @@ def _find_stock(ctx: ToolContext, args: FindStockArgs) -> ToolResult:
         return ToolResult(
             True, "Nothing in stock matches." if args.search else "No stock items yet."
         )
+    from trackers.stock import forecast
+
     have = services.levels(items)
-    return ToolResult(
-        True,
-        f"{len(items)} item{'' if len(items) == 1 else 's'}.",
-        {"items": [services.describe_item(i, have.get(i.pk, 0.0)) for i in items]},
-    )
+    outlook = forecast.outlooks(ctx.today, items)
+    lines = []
+    for i in items:
+        text = services.describe_item(i, have.get(i.pk, 0.0))
+        o = outlook[i.pk]
+        if o.runs_out and have.get(i.pk, 0.0) > 0:
+            text += f", runs out about {o.runs_out:%a %d %b}"
+        if o.use_by:
+            text += f", use by {o.use_by:%a %d %b}"
+        lines.append(text)
+    return ToolResult(True, f"{len(items)} item{'' if len(items) == 1 else 's'}.", {"items": lines})
 
 
 def _find_moves(ctx: ToolContext, args: FindMovesArgs) -> ToolResult:
@@ -417,7 +445,7 @@ def _delete_move(ctx: ToolContext, args: MoveIdArgs) -> ToolResult:
 class StockTracker(Tracker):
     slug = "stock"
     name = "Stock"
-    version = "0.3.0"
+    version = "0.4.0"
     icon = "package"
     menu_url = "stock:list"
     dashboard_order = 70
@@ -439,8 +467,9 @@ class StockTracker(Tracker):
 one pack: leave amount out ("bought milk", "got some eggs"). Put a number in amount only \
 when the person gave one ("2 pints of milk": amount 2, unit pint; "a dozen eggs": 12 item; \
 "3 tins of beans": 3 tin).
-- A NEW item (not in "Kept in stock") needs kind, kept_in and section. Pick the section \
-yourself from the list; never ask about it.
+- A NEW item (not in "Kept in stock") needs kind, kept_in, section and shelf_days. Pick \
+the section and estimate shelf_days yourself; never ask about them. A use-by date the \
+person gives goes in use_by.
 - Used up or finished something: log_use. "Finished the rice" = all. "Used a tin of \
 tomatoes" = leave amount out (one pack). Thrown away, gone off or spilt: thrown_away.
 - Counting what's there ("about half a bag of pasta left", "3 eggs left", "out of \
@@ -529,6 +558,8 @@ amount and price out unless the line needs more (a 4-pack: amount 4, unit item).
         return services.undo_job(job)
 
     def attention(self, today: date) -> list[Attention]:
+        from trackers.stock import forecast
+
         url = reverse("stock:list")
         found = []
         for item, have in services.running_low():
@@ -544,4 +575,25 @@ amount and price out unless the line needs more (a 4-pack: amount 4, unit item).
                     key=f"stock.low.{item.pk}",
                 )
             )
+        for o in forecast.outlooks(today).values():
+            link = f"{url}#item-{o.item.pk}"
+            if o.gone_off(today):
+                found.append(
+                    Attention(
+                        f"Check the {o.item.name}: it was to be used by {o.use_by:%a %d %b}",
+                        link,
+                        when=Attention.TODAY,
+                        key=f"stock.off.{o.item.pk}",
+                    )
+                )
+            elif o.use_soon(today):
+                by = "today" if o.use_by == today else f"by {o.use_by:%a}"
+                found.append(
+                    Attention(
+                        f"Use the {o.item.name} soon ({by})",
+                        link,
+                        when=Attention.TODAY if o.use_by == today else Attention.WEEK,
+                        key=f"stock.soon.{o.item.pk}",
+                    )
+                )
         return found

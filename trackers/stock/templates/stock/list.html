@@ -17,16 +17,17 @@ keep-at-least level and the last purchase. The proper Stock page comes in 8.6, m
       <p class="muted">Nothing in stock yet. Type what you buy ("bought milk, bread and bin bags") or what's in the cupboard ("about half a bag of rice left").</p>
     {% else %}
       <div class="lcd exl-table-wrap">
-        <table class="wd-table fl-table st-table">
-          <thead><tr><th>item</th><th>left</th><th>keep</th><th>bought</th></tr></thead>
+        <table class="wd-table fl-table sk-table">
+          <thead><tr><th>item</th><th>left</th><th>keep</th><th><span class="th-long">runs out</span><span class="th-short" aria-hidden="true">out</span></th><th>bought</th></tr></thead>
           {% for group in groups %}
             <tbody>
-              <tr class="st-section"><th colspan="4">{{ group.name }}</th></tr>
+              <tr class="sk-section"><th colspan="5">{{ group.name }}</th></tr>
               {% for row in group.rows %}
-                <tr id="item-{{ row.item.pk }}" data-filter-item="{{ row.item.name|lower }}"{% if row.low %} class="st-low"{% endif %}>
+                <tr id="item-{{ row.item.pk }}" data-filter-item="{{ row.item.name|lower }}"{% if row.low %} class="sk-low"{% endif %}>
                   <td>{{ row.item.name }}</td>
                   <td title="{{ row.left_full }}">{% if row.out %}<b>out</b>{% else %}{{ row.left }}{% endif %}</td>
                   <td>{{ row.keep|default:"–" }}</td>
+                  <td>{% if row.runs_out %}{{ row.runs_out|date:"j M" }}{% else %}–{% endif %}{% if row.use_by %} <span class="fl-basis" title="Use by">use {{ row.use_by|date:"j M" }}</span>{% endif %}</td>
                   <td>{% if row.bought %}{{ row.bought|date:"j M" }}{% else %}–{% endif %}</td>
                 </tr>
               {% endfor %}
@@ -37,17 +38,17 @@ keep-at-least level and the last purchase. The proper Stock page comes in 8.6, m
     {% endif %}
   </div></section>
   </div>
-  <button type="button" class="fab side-fab" data-side-toggle aria-controls="st-side" aria-expanded="false" aria-label="Latest changes"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="sk-side" aria-expanded="false" aria-label="Latest changes"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
-  <aside class="split-side mv-side" id="st-side" aria-label="Receipts and latest changes">
+  <aside class="split-side mv-side" id="sk-side" aria-label="Receipts and latest changes">
     <section class="card sidepanel">
       <h2>Paste a receipt</h2>
-      <form method="post" action="{% url 'stock:receipt_new' %}" class="st-receipt-form">
+      <form method="post" action="{% url 'stock:receipt_new' %}" class="sk-receipt-form">
         {% csrf_token %}
-        <label class="lcd st-receipt-text"><textarea name="text" rows="6" placeholder="Paste the receipt's text" aria-label="Receipt text" data-grow required></textarea></label>
-        <div class="st-receipt-row">
-          <label class="lcd st-receipt-shop"><input name="shop" list="st-shops" placeholder="Shop (optional)" aria-label="Shop"></label>
-          <datalist id="st-shops">{% for s in shops %}<option value="{{ s }}">{% endfor %}</datalist>
+        <label class="lcd sk-receipt-text"><textarea name="text" rows="6" placeholder="Paste the receipt's text" aria-label="Receipt text" data-grow required></textarea></label>
+        <div class="sk-receipt-row">
+          <label class="lcd sk-receipt-shop"><input name="shop" list="sk-shops" placeholder="Shop (optional)" aria-label="Shop"></label>
+          <datalist id="sk-shops">{% for s in shops %}<option value="{{ s }}">{% endfor %}</datalist>
           <button type="submit" class="key">Read it</button>
         </div>
       </form>
