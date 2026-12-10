@@ -8,19 +8,13 @@ Finish shop (Phase 8.5): the basket and the receipt logged together, each thing 
 "Read it" shows what will be logged, with a pairing choice for receipt lines Dagda
 hasn't seen before; "Save the shop" logs it (stock.trips.finish).
 {% endcomment %}
-<div class="shp-finish">
-  <section class="card"><div class="panel">
+<div class="split-layout mv fl shp-finish">
+  <div class="split-main">
+  <section class="card mealcard-full"><div class="panel">
     <div class="fl-titlerow"><h1 class="day-title">Finish shop <span class="muted small">{{ ticks|length }} in the basket</span></h1></div>
     <ol class="shp-steps"><li class="is-done">Basket</li><li class="{% if read %}is-done{% else %}is-on{% endif %}">Receipt</li><li class="{% if read %}is-on{% endif %}">Check</li></ol>
     <form method="post">{% csrf_token %}
-    <div class="shp-finish-grid">
-      <div>
-        <h2 class="shp-h">In the basket</h2>
-        <div class="lcd shp-basket-lcd">
-          {% for tick in ticks %}<div class="shp-brow"><span>{{ tick.name }}</span><span>{{ tick.amount_text }}</span></div>
-          {% empty %}<div class="shp-brow"><span>Nothing ticked</span></div>{% endfor %}
-        </div>
-      </div>
+    <div>
       <div>
         <h2 class="shp-h">Receipt <span class="muted small">optional</span></h2>
         <label class="lcd shp-paste"><textarea name="text" rows="8" placeholder="Paste the receipt's text" aria-label="Receipt text" data-grow>{{ text }}</textarea></label>
@@ -58,5 +52,19 @@ hasn't seen before; "Save the shop" logs it (stock.trips.finish).
     {% endif %}
     </form>
   </div></section>
+  </div>
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="shp-side" aria-expanded="false" aria-label="Basket"><i class="ph ph-basket" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-basket tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="shp-side" aria-label="Basket">
+    <section class="card sidepanel">
+      <h2>Basket <span class="muted small">{{ ticks|length }}</span></h2>
+      <div class="lcd shp-basket-lcd">
+        {% for tick in ticks %}<div class="shp-brow"><span>{{ tick.name }}</span><span>{{ tick.amount_text }}</span></div>
+        {% empty %}<div class="shp-brow shp-bempty"><span>Nothing ticked</span></div>{% endfor %}
+      </div>
+      <a class="fl-key shp-side-go" href="{% url 'stock:shopping' %}">Back to the list</a>
+      <p class="muted small">Each thing counts once: a receipt line that is a ticked thing is one purchase, at the receipt's price.</p>
+    </section>
+  </aside>
 </div>
 {% endblock %}
