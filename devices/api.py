@@ -223,6 +223,7 @@ def post_health(request: HttpRequest) -> JsonResponse:
         return _error(400, "The body must be a JSON object.")
     kinds = health_types()
     owner = _owner()
+    sent_at = _sent_at(data)
     saved: dict[str, int] = {}
     removed = 0
     ignored = []
@@ -233,7 +234,12 @@ def post_health(request: HttpRequest) -> JsonResponse:
             if isinstance(records, list) and records:
                 rows = [r for r in records if isinstance(r, dict)]
                 saved[key] = sum(
-                    _safely(tracker, key, failed, lambda k=kind, rows=rows: k.save(rows, owner))
+                    _safely(
+                        tracker,
+                        key,
+                        failed,
+                        lambda k=kind, rows=rows: _save(k, rows, owner, sent_at),
+                    )
                     for tracker, kind in takers
                 )
         gone: dict[str, list[str]] = {}
@@ -252,6 +258,23 @@ def post_health(request: HttpRequest) -> JsonResponse:
     if failed:
         body["failed"] = sorted(set(failed))
     return JsonResponse(body)
+
+
+def _sent_at(data: dict):
+    """When the phone sent the payload: its "timestamp" (a delayed or resent payload keeps
+    the time it was made), else now. Never later than now, in case the phone's clock is
+    ahead."""
+    from agent import health
+
+    now = timezone.now()
+    try:
+        return min(health.when(data, "timestamp"), now)
+    except health.BadRecord:
+        return now
+
+
+def _save(kind, rows: list[dict], owner, sent_at) -> int:
+    return kind.save(rows, owner, now=sent_at) if kind.timed else kind.save(rows, owner)
 
 
 def _safely(tracker, key: str, failed: list[str], save: Callable[[], int]) -> int:

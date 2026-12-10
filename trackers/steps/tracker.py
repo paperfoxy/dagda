@@ -154,4 +154,4 @@ delete_steps."""
         return services.undo_job(job)
 
     def health_types(self) -> list[HealthType]:
-        return [HealthType("steps", services.save_health, services.forget_health)]
+        return [HealthType("steps", services.save_health, services.forget_health, timed=True)]

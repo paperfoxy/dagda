@@ -115,11 +115,13 @@ class HealthType:
     """One kind of Health Connect record a tracker saves (POST /api/health, sent by the
     HC Webhook app). `key` is the payload's array name ("steps", "sleep"). `save` gets
     that array and the owner, and returns how many records it added or changed; `forget`
-    gets Health Connect ids from the payload's "deleted" list for this key."""
+    gets Health Connect ids from the payload's "deleted" list for this key. With `timed`,
+    `save` also gets `now=`, when the phone sent the payload (its "timestamp")."""
 
     key: str
-    save: Callable[[list[dict], Any], int]
+    save: Callable[..., int]
     forget: Callable[[list[str]], int] | None = None
+    timed: bool = False
 
 
 @dataclass
