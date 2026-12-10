@@ -10,7 +10,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from dagda.days import day_of
-from trackers.stock.models import Move, Product, Section, StockItem, normalise, singular
+from trackers.stock.models import ADDS, Move, Product, Section, StockItem, normalise, singular
 
 # Typed units, as the item's unit and a factor.
 UNITS: dict[str, tuple[str, float]] = {
@@ -100,16 +100,20 @@ def to_units(item: StockItem, amount: float, unit: str | None) -> float:
     raise StockError(f"Unit {unit!r} is not known. Use g, kg, ml, l, pint, item or pack.")
 
 
-def levels(items=None) -> dict[int, float]:
-    """What's in stock now, by item id: the last check plus what came and went since."""
-    moves = Move.objects.order_by("at", "id").values_list("item_id", "kind", "amount")
+def levels(items=None, *, before=None, moves=None) -> dict[int, float]:
+    """What's in stock now (or up to `before`, inclusive), by item id: the last check plus
+    what came and went since. `moves` narrows the moves counted (a queryset)."""
+    moves = Move.objects.all() if moves is None else moves
+    moves = moves.order_by("at", "id").values_list("item_id", "kind", "amount")
     if items is not None:
         moves = moves.filter(item__in=items)
+    if before is not None:
+        moves = moves.filter(at__lte=before)
     have: dict[int, float] = {}
     for item_id, kind, amount in moves:
         if kind == Move.Kind.CHECKED:
             have[item_id] = amount
-        elif kind == Move.Kind.BOUGHT:
+        elif kind in ADDS:
             have[item_id] = have.get(item_id, 0) + amount
         else:
             have[item_id] = max(0.0, have.get(item_id, 0) - amount)
@@ -161,7 +165,13 @@ def describe_item(item: StockItem, have: float | None = None) -> str:
 
 def describe_move(move: Move) -> str:
     when = timezone.localtime(move.at)
-    verb = {"bought": "Bought", "used": "Used", "thrown": "Threw away", "checked": "Checked"}
+    verb = {
+        "bought": "Bought",
+        "made": "Made",
+        "used": "Used",
+        "thrown": "Threw away",
+        "checked": "Checked",
+    }
     amount = fmt_amount(move.item, move.amount)
     text = f"{verb[move.kind]} {amount} {move.item.name}"
     if move.kind == Move.Kind.CHECKED:
@@ -263,14 +273,23 @@ def running_low() -> list[tuple[StockItem, float]]:
 
 
 def undo_entry(entry) -> int:
+    from trackers.stock.models import Batch
+
+    batches, _ = Batch.objects.filter(source_entry=entry).delete()
     removed, _ = Move.objects.filter(source_entry=entry).delete()
-    return removed
+    return removed + batches
 
 
 def undo_job(job) -> int:
+    from trackers.stock.models import Batch
+
+    batches, _ = Batch.objects.filter(source_job=job).delete()
     removed, _ = Move.objects.filter(source_job=job).delete()
-    return removed
+    return removed + batches
 
 
 def claim_records(entry, job) -> None:
+    from trackers.stock.models import Batch
+
     Move.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
+    Batch.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
