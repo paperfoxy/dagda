@@ -321,20 +321,57 @@ def _spread_sync(day, total, upto_minutes, offset="+00:00"):
 
 def test_a_spread_day_synced_during_the_day_stays_on_its_date(client, token, settings):
     """Ben, 7 Dec: the last bucket of a sync at 19:10 is cut short, so the even check
-    failed and today's 00:00-05:00 went onto yesterday."""
+    failed and today's 00:00-05:00 went onto yesterday. With no sync in the small hours
+    there is no telling when the steps were taken, so the record keeps its date."""
     settings.TIME_ZONE = "UTC"
     _send(client, token, {"steps": _spread_sync("2026-12-06", 14400, 24 * 60)})
     assert steps.on(date(2026, 12, 6)) == 14400
-    _send(client, token, {"steps": _spread_sync("2026-12-07", 9600, 70)})  # 01:10, 5 buckets
-    assert steps.on(date(2026, 12, 6)) == 14400
-    assert steps.on(date(2026, 12, 7)) == 9600  # the whole record, not 01:10's share
     _send(client, token, {"steps": _spread_sync("2026-12-07", 4800, 19 * 60 + 10)})
     assert steps.on(date(2026, 12, 6)) == 14400
-    assert steps.on(date(2026, 12, 7)) == 4800
+    assert steps.on(date(2026, 12, 7)) == 4800  # the whole record, not 19:10's share
     assert steps.hourly(date(2026, 12, 7)) is None and steps.hourly(date(2026, 12, 6)) is None
     # After midnight the whole of yesterday comes again with its final total.
     _send(client, token, {"steps": _spread_sync("2026-12-07", 6720, 24 * 60)})
     assert steps.on(date(2026, 12, 7)) == 6720 and steps.on(date(2026, 12, 6)) == 14400
+
+
+def test_a_spread_days_small_hours_go_to_the_day_before(client, token, settings):
+    """Ben, 10 Dec: steps follow Dagda days. A spread record has no hours, but each sync
+    says what the count had reached by then: what it reached by 5am was walked in the
+    small hours, so it counts to the Dagda day before."""
+    settings.TIME_ZONE = "UTC"
+    _send(client, token, {"steps": _spread_sync("2026-12-06", 14400, 24 * 60)})
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 1920, 70)})  # 01:10
+    assert steps.on(date(2026, 12, 6)) == 14400 + 1920
+    assert steps.on(date(2026, 12, 7)) == 0  # nothing since 5am yet
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 2400, 4 * 60 + 30)})  # 04:30
+    assert steps.on(date(2026, 12, 6)) == 14400 + 2400
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 4800, 19 * 60 + 10)})
+    assert steps.on(date(2026, 12, 6)) == 14400 + 2400
+    assert steps.on(date(2026, 12, 7)) == 4800 - 2400
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 6720, 24 * 60)})
+    assert steps.on(date(2026, 12, 7)) == 6720 - 2400
+    # Sent again (HC Webhook resends 48 hours): nothing counted twice.
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 6720, 24 * 60)})
+    assert steps.on(date(2026, 12, 6)) == 14400 + 2400 and steps.on(date(2026, 12, 7)) == 4320
+    # resettle_steps keeps the split.
+    StepDay.objects.all().delete()
+    steps.resettle()
+    assert steps.on(date(2026, 12, 6)) == 14400 + 2400 and steps.on(date(2026, 12, 7)) == 4320
+
+
+def test_a_spread_day_with_midnight_days_keeps_everything(client, token, settings, user):
+    """With the 5am start switched off in Settings, the small hours are the new day's."""
+    from journal.models import Profile
+
+    settings.TIME_ZONE = "UTC"
+    Profile.objects.update_or_create(user=user, defaults={"day_starts_late": False})
+    from dagda import days
+
+    days.forget()
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 1920, 70)})
+    _send(client, token, {"steps": _spread_sync("2026-12-07", 4800, 19 * 60 + 10)})
+    assert steps.on(date(2026, 12, 7)) == 4800 and steps.on(date(2026, 12, 6)) is None
 
 
 def test_real_hours_still_follow_the_5am_start(client, token, settings):
