@@ -19,4 +19,4 @@
     <form method="post" action="{% url 'stock:shopping_remove' row.add.pk %}" class="shp-cdel">{% csrf_token %}{% if levels %}<input type="hidden" name="levels" value="1">{% endif %}<button type="submit" aria-label="Take {{ row.name }} off the list" title="Take off the list"><i class="ph ph-x" aria-hidden="true"></i></button></form>
   {% endif %}
 </div>
-{% if oob_basket %}{% include "stock/_shop_basket.html" with oob=1 %}{% endif %}
+{% if oob_basket %}{% include "stock/_shop_basket.html" with oob=1 %}{% include "stock/_shop_side_basket.html" with oob=1 %}<span class="muted small" id="shp-side-count" hx-swap-oob="true">{{ basket|length }}</span>{% endif %}

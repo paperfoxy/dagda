@@ -2843,6 +2843,10 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .shp-basketbar { position: sticky; bottom: 8px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; padding: 10px 12px;
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
 .shp-bcount { font-weight: 700; display: flex; align-items: center; gap: 6px; }
+@media (min-width: 1200px) { .shp-basketbar { display: none; } }
+.shp-side-go { display: flex; justify-content: center; margin-top: 10px; }
+.shp-bempty { color: var(--lcd-dim); }
+.split-side .shp-sugs { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 640px) { .shp-basketbar { bottom: 70px; } .shp-cover { margin-left: 0; flex-wrap: wrap; } }
 
 .shp-file { margin-top: 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 16px; align-items: start; }
