@@ -360,6 +360,39 @@ def test_a_spread_days_small_hours_go_to_the_day_before(client, token, settings)
     assert steps.on(date(2026, 12, 6)) == 14400 + 2400 and steps.on(date(2026, 12, 7)) == 4320
 
 
+def test_full_resolution_takes_the_sync_time_from_when_it_arrives(token, settings):
+    """At Full, Samsung's one record a day comes as it is, midnight to midnight, with the
+    count so far. When the payload arrives says when the count got there."""
+    from datetime import datetime, timedelta
+
+    from django.utils import timezone
+
+    settings.TIME_ZONE = "UTC"
+
+    def record(day, count):
+        nxt = date.fromisoformat(day) + timedelta(days=1)
+        return [
+            {
+                "count": count,
+                "start_time": f"{day}T00:00:00Z",
+                "end_time": f"{nxt}T00:00:00Z",
+                "metadata": {"id": f"samsung-{day}"},
+            }
+        ]
+
+    def at(day, h, m=0):
+        return timezone.make_aware(datetime.fromisoformat(f"{day}T{h:02d}:{m:02d}"))
+
+    steps.save_health(record("2026-12-06", 9000), None, at("2026-12-06", 23, 50))
+    steps.save_health(record("2026-12-06", 9137), None, at("2026-12-07", 0, 10))  # resent
+    steps.save_health(record("2026-12-07", 412), None, at("2026-12-07", 1, 40))
+    steps.save_health(record("2026-12-07", 433), None, at("2026-12-07", 4, 55))
+    steps.save_health(record("2026-12-07", 5210), None, at("2026-12-07", 16, 30))
+    assert steps.on(date(2026, 12, 6)) == 9137 + 433  # exact, no spreading
+    assert steps.on(date(2026, 12, 7)) == 5210 - 433
+    assert StepBucket.objects.count() == 2
+
+
 def test_a_spread_day_with_midnight_days_keeps_everything(client, token, settings, user):
     """With the 5am start switched off in Settings, the small hours are the new day's."""
     from journal.models import Profile

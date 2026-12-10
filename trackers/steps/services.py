@@ -189,12 +189,16 @@ def _early(d: date, total: int, reading_model) -> int:
     return min(reading.count, total) if reading else 0
 
 
-def _record_reading(d: date, rows, reading_model) -> None:
-    """Keep what a dateless date's count stood at as of this sync."""
+def _record_reading(d: date, rows, reading_model, now: datetime) -> None:
+    """Keep what a dateless date's count stood at as of this sync. The sync is when the
+    payload came in: at 15-minute resolution the last bucket also stops then, but at
+    Full the record runs to midnight (Ben, 10 Dec: the time it arrives says when the
+    steps since the last sync were taken). A date resent after it ended is as of its
+    end."""
     if not _dateless(rows):
         return
     after = timezone.make_aware(datetime.combine(d + timedelta(days=1), time.min))
-    seen = min(max(b.end for b in rows), after)
+    seen = min(max(b.end for b in rows), after, now)
     reading_model.objects.update_or_create(
         date=d, seen_at=seen, defaults={"count": _calendar_total(d, rows)}
     )
@@ -262,7 +266,7 @@ def resettle(bucket_model=None, day_model=None, reading_model=None) -> int:
     return sum(1 for d in set(before) | set(after) if before.get(d) != after.get(d))
 
 
-def save_health(records: list[dict], user) -> int:
+def save_health(records: list[dict], user, now: datetime | None = None) -> int:
     """HC Webhook `steps`: {count, start_time, end_time, metadata?}. Buckets (15 min, say) are
     keyed by their start (a resent bucket replaces the old one); raw records by id."""
     from django.db.models import Q
@@ -303,7 +307,7 @@ def save_health(records: list[dict], user) -> int:
         saved += 1
     settled = _settle(dates)
     for d in dates:
-        _record_reading(d, _calendar_rows(d, StepBucket), StepReading)
+        _record_reading(d, _calendar_rows(d, StepBucket), StepReading, now or timezone.now())
     # A date's small hours count to the Dagda day before it.
     _retotal(days | settled | {d - timedelta(days=1) for d in dates}, user)
     return saved
