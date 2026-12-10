@@ -62,3 +62,24 @@ class StepBucket(models.Model):
 
     def __str__(self) -> str:
         return f"{self.count} steps from {self.start}"
+
+
+class StepReading(models.Model):
+    """What a calendar date's count stood at when the phone synced. Samsung Health writes
+    one record a day to Health Connect, so HC Webhook can only spread it evenly over the
+    hours and Dagda cannot tell when the steps were taken. The count it reached by 5am
+    is what was walked in the small hours, which belongs to the Dagda day before (Ben,
+    10 Dec: steps follow Dagda days)."""
+
+    date = models.DateField()
+    seen_at = models.DateTimeField()
+    count = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["date", "seen_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["date", "seen_at"], name="one_step_reading_per_sync")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.count} steps on {self.date} by {self.seen_at}"

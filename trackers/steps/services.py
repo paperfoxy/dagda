@@ -158,17 +158,86 @@ def _whole_record(day: date, rows) -> int | None:
     return round(per_second * (after - first).total_seconds())
 
 
-def _retotal(days: set[date], user, bucket_model=None, day_model=None) -> None:
-    from django.db.models import Sum
+def _calendar_rows(d: date, bucket_model) -> list:
+    first = timezone.make_aware(datetime.combine(d, time.min))
+    return list(bucket_model.objects.filter(start__gte=first, start__lt=first + timedelta(days=1)))
 
-    from trackers.steps.models import StepBucket
+
+def _dateless(rows) -> bool:
+    """Whether a calendar date's buckets say nothing about when the steps were taken:
+    one record spread evenly, or whole-day totals."""
+    if not rows:
+        return False
+    return _even_date(rows) or all(_whole_day(b.start, b.end) for b in rows)
+
+
+def _calendar_total(d: date, rows) -> int:
+    return _whole_record(d, rows) or sum(b.count for b in rows)
+
+
+def _early(d: date, total: int, reading_model) -> int:
+    """Of a dateless calendar date's steps, those taken before its Dagda day started:
+    the count at the last sync before then. Nothing is known without a sync in the
+    small hours (or before readings were kept), so it all stays on the date."""
+    from dagda.days import day_start
+
+    if reading_model is None:
+        return 0
+    reading = (
+        reading_model.objects.filter(date=d, seen_at__lte=day_start(d)).order_by("-seen_at").first()
+    )
+    return min(reading.count, total) if reading else 0
+
+
+def _record_reading(d: date, rows, reading_model, now: datetime) -> None:
+    """Keep what a dateless date's count stood at as of this sync. The sync is when the
+    payload came in: at 15-minute resolution the last bucket also stops then, but at
+    Full the record runs to midnight (Ben, 10 Dec: the time it arrives says when the
+    steps since the last sync were taken). A date resent after it ended is as of its
+    end."""
+    if not _dateless(rows):
+        return
+    after = timezone.make_aware(datetime.combine(d + timedelta(days=1), time.min))
+    seen = min(max(b.end for b in rows), after, now)
+    reading_model.objects.update_or_create(
+        date=d, seen_at=seen, defaults={"count": _calendar_total(d, rows)}
+    )
+
+
+def _day_total(day: date, buckets, readings) -> int | None:
+    """A Dagda day's phone total. Buckets with real times are filed by the 5am rule. A
+    dateless calendar date gives the day its steps less those walked before 5am, which
+    go to the day before."""
+    total = None
+    own = _calendar_rows(day, buckets)
+    own_dateless = _dateless(own)
+    if own_dateless:
+        whole = _calendar_total(day, own)
+        total = whole - _early(day, whole, readings)
+    others = buckets.objects.filter(day=day)
+    if own_dateless:
+        others = others.exclude(pk__in=[b.pk for b in own])
+    counts = list(others.values_list("count", flat=True))
+    if counts:
+        total = (total or 0) + sum(counts)
+    nxt = day + timedelta(days=1)
+    following = _calendar_rows(nxt, buckets)
+    if _dateless(following):
+        early = _early(nxt, _calendar_total(nxt, following), readings)
+        if early:
+            total = (total or 0) + early
+    return total
+
+
+def _retotal(days: set[date], user, bucket_model=None, day_model=None, reading_model=None) -> None:
+    from trackers.steps.models import StepBucket, StepReading
 
     buckets = bucket_model or StepBucket
     totals = day_model or StepDay
+    # Migrations from before readings were kept pass old models and no readings.
+    readings = reading_model if (reading_model or bucket_model) else StepReading
     for day in days:
-        total = buckets.objects.filter(day=day).aggregate(n=Sum("count"))["n"]
-        if total is not None:
-            total = _whole_record(day, list(buckets.objects.filter(day=day))) or total
+        total = _day_total(day, buckets, readings)
         if total is None:
             totals.objects.filter(day=day, source="device").delete()
         else:
@@ -178,30 +247,32 @@ def _retotal(days: set[date], user, bucket_model=None, day_model=None) -> None:
             totals.objects.update_or_create(day=day, source="device", defaults=defaults)
 
 
-def resettle(bucket_model=None, day_model=None) -> int:
+def resettle(bucket_model=None, day_model=None, reading_model=None) -> int:
     """File every saved bucket again by the current rules and sum each day again (after a
     rule change; `manage.py resettle_steps`, and the 0004 migration). Returns the
     number of days whose total changed."""
-    from trackers.steps.models import StepBucket
+    from trackers.steps.models import StepBucket, StepReading
 
+    if bucket_model is None:
+        reading_model = reading_model or StepReading
     buckets = bucket_model or StepBucket
     totals = day_model or StepDay
     starts = buckets.objects.values_list("start", flat=True)
     dates = {timezone.localtime(s).date() for s in starts}
     before = dict(totals.objects.filter(source="device").values_list("day", "count"))
-    days = _settle(dates, buckets) | set(before)
-    _retotal(days, None, buckets, totals)
+    days = _settle(dates, buckets) | set(before) | {d - timedelta(days=1) for d in dates}
+    _retotal(days, None, buckets, totals, reading_model)
     after = dict(totals.objects.filter(source="device").values_list("day", "count"))
     return sum(1 for d in set(before) | set(after) if before.get(d) != after.get(d))
 
 
-def save_health(records: list[dict], user) -> int:
+def save_health(records: list[dict], user, now: datetime | None = None) -> int:
     """HC Webhook `steps`: {count, start_time, end_time, metadata?}. Buckets (15 min, say) are
     keyed by their start (a resent bucket replaces the old one); raw records by id."""
     from django.db.models import Q
 
     from agent import health
-    from trackers.steps.models import StepBucket
+    from trackers.steps.models import StepBucket, StepReading
 
     days: set[date] = set()
     dates: set[date] = set()
@@ -234,7 +305,11 @@ def save_health(records: list[dict], user) -> int:
         days.add(day)
         dates.add(timezone.localtime(start).date())
         saved += 1
-    _retotal(days | _settle(dates), user)
+    settled = _settle(dates)
+    for d in dates:
+        _record_reading(d, _calendar_rows(d, StepBucket), StepReading, now or timezone.now())
+    # A date's small hours count to the Dagda day before it.
+    _retotal(days | settled | {d - timedelta(days=1) for d in dates}, user)
     return saved
 
 
@@ -245,7 +320,7 @@ def forget_health(ids: list[str]) -> int:
     gone = StepBucket.objects.filter(external_key__in=health.keys(ids))
     days = set(gone.values_list("day", flat=True))
     removed, _ = gone.delete()
-    _retotal(days, None)
+    _retotal(days | {d - timedelta(days=1) for d in days}, None)
     return removed
 
 
@@ -257,7 +332,7 @@ def hourly(day: date) -> list[int] | None:
 
     start, end = bounds(day)
     buckets = list(StepBucket.objects.filter(day=day))
-    if not buckets or _even_date(buckets):
+    if not buckets or _even_date(buckets) or _dateless(_calendar_rows(day, StepBucket)):
         return None  # nothing from the phone, or only a day's total spread over the hours
     hours = [0] * 24
     for b in buckets:

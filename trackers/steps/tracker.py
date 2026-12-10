@@ -93,7 +93,7 @@ def _delete_steps(ctx: ToolContext, args: StepDayIdArgs) -> ToolResult:
 class StepsTracker(Tracker):
     slug = "steps"
     name = "Steps"
-    version = "0.5.0"
+    version = "0.6.0"
     icon = "footprints"
     dashboard_order = 55
     description = (
@@ -154,4 +154,4 @@ delete_steps."""
         return services.undo_job(job)
 
     def health_types(self) -> list[HealthType]:
-        return [HealthType("steps", services.save_health, services.forget_health)]
+        return [HealthType("steps", services.save_health, services.forget_health, timed=True)]
