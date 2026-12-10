@@ -494,7 +494,7 @@ def _delete_move(ctx: ToolContext, args: MoveIdArgs) -> ToolResult:
 class StockTracker(Tracker):
     slug = "stock"
     name = "Stock"
-    version = "0.5.0"
+    version = "0.6.0"
     icon = "package"
     menu_url = "stock:list"
     dashboard_order = 70
@@ -623,10 +623,10 @@ amount and price out unless the line needs more (a 4-pack: amount 4, unit item).
         return services.undo_job(job)
 
     def dashboard_widget(self, request, today: date) -> Widget:
-        """MOCK (8.6): ?card=a|b|c on the dashboard picks the Stock card's look."""
+        """MOCK (8.6): ?card=a..f on the dashboard picks the Stock card's look."""
         from trackers.stock import page
 
-        v = request.GET.get("card") if request.GET.get("card") in ("a", "b", "c") else "a"
+        v = request.GET.get("card") if request.GET.get("card") in tuple("abcdef") else "d"
         return Widget(
             "stock/_widget_mock.html",
             reverse("stock:list"),

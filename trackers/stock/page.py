@@ -115,7 +115,35 @@ def summary(today: date, found: list[ItemRow] | None = None) -> dict:
         "listed": listed,
         "gauges": [r for r in found if r.item.keep_at_least][:7],
         "spent": _spent(today, 28),
+        "next": _next(found),
+        "week": _week(today, found),
     }
+
+
+def _next(found: list[ItemRow]) -> list[ItemRow]:
+    """What runs out first: out items with a keep level, then by run-out date."""
+    far = date.max
+
+    def key(r: ItemRow):
+        if r.out:
+            return (0, date.min)
+        return (1, r.outlook.runs_out or far)
+
+    pick = [r for r in found if (r.out and r.item.keep_at_least) or r.outlook.runs_out or r.low]
+    return sorted(pick, key=key)[:5]
+
+
+def _week(today: date, found: list[ItemRow]) -> list[dict]:
+    """The next seven days, each with what runs out or is due to be used that day."""
+    from datetime import timedelta
+
+    out = []
+    for n in range(7):
+        day = today + timedelta(days=n)
+        runs = [r.item.name for r in found if not r.out and r.outlook.runs_out == day]
+        use = [r.item.name for r in found if r.outlook.use_by == day and r.have > 0]
+        out.append({"day": day, "runs": runs, "use": use, "today": n == 0})
+    return out
 
 
 def _spent(today: date, n: int) -> float:

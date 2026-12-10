@@ -2,45 +2,60 @@
 {% block title %}Stock · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block content %}
+{% load meals_extras %}
 {% comment %}
-A plain list for now (Phase 8.1): every item by shop section, with what's left, the
-keep-at-least level and the last purchase. The proper Stock page comes in 8.6, mocked first.
+The Stock page (Phase 8.6) as an LCD ledger (Ben picked B, 10 Dec): every item by shop
+section with a level bar (green tick = keep-at-least line), what's left, when it runs
+out, and the last price per pack with its trend. Worked out in stock.page.
 {% endcomment %}
 <div class="split-layout mv fl">
   <div class="split-main">
   <section class="card mealcard-full"><div class="panel">
-    <div class="fl-titlerow"><h1 class="day-title">Stock <span class="muted small">{{ count }} item{{ count|pluralize }}</span></h1><a class="fl-key" href="{% url 'stock:shopping' %}"><i class="ph ph-shopping-cart" aria-hidden="true"></i> Shopping list</a></div>
-    <div class="fl-tools">
-      <label class="fl-search lcd"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Find an item" data-filter-input aria-label="Find an item"></label>
+    <div class="fl-titlerow"><h1 class="day-title">Stock <span class="muted small">{{ count }} item{{ count|pluralize }}</span></h1>
+      <label class="fl-search lcd stp-find"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Find an item" data-filter-input aria-label="Find an item"></label>
+      <a class="fl-key" href="{% url 'stock:shopping' %}"><i class="ph ph-shopping-cart" aria-hidden="true"></i> Shopping list</a>
     </div>
     {% if not groups %}
       <p class="muted">Nothing in stock yet. Type what you buy ("bought milk, bread and bin bags") or what's in the cupboard ("about half a bag of rice left").</p>
     {% else %}
-      <div class="lcd exl-table-wrap">
-        <table class="wd-table fl-table sk-table">
-          <thead><tr><th>item</th><th>left</th><th>keep</th><th><span class="th-long">runs out</span><span class="th-short" aria-hidden="true">out</span></th><th>bought</th></tr></thead>
-          {% for group in groups %}
-            <tbody>
-              <tr class="sk-section"><th colspan="5">{{ group.name }}</th></tr>
-              {% for row in group.rows %}
-                <tr id="item-{{ row.item.pk }}" data-filter-item="{{ row.item.name|lower }}"{% if row.low %} class="sk-low"{% endif %}>
-                  <td>{{ row.item.name }}</td>
-                  <td title="{{ row.left_full }}">{% if row.out %}<b>out</b>{% else %}{{ row.left }}{% endif %}</td>
-                  <td>{{ row.keep|default:"–" }}</td>
-                  <td>{% if row.runs_out %}{{ row.runs_out|date:"j M" }}{% else %}–{% endif %}{% if row.use_by %} <span class="fl-basis" title="Use by">use {{ row.use_by|date:"j M" }}</span>{% endif %}</td>
-                  <td>{% if row.bought %}{{ row.bought|date:"j M" }}{% else %}–{% endif %}</td>
-                </tr>
-              {% endfor %}
-            </tbody>
+      <div class="lcd stp-ledger">
+        <div class="stp-lhead"><span>item</span><span>level</span><span>left</span><span>runs out</span><span>£ last</span></div>
+        {% for group in groups %}
+          <div class="stp-lsec">{{ group.name }}</div>
+          {% for r in group.rows %}
+            <div class="stp-lrow{% if r.out %} is-out{% elif r.low %} is-low{% endif %}" id="item-{{ r.item.pk }}" data-filter-item="{{ r.item.name|lower }}">
+              <span class="stp-lname">{{ r.item.name }}{% if r.soon %} <i class="stp-lchip">use {{ r.outlook.use_by|date:"D" }}</i>{% endif %}</span>
+              <span class="stp-bar" style="--fill: {{ r.fill }}%" title="{{ r.left }}{% if r.keep %}, keep at least {{ r.keep }}{% endif %}"><span class="stp-bsegs"></span>{% if r.keep_at %}<b class="stp-bkeep" style="left: {{ r.keep_at }}%"></b>{% endif %}</span>
+              <span class="stp-lleft">{% if r.out %}out{% else %}{{ r.left }}{% endif %}</span>
+              <span class="stp-lout">{% if r.outlook.runs_out and not r.out %}{{ r.outlook.runs_out|date:"j M" }}{% else %}–{% endif %}</span>
+              <span class="stp-lprice">{% if r.spark %}<svg viewBox="0 0 60 16" class="stp-spark" aria-hidden="true"><polyline points="{{ r.spark }}"/></svg>{% endif %}{{ r.price|default:"–" }}{% if r.trend == 1 %}<i class="ph ph-caret-up stp-up" aria-label="dearer"></i>{% elif r.trend == -1 %}<i class="ph ph-caret-down stp-down" aria-label="cheaper"></i>{% endif %}</span>
+            </div>
           {% endfor %}
-        </table>
+        {% endfor %}
       </div>
     {% endif %}
   </div></section>
   </div>
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="sk-side" aria-expanded="false" aria-label="Latest changes"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
-  <aside class="split-side mv-side" id="sk-side" aria-label="Receipts and latest changes">
+  <aside class="split-side mv-side" id="sk-side" aria-label="Shopping, use soon, receipts and latest changes">
+    <section class="card sidepanel">
+      <h2>Shopping list</h2>
+      <a class="stp-shop" href="{% url 'stock:shopping' %}">
+        <span class="lcd stp-shopnum">{% include "includes/sevenseg.html" with digits=s.to_get|segdigits:2 cls="shp-seg" %}<small>to get</small></span>
+        <span class="stp-shopnames">{% for r in s.listed|slice:":4" %}{{ r.name }}{% if not forloop.last %}, {% endif %}{% empty %}Nothing to get{% endfor %}{% if s.listed|length > 4 %}…{% endif %}</span>
+        <i class="ph ph-caret-right" aria-hidden="true"></i>
+      </a>
+    </section>
+    <section class="card sidepanel">
+      <h2>Use soon</h2>
+      {% if s.soon %}<div class="lcd fl-side-lcd">{% for r in s.soon %}<a class="fl-side-row" href="#item-{{ r.item.pk }}"><span>{{ r.item.name }}</span><span>{{ r.outlook.use_by|date:"D j" }}</span></a>{% endfor %}</div>
+      {% else %}<p class="muted small">Nothing due in the next two days.</p>{% endif %}
+    </section>
+    <section class="card sidepanel">
+      <h2>Spent <span class="muted small">last 4 weeks, priced purchases</span></h2>
+      <div class="lcd stp-spent">£{{ s.spent|floatformat:2 }}</div>
+    </section>
     <section class="card sidepanel">
       <h2>Paste a receipt</h2>
       <form method="post" action="{% url 'stock:receipt_new' %}" class="sk-receipt-form">

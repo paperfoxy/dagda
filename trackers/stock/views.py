@@ -8,73 +8,29 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from dagda import days
-from trackers.stock import forecast, receipts, services, shopping, trips
-from trackers.stock.models import ListAdd, Move, Receipt, ShoppingPrefs, StockItem, Trip
+from trackers.stock import receipts, services, shopping, trips
+from trackers.stock.models import ListAdd, Receipt, ShoppingPrefs, StockItem, Trip
 
 
 def stock_list(request):
-    """Every stock item by shop section, with what's left, the keep-at-least level and
-    when it was last bought; then the latest changes."""
-    if request.GET.get("v") in ("a", "b", "c"):
-        return _page_mock(request)
-    items = list(StockItem.objects.select_related("section").order_by("section__order", "name"))
-    have = services.levels(items)
-    outlook = forecast.outlooks(days.today(), items)
-    last_bought = dict(
-        Move.objects.filter(kind=Move.Kind.BOUGHT)
-        .order_by("item_id", "at")
-        .values_list("item_id", "at")
-    )
-    groups: list[dict] = []
-    for item in items:
-        left = have.get(item.pk, 0.0)
-        row = {
-            "item": item,
-            "left": services.fmt_short(item, left),
-            "left_full": services.fmt_amount(item, left),
-            "keep": services.fmt_short(item, item.keep_at_least) if item.keep_at_least else "",
-            "low": item.keep_at_least is not None and left < item.keep_at_least,
-            "out": left <= 0,
-            "bought": last_bought.get(item.pk),
-            "runs_out": outlook[item.pk].runs_out if left > 0 else None,
-            "use_by": outlook[item.pk].use_by,
-        }
-        name = item.section.name if item.section else "Other"
-        if not groups or groups[-1]["name"] != name:
-            groups.append({"name": name, "rows": []})
-        groups[-1]["rows"].append(row)
-    moves = [(m, services.describe_move(m)) for m in services.recent_moves(20)]
-    return render(
-        request,
-        "stock/list.html",
-        {
-            "groups": groups,
-            "count": len(items),
-            "moves": moves,
-            "shops": receipts.SHOPS,
-            "recent_receipts": Receipt.objects.all()[:5],
-        },
-    )
-
-
-def _page_mock(request):
-    """MOCK (8.6, for Ben to pick): the Stock page as ?v=a shelves, b LCD ledger, c card
-    file. Real data from the demo database."""
+    """The Stock page as an LCD ledger (Ben picked B, 10 Dec): each item by shop section
+    with a level bar against its keep line, what's left, when it runs out, and the last
+    price with its trend. The side third has the shopping list, use soon, what was spent,
+    the receipt box and the latest changes."""
     from trackers.stock import page
 
     today = days.today()
     found = page.rows(today)
     return render(
         request,
-        "stock/page_mock.html",
+        "stock/list.html",
         {
-            "v": request.GET["v"],
-            "variants": [("a", "Shelves"), ("b", "LCD ledger"), ("c", "Card file")],
             "groups": page.groups(found),
             "count": len(found),
             "s": page.summary(today, found),
-            "moves": [(m, services.describe_move(m)) for m in services.recent_moves(8)],
-            "recent_receipts": Receipt.objects.all()[:3],
+            "moves": [(m, services.describe_move(m)) for m in services.recent_moves(12)],
+            "shops": receipts.SHOPS,
+            "recent_receipts": Receipt.objects.all()[:5],
         },
     )
 

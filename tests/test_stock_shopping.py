@@ -207,3 +207,19 @@ def test_pages_tick_and_finish(client, django_user_model):
     saved = client.post(reverse("stock:shopping_finish"), {"text": "", "action": "save"})
     assert saved.status_code == 302
     assert Move.objects.get().item == milk
+
+
+def test_stock_page_ledger_levels_and_prices(client, django_user_model):
+    from trackers.stock import page
+
+    client.force_login(django_user_model.objects.create_user("ben", password="pw"))
+    milk = _milk()  # keep 1 bottle
+    services.add_move(milk, Move.Kind.BOUGHT, 2272, _at(TODAY - timedelta(days=9)), price_pence=150)
+    services.add_move(milk, Move.Kind.BOUGHT, 2272, _at(TODAY - timedelta(days=2)), price_pence=165)
+    [row] = page.rows(TODAY)
+    assert row.fill == 100 and row.keep_at == 50 and not row.low
+    assert row.price == "£1.65" and row.trend == 1 and row.spark
+    s = page.summary(TODAY)
+    assert s["spent"] == 3.15 and s["to_get"] == 0
+    r = client.get(reverse("stock:list"))
+    assert r.status_code == 200 and b"stp-ledger" in r.content and b"semi-skimmed milk" in r.content
