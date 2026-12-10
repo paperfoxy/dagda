@@ -12,7 +12,15 @@ from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agent.amounts import gave_numbers
-from agent.contract import Attention, EntryRecord, Tool, ToolContext, ToolResult, Tracker
+from agent.contract import (
+    Attention,
+    EntryRecord,
+    Tool,
+    ToolContext,
+    ToolResult,
+    Tracker,
+    Widget,
+)
 from agent.dates import resolve_date, resolve_event_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
 from dagda import days
@@ -613,6 +621,17 @@ amount and price out unless the line needs more (a 4-pack: amount 4, unit item).
 
     def undo_job(self, job) -> int:
         return services.undo_job(job)
+
+    def dashboard_widget(self, request, today: date) -> Widget:
+        """MOCK (8.6): ?card=a|b|c on the dashboard picks the Stock card's look."""
+        from trackers.stock import page
+
+        v = request.GET.get("card") if request.GET.get("card") in ("a", "b", "c") else "a"
+        return Widget(
+            "stock/_widget_mock.html",
+            reverse("stock:list"),
+            context={"v": v, "s": page.summary(today)},
+        )
 
     def attention(self, today: date) -> list[Attention]:
         from trackers.stock import forecast

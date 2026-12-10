@@ -1,0 +1,24 @@
+{% load meals_extras %}
+{% comment %}MOCK (8.6): ?card=a low + use soon rows, b level gauges, c shopping cards.{% endcomment %}
+<div class="skd skd-{{ w.v }}">
+{% if w.v == "a" %}
+  <div class="lcd skd-rows">
+    {% for r in w.s.out %}<div class="skd-row is-out"><span>{{ r.item.name }}</span><b>out</b></div>{% endfor %}
+    {% for r in w.s.soon %}<div class="skd-row is-soon"><span>{{ r.item.name }}</span><b>use {{ r.outlook.use_by|date:"D" }}</b></div>{% endfor %}
+    {% for r in w.s.low %}<div class="skd-row is-low"><span>{{ r.item.name }}</span><b>{{ r.left }}</b></div>{% endfor %}
+    {% if not w.s.out and not w.s.soon and not w.s.low %}<p class="skd-empty">All stocked up.</p>{% endif %}
+  </div>
+  <div class="skd-foot"><span class="lcd skd-num">{% include "includes/sevenseg.html" with digits=w.s.to_get|segdigits:2 cls="shp-seg" %}</span><span>on the shopping list{% if w.s.basket %} · {{ w.s.basket }} in the basket{% endif %}</span></div>
+{% elif w.v == "b" %}
+  <div class="lcd skd-gauges">
+    {% for r in w.s.gauges %}<span class="skd-g{% if r.out %} is-out{% elif r.low %} is-low{% endif %}" title="{{ r.item.name }}: {{ r.left }}"><span class="skd-gbar"><span class="stp-fill" style="height: {{ r.fill }}%"></span>{% if r.keep_at %}<span class="stp-keep" style="bottom: {{ r.keep_at }}%"></span>{% endif %}</span><small>{{ r.item.name|truncatechars:9 }}</small></span>{% endfor %}
+  </div>
+  <div class="skd-foot"><span class="lcd skd-num">{% include "includes/sevenseg.html" with digits=w.s.to_get|segdigits:2 cls="shp-seg" %}</span><span>to get{% if w.s.soon %} · use {{ w.s.soon.0.item.name }} soon{% endif %}</span></div>
+{% else %}
+  <div class="skd-file">
+    {% for r in w.s.listed|slice:":4" %}<div class="shp-card skd-card{% if r.tick %} is-ticked{% endif %}{% if r.urgent %} is-urgent{% endif %}" style="--i: {{ forloop.counter0 }}"><span class="shp-cbtn"><span class="shp-cname">{{ r.name }}</span><span class="shp-cbuy">{{ r.buy_text }}</span><span class="shp-stamp" aria-hidden="true">GOT</span></span></div>
+    {% empty %}<p class="skd-empty">Nothing to get.</p>{% endfor %}
+  </div>
+  <div class="skd-foot"><span>{{ w.s.to_get }} to get</span>{% if w.s.soon %}<span class="skd-soon">use soon: {% for r in w.s.soon|slice:":2" %}{{ r.item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}</div>
+{% endif %}
+</div>

@@ -15,6 +15,8 @@ from trackers.stock.models import ListAdd, Move, Receipt, ShoppingPrefs, StockIt
 def stock_list(request):
     """Every stock item by shop section, with what's left, the keep-at-least level and
     when it was last bought; then the latest changes."""
+    if request.GET.get("v") in ("a", "b", "c"):
+        return _page_mock(request)
     items = list(StockItem.objects.select_related("section").order_by("section__order", "name"))
     have = services.levels(items)
     outlook = forecast.outlooks(days.today(), items)
@@ -51,6 +53,28 @@ def stock_list(request):
             "moves": moves,
             "shops": receipts.SHOPS,
             "recent_receipts": Receipt.objects.all()[:5],
+        },
+    )
+
+
+def _page_mock(request):
+    """MOCK (8.6, for Ben to pick): the Stock page as ?v=a shelves, b LCD ledger, c card
+    file. Real data from the demo database."""
+    from trackers.stock import page
+
+    today = days.today()
+    found = page.rows(today)
+    return render(
+        request,
+        "stock/page_mock.html",
+        {
+            "v": request.GET["v"],
+            "variants": [("a", "Shelves"), ("b", "LCD ledger"), ("c", "Card file")],
+            "groups": page.groups(found),
+            "count": len(found),
+            "s": page.summary(today, found),
+            "moves": [(m, services.describe_move(m)) for m in services.recent_moves(8)],
+            "recent_receipts": Receipt.objects.all()[:3],
         },
     )
 
