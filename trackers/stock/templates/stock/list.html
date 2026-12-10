@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Stock · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+{% comment %}
+A plain list for now (Phase 8.1): every item by shop section, with what's left, the
+keep-at-least level and the last purchase. The proper Stock page comes in 8.6, mocked first.
+{% endcomment %}
+<div class="split-layout mv fl">
+  <div class="split-main">
+  <section class="card mealcard-full"><div class="panel">
+    <div class="fl-titlerow"><h1 class="day-title">Stock <span class="muted small">{{ count }} item{{ count|pluralize }}</span></h1></div>
+    <div class="fl-tools">
+      <label class="fl-search lcd"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Find an item" data-filter-input aria-label="Find an item"></label>
+    </div>
+    {% if not groups %}
+      <p class="muted">Nothing in stock yet. Type what you buy ("bought milk, bread and bin bags") or what's in the cupboard ("about half a bag of rice left").</p>
+    {% else %}
+      <div class="lcd exl-table-wrap">
+        <table class="wd-table fl-table st-table">
+          <thead><tr><th>item</th><th>left</th><th>keep</th><th>bought</th></tr></thead>
+          {% for group in groups %}
+            <tbody>
+              <tr class="st-section"><th colspan="4">{{ group.name }}</th></tr>
+              {% for row in group.rows %}
+                <tr id="item-{{ row.item.pk }}" data-filter-item="{{ row.item.name|lower }}"{% if row.low %} class="st-low"{% endif %}>
+                  <td>{{ row.item.name }}</td>
+                  <td title="{{ row.left_full }}">{% if row.out %}<b>out</b>{% else %}{{ row.left }}{% endif %}</td>
+                  <td>{{ row.keep|default:"–" }}</td>
+                  <td>{% if row.bought %}{{ row.bought|date:"j M" }}{% else %}–{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          {% endfor %}
+        </table>
+      </div>
+    {% endif %}
+  </div></section>
+  </div>
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="st-side" aria-expanded="false" aria-label="Latest changes"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="st-side" aria-label="Latest changes">
+    <section class="card sidepanel">
+      <h2>Latest changes</h2>
+      {% if moves %}
+        <div class="lcd fl-side-lcd">
+          {% for move, text in moves %}<a class="fl-side-row" href="{% if move.source_entry_id %}{% url 'entry_detail' move.source_entry_id %}{% else %}#item-{{ move.item_id }}{% endif %}"><span>{{ text }}</span></a>{% endfor %}
+        </div>
+      {% else %}<p class="muted small">Nothing yet.</p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -57,6 +57,7 @@ def _dashboard_live(request: HttpRequest) -> dict:
     """The part of the dashboard that changes as Dagda works."""
     return {
         "widgets": _widgets(request),
+        "needs": _needs_doing(),
         "working": Job.objects.filter(status__in=queue.WORKING).exists(),
     }
 
@@ -91,6 +92,21 @@ def _widgets(request: HttpRequest) -> list[tuple[Tracker, Widget]]:
         cards.append((tracker, widget))
     cards.sort(key=lambda card: card[0].dashboard_order)
     return cards
+
+
+def _needs_doing() -> list:
+    """What needs doing, from every enabled tracker (Tracker.attention): a plain list
+    under the cards until Phase 13 builds the board. Today's first. A tracker that
+    fails is left out, like a broken card."""
+    today = days.today()
+    found = []
+    for tracker in registry.enabled():
+        try:
+            found += tracker.attention(today)
+        except Exception:
+            logger.exception("Needs doing for %s failed", tracker.slug)
+    order = {"today": 0, "week": 1, "later": 2}
+    return sorted(found, key=lambda a: order.get(a.when, 3))
 
 
 def _back(request: HttpRequest, clarification: Clarification):
