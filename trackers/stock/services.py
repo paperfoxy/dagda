@@ -160,6 +160,10 @@ def describe_item(item: StockItem, have: float | None = None) -> str:
         parts.append(f"keep at least {fmt_amount(item, item.keep_at_least)}")
     if item.section:
         parts.append(item.section.name)
+    prices = price_history(item, limit=1)
+    if prices:
+        each = item.pack_label or ("pack" if item.pack_size else "each")
+        parts.append(f"last paid £{prices[-1][1]:.2f} per {each}")
     return ", ".join(parts)
 
 
@@ -255,6 +259,18 @@ def add_move(
         user=entry.user if entry is not None else None,
         source_entry=entry if entry is not None and entry.pk else None,
     )
+
+
+def price_history(item: StockItem, limit: int = 20) -> list[tuple[datetime, float]]:
+    """What one pack (or one thing) cost each time it was bought with a price, oldest
+    first, in pounds: the price trend."""
+    size = item.pack_size or 1
+    rows = (
+        Move.objects.filter(item=item, kind=Move.Kind.BOUGHT, price_pence__isnull=False)
+        .exclude(amount=0)
+        .order_by("-at")[:limit]
+    )
+    return [(m.at, round(m.price_pence / 100 * size / m.amount, 2)) for m in reversed(rows)]
 
 
 def recent_moves(limit: int = 40) -> list[Move]:

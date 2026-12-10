@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-from trackers.stock import services
-from trackers.stock.models import Move, StockItem
+from trackers.stock import receipts, services
+from trackers.stock.models import Move, Receipt, StockItem
 
 
 def stock_list(request):
@@ -38,5 +40,33 @@ def stock_list(request):
     return render(
         request,
         "stock/list.html",
-        {"groups": groups, "count": len(items), "moves": moves},
+        {
+            "groups": groups,
+            "count": len(items),
+            "moves": moves,
+            "shops": receipts.SHOPS,
+            "recent_receipts": Receipt.objects.all()[:5],
+        },
+    )
+
+
+@require_POST
+def receipt_new(request):
+    """Paste a receipt: known lines are logged now, the rest go to brigit."""
+    text = (request.POST.get("text") or "").strip()
+    if not receipts.parse(text):
+        messages.error(request, "No priced lines found. Paste the receipt's text as it reads.")
+        return redirect("stock:list")
+    receipt = receipts.take(text, user=request.user, shop=request.POST.get("shop") or "")
+    return redirect(receipt)
+
+
+def receipt_view(request, pk: int):
+    receipt = get_object_or_404(Receipt, pk=pk)
+    lines = list(receipt.lines.select_related("move__item"))
+    total = f"{sum(line.price_pence or 0 for line in lines) / 100:.2f}"
+    return render(
+        request,
+        "stock/receipt.html",
+        {"receipt": receipt, "lines": lines, "total": total, "shops": receipts.SHOPS},
     )

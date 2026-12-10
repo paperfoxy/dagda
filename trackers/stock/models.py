@@ -230,3 +230,94 @@ class Move(models.Model):
 
 
 ADDS = (Move.Kind.BOUGHT, Move.Kind.MADE)
+
+
+class Receipt(models.Model):
+    """A pasted receipt (Phase 8.3). Its lines Dagda already knows are logged in
+    Python; the rest go to brigit as one task. The entry holds its moves for undo."""
+
+    shop = models.CharField(max_length=60, blank=True)
+    at = models.DateTimeField()
+    text = models.TextField()
+    entry = models.ForeignKey(
+        "journal.Entry", null=True, blank=True, related_name="receipts", on_delete=models.SET_NULL
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.shop or 'Receipt'} {self.at:%Y-%m-%d}"
+
+    def get_absolute_url(self) -> str:
+        return reverse("stock:receipt", args=[self.pk])
+
+
+class ReceiptLine(models.Model):
+    class Status(models.TextChoices):
+        MATCHED = "matched", "Known"  # logged in Python from a saved receipt name
+        WAITING = "waiting", "With brigit"
+        LOGGED = "logged", "Logged by brigit"
+        SKIPPED = "skipped", "Not stock"  # a bag charge, a deposit
+
+    receipt = models.ForeignKey(Receipt, related_name="lines", on_delete=models.CASCADE)
+    text = models.CharField(max_length=120, help_text="The name as printed.")
+    key = models.CharField(max_length=120)
+    quantity = models.FloatField(default=1)
+    weight_g = models.FloatField(null=True, blank=True, help_text="For a weighed line.")
+    price_pence = models.IntegerField(null=True, blank=True, help_text="After any discount.")
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.WAITING)
+    move = models.ForeignKey(
+        Move, null=True, blank=True, related_name="receipt_lines", on_delete=models.SET_NULL
+    )
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return self.text
+
+    @property
+    def price_text(self) -> str:
+        return "–" if self.price_pence is None else f"{self.price_pence / 100:.2f}"
+
+    @property
+    def amount_text(self) -> str:
+        if self.weight_g:
+            return f"{self.weight_g / 1000:g} kg"
+        return f"×{self.quantity:g}" if self.quantity != 1 else ""
+
+    def label(self) -> str:
+        parts = [self.text]
+        if self.weight_g:
+            parts.append(f"{self.weight_g / 1000:g} kg")
+        elif self.quantity != 1:
+            parts.append(f"x{self.quantity:g}")
+        if self.price_pence is not None:
+            parts.append(f"£{self.price_pence / 100:.2f}")
+        return ", ".join(parts)
+
+
+class ReceiptName(models.Model):
+    """What a receipt line means, learned the first time brigit logs it, so the same
+    line is logged in Python next time. `shop` blank = any shop."""
+
+    shop = models.CharField(max_length=60, blank=True)
+    key = models.CharField(max_length=120)
+    item = models.ForeignKey(
+        StockItem, null=True, blank=True, related_name="receipt_names", on_delete=models.CASCADE
+    )
+    product = models.ForeignKey(
+        Product, null=True, blank=True, related_name="receipt_names", on_delete=models.SET_NULL
+    )
+    amount = models.FloatField(
+        null=True, blank=True, help_text="In the item's unit, for one of the line's quantity."
+    )
+    skip = models.BooleanField(default=False, help_text="Not stock (a bag charge).")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["shop", "key"], name="one_receipt_name")]
+
+    def __str__(self) -> str:
+        return f"{self.key} -> {'skip' if self.skip else self.item}"
