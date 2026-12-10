@@ -2825,3 +2825,78 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .sk-receipt-shop { flex: 1; }
 .sk-receipt-shop input { width: 100%; background: transparent; border: 0; color: inherit; font: inherit; }
 .sk-line-waiting td:nth-child(2), .sk-line-skipped td:nth-child(2) { opacity: .7; }
+
+/* Shopping list (Stock 8.5): card file, one drawer per shop section. shp- prefix */
+.shp-h { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 14px 0 6px; }
+.shp-cover { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.shp-cover form { display: contents; }
+.shp-cover-l { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.shp-cover-lcd { display: inline-flex; align-items: flex-end; gap: 6px; padding: 4px 8px; }
+.shp-cover-lcd small { font-family: var(--mono); color: var(--lcd-dim); font-size: .7rem; }
+.shp-seg { gap: 2px; }
+.shp-seg .cell { flex: 0 0 18px; max-width: 18px; padding: 2px 2px; }
+.shp-f button.fl-key, .shp-finish button.fl-key { font-family: var(--font); text-transform: none; letter-spacing: normal; }
+.shp-step { padding: 6px 10px; min-width: 32px; justify-content: center; }
+.shp-go { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.shp-go.is-off { opacity: .55; }
+.shp-addrow { margin-top: 18px; display: flex; gap: 8px; }
+.shp-basketbar { position: sticky; bottom: 8px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; padding: 10px 12px;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.shp-bcount { font-weight: 700; display: flex; align-items: center; gap: 6px; }
+@media (min-width: 1200px) { .shp-basketbar { display: none; } }
+.shp-side-go { display: flex; justify-content: center; margin-top: 10px; }
+.shp-bempty { color: var(--lcd-dim); }
+.split-side .shp-sugs { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 640px) { .shp-basketbar { bottom: 70px; } .shp-cover { margin-left: 0; flex-wrap: wrap; } }
+
+.shp-file { margin-top: 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 26px 16px; align-items: start; }
+.shp-drawer { position: relative; padding: 18px 10px 10px; border-radius: 6px; background: linear-gradient(#cdbf9e, #b9ab8c); box-shadow: inset 0 6px 10px rgba(0,0,0,.25); }
+.shp-divider { position: absolute; top: -10px; left: 10px; }
+.shp-divider span { display: inline-block; padding: 3px 12px 6px; border-radius: 6px 6px 0 0; background: var(--accent); color: var(--on-accent); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.shp-card { position: relative; margin-top: -4px; border-radius: 3px; overflow: hidden; color: #2a2522;
+  background: #fbf8f1 repeating-linear-gradient(transparent 0 21px, #cfe0f0 21px 22px); background-position: 0 6px; box-shadow: 0 -1px 0 rgba(0,0,0,.08), 0 2px 3px rgba(0,0,0,.2); }
+.shp-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #d9531e; opacity: 0; pointer-events: none; }
+.shp-card.is-urgent::before { opacity: 1; }
+.shp-cform { margin: 0; }
+.shp-cbtn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%; padding: 10px 12px 8px; text-align: left; background: transparent; border: 0; color: inherit;
+  font-family: var(--font); text-transform: none; letter-spacing: normal; box-shadow: none; cursor: pointer; }
+.shp-cname { font-weight: 700; }
+.shp-cbuy { font-family: "IBM 3270", ui-monospace, monospace; }
+.shp-cwhy { grid-column: 1 / -1; font-size: .72rem; color: #7a6a58; min-height: 1em; }
+.shp-stamp { display: none; }
+.shp-card.is-ticked .shp-stamp { display: block; position: absolute; right: 14px; top: 50%; transform: translateY(-50%) rotate(-12deg); padding: 1px 8px; border: 2px solid #b3261e; border-radius: 4px;
+  color: #b3261e; font-family: "IBM 3270", monospace; font-size: 1.1rem; letter-spacing: .12em; opacity: .85; mix-blend-mode: multiply; animation: shp-stamp .18s ease-out; }
+@keyframes shp-stamp { from { transform: translateY(-50%) rotate(-12deg) scale(1.6); opacity: 0; } }
+.shp-card.is-ticked .shp-cbuy { visibility: hidden; }
+.shp-clevel { display: flex; align-items: center; gap: 6px; padding: 0 12px 8px; font-size: .75rem; color: #7a6a58; }
+.shp-clevel form { margin: 0; }
+.shp-clevel b { font-family: "IBM 3270", monospace; color: #2a2522; min-width: 3ch; text-align: center; }
+.shp-clevel .shp-step { padding: 2px 8px; min-width: 26px; }
+.shp-cdel { position: absolute; right: 4px; bottom: 4px; margin: 0; }
+.shp-cdel button { background: transparent; border: 0; box-shadow: none; color: #7a6a58; padding: 2px 4px; cursor: pointer; font-size: .8rem; }
+.shp-sugs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.shp-sug { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: calc(var(--radius) * .75); }
+.shp-sug span { display: flex; flex-direction: column; min-width: 0; }
+.shp-sug small { color: var(--muted); font-size: .72rem; }
+
+/* Finish shop */
+.shp-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 6px 0 10px; counter-reset: s; }
+.shp-steps li { counter-increment: s; flex: 1; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); font-size: .8rem; }
+.shp-steps li::before { content: counter(s) " · "; font-family: var(--mono); }
+.shp-steps li.is-done { color: var(--ok); border-color: var(--ok); }
+.shp-steps li.is-on { color: var(--text); border-color: var(--accent); font-weight: 700; }
+.shp-finish-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 880px) { .shp-finish-grid { grid-template-columns: minmax(0, 1fr); } }
+.shp-basket-lcd { font-family: var(--mono); }
+.shp-brow { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
+.shp-brow + .shp-brow { border-top: 1px solid color-mix(in srgb, var(--lcd-dim) 30%, transparent); }
+.shp-paste { display: block; }
+.shp-paste textarea { width: 100%; background: transparent; border: 0; color: inherit; font-family: var(--mono); resize: vertical; }
+.shp-finish-keys { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.shp-end { justify-content: flex-end; }
+.shp-how { font-size: .72rem; border: 1px solid currentColor; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+.shp-check tr.is-extra .shp-how { color: var(--accent2); }
+.shp-check tr.is-tick .shp-how { color: var(--warn); }
+.shp-check tr.is-skip td { opacity: .6; }
+.shp-pick { display: inline-block; padding: 2px 6px; }
+.shp-pick select { background: transparent; color: var(--lcd-fg); border: 0; font-family: var(--mono); max-width: 100%; }

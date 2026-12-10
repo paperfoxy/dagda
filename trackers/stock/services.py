@@ -291,23 +291,26 @@ def running_low() -> list[tuple[StockItem, float]]:
 
 
 def undo_entry(entry) -> int:
-    from trackers.stock.models import Batch
+    from trackers.stock.models import Batch, ListAdd
 
+    adds, _ = ListAdd.objects.filter(source_entry=entry).delete()
     batches, _ = Batch.objects.filter(source_entry=entry).delete()
     removed, _ = Move.objects.filter(source_entry=entry).delete()
-    return removed + batches
+    return removed + batches + adds
 
 
 def undo_job(job) -> int:
-    from trackers.stock.models import Batch
+    from trackers.stock.models import Batch, ListAdd
 
+    adds, _ = ListAdd.objects.filter(source_job=job).delete()
     batches, _ = Batch.objects.filter(source_job=job).delete()
     removed, _ = Move.objects.filter(source_job=job).delete()
-    return removed + batches
+    return removed + batches + adds
 
 
 def claim_records(entry, job) -> None:
-    from trackers.stock.models import Batch
+    from trackers.stock.models import Batch, ListAdd
 
+    ListAdd.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
     Move.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)
     Batch.objects.filter(source_entry=entry, source_job__isnull=True).update(source_job=job)

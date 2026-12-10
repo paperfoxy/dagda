@@ -1,0 +1,4 @@
+<div class="lcd shp-basket-lcd" id="shp-side-basket"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% for row in basket %}<div class="shp-brow"><span>{{ row.name }}</span><span>{{ row.buy_text }}</span></div>
+  {% empty %}<div class="shp-brow shp-bempty"><span>Tap a card when it's in the basket</span></div>{% endfor %}
+</div>

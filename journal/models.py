@@ -15,6 +15,7 @@ class Entry(models.Model):
         WATCH = "watch", "From the watch"  # a watch gym session nothing was logged for
         CALENDAR = "calendar", "From your calendar"  # an event that came in with no kind
         RECEIPT = "receipt", "Receipt"  # pasted receipt text (Stock, Phase 8.3)
+        SHOP = "shop", "Shop"  # a Finish shop with no receipt (Stock, Phase 8.5)
 
     text = models.TextField()
     source = models.CharField(max_length=16, choices=Source.choices, default=Source.WEB)

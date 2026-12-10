@@ -639,6 +639,24 @@ days). Uses take the oldest first, so the next use-by is the oldest still in sto
 due within two days shows as "Use the … soon" on the Needs doing list, and past its date
 as "Check the …". No phone alerts for now.
 
+The shopping list (Stock > Shopping list, `/stock/shopping/`) is a card file with a
+drawer per shop section. A card is there when the item is below its keep-at-least level,
+runs out within the cover window (3 days; the − and + keys on the list change it), or
+was added: type it in the Add box, or tell brigit ("need batteries", "add a birthday
+card to the list"). A name that isn't a stock item stays a plain card. Each card says
+how much to buy, in whole packs. The Levels key shows − and + on each card for its
+keep-at-least level, and after three weeks of use Dagda suggests levels under the list
+(one tap to keep one).
+
+In the shop, tapping a card stamps it GOT and puts it in the basket; that logs
+nothing. Finish shop takes the basket and the receipt (optional) together. Read it
+lines each receipt line up with the basket: a line Dagda knows that was also ticked is
+one purchase, at the receipt's price; a new line can be paired with a ticked thing (the
+best guess is picked for you), which logs it and learns the name; unpaired new lines go
+to brigit as usual; ticked things the receipt doesn't have are logged as ticked. So each
+thing counts once. With no receipt, Save logs the basket as a Shop entry. Undoing that
+entry takes the purchases back.
+
 "Always keep 2 milk" sets a keep-at-least level; below it the item shows on the
 dashboard's Needs doing list (out of it: at the top). The list gathers what every
 tracker says needs doing (`Tracker.attention`); Phase 13 turns it into the board.
@@ -789,6 +807,7 @@ How the current versions were reached:
 | | Phase 8 | Meals and batch cooking move stock; cooked portions are stock items for their recipe | 0.2.0 |
 | | Phase 8 | Pasted receipts: Python reads the lines and logs the ones it knows, brigit does the rest and Dagda learns them; price per pack kept for a price trend | 0.3.0 |
 | | Phase 8 | Forecasts: use rate, run-out date, use-by from shelf life or a typed date; use soon and gone off on the Needs doing list | 0.4.0 |
+| | Phase 8 | Shopping list as a card file (cover window and keep levels changed on the list, suggested levels, things added by hand or by brigit's add_to_list); ticks fill a basket and Finish shop logs basket and receipt together, each thing once | 0.5.0 |
 
 ## Layout
 

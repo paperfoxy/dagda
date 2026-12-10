@@ -162,6 +162,27 @@ class SkipLinesArgs(BaseModel):
     lines: list[int] = Field(min_length=1, description="Receipt line numbers that aren't stock")
 
 
+class ListLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(
+        min_length=1,
+        max_length=80,
+        description='Generic and singular for stock things ("semi-skimmed milk"); anything '
+        'else as said ("birthday card")',
+    )
+    amount: float | None = Field(
+        default=None, gt=0, le=100000, description="Only when the person gave a number"
+    )
+    unit: str | None = Field(default=None, description=f"With amount. {UNIT}")
+
+
+class AddToListArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[ListLine] = Field(min_length=1, max_length=30)
+
+
 class FindStockArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -393,6 +414,26 @@ def _set_item(ctx: ToolContext, args: SetItemArgs) -> ToolResult:
     return ToolResult(True, "Saved: " + services.describe_item(item))
 
 
+def _add_to_list(ctx: ToolContext, args: AddToListArgs) -> ToolResult:
+    from trackers.stock import shopping
+
+    why = _guard(ctx, *(line.amount for line in args.items))
+    if why:
+        return ToolResult(False, why)
+    done = []
+    try:
+        for line in args.items:
+            item = services.find(line.name)
+            amount = None
+            if item is not None and line.amount is not None:
+                amount = services.to_units(item, line.amount, line.unit or "pack")
+            added = shopping.add(line.name, amount, entry=ctx.entry, job=ctx.job)
+            done.append(added.name)
+    except StockError as exc:
+        return ToolResult(False, str(exc))
+    return ToolResult(True, "On the shopping list: " + ", ".join(done))
+
+
 def _find_stock(ctx: ToolContext, args: FindStockArgs) -> ToolResult:
     items = StockItem.objects.select_related("section")
     if args.search:
@@ -445,7 +486,7 @@ def _delete_move(ctx: ToolContext, args: MoveIdArgs) -> ToolResult:
 class StockTracker(Tracker):
     slug = "stock"
     name = "Stock"
-    version = "0.4.0"
+    version = "0.5.0"
     icon = "package"
     menu_url = "stock:list"
     dashboard_order = 70
@@ -475,6 +516,8 @@ tomatoes" = leave amount out (one pack). Thrown away, gone off or spilt: thrown_
 - Counting what's there ("about half a bag of pasta left", "3 eggs left", "out of \
 bin bags"): set_stock. A number goes in amount; a rough word goes in rough.
 - "Always keep 2 milk", "keep a spare pack of batteries": set_item keep_at_least.
+- "Need to get batteries", "add a birthday card to the shopping list": add_to_list. It \
+buys nothing; Finish shop on the list logs what was bought.
 - A pack size the person gave ("the big 2 l bottles") goes in pack_size and pack_unit.
 - When a tool says an item has no pack size, call ask_user how much one pack holds.
 - A receipt: each line's name is as printed ("TESCO SS MILK 2.272L"). Log it as the \
@@ -507,6 +550,12 @@ amount and price out unless the line needs more (a 4-pack: amount 4, unit item).
                 _set_item,
             ),
             Tool("delete_move", "Delete one stock change, by id.", MoveIdArgs, _delete_move),
+            Tool(
+                "add_to_list",
+                "Put things on the shopping list (to buy next shop). Logs nothing bought.",
+                AddToListArgs,
+                _add_to_list,
+            ),
             Tool(
                 "skip_receipt_lines",
                 "Mark receipt lines that aren't stock (bag charges, deposits, services).",
@@ -545,8 +594,16 @@ amount and price out unless the line needs more (a 4-pack: amount 4, unit item).
         return "\n".join(lines)
 
     def entry_records(self, entry) -> list[EntryRecord]:
+        from trackers.stock.models import ListAdd
+
         moves = Move.objects.filter(source_entry=entry).select_related("item")
-        return [EntryRecord(services.describe_move(m), m.item.get_absolute_url()) for m in moves]
+        found = [EntryRecord(services.describe_move(m), m.item.get_absolute_url()) for m in moves]
+        url = reverse("stock:shopping")
+        found += [
+            EntryRecord(f"Put {a.name} on the shopping list", url)
+            for a in ListAdd.objects.filter(source_entry=entry)
+        ]
+        return found
 
     def undo_entry(self, entry) -> int:
         return services.undo_entry(entry)

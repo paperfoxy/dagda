@@ -324,3 +324,104 @@ class ReceiptName(models.Model):
 
     def __str__(self) -> str:
         return f"{self.key} -> {'skip' if self.skip else self.item}"
+
+
+class ShoppingPrefs(models.Model):
+    """The shopping list's settings, changed on the list itself (one row)."""
+
+    cover_days = models.PositiveSmallIntegerField(
+        default=3, help_text="List things that run out within this many days."
+    )
+
+    def __str__(self) -> str:
+        return f"Cover {self.cover_days} days"
+
+    @classmethod
+    def get(cls) -> ShoppingPrefs:
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class ListAdd(models.Model):
+    """Something put on the shopping list by hand or by brigit, as well as what the
+    forecast lists. A stock item when one is known; else just a name (a birthday card).
+    It comes off when a Finish shop takes it, or when removed."""
+
+    item = models.ForeignKey(
+        StockItem, null=True, blank=True, related_name="list_adds", on_delete=models.CASCADE
+    )
+    name = models.CharField(max_length=80)
+    amount = models.FloatField(null=True, blank=True, help_text="In the item's unit.")
+    added_at = models.DateTimeField(auto_now_add=True)
+    done_at = models.DateTimeField(null=True, blank=True)
+    source_entry = models.ForeignKey(
+        "journal.Entry",
+        null=True,
+        blank=True,
+        related_name="list_adds",
+        on_delete=models.SET_NULL,
+    )
+    source_job = models.ForeignKey(
+        "journal.Job", null=True, blank=True, related_name="list_adds", on_delete=models.SET_NULL
+    )
+
+    class Meta:
+        ordering = ["added_at", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Trip(models.Model):
+    """A shop: ticks fill the basket and log nothing; Finish shop logs the basket and
+    the receipt together, so nothing counts twice (Ben, 9 Dec)."""
+
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    receipt = models.ForeignKey(
+        Receipt, null=True, blank=True, related_name="trips", on_delete=models.SET_NULL
+    )
+    entry = models.ForeignKey(
+        "journal.Entry", null=True, blank=True, related_name="trips", on_delete=models.SET_NULL
+    )
+
+    class Meta:
+        ordering = ["-started_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"Shop {self.started_at:%Y-%m-%d}"
+
+    @classmethod
+    def current(cls) -> Trip | None:
+        return cls.objects.filter(finished_at__isnull=True).first()
+
+
+class Tick(models.Model):
+    """One thing in the basket on a trip: a stock item, or a by-hand add with no item."""
+
+    trip = models.ForeignKey(Trip, related_name="ticks", on_delete=models.CASCADE)
+    item = models.ForeignKey(
+        StockItem, null=True, blank=True, related_name="ticks", on_delete=models.CASCADE
+    )
+    add = models.ForeignKey(
+        ListAdd, null=True, blank=True, related_name="ticks", on_delete=models.CASCADE
+    )
+    name = models.CharField(max_length=80)
+    amount = models.FloatField(null=True, blank=True, help_text="In the item's unit.")
+    move = models.ForeignKey(
+        Move, null=True, blank=True, related_name="ticks", on_delete=models.SET_NULL
+    )
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["at", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+    @property
+    def amount_text(self) -> str:
+        from trackers.stock.services import fmt_short
+
+        if self.item is None or self.amount is None:
+            return ""
+        return fmt_short(self.item, self.amount)
