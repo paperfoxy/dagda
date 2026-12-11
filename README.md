@@ -678,6 +678,15 @@ or "at most", and the days it holds: changing a goal ends the old one the day be
 past days are still judged by the goal they had. Kcal, carbs and fat are "at most"; the
 rest "at least". Nothing here calls brigit.
 
+Progress (`trackers/goals/progress.py`) judges a day only once it is over: until then
+it is open and just shows progress ("at least" goals count as met as soon as they are).
+Each day is met, missed, open, a rest day (marked by hand: not judged, doesn't break a
+streak) or blank (nothing logged where a blank day isn't judged: meals, sleep, steps,
+weight; for water, active minutes, kcal burned and gym visits a blank counts as 0). Daily
+goals get a weekly tally ("5 of 7 days") and every goal a current and best streak (in
+weeks for gym visits). Goals off track (a daily goal missed two days running, or more
+visits to go than days left in the week) go on the Needs doing list for Phase 13's board.
+
 Until the Goals page arrives, the goals are set in Settings (Targets and Activity goals); a
 change holds from today. Migration `goals 0002` copied the old Settings numbers into goals
 that hold since the start.

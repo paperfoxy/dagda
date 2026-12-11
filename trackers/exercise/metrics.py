@@ -24,4 +24,14 @@ def visits(first: date, last: date) -> dict[date, float]:
 
 
 def metrics() -> list[Metric]:
-    return [Metric("gym_visits", "Gym visits", "visits", visits, period=Metric.WEEK, default=4)]
+    return [
+        Metric(
+            "gym_visits",
+            "Gym visits",
+            "visits",
+            visits,
+            period=Metric.WEEK,
+            default=4,
+            blank_is_zero=True,
+        )
+    ]

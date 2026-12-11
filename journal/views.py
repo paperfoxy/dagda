@@ -106,6 +106,12 @@ def _needs_doing() -> list:
             found += tracker.attention(today)
         except Exception:
             logger.exception("Needs doing for %s failed", tracker.slug)
+    try:
+        from trackers.goals.progress import attention
+
+        found += attention(today)  # goals off track (Phase 9)
+    except Exception:
+        logger.exception("Needs doing for goals failed")
     order = {"today": 0, "week": 1, "later": 2}
     return sorted(found, key=lambda a: order.get(a.when, 3))
 

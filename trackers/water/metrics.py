@@ -19,4 +19,4 @@ def per_day(first: date, last: date) -> dict[date, float]:
 
 
 def metrics() -> list[Metric]:
-    return [Metric("water", "Water", "ml", per_day, default=2500, step=50)]
+    return [Metric("water", "Water", "ml", per_day, default=2500, step=50, blank_is_zero=True)]

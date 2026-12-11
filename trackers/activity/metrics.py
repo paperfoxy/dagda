@@ -46,6 +46,16 @@ def kcal_burned(first: date, last: date) -> dict[date, float]:
 
 def metrics() -> list[Metric]:
     return [
-        Metric("active_min", "Active minutes", "min", active_minutes, default=30),
-        Metric("kcal_burned", "Calories burned", "kcal", kcal_burned, default=500, step=10),
+        Metric(
+            "active_min", "Active minutes", "min", active_minutes, default=30, blank_is_zero=True
+        ),
+        Metric(
+            "kcal_burned",
+            "Calories burned",
+            "kcal",
+            kcal_burned,
+            default=500,
+            step=10,
+            blank_is_zero=True,
+        ),
     ]

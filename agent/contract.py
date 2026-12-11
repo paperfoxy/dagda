@@ -187,6 +187,9 @@ class Metric:
     direction: str = AT_LEAST
     default: float | None = None
     step: float = 1  # how finely the target is set (sleep: 0.25 h)
+    # A day with no value: True counts it as 0 (no water logged = none drunk), False
+    # leaves it unjudged (sleep only logged when remembered, meals not logged that day).
+    blank_is_zero: bool = False
 
 
 @dataclass
