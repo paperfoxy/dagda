@@ -10,15 +10,44 @@ from django.utils import timezone
 
 from trackers.steps.models import StepDay
 
+# Which total a day shows: one set by hand, else the phone's, else a typed one.
+RANK = {StepDay.Source.SET: 0, StepDay.Source.DEVICE: 1, StepDay.Source.TYPED: 2}
+
+
+def since_set(row: StepDay, phone: int | None) -> int:
+    """Steps the phone added after a total was set by hand. Only the rest of that day
+    counts: set after the day ended, nothing more is added."""
+    from dagda.days import bounds
+
+    if row.source != StepDay.Source.SET or phone is None or row.set_at is None:
+        return 0
+    if row.set_at >= bounds(row.day)[1]:
+        return 0
+    return max(0, phone - (row.phone_at or 0))
+
+
+def shown(first: date, last: date) -> dict[date, dict]:
+    """What each day between two days (inclusive) shows: {"row", "count", "phone",
+    "added"}. "row" is the total that wins; with one set by hand, "added" is what the
+    phone walked since and "count" includes it. Days with no total are left out."""
+    rows: dict[date, list[StepDay]] = {}
+    for row in StepDay.objects.filter(day__range=(first, last)):
+        rows.setdefault(row.day, []).append(row)
+    out: dict[date, dict] = {}
+    for d, found in rows.items():
+        found.sort(key=lambda r: RANK.get(r.source, 9))
+        top = found[0]
+        phone = next((r.count for r in found if r.source == StepDay.Source.DEVICE), None)
+        added = since_set(top, phone)
+        out[d] = {"row": top, "count": top.count + added, "phone": phone, "added": added}
+    return out
+
 
 def per_day(first: date, last: date) -> dict[date, int]:
-    """Each day's steps between two days (inclusive): the phone's count if it sent one,
-    else the typed total. Days with neither are left out."""
-    out: dict[date, int] = {}
-    rows = StepDay.objects.filter(day__range=(first, last)).order_by("source")
-    for row in rows:  # "device" sorts before "typed", so the phone's count is kept
-        out.setdefault(row.day, row.count)
-    return out
+    """Each day's steps between two days (inclusive): a total set by hand (plus what the
+    phone added since), else the phone's count if it sent one, else the typed total.
+    Days with none are left out."""
+    return {d: v["count"] for d, v in shown(first, last).items()}
 
 
 def on(day: date) -> int | None:
@@ -26,8 +55,56 @@ def on(day: date) -> int | None:
 
 
 def describe(row: StepDay) -> str:
-    who = "" if row.source == StepDay.Source.TYPED else " (from the phone)"
-    return f"{row.count:,} steps on {row.day:%a %d %b}{who}"
+    who = {StepDay.Source.DEVICE: " (from the phone)", StepDay.Source.SET: " (set by hand)"}
+    return f"{row.count:,} steps on {row.day:%a %d %b}{who.get(row.source, '')}"
+
+
+def set_by_hand(day: date, count: int, user=None, now: datetime | None = None) -> StepDay:
+    """Override the day's total as it stands now. Syncs only touch the phone's own row,
+    so this stays; what the phone adds from now on goes on top of it."""
+    from dagda.days import bounds
+
+    now = now or timezone.now()
+    start, end = bounds(day)
+    phone = StepDay.objects.filter(day=day, source=StepDay.Source.DEVICE).first()
+    seen = None
+    if now < end:  # the phone's count at this moment is only known at its next sync
+        seen = min(phone.updated_at, now) if phone else start
+    defaults = {
+        "count": count,
+        "set_at": now,
+        "phone_at": phone.count if phone else 0,
+        "phone_seen_at": seen,
+    }
+    if user is not None and getattr(user, "is_authenticated", False):
+        defaults["user"] = user
+    row, _ = StepDay.objects.update_or_create(day=day, source=StepDay.Source.SET, defaults=defaults)
+    return row
+
+
+def _settle_set(day: date, phone: int, now: datetime) -> None:
+    """At the first sync after a total was set by hand, work out what the phone's count
+    stood at when it was set, so only steps walked after that are added on top. The
+    phone syncs now and then, so steps between its last sync and the moment it was set
+    are already in the typed total: the count is taken as rising steadily between the
+    two syncs (Ben, 11 Dec)."""
+    row = StepDay.objects.filter(
+        day=day, source=StepDay.Source.SET, phone_seen_at__isnull=False
+    ).first()
+    if row is None or row.set_at is None or now <= row.set_at:
+        return
+    before, base = row.phone_seen_at, row.phone_at or 0
+    span = (now - before).total_seconds()
+    share = (row.set_at - before).total_seconds() / span if span > 0 else 1
+    row.phone_at = base + round(max(0, phone - base) * min(max(share, 0), 1))
+    row.phone_seen_at = None
+    row.save(update_fields=["phone_at", "phone_seen_at", "updated_at"])
+
+
+def clear_by_hand(day: date) -> bool:
+    """Drop the day's override, so it shows the phone's (or typed) total again."""
+    removed, _ = StepDay.objects.filter(day=day, source=StepDay.Source.SET).delete()
+    return bool(removed)
 
 
 def recent(today: date, days: int = 14) -> list[StepDay]:
@@ -229,7 +306,9 @@ def _day_total(day: date, buckets, readings) -> int | None:
     return total
 
 
-def _retotal(days: set[date], user, bucket_model=None, day_model=None, reading_model=None) -> None:
+def _retotal(
+    days: set[date], user, bucket_model=None, day_model=None, reading_model=None, now=None
+) -> None:
     from trackers.steps.models import StepBucket, StepReading
 
     buckets = bucket_model or StepBucket
@@ -245,6 +324,8 @@ def _retotal(days: set[date], user, bucket_model=None, day_model=None, reading_m
             if user is not None:
                 defaults["user"] = user
             totals.objects.update_or_create(day=day, source="device", defaults=defaults)
+            if day_model is None:
+                _settle_set(day, total, now or timezone.now())
 
 
 def resettle(bucket_model=None, day_model=None, reading_model=None) -> int:
@@ -309,7 +390,7 @@ def save_health(records: list[dict], user, now: datetime | None = None) -> int:
     for d in dates:
         _record_reading(d, _calendar_rows(d, StepBucket), StepReading, now or timezone.now())
     # A date's small hours count to the Dagda day before it.
-    _retotal(days | settled | {d - timedelta(days=1) for d in dates}, user)
+    _retotal(days | settled | {d - timedelta(days=1) for d in dates}, user, now=now)
     return saved
 
 

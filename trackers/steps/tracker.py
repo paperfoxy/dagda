@@ -49,7 +49,8 @@ def _log_steps(ctx: ToolContext, args: LogStepsArgs) -> ToolResult:
         return ToolResult(
             True,
             f"Not saved: the phone already sent {synced.count:,} steps for {day:%a %d %b}, "
-            "and the phone's count wins. Tell the person.",
+            "and the phone's count wins. Tell the person they can set the day's total by "
+            "hand on the Steps page.",
         )
     old = StepDay.objects.filter(day=day, source=StepDay.Source.TYPED).first()
     if old is not None:  # a new total replaces it: undo brings the old one back (Q4)
@@ -93,7 +94,7 @@ def _delete_steps(ctx: ToolContext, args: StepDayIdArgs) -> ToolResult:
 class StepsTracker(Tracker):
     slug = "steps"
     name = "Steps"
-    version = "0.6.0"
+    version = "0.7.0"
     icon = "footprints"
     dashboard_order = 55
     description = (
