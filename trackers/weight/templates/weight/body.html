@@ -24,8 +24,10 @@ steps side by side under sleep. Side third: last night, then 12-week fat and mus
               {% for m in weight.months %}<line class="bd-grid is-month" x1="{{ m.x }}" x2="{{ m.x }}" y1="0" y2="100"/>{% endfor %}
               <polyline class="bd-raw" points="{{ weight.points }}"/>
               <polyline class="bd-trend" points="{{ weight.trend }}"/>
+              {% if weight.target_y is not None %}<line class="gl-target" x1="0" x2="100" y1="{{ weight.target_y }}" y2="{{ weight.target_y }}"/>{% endif %}
             </svg>
             {% for d in weight.dots %}<i class="bd-dot" style="left: {{ d.x }}%; top: {{ d.y }}%" title="{{ d.day|date:'j M' }}: {{ d.kg }} kg"></i>{% endfor %}
+            {% if weight.target_y is not None %}<span class="gl-tlabel" style="top: {{ weight.target_y }}%">goal {{ goal.goal.target }} kg by {{ goal.goal.due|date:"j M" }}</span>{% endif %}
             {% for s in weight.scale %}<span class="bd-kg" style="top: {{ s.y }}%">{{ s.kg }}</span>{% endfor %}
             {% for m in weight.months %}<span class="bd-month" style="left: {{ m.x }}%">{{ m.label }}</span>{% endfor %}
           </div></div>
@@ -90,6 +92,19 @@ steps side by side under sleep. Side third: last night, then 12-week fat and mus
   <button type="button" class="fab side-fab" data-side-toggle aria-controls="bd-side" aria-expanded="false" aria-label="Last night, fat and muscle"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
   <div class="side-backdrop" aria-hidden="true"></div>
   <aside class="split-side" id="bd-side" aria-label="Last night, fat and muscle">
+    {% if goal %}{% with look=goal.look %}<a class="card sidepanel bd-goal-card" href="{% url 'goals:page' %}">
+      <h2>Weight goal <span class="muted small">{{ goal.goal.target }} kg by {{ goal.goal.due|date:"j M" }}</span></h2>
+      <div class="lcd gl-wprog{% if look.state == 'behind' or look.state == 'overdue' %} is-behind{% endif %}">
+        <div class="gl-bar gl-k-weight">{% for on in goal.segs %}<i{% if on %} class="on"{% endif %}></i>{% endfor %}</div>
+        <div class="gl-wends"><span>{{ goal.goal.start_value|floatformat:1 }}</span><span>{{ look.percent|default:0 }}%</span><span>{{ goal.goal.target }}</span></div>
+      </div>
+      <div class="oa-stats gl-wmeters">
+        <div class="lcd lc-meter"><span class="lc-v">{{ look.to_go|floatformat:1 }}</span><span class="lc-l">kg to go</span></div>
+        <div class="lcd lc-meter"><span class="lc-v">{% if look.needed is not None %}{{ look.needed|floatformat:2 }}{% else %}–{% endif %}</span><span class="lc-l">need/wk</span></div>
+        <div class="lcd lc-meter{% if look.state == 'behind' %} is-up{% else %} is-down{% endif %}"><span class="lc-v">{% if look.rate is not None %}{{ look.rate|floatformat:2 }}{% else %}–{% endif %}</span><span class="lc-l">lately</span></div>
+      </div>
+      <p class="muted small">{% if look.state == "on_track" %}On track{% elif look.state == "behind" %}Behind{% elif look.state == "reached" %}Reached{% elif look.state == "overdue" %}Past the date{% else %}Needs more weigh-ins{% endif %}{% if look.eta %}: at this pace {{ look.eta|date:"j M Y" }}{% endif %}. Tap for goals.</p>
+    </a>{% endwith %}{% endif %}
     {% if show.sleep %}<section class="card sidepanel">
       <h2>Last night</h2>
       {% with n=sleep.last %}{% if n %}

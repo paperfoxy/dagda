@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Goals · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
+{% block content %}
+{% comment %}
+Goals page (Phase 9, 0.9.4). MOCK: ?v=a goal cards (each goal its own panel) | ?v=b one
+LCD ledger. Side third: today (rest day), kcal suggestion, set a goal, latest changes.
+{% endcomment %}
+<div class="split-layout gl-page gl-{{ v }}">
+  <div class="split-main">
+    <section class="card daycard"><div class="panel">
+      <h1 class="day-title">Goals <span class="muted small">{{ today|date:"D j M" }}</span></h1>
+
+      {% if weight %}{% with w=weight look=weight.look %}
+      <div class="gl-weight">
+        <div class="lcd gl-wchart" role="img" aria-label="Weight from the goal's start to its date">
+          <div class="bd-plot">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="bd-svg">
+              <line class="gl-target" x1="0" x2="100" y1="{{ w.chart.target_y }}" y2="{{ w.chart.target_y }}"/>
+              <line class="bd-grid is-month" x1="{{ w.chart.today_x }}" x2="{{ w.chart.today_x }}" y1="0" y2="100"/>
+              <polyline class="gl-plan" points="{{ w.chart.plan }}"/>
+              {% if w.chart.pace %}<polyline class="gl-pace" points="{{ w.chart.pace }}"/>{% endif %}
+            </svg>
+            {% for d in w.chart.dots %}<i class="bd-dot" style="left: {{ d.x }}%; top: {{ d.y }}%" title="{{ d.day|date:'j M' }}: {{ d.kg }} kg"></i>{% endfor %}
+            <span class="gl-tlabel" style="top: {{ w.chart.target_y }}%">{{ w.goal.target }} kg by {{ w.goal.due|date:"j M" }}</span>
+            <span class="bd-month" style="left: 2%">{{ w.goal.starts_on|date:"j M" }}</span>
+            <span class="bd-month" style="left: {{ w.chart.today_x }}%">today</span>
+            <span class="bd-month" style="left: 96%">{{ w.goal.due|date:"j M" }}</span>
+          </div>
+        </div>
+        <div class="gl-wread">
+          <div class="lcd bd-now gl-state is-{{ look.state }}"><span class="bd-big">{{ look.now|floatformat:1 }}</span><span class="bd-unit">kg</span>
+            <span class="bd-when">{% if look.state == "on_track" %}on track{% elif look.state == "behind" %}behind{% elif look.state == "reached" %}reached{% elif look.state == "overdue" %}past the date{% else %}needs more weigh-ins{% endif %}</span></div>
+          <div class="oa-stats gl-wmeters">
+            <div class="lcd lc-meter"><span class="lc-v">{{ look.to_go|floatformat:1 }}</span><span class="lc-l">kg to go</span></div>
+            <div class="lcd lc-meter"><span class="lc-v">{% if look.needed is not None %}{{ look.needed|floatformat:2 }}{% else %}–{% endif %}</span><span class="lc-l">need / wk</span></div>
+            <div class="lcd lc-meter{% if look.state == 'behind' %} is-up{% else %} is-down{% endif %}"><span class="lc-v">{% if look.rate is not None %}{{ look.rate|floatformat:2 }}{% else %}–{% endif %}</span><span class="lc-l">lately / wk</span></div>
+          </div>
+          <p class="muted small gl-eta">{% if look.eta %}At this pace: {{ look.eta|date:"j M Y" }}.{% elif look.state == "behind" %}Not heading that way yet.{% endif %} Trend = average of the last 20 days' weigh-ins.</p>
+        </div>
+      </div>
+      {% endwith %}{% endif %}
+
+      {% if v == "a" %}
+        {% for g in groups %}
+        <h2 class="bd-h gl-gh"><i class="ph ph-{{ g.icon }}" aria-hidden="true"></i> {{ g.title }}</h2>
+        <div class="gl-cards">
+          {% for r in g.rows %}
+          <article class="lcd gl-card gl-k-{{ r.key }} is-{{ r.now.state }}">
+            <header class="gl-ch"><span class="gl-name">{{ r.m.label }}</span><span class="gl-goal">{{ r.how }} {{ r.target }} {{ r.m.unit }} {{ r.per }}</span></header>
+            <div class="gl-now"><span class="gl-big">{{ r.value }}</span><span class="gl-unit">{{ r.m.unit }}</span><span class="gl-pc">{% if r.now.percent is not None %}{{ r.now.percent }}%{% endif %}</span></div>
+            <div class="gl-bar{% if r.bar.share >= 1 and r.how == 'at least' %} is-achieved{% endif %}">{% for s in r.bar.segs %}<i class="{% if s.on %}on{% endif %}{% if s.bad %} bad{% endif %}{% if s.past %} past{% endif %}"></i>{% endfor %}<b class="gl-tick"></b></div>
+            <div class="gl-lamps">{% for l in r.lamps %}<span class="gl-lamp is-{{ l.state }}" title="{{ l.title }}"><i></i><small>{{ l.label }}</small></span>{% endfor %}</div>
+            <footer class="gl-cf">
+              {% if r.tally %}<span class="gl-tally"><b>{{ r.tally.met }}</b>/{{ r.tally.judged }} <small>this wk</small></span>{% else %}<span class="gl-tally"><small>{{ r.lamps|length }} wks</small></span>{% endif %}
+              <span class="gl-streak"><i class="ph-fill ph-flame" aria-hidden="true"></i><b>{{ r.streak.current }}</b><small>best {{ r.streak.best }}</small></span>
+            </footer>
+          </article>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="lcd gl-ledger" role="table" aria-label="Every goal">
+          <div class="gl-lrow gl-lhead" role="row"><span>goal</span><span>today</span><span>this week</span><span>wk</span><span>streak</span><span>best</span></div>
+          {% for g in groups %}
+            <div class="gl-lgroup" role="row"><span><i class="ph ph-{{ g.icon }}" aria-hidden="true"></i> {{ g.title }}</span></div>
+            {% for r in g.rows %}
+            <div class="gl-lrow gl-k-{{ r.key }} is-{{ r.now.state }}" role="row">
+              <span class="gl-lname">{{ r.m.label }}<small>{{ r.how }} {{ r.target }} {{ r.m.unit }} {{ r.per }}</small></span>
+              <span class="gl-ltoday"><b>{{ r.value }}</b><span class="gl-bar gl-bar-thin{% if r.bar.share >= 1 and r.how == 'at least' %} is-achieved{% endif %}">{% for s in r.bar.segs %}<i class="{% if s.on %}on{% endif %}{% if s.bad %} bad{% endif %}{% if s.past %} past{% endif %}"></i>{% endfor %}<b class="gl-tick"></b></span></span>
+              <span class="gl-lamps gl-lamps-sm">{% for l in r.lamps|slice:"-7:" %}<span class="gl-lamp is-{{ l.state }}" title="{{ l.title }}"><i></i></span>{% endfor %}</span>
+              <span class="gl-lnum">{% if r.tally %}{{ r.tally.met }}/{{ r.tally.judged }}{% else %}–{% endif %}</span>
+              <span class="gl-lnum gl-lstreak">{{ r.streak.current }}</span>
+              <span class="gl-lnum gl-ldim">{{ r.streak.best }}</span>
+            </div>
+            {% endfor %}
+          {% endfor %}
+        </div>
+      {% endif %}
+      <p class="muted small gl-key"><span class="gl-lamp is-met"><i></i></span> met <span class="gl-lamp is-missed"><i></i></span> missed <span class="gl-lamp is-open"><i></i></span> today, still going <span class="gl-lamp is-rest"><i></i></span> rest day <span class="gl-lamp is-blank"><i></i></span> nothing logged. A day counts once it's over.</p>
+    </div></section>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="gl-side" aria-expanded="false" aria-label="Rest days and setting goals"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side" id="gl-side" aria-label="Rest days and setting goals">
+    <section class="card sidepanel">
+      <h2>Today</h2>
+      <form method="post" action="{% url 'goals:rest' %}" class="gl-rest">{% csrf_token %}
+        <input type="hidden" name="day" value="{{ today|date:'Y-m-d' }}">
+        <input type="hidden" name="rest" value="{% if rest.today %}0{% else %}1{% endif %}">
+        <button type="submit" class="btn mv-key big gl-restkey{% if rest.today %} is-on{% endif %}" aria-pressed="{% if rest.today %}true{% else %}false{% endif %}"><i class="ph ph-{% if rest.today %}bed{% else %}coffee{% endif %}" aria-hidden="true"></i> {% if rest.today %}Rest day: on{% else %}Make today a rest day{% endif %}</button>
+      </form>
+      <p class="muted small">A rest day isn't judged: it doesn't count as missed and doesn't break a streak.{% if rest.recent %} Recent: {% for r in rest.recent %}{{ r.day|date:"D j M" }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
+    </section>
+
+    {% if weight.suggest %}{% with s=weight.suggest %}<section class="card sidepanel">
+      <h2>Calories for the weight goal</h2>
+      <div class="lcd bd-last"><span class="bd-big">{{ s.kcal|intcomma }}</span><span class="bd-unit">kcal</span><span class="bd-when">a day reaches {{ weight.goal.target }} kg by {{ weight.goal.due|date:"j M" }}</span></div>
+      <div class="oa-stats bd-delta">
+        <div class="lcd lc-meter"><span class="lc-v">{{ s.upkeep|intcomma }}</span><span class="lc-l">upkeep</span></div>
+        <div class="lcd lc-meter"><span class="lc-v">{{ weight.kcal_now|floatformat:0|intcomma }}</span><span class="lc-l">goal now</span></div>
+      </div>
+      <form method="post" action="{% url 'goals:use_kcal' %}">{% csrf_token %}<input type="hidden" name="kcal" value="{{ s.kcal }}">
+        <button type="submit" class="btn primary mv-key"><i class="ph ph-check" aria-hidden="true"></i> Use {{ s.kcal|intcomma }} kcal</button></form>
+      <p class="muted small">From {{ s.days }} days of meals (avg {{ s.intake|intcomma }} kcal) and how your weight moved over 4 weeks. Never changes by itself.</p>
+    </section>{% endwith %}{% endif %}
+
+    <section class="card sidepanel">
+      <h2>Set a goal</h2>
+      <form method="post" action="{% url 'goals:set' %}" class="gl-set">{% csrf_token %}
+        <div class="gl-pick" role="radiogroup" aria-label="Which goal">
+          {% for m in metrics %}<label class="statkey"><input type="radio" name="metric" value="{{ m.key }}"{% if forloop.first %} checked{% endif %}> {{ m.label }}</label>{% endfor %}
+        </div>
+        <label class="lcd fe-box fe-num"><span class="lcd-label">target</span><span class="fe-in"><input type="number" step="any" name="target" inputmode="decimal"></span></label>
+        <label class="lcd fe-box gl-due"><span class="lcd-label">by (weight only)</span><span class="fe-in"><input type="date" name="due"></span></label>
+        <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> Save, from today</button>
+      </form>
+      <p class="muted small">A new goal holds from today; earlier days keep the goal they had. Or type it: "aim for 160 g protein".</p>
+    </section>
+
+    {% if changes %}<section class="card sidepanel">
+      <h2>Latest changes</h2>
+      <ul class="gl-changes">{% for c in changes %}<li><span>{{ c.g.starts_on|date:"j M" }}</span> {{ c.m.label|default:c.g.metric }} <b>{% if c.g.due %}{{ c.g.target|floatformat:"-1" }} {{ c.m.unit }} by {{ c.g.due|date:"j M" }}{% else %}{{ c.g.get_direction_display }} {{ c.g.target|floatformat:"-2"|intcomma }} {{ c.m.unit }}{% endif %}</b></li>{% endfor %}</ul>
+    </section>{% endif %}
+  </aside>
+</div>
+{% endblock %}
