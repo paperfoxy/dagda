@@ -2491,8 +2491,9 @@ a.cld-note { display: block; padding: 5px 10px 6px; font-size: .95rem; white-spa
 .cld-lamp.is-today { outline: 1px solid color-mix(in srgb, var(--lcd-fg) 35%, transparent); }
 .cld-lamp.is-holiday small { color: var(--hol); }
 .cld-lamp.is-planned { color: var(--lcd-dim); } .cld-lamp.is-done { color: var(--k-gym); text-shadow: 0 0 8px var(--k-gym); } .cld-lamp.is-missed { color: var(--hol); text-shadow: 0 0 6px var(--hol); }
-/* A lit lamp lights its day letter too, in the lamp's colour (Ben, 11 Dec). */
-.cld-lamp.is-done small, .cld-lamp.is-home small, .cld-lamp.is-missed small { color: currentColor; text-shadow: inherit; }
+/* Today's day letter is lit (Ben, 11 Dec); the other days' letters stay dim. */
+.cld-lamp.is-today small { color: var(--lcd-fg); text-shadow: 0 0 5px var(--lcd-fg), 0 0 2px var(--lcd-fg); }
+.cld-lamp.is-today.is-holiday small { color: var(--hol); text-shadow: 0 0 5px var(--hol), 0 0 2px var(--hol); }
 .cld-row[hidden] { display: none; }
 
 /* Category colours (Settings > Calendar, Ben 8 Dec): sticker, name, hue slider, gym key */
