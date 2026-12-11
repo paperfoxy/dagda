@@ -1201,8 +1201,6 @@ a.hx-chip:hover { color: var(--accent); }
 .st-weight .st-read { font-family: var(--mono); color: var(--lcd-fg); }
 .st-bmi { font-family: var(--mono); color: var(--lcd-dim); }
 @media (max-width: 640px) { .st-you { grid-template-columns: minmax(0, 1fr); } }
-.st-split { display: flex; grid-column: 1 / -1; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; }
-.st-split i { flex: 1; } .st-split .c { background: var(--carbs); } .st-split .f { background: var(--fat); } .st-split .p { background: var(--protein); }
 .st-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .st-theme { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--text) 15%, transparent); background: var(--card); position: relative; }
 .st-theme:has(input:checked) { border-color: var(--accent); }
@@ -2972,3 +2970,78 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
   .qp-menu { display: block; flex-shrink: 0; }
   .qp-menu .menu { top: calc(100% + 10px); z-index: 5; }
 }
+
+/* Goals page (Phase 9, 0.9.4). Each goal has its colour in --gc2; lamps: met in the
+   goal's colour, missed red, today amber outline, rest teal, nothing logged dim. */
+.gl-page { --bd-w: #c6ff5a; --gc2: var(--lcd-fg); --g-k: 80%; }
+.gl-k-kcal { --gc2: var(--kcal); } .gl-k-protein { --gc2: var(--protein); } .gl-k-carbs { --gc2: var(--carbs); }
+.gl-k-fat { --gc2: var(--fat); } .gl-k-water { --gc2: #4fc3ff; } .gl-k-steps { --gc2: #2ff5c8; }
+.gl-k-active_min { --gc2: #ffd23b; } .gl-k-kcal_burned { --gc2: #ff8a3b; } .gl-k-gym_visits { --gc2: #9dff3b; }
+.gl-k-sleep { --gc2: #b19bff; }
+.gl-gh { margin-top: 18px; }
+.gl-weight { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin-bottom: 6px; }
+.gl-wchart { height: 200px; padding: 12px 14px 24px 12px; }
+.gl-target { stroke: var(--bd-w); stroke-width: 1; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; opacity: .7; }
+.gl-plan { fill: none; stroke: var(--lcd-fg); stroke-width: 1.5; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; opacity: .6; }
+.gl-pace { fill: none; stroke: var(--bd-w); stroke-width: 2; stroke-dasharray: 6 3; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px var(--bd-w)); }
+.gl-tlabel { position: absolute; right: 0; translate: 0 -130%; font: .62rem var(--mono, monospace); color: var(--bd-w); }
+.gl-wread { display: grid; grid-template-rows: 1fr auto auto; gap: 8px; }
+.gl-wmeters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gl-wmeters .lc-meter { flex-direction: column; align-items: flex-start; gap: 2px; }
+.gl-wmeters .is-down .lc-v { color: var(--bd-w); } .gl-wmeters .is-up .lc-v { color: var(--over); }
+.gl-state.is-behind .bd-when, .gl-state.is-overdue .bd-when { color: var(--over); }
+.gl-state.is-on_track .bd-when, .gl-state.is-reached .bd-when { color: var(--bd-w); }
+.gl-eta { margin: 0; }
+
+/* One LCD panel per goal (Ben picked A, 11 Dec). */
+.gl-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.gl-card { display: grid; gap: 8px; padding: 12px 14px; font-family: var(--mono, monospace); color: var(--lcd-fg); }
+.gl-ch { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.gl-name { font: 700 .95rem var(--head, inherit); letter-spacing: .08em; text-transform: uppercase; color: var(--gc2); }
+.gl-goal { font-size: .66rem; opacity: .75; text-align: right; }
+.gl-now { display: flex; align-items: baseline; gap: 6px; }
+.gl-big { font-size: 2.1rem; line-height: 1; color: var(--gc2); text-shadow: 0 0 6px color-mix(in srgb, var(--gc2) var(--g-k), transparent); }
+.gl-unit { font-size: .8rem; } .gl-pc { margin-left: auto; font-size: .8rem; opacity: .8; }
+.gl-bar { position: relative; display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; height: 14px; }
+.gl-bar i { background: color-mix(in srgb, var(--gc2) 10%, transparent); }
+.gl-bar i.on { background: var(--gc2); box-shadow: 0 0 5px color-mix(in srgb, var(--gc2) var(--g-k), transparent), 0 0 2px color-mix(in srgb, var(--gc2) var(--g-k), transparent); }
+.gl-bar i.bad { --gc2: var(--over); }
+.gl-bar.is-achieved { --g-k: 100%; }
+.gl-bar .gl-tick { position: absolute; left: calc(80% - 1px); top: -4px; bottom: -4px; width: 2px; background: var(--lcd-fg); opacity: .8; }
+.gl-lamps { display: flex; gap: 6px; }
+.gl-lamp { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; flex: 1; min-width: 0; }
+.gl-lamp i { display: block; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--lcd-fg) 25%, transparent); }
+.gl-lamp small { font-size: .56rem; opacity: .7; white-space: nowrap; }
+.gl-lamp.is-met i { background: var(--gc2); border-color: var(--gc2); box-shadow: 0 0 5px color-mix(in srgb, var(--gc2) 80%, transparent); }
+.gl-lamp.is-missed i { background: color-mix(in srgb, var(--over) 75%, transparent); border-color: var(--over); }
+.gl-lamp.is-open i { border-color: var(--amber); border-style: dashed; }
+.gl-lamp.is-rest i { background: repeating-linear-gradient(45deg, var(--teal) 0 3px, transparent 3px 6px); border-color: #4fd8c8; }
+.gl-lamp.is-blank i { opacity: .5; }
+.gl-lamp.is-future i { opacity: .25; }
+.gl-cf { display: flex; justify-content: space-between; align-items: baseline; font-size: .75rem; }
+.gl-tally b, .gl-streak b { font-size: 1.15rem; color: var(--gc2); }
+.gl-streak { display: inline-flex; align-items: baseline; gap: 4px; }
+.gl-streak .ph-flame { color: var(--amber); } .gl-streak small { opacity: .7; margin-left: 4px; }
+.gl-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 12px; }
+.gl-key .gl-lamp { flex: none; --gc2: var(--ok); } .gl-key .gl-lamp i { width: 11px; height: 11px; }
+
+/* Side third. */
+.gl-restkey { width: 100%; justify-content: center; }
+.gl-restkey.is-on { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 22%, var(--card)); }
+.gl-set { display: grid; gap: 10px; }
+.gl-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.gl-pick .statkey { position: relative; cursor: pointer; }
+.gl-pick .statkey input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.gl-pick .statkey:has(input:checked) { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+.gl-changes { list-style: none; margin: 0; padding: 0; font-size: .85rem; display: grid; gap: 6px; }
+.gl-changes span { display: inline-block; min-width: 46px; color: var(--muted); }
+@media (max-width: 640px) {
+  .gl-cards, .gl-weight { grid-template-columns: minmax(0, 1fr); }
+}
+.gl-k-weight { --gc2: #c6ff5a; }
+.bd-goal-card { display: block; color: inherit; text-decoration: none; }
+.gl-wprog { padding: 10px 12px; font: .62rem var(--mono, monospace); color: var(--lcd-fg); margin-bottom: 8px; }
+.gl-wprog .gl-bar { height: 16px; }
+.gl-wprog.is-behind .gl-wends span:nth-child(2) { color: var(--over); }
+.gl-wends { display: flex; justify-content: space-between; margin-top: 6px; opacity: .8; }
+.bd-page .gl-target { stroke: var(--bd-w); }

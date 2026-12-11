@@ -771,23 +771,22 @@ class Seeder:
             Alert.objects.filter(pk__in=[a.pk for a in unread]).update(read=False)
         return self.counts
 
+    def goals(self) -> None:
+        """Goals held since the start of the demo year (the rest keep their defaults)."""
+        from trackers.goals.models import Goal
+        from trackers.goals.services import metric
+
+        for key, value in {"kcal": 2200, "carbs": 240, "fat": 75, "active_min": 45}.items():
+            m = metric(key)
+            Goal.objects.create(metric=key, target=value, direction=m.direction, period=m.period)
+
     def setup(self) -> None:
         user_model = get_user_model()
         self.user = user_model.objects.create_user(
             username=DEMO_USERNAME, password=DEMO_PASSWORD, is_staff=True, is_superuser=True
         )
-        Profile.objects.create(
-            user=self.user,
-            height_cm=180,
-            kcal_target=2200,
-            protein_target_g=150,
-            carbs_target_g=240,
-            fat_target_g=75,
-            steps_goal=10000,
-            active_min_goal=45,
-            kcal_burned_goal=500,
-            gym_visits_goal=4,
-        )
+        Profile.objects.create(user=self.user, height_cm=180)
+        self.goals()
         AlertPrefs.load()
         self.weigh_ins()
         self.drinks()

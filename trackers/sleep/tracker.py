@@ -204,7 +204,7 @@ def _delete_night(ctx: ToolContext, args: NightIdArgs) -> ToolResult:
 class SleepTracker(Tracker):
     slug = "sleep"
     name = "Sleep"
-    version = "0.5.0"
+    version = "0.6.0"
     icon = "moon-stars"
     dashboard_order = 50
     description = (
@@ -226,6 +226,11 @@ fell asleep or how long they slept. If either is missing, call ask_user ("When d
 wake up?", "When did you fall asleep?"). If they answer "Leave it blank", log nothing.
 - Put how it felt in quality, in their words ("rough", "great").
 - To correct or delete a night, call find_nights first, then update_night or delete_night."""
+
+    def metrics(self):
+        from trackers.sleep.metrics import metrics
+
+        return metrics()
 
     def tools(self) -> list[Tool]:
         return [

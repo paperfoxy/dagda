@@ -179,7 +179,7 @@ def gym_tracker(selected: date) -> dict:
     """Gym visits (days with a lifted workout at the gym, not at home) in the selected week
     against the goal, and the total over the selected week and the 3 before it. The goal
     (visits a week) is set in Settings (activity_goals)."""
-    goal = activity_goals()["gym"]
+    goal = activity_goals(day=selected)["gym"]
     first = selected - timedelta(weeks=GYM_WINDOW_WEEKS - 1)
     visit_days: set[date] = set()
     workouts = _between(first, selected + timedelta(days=6)).prefetch_related(

@@ -274,7 +274,7 @@ def run_analyse(job: Job, client: LLMClient, now=None) -> str:
     # Answered "What did you mean?": brigit also says what to remember for next time.
     learn = job.clarifications.filter(status=Clarification.Status.ANSWERED).exists()
     messages, slugs = analyse_messages(text, job.entry.created_at or now, notes, learn)
-    if not slugs:
+    if not [s for s in slugs if not getattr(registry.get(s), "always_on", False)]:
         raise JobFailed("No trackers are enabled: check DAGDA_TRACKERS in .env.")
     schema = plan_schema(slugs)
     thinking = settings.LLM_THINKING_ANALYSE
