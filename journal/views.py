@@ -57,7 +57,8 @@ def _dashboard_live(request: HttpRequest) -> dict:
     """The part of the dashboard that changes as Dagda works."""
     return {
         "widgets": _widgets(request),
-        "needs": _needs_doing(),
+        # The Needs doing list is off the dashboard for now (Ben, 11 Dec); Phase 13's
+        # board brings it back. _needs_doing() and Tracker.attention stay for that.
         "working": Job.objects.filter(status__in=queue.WORKING).exists(),
     }
 
