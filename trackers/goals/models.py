@@ -37,3 +37,18 @@ class Goal(models.Model):
         return (self.starts_on is None or self.starts_on <= day) and (
             self.ends_on is None or day <= self.ends_on
         )
+
+
+class RestDay(models.Model):
+    """A day off goals (Ben, 11 Dec: marked by hand on the Goals page): ill, away, a rest.
+    It isn't judged, so it neither counts as missed nor breaks a streak."""
+
+    day = models.DateField(unique=True)
+    note = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-day"]
+
+    def __str__(self) -> str:
+        return f"Rest day {self.day}"

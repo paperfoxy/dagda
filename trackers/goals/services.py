@@ -9,7 +9,7 @@ from django.db.models import Q
 
 from agent.contract import Metric
 from dagda import days
-from trackers.goals.models import Goal
+from trackers.goals.models import Goal, RestDay
 
 # Settings form fields and the metric each one sets (until the Goals page, 0.9.4).
 SETTINGS_FIELDS = {
@@ -102,3 +102,11 @@ def set_goal(
     return Goal.objects.create(
         metric=key, target=value, direction=direction, period=m.period, starts_on=from_day
     )
+
+
+def set_rest(day: date, rest: bool = True, note: str = "") -> None:
+    """Mark a day as a rest day (not judged, doesn't break streaks), or unmark it."""
+    if rest:
+        RestDay.objects.update_or_create(day=day, defaults={"note": note})
+    else:
+        RestDay.objects.filter(day=day).delete()
