@@ -1423,7 +1423,7 @@ a.qa { color: inherit; text-decoration: none; } a.qa:hover { border-color: var(-
 .qa-error .qa-text { color: var(--error); }
 .bell-key.has-error .alert-count { background: var(--error); }
 /* Long answer choices (e.g. "your usual (…)") wrap inside the card instead of running off it. */
-.qc { min-width: 0; overflow-wrap: anywhere; }
+.qc { min-width: 0; white-space: nowrap; overflow: hidden; }
 .qc-choices { min-width: 0; }
 .qc-choice { white-space: normal; text-align: left; max-width: 100%; line-height: 1.3; height: auto; text-transform: none; letter-spacing: .02em; }
 .qp-list { overflow-x: hidden; }
@@ -1467,7 +1467,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 /* A failed job: the last sub-card in its LCD box, red, with the error in full. */
 .en-sub.en-fail { grid-column: 1 / -1; border-top: 2px solid var(--error); background: color-mix(in srgb, var(--error) 14%, transparent); }
 .en-fail .en-sub-head, .en-fail .en-sub-head .ph { color: var(--error); }
-.en-fail-msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+.en-fail-msg { white-space: pre-wrap; white-space: nowrap; overflow: hidden; }
 .en-head-subs { margin-top: 12px; }
 .en-head-subs { background: var(--lcd-bg); padding: 10px; border-radius: 6px; box-shadow: inset 0 2px 6px rgba(0,0,0,.5); }
 .en-head-subs .en-sub { background: color-mix(in srgb, var(--lcd-fg) 6%, transparent); border-color: color-mix(in srgb, var(--lcd-fg) 18%, transparent); color: var(--lcd-fg); font-family: var(--mono); box-shadow: none; }
@@ -1486,7 +1486,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .sw-state::after { content: "Off"; } .sw-key:has(input:checked) .sw-state::after { content: "On"; }
 .al-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: stretch; margin-bottom: 14px; }
 .al-ntfy { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 10px 14px; font-family: var(--mono); color: var(--lcd-fg); min-width: 0; }
-.al-where { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; color: var(--amber, #e9a23b); overflow-wrap: anywhere; }
+.al-where { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; color: var(--amber, #e9a23b); white-space: nowrap; overflow: hidden; }
 .al-where.is-off { color: var(--lcd-dim); } .al-where.is-off .st-led { background: transparent; box-shadow: none; border: 1px solid currentColor; }
 .al-sub { font-size: .78rem; color: var(--lcd-dim); } .al-sub b { color: var(--lcd-fg); font-weight: 400; }
 .al-topkeys { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
@@ -2126,7 +2126,7 @@ a.cal-ticket:hover { border-color: var(--kc); }
 .cal-evfacts dt .ph { font-size: 1.05rem; color: var(--kc); }
 .cal-evgym.is-done dd, .cal-evgym.is-done dt .ph { color: var(--k-gym, #9dff3b); } .cal-evgym.is-missed dd, .cal-evgym.is-missed dt .ph { color: var(--hol, #ff3b4e); }
 .cal-gymlink { color: inherit; text-decoration: none; font-weight: 600; }
-.cal-evfacts dd { margin: 0; font-size: 1rem; color: var(--lcd-fg); overflow-wrap: anywhere; }
+.cal-evfacts dd { margin: 0; font-size: 1rem; color: var(--lcd-fg); white-space: nowrap; overflow: hidden; }
 .cal-clash { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: .95rem; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--warn, #d9531e) 16%, var(--card)); border: 1px solid color-mix(in srgb, var(--warn, #d9531e) 55%, transparent); }
 .cal-clash .ph { font-size: 1.3rem; color: var(--warn, #d9531e); }
 a.cal-clashlink { color: inherit; text-decoration: none; border-bottom: 2px solid color-mix(in srgb, var(--warn, #d9531e) 50%, transparent); }
@@ -2900,3 +2900,51 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .shp-check tr.is-skip td { opacity: .6; }
 .shp-pick { display: inline-block; padding: 2px 6px; }
 .shp-pick select { background: transparent; color: var(--lcd-fg); border: 0; font-family: var(--mono); max-width: 100%; }
+
+/* Stock page (8.6): LCD ledger, Ben picked B. stp- prefix */
+.stp-find { max-width: 260px; margin-left: auto; }
+.stp-fill { position: absolute; left: 4px; right: 4px; bottom: 4px; max-height: calc(100% - 8px); background: repeating-linear-gradient(to top, var(--lcd-fg) 0 5px, transparent 5px 7px); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--lcd-fg) 60%, transparent)); }
+.stp-keep { position: absolute; left: 0; right: 0; height: 2px; background: var(--ok); }
+.stp-ledger { margin-top: 12px; font-family: var(--mono); padding: 6px 0; }
+.stp-lhead, .stp-lrow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(80px, 1fr) 11ch 7ch 13ch; gap: 12px; align-items: center; padding: 6px 14px; }
+.stp-lhead { font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; color: var(--lcd-dim); }
+.stp-lsec { padding: 10px 14px 2px; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--lcd-dim); border-top: 1px solid color-mix(in srgb, var(--lcd-dim) 30%, transparent); }
+.stp-lrow { color: var(--lcd-fg); scroll-margin-top: 90px; }
+.stp-lrow:target { background: color-mix(in srgb, var(--lcd-fg) 10%, transparent); }
+.stp-lrow.is-out .stp-lleft { color: var(--over, #ff2b3d); }
+.stp-lname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stp-lchip { font-style: normal; font-size: .68rem; color: var(--warn); }
+.stp-bar { position: relative; height: 12px; }
+.stp-bsegs { position: absolute; inset: 0; background: linear-gradient(90deg, var(--lcd-fg) var(--fill), var(--seg-off) var(--fill));
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 2px), transparent calc(10% - 2px) 10%); mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 2px), transparent calc(10% - 2px) 10%); }
+.stp-lrow.is-low .stp-bsegs { background: linear-gradient(90deg, var(--warn) var(--fill), var(--seg-off) var(--fill)); }
+.stp-bkeep { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ok); }
+.stp-lprice { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.stp-spark { width: 40px; height: 14px; fill: none; stroke: var(--lcd-dim); stroke-width: 1.5; }
+.stp-up { color: var(--over, #ff2b3d); } .stp-down { color: var(--ok); }
+@media (max-width: 640px) { .stp-lhead, .stp-lrow { grid-template-columns: minmax(0, 1fr) 70px 10ch; } .stp-lout, .stp-lprice, .stp-lhead span:nth-child(n+4) { display: none; } .stp-find { max-width: none; } }
+.stp-shop { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+.stp-shopnum { display: inline-flex; align-items: flex-end; gap: 6px; padding: 4px 8px; }
+.stp-shopnum small { font-family: var(--mono); color: var(--lcd-dim); font-size: .7rem; }
+.stp-shopnames { flex: 1; font-size: .85rem; color: var(--muted); }
+.stp-spent { font-family: var(--mono); font-size: 1.6rem; text-align: center; }
+/* Dashboard Stock card (11 Dec): week ruler on top, pins on their day below */
+.widgets-row > .widget-stock { min-width: 0; display: flex; flex-direction: column; }
+.skd { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0; }
+.skd-ruler { flex: 1; display: flex; flex-direction: column; min-height: 220px; padding: 8px 10px 10px; overflow: hidden; }
+.skd-rline { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 2px solid var(--lcd-dim); margin-bottom: 8px; }
+.skd-rline i { position: relative; height: 22px; border-left: 1px solid var(--lcd-dim); font-style: normal; }
+.skd-rline b { position: absolute; top: 0; left: 4px; font-family: var(--mono); font-weight: 400; font-size: .66rem; color: var(--lcd-dim); text-transform: uppercase; letter-spacing: .04em; }
+.skd-rline i.is-today b { color: var(--lcd-fg); }
+.skd-pins { position: relative; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.skd-pin { align-self: flex-start; margin-left: var(--at); max-width: calc(100% - var(--at)); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--mono); font-size: .72rem; line-height: 1.35; padding: 0 6px 0 5px; border-left: 2px solid currentColor; color: var(--lcd-fg);
+  background: color-mix(in srgb, currentColor 14%, transparent); text-shadow: 0 0 6px color-mix(in srgb, currentColor 50%, transparent); }
+.skd-pin.is-use { color: var(--warn); }
+.skd-pin.is-out { color: var(--over, #ff2b3d); }
+.skd-empty { color: var(--lcd-dim); margin: 0; font-family: var(--mono); font-size: .8rem; }
+.skd-foot { display: flex; align-items: center; gap: 12px; font-size: .78rem; color: var(--muted); }
+.skd-key { display: inline-flex; align-items: center; gap: 4px; }
+.skd-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--lcd-fg); }
+.skd-dot.is-use { background: var(--warn); } .skd-dot.is-out { background: var(--over, #ff2b3d); }
+.skd-get { margin-left: auto; }

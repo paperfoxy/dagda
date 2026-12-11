@@ -12,7 +12,15 @@ from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agent.amounts import gave_numbers
-from agent.contract import Attention, EntryRecord, Tool, ToolContext, ToolResult, Tracker
+from agent.contract import (
+    Attention,
+    EntryRecord,
+    Tool,
+    ToolContext,
+    ToolResult,
+    Tracker,
+    Widget,
+)
 from agent.dates import resolve_date, resolve_event_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
 from dagda import days
@@ -486,7 +494,7 @@ def _delete_move(ctx: ToolContext, args: MoveIdArgs) -> ToolResult:
 class StockTracker(Tracker):
     slug = "stock"
     name = "Stock"
-    version = "0.5.0"
+    version = "0.6.0"
     icon = "package"
     menu_url = "stock:list"
     dashboard_order = 70
@@ -613,6 +621,25 @@ amount and price out unless the line needs more (a 4-pack: amount 4, unit item).
 
     def undo_job(self, job) -> int:
         return services.undo_job(job)
+
+    def dashboard_widget(self, request, today: date) -> Widget:
+        """The Stock card (Ben, 11 Dec): a week ruler across the top with the days, and
+        under it what runs out and what food to use up, each on the day it lands,
+        colour coded, soonest first, filling the card."""
+        from datetime import timedelta
+
+        from trackers.stock import page
+
+        s = page.summary(today)
+        pins = [c for c in s["count"] if c["days"] <= 6][:14]
+        for c in pins:
+            c["at"] = round(max(0, c["days"]) / 7 * 100, 2)  # past its date: today
+        week = [today + timedelta(days=n) for n in range(7)]
+        return Widget(
+            "stock/_widget.html",
+            reverse("stock:list"),
+            context={"pins": pins, "week": week, "to_get": s["to_get"]},
+        )
 
     def attention(self, today: date) -> list[Attention]:
         from trackers.stock import forecast
