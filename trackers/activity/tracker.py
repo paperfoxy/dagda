@@ -229,7 +229,6 @@ class ActivityTracker(Tracker):
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30
-    dashboard_new_row = True  # under Calendar, Meals and Stock (Ben, 11 Dec)
     description = (
         "Activity away from the gym: walks, runs, bike rides, hikes, climbing, sport and "
         "games, swimming, time out and about. Never anything at the gym, and never sets "
