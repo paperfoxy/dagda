@@ -198,11 +198,10 @@ def test_settings_page_has_jump_keys_import_and_versions(logged_in):
     from django.urls import reverse
 
     page = logged_in.get(reverse("settings")).content.decode()
-    for anchor in ('href="#st-you"', 'href="#st-targets"', 'href="#st-look"'):
+    for anchor in ('href="#st-you"', 'href="#st-goals"', 'href="#st-look"'):
         assert anchor in page
     assert reverse("exercise:strong_import") in page
     assert 'id="st-about"' in page
-    assert "data-target-check" in page
 
 
 def test_login_page_uses_lcd_inputs(client):

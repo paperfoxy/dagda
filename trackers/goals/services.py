@@ -11,20 +11,6 @@ from agent.contract import Metric
 from dagda import days
 from trackers.goals.models import Goal, RestDay
 
-# Settings form fields and the metric each one sets (until the Goals page, 0.9.4).
-SETTINGS_FIELDS = {
-    "kcal_target": "kcal",
-    "protein_target_g": "protein",
-    "carbs_target_g": "carbs",
-    "fat_target_g": "fat",
-    "steps_goal": "steps",
-    "active_min_goal": "active_min",
-    "kcal_burned_goal": "kcal_burned",
-    "gym_visits_goal": "gym_visits",
-    "water_goal_ml": "water",
-    "sleep_goal_h": "sleep",
-}
-
 
 def metrics() -> dict[str, Metric]:
     """Every metric any installed tracker offers, by key (hidden trackers too, so a page

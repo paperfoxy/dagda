@@ -280,27 +280,21 @@ def test_steps_stay_empty_until_health_connect():
     assert all(d["vals"]["steps"] is None for d in rings)
 
 
-def test_activity_goals_are_set_in_settings(client, django_user_model):
-    from journal.models import Profile, activity_goals
+def test_activity_goals_are_set_on_the_goals_page(client, django_user_model):
+    from journal.models import activity_goals
     from trackers.activity import overview
     from trackers.exercise import page as gym_page
 
     assert activity_goals() == {"steps": 10000, "active": 30, "kcal": 500, "gym": 4}
     user = django_user_model.objects.create_user("ben", password="pass")
     client.force_login(user)
-    html = client.get("/settings/").content.decode()
-    assert 'id="st-goals"' in html and 'name="gym_visits_goal" value="4"' in html
-    assert "{#" not in html
-    client.post(
-        "/settings/",
-        {
-            "steps_goal": 8000,
-            "active_min_goal": 45,
-            "kcal_burned_goal": 600,
-            "gym_visits_goal": 3,
-            "theme": Profile.objects.get(user=user).theme,
-        },
-    )
+    for key, value in (
+        ("steps", 8000),
+        ("active_min", 45),
+        ("kcal_burned", 600),
+        ("gym_visits", 3),
+    ):
+        client.post("/goals/set/", {"metric": key, "target": value})
     assert activity_goals(user) == {"steps": 8000, "active": 45, "kcal": 600, "gym": 3}
     today = days.today()
     monday = today - timedelta(days=today.weekday())

@@ -369,17 +369,6 @@ class Profile(models.Model):
         days.forget()
 
 
-TARGET_FIELDS = ("kcal_target", "protein_target_g", "carbs_target_g", "fat_target_g")
-GOAL_FIELDS = (
-    "steps_goal",
-    "active_min_goal",
-    "kcal_burned_goal",
-    "gym_visits_goal",
-    "water_goal_ml",
-    "sleep_goal_h",
-)
-
-
 def _targets(keys: dict[str, str], day) -> dict:
     from trackers.goals.services import target
 

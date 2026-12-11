@@ -479,25 +479,6 @@ document.addEventListener("click", (e) => {
   if (row) { row.hidden = false; row.querySelector("input[type=number]")?.focus(); add.hidden = true; }
 });
 
-/* Settings targets: the macros' calories against the kcal target, and their split, as you type. */
-(() => {
-  const box = document.querySelector("[data-target-check]");
-  if (!box) return;
-  const val = (k) => parseFloat(box.querySelector(`[data-t="${k}"]`)?.value) || 0;
-  const draw = () => {
-    const c = val("c") * 4, f = val("f") * 9, p = val("p") * 4, sum = c + f + p, kcal = val("kcal");
-    const bar = box.querySelector(".st-split");
-    if (sum) { bar.querySelector(".c").style.flex = c; bar.querySelector(".f").style.flex = f; bar.querySelector(".p").style.flex = p; }
-    const out = box.querySelector("[data-check]");
-    if (!sum || !kcal) { out.textContent = "What the meals page gauges fill towards each day."; out.classList.remove("is-off"); return; }
-    const off = Math.round(sum - kcal);
-    out.textContent = `Macros add up to ${Math.round(sum)} kcal` + (Math.abs(off) <= kcal * 0.05 ? ", in line with your kcal target." : `, ${Math.abs(off)} ${off > 0 ? "over" : "under"} your kcal target.`);
-    out.classList.toggle("is-off", Math.abs(off) > kcal * 0.05);
-  };
-  box.addEventListener("input", draw);
-  draw();
-})();
-
 /* Strong import: show the chosen file's name in the drop box. */
 document.addEventListener("change", (e) => {
   const drop = e.target.closest("[data-drop]");

@@ -11,13 +11,11 @@ from trackers.goals import page, services
 @require_GET
 def goals_page(request):
     today = days.today()
-    variant = request.GET.get("v", "a")
     return render(
         request,
         "goals/goals.html",
         {
             "today": today,
-            "v": variant if variant in ("a", "b") else "a",
             "groups": page.groups(today),
             "weight": page.weight_card(today),
             "rest": page.rest_days(today),

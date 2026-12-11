@@ -461,7 +461,7 @@ Phase 6.
 
 ## Water
 
-Water and tea count (not coffee or squash). Settings > Water holds the daily goal and the
+Water and tea count (not coffee or squash). Settings > Water holds the
 measured size of each container (glass, bottle, mug, big mug), so "2 glasses of water"
 or a mug of tea mentioned with a meal logs the right amount. A container with no size,
 or a drink with no amount, makes brigit ask. A typed amount ("500ml", "a pint") is used
@@ -479,14 +479,14 @@ shows shaded at the end of its day's row and doesn't count towards the night. Ti
 be typed without a colon ("2030").
 A wake time plus either the time you fell asleep or how long you slept is needed;
 brigit asks for whichever is missing and never guesses one. The sleep goal (8 hours to
-start) is in Settings > Activity goals. Sleep as Android nights, with their stages,
+start) is on the Goals page. Sleep as Android nights, with their stages,
 come in through Health Connect (see Device API) and take precedence over typed ones.
 
 ## Steps
 
 "8,500 steps today" sets that day's total (a Dagda day, 5am to 5am); logging again
 replaces it. Steps fill the outer Activity ring and the steps panels on the Activity and
-Out and about pages, against the steps goal in Settings > Activity goals. Once the phone
+Out and about pages, against the steps goal (Goals page). Once the phone
 sends a day's count through Health Connect, that count wins and typed totals for the day
 are ignored. brigit never works out steps from a walk.
 
@@ -696,9 +696,13 @@ goal never follows it by itself: `suggested_kcal` works out upkeep from the last
 moved) and the intake that reaches the target on time (at most 1 kg a week, never under
 1,500 kcal), for you to accept or not.
 
-Until the Goals page arrives, the goals are set in Settings (Targets and Activity goals); a
-change holds from today. Migration `goals 0002` copied the old Settings numbers into goals
-that hold since the start.
+The Goals page (`/goals/`, in the menu) shows the weight goal on top (weigh-ins, the line
+it needs, where the pace lately leads), then one panel per goal: today's value and bar,
+this week's lamps (met, missed, today, rest, nothing logged), the week's tally and the
+streak. Its side third holds the rest-day key, the kcal suggestion with a key to use it,
+setting a goal, and the latest changes. The Body page shows the weight goal's line and a
+small Weight goal card. Migration `goals 0002` copied the old Settings numbers into goals
+that hold since the start; Settings no longer has goal fields.
 
 ## Development
 

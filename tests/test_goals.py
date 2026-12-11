@@ -7,7 +7,7 @@ import pytest
 from django.apps import apps as django_apps
 from django.utils import timezone
 
-from journal.models import Profile, activity_goals, nutrition_targets, water_goal_ml
+from journal.models import activity_goals, nutrition_targets, water_goal_ml
 from trackers.goals import services
 from trackers.goals.models import Goal
 
@@ -35,7 +35,6 @@ def test_every_settings_goal_has_a_metric_with_its_old_default():
         "sleep": 8,
     }
     assert {k: found[k].default for k in defaults} == defaults
-    assert set(services.SETTINGS_FIELDS.values()) == set(defaults)
     assert found["weight"].default is None and services.goal_on("weight") is None
     assert found["gym_visits"].period == "week"
     assert [k for k in ("kcal", "carbs", "fat", "protein") if found[k].direction == "at_most"] == [
@@ -107,20 +106,6 @@ def test_metric_values_per_day_and_week():
     assert m["weight"].values(MON, sun) == {MON: 84.2}
     assert m["gym_visits"].values(MON + timedelta(days=3), MON + timedelta(days=3)) == {MON: 2}
     assert m["active_min"].values(MON, sun) == {MON: 60, MON + timedelta(days=2): 60}
-
-
-def test_settings_keeps_working_and_saves_goals_from_today(logged_in, user):
-    from dagda import days
-
-    logged_in.post("/settings/", {"kcal_target": "2300", "gym_visits_goal": "3"})
-    today = days.today()
-    assert services.goal_on("kcal").starts_on == today
-    assert services.target("kcal", today - timedelta(days=1)) == 2000
-    assert activity_goals()["gym"] == 3
-    html = logged_in.get("/settings/").content.decode()
-    assert 'name="kcal_target" value="2300"' in html
-    assert 'name="sleep_goal_h" value="8' in html
-    assert Profile.objects.filter(user=user).exists()
 
 
 def test_migration_copies_profile_numbers_into_goals(user):
