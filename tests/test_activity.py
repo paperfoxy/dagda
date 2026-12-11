@@ -303,8 +303,12 @@ def test_activity_goals_are_set_in_settings(client, django_user_model):
     )
     assert activity_goals(user) == {"steps": 8000, "active": 45, "kcal": 600, "gym": 3}
     today = days.today()
-    ring = overview.day_rings(today - timedelta(days=today.weekday()), today, None)[0]
+    monday = today - timedelta(days=today.weekday())
+    ring = overview.day_rings(monday, today, None)[today.weekday()]
     assert [r["goal_label"] for r in ring["rings"]] == ["8k", "45", "600"]
+    if today != monday:  # goals are dated: earlier days keep the goal they had
+        ring = overview.day_rings(monday, today, None)[0]
+        assert [r["goal_label"] for r in ring["rings"]] == ["10k", "30", "500"]
     assert len(gym_page.gym_tracker(today)["lamps"]) == 3
 
 

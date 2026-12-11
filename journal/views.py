@@ -446,6 +446,26 @@ def _latest_weigh_in(user, profile: Profile) -> dict | None:
     }
 
 
+def _goal_values() -> dict:
+    """Today's goals for the Settings form (until the Goals page, 0.9.4)."""
+    from trackers.goals.services import SETTINGS_FIELDS, target
+
+    out = {}
+    for name in (*TARGET_FIELDS, *GOAL_FIELDS):
+        value = target(SETTINGS_FIELDS[name])
+        out[name] = value if name == "sleep_goal_h" or value is None else round(value)
+    return out
+
+
+def _save_goals(data: dict) -> None:
+    """A changed goal holds from today; earlier days keep the goal they had."""
+    from trackers.goals.services import SETTINGS_FIELDS, set_goal
+
+    for name in (*TARGET_FIELDS, *GOAL_FIELDS):
+        if data.get(name) is not None:  # left blank: keep the current one
+            set_goal(SETTINGS_FIELDS[name], float(data[name]))
+
+
 @require_http_methods(["GET", "POST"])
 def profile_settings(request: HttpRequest) -> HttpResponse:
     profile, _ = Profile.objects.get_or_create(user=request.user)
@@ -455,7 +475,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             "height_cm": profile.height_cm,
             "theme": themes.get(profile.theme).slug,
             "day_starts_late": profile.day_starts_late,
-            **{name: getattr(profile, name) for name in (*TARGET_FIELDS, *GOAL_FIELDS)},
+            **_goal_values(),
         },
     )
     # Both parts are checked before either is saved, so an error saves nothing.
@@ -468,10 +488,8 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
         profile.height_cm = form.cleaned_data["height_cm"]
         profile.theme = form.cleaned_data["theme"] or profile.theme
         profile.day_starts_late = form.cleaned_data["day_starts_late"]
-        for name in (*TARGET_FIELDS, *GOAL_FIELDS):
-            if form.cleaned_data[name] is not None:  # left blank: keep the current one
-                setattr(profile, name, form.cleaned_data[name])
         profile.save()
+        _save_goals(form.cleaned_data)
         messages.success(request, "Settings saved.")
         response = redirect("settings")
         response.set_cookie(

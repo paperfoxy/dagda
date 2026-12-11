@@ -39,7 +39,7 @@ def day_view(request, day: str | None = None):
         if the_day is None:
             raise Http404("Not a date.")
     totals = services.day_totals(the_day)
-    targets = nutrition_targets(request.user)
+    targets = nutrition_targets(request.user, the_day)
     for meal in totals.meals:
         meal.totals = meal.nutrition()
         meal.ring = ring(meal.totals)
@@ -77,7 +77,7 @@ def water_gauge(day: date, user) -> dict | None:
         return None
     glass = Container.objects.filter(name="glass", ml__isnull=False).first()
     step = glass.ml if glass else WATER_STEP_ML
-    goal = water_goal_ml(user) or step
+    goal = water_goal_ml(user, day) or step
     value = day_total(day)
     count = min(WATER_MAX_SEGMENTS, max(1, math.ceil(max(value, goal) / step)))
     step = max(step, math.ceil(max(value, goal) / count))  # only grows past the cap
@@ -387,7 +387,7 @@ def meal_view(request, pk: int):
     ring, its share of the day's targets, and the entry it came from. A drum turns
     between the day's meals. Editing starts from here."""
     meal = get_object_or_404(Meal.objects.select_related("source_entry"), pk=pk)
-    targets = nutrition_targets(request.user)
+    targets = nutrition_targets(request.user, meal.date)
     totals = meal.nutrition()
     day = services.day_totals(meal.date)
     siblings = list(day.meals)

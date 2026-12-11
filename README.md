@@ -668,6 +668,20 @@ out (amber), food to use up (orange) and what's out (red), each on its day.
 dashboard's Needs doing list (out of it: at the top). The list gathers what every
 tracker says needs doing (`Tracker.attention`); Phase 13 turns it into the board.
 
+## Goals
+
+Targets for what the trackers measure (Phase 9, `trackers/goals`). Each tracker lists its
+measures with `metrics()` (key, label, unit, a value per Dagda day or per week, and the
+goal it starts with): kcal, protein, carbs, fat, water, steps, active minutes, kcal
+burned, gym visits a week, sleep and weight. A `Goal` is a measure, a target, "at least"
+or "at most", and the days it holds: changing a goal ends the old one the day before, so
+past days are still judged by the goal they had. Kcal, carbs and fat are "at most"; the
+rest "at least". Nothing here calls brigit.
+
+Until the Goals page arrives, the goals are set in Settings (Targets and Activity goals); a
+change holds from today. Migration `goals 0002` copied the old Settings numbers into goals
+that hold since the start.
+
 ## Development
 
 ```bash
@@ -733,6 +747,7 @@ How the current versions were reached:
 | | Phase 6 | Workout page: watch strip (timeline, sessions, heart rate); calories from heart rate when year born and sex are set | 0.30.0 |
 | | Phase 6 | Walks and hikes are never pulled into a workout (ones already pulled go back to Out and about); heart rate and heart-rate calories dropped (Health Connect doesn't send it); Strong's whole-visit sessions skipped | 0.31.0 |
 | | #94 | The watch never makes a workout: its sessions wait in Out and about and move onto a typed or Strong workout whose time fits (back out if it's deleted); empty "From watch" workouts go back to Out and about; "other workout" sessions never join a workout; a periodic pass redoes the matching | 0.33.0 |
+| | Phase 9 | Goal metrics: gym visits a week, for the goals app | 0.38.0 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -769,6 +784,7 @@ How the current versions were reached:
 | | #81 | Fix: a far-off day no longer crashes the day page; macro boxes fit a phone in Cassette; the Foods list key gets its spacing back | 0.27.1 |
 | | Notes | brigit's notes may hold amounts ("my usual bowl" is 350 g) | 0.30.0 |
 | | Phase 8 | A meal takes its stocked foods out of stock (not when eaten out: `away`); cook_batch records a batch, its ingredients out and its portions in | 0.34.0 |
+| | Phase 9 | Goal metrics: kcal, protein, carbs, fat a day, for the goals app | 0.35.0 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
@@ -782,22 +798,27 @@ How the current versions were reached:
 | | Phase 6 | Fix: rides inside a gym workout no longer show up here | 0.10.1 |
 | | Phase 6 | Fix: walks and hikes stay here even next to a gym workout | 0.10.2 |
 | | #94 | Every watch session lands here until a Gym workout's time fits it; walks the watch broke into pieces are joined (walk / rest / walk on the page); an "other workout" that fits nothing is asked about in the drawer | 0.11.0 |
+| | Phase 9 | Goal metrics: active minutes and kcal burned a day (Gym and Out and about together), for the goals app | 0.15.0 |
 | Weight | Phase 6 | Added: weigh-ins with FitQuest body composition; replaces the Settings body weight | 0.1.0 |
 | | Phase 6 | Weigh-ins from Health Connect, with body fat and metabolic rate | 0.2.0 |
 | | Phase 6 | Body page: weight chart and trend, body composition, sleep timeline, water and steps for the week; dashboard Body card | 0.3.0 |
 | | Phase 6 | Weigh-in CSV import (Settings → Import, `import_weigh_ins`) for scale history | 0.4.0 |
 | | Notes | Body page sleep: a night drawn as all its pieces, naps shaded at the end of their day | 0.6.0 |
+| | Phase 9 | Goal metrics: each day's weigh-in, for the goals app | 0.8.0 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
 | | Phase 6 | Hydration from Health Connect | 0.2.0 |
 | | Notes | A container's size brigit learns from an answer is saved to Settings; "my water bottle" is the bottle | 0.4.0 |
+| | Phase 9 | Goal metrics: ml a day, for the goals app | 0.6.0 |
 | Sleep | Phase 6 | Added: nights (asleep to woke, counted to the wake day), quality word, sleep goal | 0.1.0 |
 | | Phase 6 | Nights with their stages from Health Connect; the phone's night wins | 0.2.0 |
 | | Notes | Naps: evening sleep joins the night after it, afternoon naps sit apart on their day; the Body timeline runs 18:00 to 18:00; "2030" is a typed 20:30 | 0.4.0 |
+| | Phase 9 | Goal metrics: hours a night, for the goals app | 0.6.0 |
 | Steps | Phase 6 | Added: a step total per day, typed now; the phone's count wins once it sends one | 0.1.0 |
 | | Phase 6 | Counts from Health Connect make the day's phone total | 0.2.0 |
 | | Phase 6 | Fix: changing HC Webhook's step resolution no longer counts the same time twice | 0.2.1 |
 | | Phase 6 | Steps page: the day climbing to the goal with hourly bars, opened from the Steps panels | 0.3.0 |
 | | Phase 6 | Fix: a day's total spread evenly over the hours keeps its calendar date instead of losing 00:00-05:00 to the day before | 0.3.1 |
+| | Phase 9 | Goal metrics: steps a day, for the goals app | 0.8.0 |
 | Calendar | Phase 7 | Added: events typed in plain words ("dentist Tuesday 3pm"), moved, cancelled and asked about; a plain agenda page | 0.1.0 |
 | | Phase 7 | Two-way CalDAV sync with Radicale (phone via DAVx⁵): push on save, 5-minute pull, phone wins clashes; Settings → Calendar sync, `calendar_check`, sync-failing alert | 0.2.0 |
 | | Phase 7 | Repeating events (the phone's, with skipped and moved dates; brigit makes weekly, every N weeks, monthly); read-only calendars from .ics links | 0.3.0 |

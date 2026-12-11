@@ -225,7 +225,7 @@ def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
 class ActivityTracker(Tracker):
     slug = "activity"
     name = "Out and about"
-    version = "0.14.3"
+    version = "0.15.0"
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30
@@ -255,6 +255,11 @@ it into minutes (120, 180).
 - Set effort only when the person says how hard it felt ("easy", "tough", "knackered").
 - To correct or delete an activity, call find_activities first (with date when the \
 person names a day), then update_activity or delete_activity."""
+
+    def metrics(self):
+        from trackers.activity.metrics import metrics
+
+        return metrics()
 
     def tools(self) -> list[Tool]:
         return [

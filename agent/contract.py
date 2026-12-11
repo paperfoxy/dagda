@@ -165,6 +165,31 @@ class Attention:
 
 
 @dataclass
+class Metric:
+    """Something a tracker can measure, so goals (Phase 9) and later analysis can read it
+    without knowing the tracker. `values(first, last)` gives the value for each Dagda day
+    from first to last inclusive (days with nothing left out); a "week" metric gives one
+    value per week, keyed by its Monday, for the weeks those days touch.
+
+    `default` and `direction` are the goal Dagda starts with when none was set; a metric
+    with no default (weight) has no goal until one is set."""
+
+    DAY = "day"
+    WEEK = "week"
+    AT_LEAST = "at_least"
+    AT_MOST = "at_most"
+
+    key: str  # "protein"; unique across trackers
+    label: str  # "Protein"
+    unit: str  # "g"
+    values: Callable[[date, date], dict[date, float]]
+    period: str = DAY
+    direction: str = AT_LEAST
+    default: float | None = None
+    step: float = 1  # how finely the target is set (sleep: 0.25 h)
+
+
+@dataclass
 class AlertType:
     """Something a tracker can alert about. Each one is on or off in Settings, with its
     params adjustable; quiet hours and the daily cap apply to all of them.
@@ -251,6 +276,10 @@ class Tracker(ABC):
 
     def attention(self, today: date) -> list[Attention]:
         """What needs doing now, from this tracker (running low, use soon...)."""
+        return []
+
+    def metrics(self) -> list[Metric]:
+        """What this tracker can measure, for goals and analysis."""
         return []
 
     def alert_types(self) -> list[AlertType]:
