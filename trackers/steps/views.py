@@ -123,7 +123,7 @@ def set_day(request, day: str):
 def day(request, day: str = ""):
     today = days.today()
     selected = _parse(day, today, today + timedelta(days=366))
-    goal = activity_goals()["steps"]
+    goal = activity_goals(day=selected)["steps"]
     total = services.on(selected)
     info = services.shown(selected, selected).get(selected)
     override = None

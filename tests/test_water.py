@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from agent.contract import ToolContext
-from journal.models import Entry, Profile, water_goal_ml
+from journal.models import Entry, water_goal_ml
 from trackers.water import services
 from trackers.water.models import Container, Drink
 from trackers.water.tracker import WaterTracker
@@ -108,7 +108,6 @@ def test_settings_saves_goal_and_sizes(logged_in, user):
         reverse("settings"), {"water_goal_ml": "3000", f"container_{glass.pk}": "310"}
     )
     assert response.status_code == 302
-    assert Profile.objects.get(user=user).water_goal_ml == 3000
     assert water_goal_ml(user) == 3000
     glass.refresh_from_db()
     assert glass.ml == 310

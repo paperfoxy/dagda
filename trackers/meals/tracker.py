@@ -523,7 +523,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.34.0"
+    version = "0.35.0"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"
@@ -654,6 +654,11 @@ dish name of a dish already in that meal joins the dish ("add honey to my porrid
 names a day), then use its id: update_meal (type, day, time, notes), change_item (an \
 amount, or to_dish to move a food into or out of a dish), rename_dish, remove_item, \
 remove_dish or delete_meal."""
+
+    def metrics(self):
+        from trackers.meals.metrics import metrics
+
+        return metrics()
 
     def tools(self) -> list[Tool]:
         return [

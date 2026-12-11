@@ -5,7 +5,7 @@ import pytest
 from django.urls import reverse
 
 from dagda import days
-from journal.models import Profile
+from journal.models import nutrition_targets
 from trackers.meals.models import Food, Meal, MealItem, Nutrition
 from trackers.meals.views import (
     RING_GAP,
@@ -118,13 +118,7 @@ def test_targets_are_set_in_settings(logged_in, user):
             "fat_target_g": "80",
         },
     )
-    profile = Profile.objects.get(user=user)
-    assert (
-        profile.kcal_target,
-        profile.protein_target_g,
-        profile.carbs_target_g,
-        profile.fat_target_g,
-    ) == (2400, 180, 250, 80)
+    assert nutrition_targets(user) == {"kcal": 2400, "protein": 180, "carbs": 250, "fat": 80}
     assert 'value="2400"' in logged_in.get(reverse("settings")).content.decode()
 
 

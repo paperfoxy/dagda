@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     "trackers.steps",
     "trackers.calendar",
     "trackers.stock",
+    "trackers.goals",
 ]
 
 MIDDLEWARE = [

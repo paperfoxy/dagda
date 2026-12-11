@@ -231,7 +231,7 @@ def week_steps(selected: date, today: date) -> dict:
     with neither show a dash. The goal is set in Settings (activity_goals)."""
     from trackers.steps.services import per_day
 
-    step_goal = activity_goals()["steps"]
+    step_goal = activity_goals(day=selected)["steps"]
     counts = per_day(selected, selected + timedelta(days=6))
     days = [
         {

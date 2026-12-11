@@ -1,0 +1,39 @@
+"""Goals (Phase 9): a target for something a tracker measures (Tracker.metrics()).
+
+Goals are dated (Ben, 11 Dec): changing one ends the old row the day before and starts a
+new one, so each past day is judged against the goal that held then. starts_on None means
+"since the start"; ends_on None means it still holds."""
+
+from __future__ import annotations
+
+from django.db import models
+
+
+class Goal(models.Model):
+    class Direction(models.TextChoices):
+        AT_LEAST = "at_least", "at least"
+        AT_MOST = "at_most", "at most"
+
+    class Period(models.TextChoices):
+        DAY = "day", "a day"
+        WEEK = "week", "a week"
+
+    metric = models.CharField(max_length=32, db_index=True)  # Metric.key: "protein"
+    target = models.FloatField()
+    direction = models.CharField(max_length=16, choices=Direction.choices)
+    period = models.CharField(max_length=8, choices=Period.choices, default=Period.DAY)
+    starts_on = models.DateField(null=True, blank=True)
+    ends_on = models.DateField(null=True, blank=True)  # the last day it held
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["metric", "starts_on"]
+
+    def __str__(self) -> str:
+        how = self.get_direction_display()
+        return f"{self.metric} {how} {self.target:g} {self.get_period_display()}"
+
+    def holds_on(self, day) -> bool:
+        return (self.starts_on is None or self.starts_on <= day) and (
+            self.ends_on is None or day <= self.ends_on
+        )

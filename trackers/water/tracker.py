@@ -182,7 +182,7 @@ def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
 class WaterTracker(Tracker):
     slug = "water"
     name = "Water"
-    version = "0.5.0"
+    version = "0.6.0"
     note_amounts = True
     icon = "drop"
     dashboard_order = 45
@@ -228,6 +228,11 @@ delete_drink, then log_drink with the right one. That is how drinks are correcte
         container.ml = ml
         container.save(update_fields=["ml"])
         return f"Saved the {container.name}'s size: {ml} ml."
+
+    def metrics(self):
+        from trackers.water.metrics import metrics
+
+        return metrics()
 
     def tools(self) -> list[Tool]:
         return [

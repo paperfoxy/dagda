@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from agent.contract import ToolContext
-from journal.models import Clarification, Entry, Job, Profile
+from journal.models import Clarification, Entry, Job, sleep_goal_h
 from trackers.sleep import services
 from trackers.sleep.models import Night
 from trackers.sleep.tracker import SleepTracker
@@ -115,7 +115,7 @@ def test_find_update_delete_and_undo():
 def test_sleep_goal_in_settings(logged_in, user):
     response = logged_in.post(reverse("settings"), {"sleep_goal_h": "7.5"})
     assert response.status_code == 302
-    assert Profile.objects.get(user=user).sleep_goal_h == 7.5
+    assert sleep_goal_h(user) == 7.5
     assert 'name="sleep_goal_h"' in logged_in.get(reverse("settings")).content.decode()
 
 

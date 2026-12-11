@@ -247,7 +247,7 @@ def _update_weigh_in(ctx: ToolContext, args: UpdateWeighInArgs) -> ToolResult:
 class WeightTracker(Tracker):
     slug = "weight"
     name = "Weight"
-    version = "0.7.0"
+    version = "0.8.0"
     icon = "scales"
     dashboard_order = 40
     description = (
@@ -295,6 +295,11 @@ Never ask for the ones they left out. BMI is worked out by Dagda; don't save it.
 - No time given: leave time out (Dagda takes it as when they typed it).
 - To correct or delete a weigh-in, call find_weigh_ins first, then update_weigh_in or \
 delete_weigh_in."""
+
+    def metrics(self):
+        from trackers.weight.metrics import metrics
+
+        return metrics()
 
     def tools(self) -> list[Tool]:
         return [
