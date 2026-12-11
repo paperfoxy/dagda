@@ -113,52 +113,9 @@ def summary(today: date, found: list[ItemRow] | None = None) -> dict:
         "to_get": len(listed),
         "basket": sum(1 for r in listed if r.tick),
         "listed": listed,
-        "gauges": [r for r in found if r.item.keep_at_least][:7],
         "spent": _spent(today, 28),
-        "next": _next(found),
         "count": _countdown(today, found),
-        "week": _week(today, found),
     }
-
-
-def _next(found: list[ItemRow]) -> list[ItemRow]:
-    """What runs out first: out items with a keep level, then by run-out date."""
-    far = date.max
-
-    def key(r: ItemRow):
-        if r.out:
-            return (0, date.min)
-        return (1, r.outlook.runs_out or far)
-
-    pick = [r for r in found if (r.out and r.item.keep_at_least) or r.outlook.runs_out or r.low]
-    return sorted(pick, key=key)[:5]
-
-
-def _week(today: date, found: list[ItemRow]) -> list[dict]:
-    """The next seven days, each with what runs out or is due to be used that day."""
-    from datetime import timedelta
-
-    out = []
-    for n in range(7):
-        day = today + timedelta(days=n)
-        runs = [r.item.name for r in found if not r.out and r.outlook.runs_out == day]
-        use = [r.item.name for r in found if r.outlook.use_by == day and r.have > 0]
-        out.append({"day": day, "runs": runs, "use": use, "today": n == 0})
-    return out
-
-
-def _spent(today: date, n: int) -> float:
-    from datetime import timedelta
-
-    from dagda import days
-
-    start = days.day_start(today - timedelta(days=n - 1))
-    pence = sum(
-        Move.objects.filter(
-            kind=Move.Kind.BOUGHT, at__gte=start, price_pence__isnull=False
-        ).values_list("price_pence", flat=True)
-    )
-    return pence / 100
 
 
 def _countdown(today: date, found: list[ItemRow]) -> list[dict]:
@@ -176,3 +133,14 @@ def _countdown(today: date, found: list[ItemRow]) -> list[dict]:
                 {"name": r.item.name, "days": (r.outlook.use_by - today).days, "kind": "use"}
             )
     return sorted(out, key=lambda c: (c["days"], c["kind"] != "use"))
+
+
+def _spent(today: date, n: int) -> float:
+    """Pounds paid for priced purchases in the last n days."""
+    from dagda import days
+
+    start = days.day_start(today - timedelta(days=n - 1))
+    pence = Move.objects.filter(
+        kind=Move.Kind.BOUGHT, at__gte=start, price_pence__isnull=False
+    ).values_list("price_pence", flat=True)
+    return sum(pence) / 100

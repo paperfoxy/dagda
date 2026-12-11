@@ -223,3 +223,19 @@ def test_stock_page_ledger_levels_and_prices(client, django_user_model):
     assert s["spent"] == 3.15 and s["to_get"] == 0
     r = client.get(reverse("stock:list"))
     assert r.status_code == 200 and b"stp-ledger" in r.content and b"semi-skimmed milk" in r.content
+
+
+def test_dashboard_card_places_runs_out_and_use_up_on_their_day(rf):
+    egg = _item("egg", keep=None)
+    egg.shelf_days = 3
+    egg.save()
+    start = TODAY - timedelta(days=13)
+    services.add_move(egg, Move.Kind.BOUGHT, 20, _at(start))
+    for d in range(14):
+        services.add_move(egg, Move.Kind.USED, 1, _at(start + timedelta(days=d), 20))
+    services.add_move(egg, Move.Kind.BOUGHT, 2, _at(TODAY - timedelta(days=1), 9))
+    widget = StockTracker().dashboard_widget(rf.get("/"), TODAY)
+    pins = widget.context["pins"]
+    assert {(p["name"], p["kind"]) for p in pins} >= {("egg", "use")}
+    assert all(p["days"] <= 6 and 0 <= p["at"] < 100 for p in pins)
+    assert widget.context["week"][0] == TODAY and len(widget.context["week"]) == 7

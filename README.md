@@ -657,6 +657,13 @@ to brigit as usual; ticked things the receipt doesn't have are logged as ticked.
 thing counts once. With no receipt, Save logs the basket as a Shop entry. Undoing that
 entry takes the purchases back.
 
+The Stock page is an LCD ledger: each item by shop section with a level bar (the green
+tick is its keep-at-least line), what's left, the run-out date and the last price per
+pack with a small trend line (red up, green down). Its side third shows the shopping
+list, food to use soon, what priced shops came to over four weeks, the receipt box and
+the latest changes. The dashboard Stock card is the coming week as a ruler: what runs
+out (amber), food to use up (orange) and what's out (red), each on its day.
+
 "Always keep 2 milk" sets a keep-at-least level; below it the item shows on the
 dashboard's Needs doing list (out of it: at the top). The list gathers what every
 tracker says needs doing (`Tracker.attention`); Phase 13 turns it into the board.
@@ -808,6 +815,7 @@ How the current versions were reached:
 | | Phase 8 | Pasted receipts: Python reads the lines and logs the ones it knows, brigit does the rest and Dagda learns them; price per pack kept for a price trend | 0.3.0 |
 | | Phase 8 | Forecasts: use rate, run-out date, use-by from shelf life or a typed date; use soon and gone off on the Needs doing list | 0.4.0 |
 | | Phase 8 | Shopping list as a card file (cover window and keep levels changed on the list, suggested levels, things added by hand or by brigit's add_to_list); ticks fill a basket and Finish shop logs basket and receipt together, each thing once | 0.5.0 |
+| | Phase 8 | Stock page as an LCD ledger (level bars, run-out, price trend) and a dashboard card: the week ahead as a ruler with what runs out and what to use up | 0.6.0 |
 
 ## Layout
 

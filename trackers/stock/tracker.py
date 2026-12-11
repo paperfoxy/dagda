@@ -491,22 +491,6 @@ def _delete_move(ctx: ToolContext, args: MoveIdArgs) -> ToolResult:
     return ToolResult(True, f"Deleted {text}", {"move_id": args.move_id})
 
 
-def _mock_counts(s: dict) -> dict:
-    """MOCK: the demo has no food near its use-by date, so add two to show the look."""
-    if not any(c["kind"] == "use" for c in s["count"]):
-        s["count"] = sorted(
-            s["count"]
-            + [
-                {"name": "spinach", "days": 1, "kind": "use", "sample": True},
-                {"name": "chicken thighs", "days": 2, "kind": "use", "sample": True},
-            ],
-            key=lambda c: (c["days"], c["kind"] != "use"),
-        )
-    s["runs"] = [c for c in s["count"] if c["kind"] != "use"][:4]
-    s["uses"] = [c for c in s["count"] if c["kind"] == "use"][:4]
-    return s
-
-
 class StockTracker(Tracker):
     slug = "stock"
     name = "Stock"
@@ -639,14 +623,22 @@ amount and price out unless the line needs more (a 4-pack: amount 4, unit item).
         return services.undo_job(job)
 
     def dashboard_widget(self, request, today: date) -> Widget:
-        """MOCK (8.6): ?card=a..f on the dashboard picks the Stock card's look."""
+        """The Stock card (Ben, 11 Dec): a week ruler across the top with the days, and
+        under it what runs out and what food to use up, each on the day it lands,
+        colour coded, soonest first, filling the card."""
+        from datetime import timedelta
+
         from trackers.stock import page
 
-        v = request.GET.get("card") if request.GET.get("card") in tuple("abcdefghi") else "g"
+        s = page.summary(today)
+        pins = [c for c in s["count"] if c["days"] <= 6][:14]
+        for c in pins:
+            c["at"] = round(max(0, c["days"]) / 7 * 100, 2)  # past its date: today
+        week = [today + timedelta(days=n) for n in range(7)]
         return Widget(
-            "stock/_widget_mock.html",
+            "stock/_widget.html",
             reverse("stock:list"),
-            context={"v": v, "s": _mock_counts(page.summary(today))},
+            context={"pins": pins, "week": week, "to_get": s["to_get"]},
         )
 
     def attention(self, today: date) -> list[Attention]:
