@@ -696,6 +696,11 @@ goal never follows it by itself: `suggested_kcal` works out upkeep from the last
 moved) and the intake that reaches the target on time (at most 1 kg a week, never under
 1,500 kcal), for you to accept or not.
 
+Goals is also a tracker, always on whatever `DAGDA_TRACKERS` says, so brigit can set
+goals from typed entries ("aim for 160 g protein from Monday", "get to 80 kg by 1 April",
+"I'm ill, rest day today", "drop the steps goal"). Like every amount, a target must be a
+number you typed. Undoing the entry puts the goal it replaced back.
+
 The Goals page (`/goals/`, in the menu) shows the weight goal on top (weigh-ins, the line
 it needs, where the pace lately leads), then one panel per goal: today's value and bar,
 this week's lamps (met, missed, today, rest, nothing logged), the week's tally and the
@@ -859,6 +864,7 @@ How the current versions were reached:
 | | Phase 8 | Forecasts: use rate, run-out date, use-by from shelf life or a typed date; use soon and gone off on the Needs doing list | 0.4.0 |
 | | Phase 8 | Shopping list as a card file (cover window and keep levels changed on the list, suggested levels, things added by hand or by brigit's add_to_list); ticks fill a basket and Finish shop logs basket and receipt together, each thing once | 0.5.0 |
 | | Phase 8 | Stock page as an LCD ledger (level bars, run-out, price trend) and a dashboard card: the week ahead as a ruler with what runs out and what to use up | 0.6.0 |
+| Goals | Phase 9 | Added: brigit sets, changes and stops goals and marks rest days (set_goal, stop_goal, rest_day, find_goals); always on | 0.1.0 |
 
 ## Layout
 

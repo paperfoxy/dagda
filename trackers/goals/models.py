@@ -28,6 +28,22 @@ class Goal(models.Model):
     # A target to reach by a date (period "by"): the date, and where it started from.
     due = models.DateField(null=True, blank=True)
     start_value = models.FloatField(null=True, blank=True)
+    source_entry = models.ForeignKey(
+        "journal.Entry",
+        null=True,
+        blank=True,
+        related_name="+",
+        on_delete=models.SET_NULL,
+        help_text="The entry that set it; undoing that entry removes it.",
+    )
+    source_job = models.ForeignKey(
+        "journal.Job",
+        null=True,
+        blank=True,
+        related_name="+",
+        on_delete=models.SET_NULL,
+        help_text="The task that set it; stopping that task removes it.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -51,6 +67,22 @@ class RestDay(models.Model):
 
     day = models.DateField(unique=True)
     note = models.CharField(max_length=200, blank=True)
+    source_entry = models.ForeignKey(
+        "journal.Entry",
+        null=True,
+        blank=True,
+        related_name="+",
+        on_delete=models.SET_NULL,
+        help_text="The entry that set it; undoing that entry removes it.",
+    )
+    source_job = models.ForeignKey(
+        "journal.Job",
+        null=True,
+        blank=True,
+        related_name="+",
+        on_delete=models.SET_NULL,
+        help_text="The task that set it; stopping that task removes it.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
