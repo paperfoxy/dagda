@@ -1424,7 +1424,7 @@ a.qa { color: inherit; text-decoration: none; } a.qa:hover { border-color: var(-
 .qa-error .qa-text { color: var(--error); }
 .bell-key.has-error .alert-count { background: var(--error); }
 /* Long answer choices (e.g. "your usual (…)") wrap inside the card instead of running off it. */
-.qc { min-width: 0; white-space: nowrap; overflow: hidden; }
+.qc { min-width: 0; overflow-wrap: anywhere; flex-shrink: 0; }
 .qc-choices { min-width: 0; }
 .qc-choice { white-space: normal; text-align: left; max-width: 100%; line-height: 1.3; height: auto; text-transform: none; letter-spacing: .02em; }
 .qp-list { overflow-x: hidden; }
@@ -1468,7 +1468,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 /* A failed job: the last sub-card in its LCD box, red, with the error in full. */
 .en-sub.en-fail { grid-column: 1 / -1; border-top: 2px solid var(--error); background: color-mix(in srgb, var(--error) 14%, transparent); }
 .en-fail .en-sub-head, .en-fail .en-sub-head .ph { color: var(--error); }
-.en-fail-msg { white-space: pre-wrap; white-space: nowrap; overflow: hidden; }
+.en-fail-msg { white-space: pre-wrap; overflow-wrap: anywhere; }
 .en-head-subs { margin-top: 12px; }
 .en-head-subs { background: var(--lcd-bg); padding: 10px; border-radius: 6px; box-shadow: inset 0 2px 6px rgba(0,0,0,.5); }
 .en-head-subs .en-sub { background: color-mix(in srgb, var(--lcd-fg) 6%, transparent); border-color: color-mix(in srgb, var(--lcd-fg) 18%, transparent); color: var(--lcd-fg); font-family: var(--mono); box-shadow: none; }
@@ -1487,7 +1487,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .sw-state::after { content: "Off"; } .sw-key:has(input:checked) .sw-state::after { content: "On"; }
 .al-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: stretch; margin-bottom: 14px; }
 .al-ntfy { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 10px 14px; font-family: var(--mono); color: var(--lcd-fg); min-width: 0; }
-.al-where { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; color: var(--amber, #e9a23b); white-space: nowrap; overflow: hidden; }
+.al-where { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; color: var(--amber, #e9a23b); overflow-wrap: anywhere; }
 .al-where.is-off { color: var(--lcd-dim); } .al-where.is-off .st-led { background: transparent; box-shadow: none; border: 1px solid currentColor; }
 .al-sub { font-size: .78rem; color: var(--lcd-dim); } .al-sub b { color: var(--lcd-fg); font-weight: 400; }
 .al-topkeys { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
@@ -2136,7 +2136,7 @@ a.cal-ticket:hover { border-color: var(--kc); }
 .cal-evfacts dt .ph { font-size: 1.05rem; color: var(--kc); }
 .cal-evgym.is-done dd, .cal-evgym.is-done dt .ph { color: var(--k-gym, #9dff3b); } .cal-evgym.is-missed dd, .cal-evgym.is-missed dt .ph { color: var(--hol, #ff3b4e); }
 .cal-gymlink { color: inherit; text-decoration: none; font-weight: 600; }
-.cal-evfacts dd { margin: 0; font-size: 1rem; color: var(--lcd-fg); white-space: nowrap; overflow: hidden; }
+.cal-evfacts dd { margin: 0; font-size: 1rem; color: var(--lcd-fg); overflow-wrap: anywhere; }
 .cal-clash { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: .95rem; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--warn, #d9531e) 16%, var(--card)); border: 1px solid color-mix(in srgb, var(--warn, #d9531e) 55%, transparent); }
 .cal-clash .ph { font-size: 1.3rem; color: var(--warn, #d9531e); }
 a.cal-clashlink { color: inherit; text-decoration: none; border-bottom: 2px solid color-mix(in srgb, var(--warn, #d9531e) 50%, transparent); }
@@ -2969,6 +2969,15 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
   .topbar .acctmenu { display: none; }
   .qp-menu { display: block; flex-shrink: 0; }
   .qp-menu .menu { top: calc(100% + 10px); z-index: 5; }
+  /* The open menu drops over the question cards' screens, so the drawer's head sits above
+     their raster (z 20), like the answer key (Ben, 11 Dec). */
+  .qp-head { position: relative; z-index: 22; }
+  /* With the menu key beside them the three tabs are tight: each takes the width its words
+     need, icons go, and the lettering closes up so "Questions" and its count fit (Ben, 11 Dec). */
+  .qp-head { gap: 8px; }
+  .qp-tabs { gap: 5px; }
+  .qp-tab { flex: 1 1 auto; gap: 5px; padding-inline: 6px; letter-spacing: .04em; }
+  .qp-tab .ph { display: none; }
 }
 
 /* Goals page (Phase 9, 0.9.4). Each goal has its colour in --gc2; lamps: met in the
