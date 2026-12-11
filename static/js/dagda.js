@@ -712,17 +712,68 @@ document.addEventListener("click", (e) => {
     return p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   };
   const reset = (el) => { el.style.width = ""; el.style.zoom = ""; };
+  // data-fit-wrap rows break where they come out most even (Ben, 11 Dec): the fewest rows
+  // the cards fit in, then as even a count per row as fits, earlier rows taking the extra.
+  // Five cards are 3 then 2 on desktop, but 2 then 3 on the Fold when a wide Calendar card
+  // leaves no room for three on top. Breaks are zero-height .widgets-break elements.
+  const compositions = (n, r) => {
+    if (r === 1) return [[n]];
+    const out = [];
+    for (let k = n - r + 1; k >= 1; k--) for (const rest of compositions(n - k, r - 1)) out.push([k, ...rest]);
+    return out;
+  };
+  const breakRows = (el, width) => {
+    el.querySelectorAll(":scope > .widgets-break").forEach((b) => b.remove());
+    if (!width) return;
+    const cards = [...el.children].filter((k) => k.offsetWidth);
+    const n = cards.length;
+    if (n < 2 || n > 12) return;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    const ws = cards.map((k) => k.offsetWidth);
+    const fits = (counts) => {
+      let i = 0;
+      return counts.every((c) => {
+        const row = ws.slice(i, (i += c));
+        return row.reduce((a, b) => a + b, 0) + gap * (row.length - 1) <= width + 0.5;
+      });
+    };
+    for (let r = 1; r <= n; r++) {
+      const ok = compositions(n, r).filter(fits);
+      if (!ok.length) continue;
+      const spread = (c) => Math.max(...c) - Math.min(...c);
+      ok.sort((a, b) => spread(a) - spread(b));  // stable: earlier-heavier first among equals
+      let i = 0;
+      for (const c of ok[0].slice(0, -1)) {
+        i += c;
+        const b = document.createElement("div");
+        b.className = "widgets-break";
+        b.setAttribute("aria-hidden", "true");
+        el.insertBefore(b, cards[i]);
+      }
+      return;
+    }
+  };
   const fit = (el) => {
     let w = design(el);
     const r = room(el);
-    if (window.innerWidth <= STACK || r <= 0 || r >= w) return reset(el);
-    if ("fitWrap" in el.dataset) {
+    const wrap = "fitWrap" in el.dataset;
+    if (window.innerWidth <= STACK || r <= 0) {
+      if (wrap) breakRows(el, 0);
+      return reset(el);
+    }
+    if (r >= w) {
+      reset(el);
+      if (wrap) breakRows(el, r);
+      return;
+    }
+    if (wrap) {
       el.style.zoom = "";
       el.style.width = w + "px";
+      breakRows(el, w);
       let left = Infinity, right = -Infinity;
       for (const k of el.children) {
         const b = k.getBoundingClientRect();
-        if (!b.width) continue;
+        if (!b.width || !b.height) continue;  // not a row break
         left = Math.min(left, b.left);
         right = Math.max(right, b.right);
       }

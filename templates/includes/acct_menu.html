@@ -1,0 +1,14 @@
+{% comment %}
+The menu key (History, Settings, Log out). Desktop: at the top right of the header. Fold and
+phone (below 1200px): at the bell drawer's top right, after the tabs (Ben, 11 Dec).
+{% endcomment %}
+<details class="dropdown acctmenu">
+  <summary class="roundkey" title="Menu" aria-label="Menu"><i class="ph ph-list" aria-hidden="true"></i></summary>
+  <nav class="menu menu-right" aria-label="Menu">
+    {% for item in account_menu %}<a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}><i class="ph ph-{{ item.icon }}" aria-hidden="true"></i>{{ item.name }}</a>{% endfor %}
+    <form method="post" action="{% url 'logout' %}" class="logout">
+      {% csrf_token %}
+      <button type="submit" class="menu-button"><i class="ph ph-sign-out" aria-hidden="true"></i>Log out <span class="muted small">{{ user.get_username }}</span></button>
+    </form>
+  </nav>
+</details>

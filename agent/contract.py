@@ -115,11 +115,13 @@ class HealthType:
     """One kind of Health Connect record a tracker saves (POST /api/health, sent by the
     HC Webhook app). `key` is the payload's array name ("steps", "sleep"). `save` gets
     that array and the owner, and returns how many records it added or changed; `forget`
-    gets Health Connect ids from the payload's "deleted" list for this key."""
+    gets Health Connect ids from the payload's "deleted" list for this key. With `timed`,
+    `save` also gets `now=`, when the phone sent the payload (its "timestamp")."""
 
     key: str
-    save: Callable[[list[dict], Any], int]
+    save: Callable[..., int]
     forget: Callable[[list[str]], int] | None = None
+    timed: bool = False
 
 
 @dataclass
@@ -144,6 +146,22 @@ class AlertEvent:
     dedupe: str = ""
     error: bool = False
     in_bell: bool = True  # False when the bell already shows it (a question): push only
+
+
+@dataclass
+class Attention:
+    """Something that needs doing ("Out of milk"), for the Needs doing list. Each tracker
+    adds its own from Phase 8 on; Phase 13's board sorts them into Today, This week and
+    Can wait (`when`)."""
+
+    TODAY = "today"
+    WEEK = "week"
+    LATER = "later"
+
+    text: str
+    url: str = ""
+    when: str = WEEK
+    key: str = ""  # stable id, for done and snooze on the board later
 
 
 @dataclass
@@ -229,6 +247,10 @@ class Tracker(ABC):
 
     def quick_actions(self) -> list[QuickAction]:
         """Actions devices can run with no LLM (the device API)."""
+        return []
+
+    def attention(self, today: date) -> list[Attention]:
+        """What needs doing now, from this tracker (running low, use soon...)."""
         return []
 
     def alert_types(self) -> list[AlertType]:

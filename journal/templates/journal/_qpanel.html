@@ -8,7 +8,8 @@ in the bell's number (Ben, 8 Dec).
 The lists and the counts keep up without a reload: dagda.js asks bell_state every few
 seconds and swaps in a list when it changed (not while you are typing an answer).
 The bell throws it out as a drawer from the right edge (Ben, 5 Dec); no close key, a tap
-outside it (on the backdrop) or Escape shuts it.
+outside it (on the backdrop) or Escape shuts it. On Fold and phone the menu key (History,
+Settings, Log out) sits at its top right, after the tabs instead of the header (Ben, 11 Dec).
 {% endcomment %}
 <dialog class="qp card" id="qpanel" aria-labelledby="qp-title" data-tab="{% if open_questions or not unread_alerts %}questions{% else %}alerts{% endif %}" data-read-url="{% url 'alerts_read' %}" data-bell-url="{% url 'bell_state' %}">
   <div class="qp-frame panel" tabindex="-1" autofocus>
@@ -19,6 +20,7 @@ outside it (on the backdrop) or Escape shuts it.
         <button type="button" class="key fl-key qp-tab" role="tab" data-q-tab="alerts"><i class="ph ph-bell" aria-hidden="true"></i> Alerts{% if unread_alerts %} <span class="qp-n is-new" data-a-n>{{ unread_alerts }}</span>{% endif %}</button>
         <button type="button" class="key fl-key qp-tab" role="tab" data-q-tab="entries"><i class="ph ph-stack" aria-hidden="true"></i> Entries</button>
       </div>
+      <div class="qp-menu">{% include "includes/acct_menu.html" with in_drawer=True %}</div>
     </header>
     <div class="qp-pane qp-pane-questions" role="tabpanel">{% include "journal/_qpanel_list.html" with questions=question_list %}</div>
     <div class="qp-pane qp-pane-alerts" role="tabpanel">

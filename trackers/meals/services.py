@@ -285,6 +285,7 @@ def log_meal(
     notes: str = "",
     source_entry=None,
     user=None,
+    away: bool = False,
 ) -> tuple[Meal, bool]:
     """Add items to the meal they belong to (see find_open_meal), creating it if
     needed. With no meal type, it is worked out from the time. Returns
@@ -320,9 +321,13 @@ def log_meal(
             notes=notes,
             source_entry=source_entry,
             user=user,
+            away=away,
         )
     else:
         changed = []
+        if away and not meal.away:
+            meal.away = True
+            changed.append("away")
         if at and (meal.time is None or _earlier(at, meal.time)):
             meal.time = at
             changed.append("time")

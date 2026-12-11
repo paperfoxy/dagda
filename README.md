@@ -138,7 +138,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. |
-| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps,calendar` | Which trackers are switched on. |
+| `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps,calendar,stock` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
 worker can share the database.
@@ -594,6 +594,80 @@ Setting it up:
    app beside your other calendars. For a reminder on every event, set a default alarm in
    DAVx⁵'s account settings.
 
+## Stock
+
+What's in the house, food and household (Phase 8). Type what you buy ("bought 2 pints
+of milk, eggs and bin bags"), use ("finished the rice", "used a tin of tomatoes"), throw
+away ("the spinach went off") or count ("about half a bag of pasta left", "out of bin
+bags"). brigit files each new thing into a shop section without asking (Fruit and veg,
+Meat and fish, Dairy and eggs, Bakery, Cupboard, Frozen, Drinks, Household, Toiletries;
+edit them in Admin).
+
+Stock is a ledger: every purchase, use, throw-away and stock check is a move, and what
+you have is the last check plus what came and went since. Each move keeps its entry, so
+undo takes back only that entry's moves. Items are generic ("semi-skimmed milk"); a
+brand you name becomes a product under the item, and a price you give is kept on the
+purchase. Each item is kept in grams, ml or a count, with a usual pack size: "bought
+milk" with no amount is one pack, and rough words ("half a bag", "nearly out") use the
+pack size. A food item links to the meals food of the same name.
+
+Meals move stock too. A logged meal takes its stocked foods out (a food is stocked when
+a stock item links to it), unless brigit was told it was eaten out, a takeaway or at
+someone else's (`Meal.away`). Cooking a batch ("made a pot of chilli, 4 portions")
+takes its ingredients out and puts the portions in as the stock item for its recipe;
+eating that recipe later takes portions while there are some, not the ingredients
+again. A meal's moves are rebuilt whenever the meal changes, so edits, deletes and undo
+keep stock in step. Weights are taken as logged: a cooked weight of a food kept dry
+(rice, pasta) over-counts until the next stock check.
+
+Receipts are pasted as text (no pictures), in the Stock page's Paste a receipt box or
+straight into the log box: three or more lines ending in a price are read as a receipt,
+not a sentence. Python reads each line's name, quantity ("2 x"), weight ("0.840 kg @
+£0.90/kg") and price, takes discounts ("Clubcard Price -£0.40") off the line above,
+and leaves out totals, payments and change. A line it has seen before (per shop) is
+logged at once; the new ones go to brigit as one task, which logs each as a generic
+item or skips it (bag charges), and the line's name is saved so it skips brigit next
+time. Each receipt has its own page. Prices give a price per pack each time an item is
+bought (the price trend; the page shows it in 8.6, and budgeting reads it later).
+
+Forecasts are worked out in Python (`trackers/stock/forecast.py`). An item's use rate is
+what went in the last four weeks, counting a stock check that finds less as used, once
+it has a week of history; what's left divided by it gives the run-out date. Each
+purchase keeps a use-by date: one you typed ("use by Friday"), else the day bought plus
+the item's shelf life, which brigit estimates once for a new item (cooked portions: 3
+days). Uses take the oldest first, so the next use-by is the oldest still in stock. Food
+due within two days shows as "Use the … soon" on the Needs doing list, and past its date
+as "Check the …". No phone alerts for now.
+
+The shopping list (Stock > Shopping list, `/stock/shopping/`) is a card file with a
+drawer per shop section. A card is there when the item is below its keep-at-least level,
+runs out within the cover window (3 days; the − and + keys on the list change it), or
+was added: type it in the Add box, or tell brigit ("need batteries", "add a birthday
+card to the list"). A name that isn't a stock item stays a plain card. Each card says
+how much to buy, in whole packs. The Levels key shows − and + on each card for its
+keep-at-least level, and after three weeks of use Dagda suggests levels under the list
+(one tap to keep one).
+
+In the shop, tapping a card stamps it GOT and puts it in the basket; that logs
+nothing. Finish shop takes the basket and the receipt (optional) together. Read it
+lines each receipt line up with the basket: a line Dagda knows that was also ticked is
+one purchase, at the receipt's price; a new line can be paired with a ticked thing (the
+best guess is picked for you), which logs it and learns the name; unpaired new lines go
+to brigit as usual; ticked things the receipt doesn't have are logged as ticked. So each
+thing counts once. With no receipt, Save logs the basket as a Shop entry. Undoing that
+entry takes the purchases back.
+
+The Stock page is an LCD ledger: each item by shop section with a level bar (the green
+tick is its keep-at-least line), what's left, the run-out date and the last price per
+pack with a small trend line (red up, green down). Its side third shows the shopping
+list, food to use soon, what priced shops came to over four weeks, the receipt box and
+the latest changes. The dashboard Stock card is the coming week as a ruler: what runs
+out (amber), food to use up (orange) and what's out (red), each on its day.
+
+"Always keep 2 milk" sets a keep-at-least level; below it the item shows on the
+dashboard's Needs doing list (out of it: at the top). The list gathers what every
+tracker says needs doing (`Tracker.attention`); Phase 13 turns it into the board.
+
 ## Development
 
 ```bash
@@ -694,6 +768,7 @@ How the current versions were reached:
 | | Phase 6 | Water strip under the gauges on the day page and the dashboard card (one segment per glass); gauge digits fit on phones | 0.27.0 |
 | | #81 | Fix: a far-off day no longer crashes the day page; macro boxes fit a phone in Cassette; the Foods list key gets its spacing back | 0.27.1 |
 | | Notes | brigit's notes may hold amounts ("my usual bowl" is 350 g) | 0.30.0 |
+| | Phase 8 | A meal takes its stocked foods out of stock (not when eaten out: `away`); cook_batch records a batch, its ingredients out and its portions in | 0.34.0 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
@@ -735,6 +810,12 @@ How the current versions were reached:
 | | Phase 7 | Edit form: a + key makes a new category (with its colour) and latches it, so several can be added before Save | 0.8.1 |
 | | Phase 7 | brigit is sent every uncategorised event (old ones and ones made here too), not only pulled ones; a failed task is tried again (3 tries); "Leave uncategorised" or unticking every key is never asked again | 0.8.2 |
 | | Phase 7 | The calendar's name comes from .env: `CALDAV_CALENDAR_NAME`, else the end of `CALDAV_URL` (`-` as a space); the server copy is renamed to match | 0.11.2 |
+| Stock | Phase 8 | Added: food and household things bought, used, thrown away and counted from typed text, as a ledger of moves; keep-at-least levels; shop sections; a plain list page; running low on the Needs doing list | 0.1.0 |
+| | Phase 8 | Meals and batch cooking move stock; cooked portions are stock items for their recipe | 0.2.0 |
+| | Phase 8 | Pasted receipts: Python reads the lines and logs the ones it knows, brigit does the rest and Dagda learns them; price per pack kept for a price trend | 0.3.0 |
+| | Phase 8 | Forecasts: use rate, run-out date, use-by from shelf life or a typed date; use soon and gone off on the Needs doing list | 0.4.0 |
+| | Phase 8 | Shopping list as a card file (cover window and keep levels changed on the list, suggested levels, things added by hand or by brigit's add_to_list); ticks fill a basket and Finish shop logs basket and receipt together, each thing once | 0.5.0 |
+| | Phase 8 | Stock page as an LCD ledger (level bars, run-out, price trend) and a dashboard card: the week ahead as a ruler with what runs out and what to use up | 0.6.0 |
 
 ## Layout
 
