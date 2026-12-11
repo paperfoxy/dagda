@@ -69,10 +69,10 @@ def test_header_lists_the_apps_either_side_of_dagda(logged_in):
     assert '<details class="dropdown appmenu"' not in page
     left = page[page.index("hdr-apps-l") : page.index('class="brand"')]
     right = page[page.index("hdr-apps-r") :]
-    for name in ("Calendar", "Meals", "Body"):
-        assert f'title="{name}"' in left
-    for name in ("Activity", "Gym", "Out &amp; about"):
-        assert f'title="{name}"' in right
+    # Ben's order (11 Dec): calendar, stock, meals, Dagda, activity, gym, O&A, body.
+    titles = lambda part: [t.split('"')[0] for t in part.split('title="')[1:]]
+    assert titles(left)[:3] == ["Calendar", "Stock", "Meals"]
+    assert titles(right)[:4] == ["Activity", "Gym", "Out &amp; about", "Body"]
     for name in ("History", "Settings"):
         assert f'title="{name}"' not in left + right
     assert f'href="{reverse("meals:today")}" title="Meals" aria-current="page"' in page

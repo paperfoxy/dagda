@@ -497,7 +497,7 @@ class StockTracker(Tracker):
     version = "0.6.0"
     icon = "package"
     menu_url = "stock:list"
-    dashboard_order = 70
+    dashboard_order = 20  # after Meals, ending the top row (Ben, 11 Dec)
     note_amounts = True
     description = (
         "What's in the house: food and household things (soap, batteries, toilet roll) "

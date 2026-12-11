@@ -2957,3 +2957,12 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .skd-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--lcd-fg); }
 .skd-dot.is-use { background: var(--warn); } .skd-dot.is-out { background: var(--over, #ff2b3d); }
 .skd-get { margin-left: auto; }
+
+/* Menu key in the bell drawer (Ben, 11 Dec): below desktop width it leaves the header and sits
+   at the drawer's top right, after the Entries tab. */
+.qp-menu { display: none; }
+@media (max-width: 1199px) {
+  .topbar .acctmenu { display: none; }
+  .qp-menu { display: block; flex-shrink: 0; }
+  .qp-menu .menu { top: calc(100% + 10px); z-index: 5; }
+}

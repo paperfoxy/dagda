@@ -62,9 +62,10 @@ class MenuItem:
 
 
 # The header bar (Ben, 8 Dec): every app's title in the bar, no dropdown; Dagda sits in
-# the middle and opens the dashboard. Apps not named here go on the right, after these.
-HEADER_LEFT = ("Calendar", "Meals", "Body")
-HEADER_RIGHT = ("Activity", "Gym", "Out and about")
+# the middle and opens the dashboard. Order (Ben, 11 Dec): calendar, stock, meals, Dagda,
+# activity, gym, out and about, body. Apps not named here go on the right, after these.
+HEADER_LEFT = ("Calendar", "Stock", "Meals")
+HEADER_RIGHT = ("Activity", "Gym", "Out and about", "Body")
 
 
 def apps(request) -> list[MenuItem]:
