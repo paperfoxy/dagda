@@ -30,7 +30,7 @@ Side: the day's total against the goal, busiest hour, hours on your feet, and th
             <div class="sh-mini">{% for b in chart.bars %}<div class="sh-col{% if b.future %} is-future{% endif %}" title="{{ b.hour }}: {{ b.n }} steps"><div class="sh-bar"><i style="height: {{ b.pc }}%"></i></div><span class="sh-h">{{ b.label }}</span></div>{% endfor %}</div>
           </div>
       {% elif total %}
-        <div class="lcd sh-empty"><p>{{ total|intcomma }} steps{% if from_phone %}. Your phone sent this day as one total spread evenly over the hours, so there's no hourly breakdown. Putting your watch or Samsung Health first in Health Connect's steps sources gives real hours.{% else %}, typed as a day's total, so there's no hourly breakdown.{% endif %}</p></div>
+        <div class="lcd sh-empty"><p>{{ total|intcomma }} steps{% if override %}, set by hand{% if override.added %} plus {{ override.added|intcomma }} from your phone since{% endif %}. There's no hourly breakdown for a total set by hand.{% elif from_phone %}. Your phone sent this day as one total spread evenly over the hours, so there's no hourly breakdown. Putting your watch or Samsung Health first in Health Connect's steps sources gives real hours.{% else %}, typed as a day's total, so there's no hourly breakdown.{% endif %}</p></div>
       {% else %}
         <div class="lcd sh-empty"><p>No steps for this day yet.</p></div>
       {% endif %}
@@ -45,7 +45,7 @@ Side: the day's total against the goal, busiest hour, hours on your feet, and th
       <div class="lcd sh-total{% if pc >= 100 %} is-hit{% endif %}">
         <span class="sh-n">{% if total is not None %}{{ total|intcomma }}{% else %}–{% endif %}</span><span class="sh-of">/ {{ goal_k }}</span>
         <div class="sh-meter"><i style="width: {% if pc > 100 %}100{% else %}{{ pc }}{% endif %}%"></i></div>
-        <span class="sh-pc">{{ pc }}% of your goal</span>
+        <span class="sh-pc">{{ pc }}% of your goal{% if override %} · <span class="sh-set-tag">set by hand</span>{% endif %}</span>
       </div>
       <div class="oa-stats sh-stats">
         <div class="lcd lc-meter"><span class="lc-v">{% if busiest %}{{ busiest.at|time:"H" }}:00{% else %}–{% endif %}</span><span class="lc-l">busiest</span></div>
@@ -53,6 +53,29 @@ Side: the day's total against the goal, busiest hour, hours on your feet, and th
         <div class="lcd lc-meter"><span class="lc-v">{% if chart %}{{ chart.active }}{% else %}–{% endif %}</span><span class="lc-l">hrs on feet</span></div>
       </div>
     </section>
+    {% if can_set %}
+    {% comment %}Override (Ben, 11 Dec): set the day's total by hand. It counts from the moment
+    it's set: steps the phone adds after that go on top for the rest of the day.{% endcomment %}
+    <section class="card sidepanel sh-set">
+      <h2>Change this day</h2>
+      <form method="post" action="{{ set_url }}" class="sh-set-form">
+        {% csrf_token %}
+        <label class="lcd fe-box sh-set-box"><span class="lcd-label">{% if override %}set to{% elif is_today %}steps so far{% else %}steps that day{% endif %}</span><span class="fe-in"><input type="number" name="count" min="0" max="200000" step="1" inputmode="numeric" value="{% if override %}{{ override.row.count }}{% endif %}" placeholder="{% if total is not None %}{{ total }}{% else %}0{% endif %}" required></span></label>
+        <button type="submit" class="btn primary mv-key"><i class="ph ph-pencil-simple" aria-hidden="true"></i> {% if override %}Change{% else %}Set{% endif %}</button>
+      </form>
+      {% if override %}
+      <div class="lcd sh-set-sum">
+        <div><span>set {{ override.row.set_at|date:"D H:i" }}</span><b>{{ override.row.count|intcomma }}</b></div>
+        {% if override.adding %}<div><span>phone since</span><b>+{{ override.added|intcomma }}</b></div>{% endif %}
+        <div class="sh-set-phone"><span>phone says</span><b>{% if override.phone is not None %}{{ override.phone|intcomma }}{% else %}–{% endif %}</b></div>
+      </div>
+      <p class="muted small">{% if override.adding %}{% if override.settling %}Steps your phone counts after {{ override.row.set_at|time:"H:i" }} are added on top once it next syncs.{% else %}Steps your phone counted after {{ override.row.set_at|time:"H:i" }} are added on top until the day ends.{% endif %}{% else %}Set after the day ended, so it stays as it is.{% endif %}</p>
+      <form method="post" action="{{ set_url }}">{% csrf_token %}<button type="submit" name="clear" value="1" class="btn mv-key"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> {% if override.phone is not None %}Back to the phone's count{% else %}Clear{% endif %}</button></form>
+      {% else %}
+      <p class="muted small">{% if is_today %}Your phone's steps after you set it are added on top for the rest of the day.{% else %}Replaces the phone's count for this day.{% endif %}</p>
+      {% endif %}
+    </section>
+    {% endif %}
     <section class="card sidepanel">
       <h2>This week{% if week_avg %} <span class="muted small">avg {{ week_avg|intcomma }} a day</span>{% endif %}</h2>
       <div class="sh-week">

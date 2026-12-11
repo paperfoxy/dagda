@@ -6,11 +6,12 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from django.contrib import messages
 from django.http import Http404
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
 from dagda import days
 from dagda.days import day_start
@@ -82,20 +83,58 @@ def _hours(day: date, hours: list[int], goal: int, now) -> dict:
     }
 
 
+def _parse(day: str, today: date, latest: date) -> date:
+    try:
+        selected = date.fromisoformat(day) if day else today
+    except ValueError as exc:
+        raise Http404("Not a day") from exc
+    if not (date(2000, 1, 1) <= selected <= latest):
+        raise Http404("Out of range")
+    return selected
+
+
+MAX_STEPS = 200_000
+
+
+@require_POST
+def set_day(request, day: str):
+    """Set the day's total by hand, or clear it (Ben, 11 Dec). It counts from now: the
+    phone's steps after this go on top for the rest of the day."""
+    today = days.today()
+    selected = _parse(day, today, today)
+    if "clear" in request.POST:
+        if services.clear_by_hand(selected):
+            messages.success(request, f"Steps for {selected:%a %d %b} are back to the phone's.")
+        return redirect(_url(selected))
+    raw = request.POST.get("count", "").replace(",", "").strip()
+    try:
+        count = int(raw)
+    except ValueError:
+        count = -1
+    if not 0 <= count <= MAX_STEPS:
+        messages.error(request, "Type the day's steps as a whole number.")
+        return redirect(_url(selected))
+    services.set_by_hand(selected, count, request.user)
+    messages.success(request, f"Steps for {selected:%a %d %b} set to {count:,}.")
+    return redirect(_url(selected))
+
+
 @require_GET
 def day(request, day: str = ""):
     today = days.today()
-    if day:
-        try:
-            selected = date.fromisoformat(day)
-        except ValueError as exc:
-            raise Http404("Not a day") from exc
-    else:
-        selected = today
-    if not (date(2000, 1, 1) <= selected <= today + timedelta(days=366)):
-        raise Http404("Out of range")
+    selected = _parse(day, today, today + timedelta(days=366))
     goal = activity_goals()["steps"]
     total = services.on(selected)
+    info = services.shown(selected, selected).get(selected)
+    override = None
+    if info and info["row"].source == StepDay.Source.SET:
+        override = {
+            "row": info["row"],
+            "phone": info["phone"],
+            "added": info["added"],
+            "adding": bool(info["row"].set_at) and info["row"].set_at < days.bounds(selected)[1],
+            "settling": info["row"].phone_seen_at is not None,
+        }
     hours = services.hourly(selected)
     chart = _hours(selected, hours, goal, timezone.localtime()) if hours else None
     week_first = selected - timedelta(days=selected.weekday())
@@ -129,8 +168,10 @@ def day(request, day: str = ""):
             "goal": goal,
             "goal_k": f"{goal / 1000:g}k",
             "total": total,
-            "from_phone": services.per_day(selected, selected)
-            and StepDay.objects.filter(day=selected, source=StepDay.Source.DEVICE).exists(),
+            "from_phone": bool(info and info["phone"] is not None),
+            "override": override,
+            "can_set": selected <= today,
+            "set_url": reverse("steps:set", args=[selected.isoformat()]),
             "pc": round((total or 0) / goal * 100) if goal else 0,
             "chart": chart,
             "busiest": busiest,
