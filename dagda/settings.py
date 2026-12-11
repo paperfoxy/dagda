@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     "trackers.sleep",
     "trackers.steps",
     "trackers.calendar",
+    "trackers.stock",
 ]
 
 MIDDLEWARE = [
@@ -235,7 +236,17 @@ LLM_MODEL = env_str("LLM_MODEL", "")
 LLM_TIMEOUT_S = env_int("LLM_TIMEOUT_S", 300)
 DAGDA_TRACKERS = env_list(
     "DAGDA_TRACKERS",
-    default=["exercise", "activity", "meals", "weight", "water", "sleep", "steps", "calendar"],
+    default=[
+        "exercise",
+        "activity",
+        "meals",
+        "weight",
+        "water",
+        "sleep",
+        "steps",
+        "calendar",
+        "stock",
+    ],
 )
 # Qwen3-style "thinking" before answering. Slower on CPU; worth it mainly for splitting.
 LLM_THINKING_ANALYSE = env_bool("LLM_THINKING_ANALYSE", default=False)

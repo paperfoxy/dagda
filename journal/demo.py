@@ -50,6 +50,7 @@ from trackers.meals.models import (
 )
 from trackers.sleep.models import Night
 from trackers.steps.models import StepDay
+from trackers.stock.models import StockItem
 from trackers.water.models import Container, Drink
 from trackers.weight.models import WeighIn
 
@@ -71,6 +72,7 @@ GUARDED = (
     Alert,
     Device,
     Event,
+    StockItem,
 )
 
 
@@ -549,6 +551,99 @@ class Seeder:
         Drink.objects.bulk_create(rows)
         self.bump("drinks", len(rows))
 
+    def stock(self) -> None:
+        """Four weeks of a weekly shop and the week's use, for the Stock page: food and
+        household things, a few with keep-at-least levels, one stock check."""
+        from trackers.stock.models import Move, Section
+        from trackers.stock.services import link_food
+
+        sections = {s.name: s for s in Section.objects.all()}
+        SHELF = {  # noqa: N806
+            "semi-skimmed milk": 7,
+            "egg": 21,
+            "wholemeal bread": 5,
+            "chicken breast": 3,
+            "banana": 6,
+            "chopped tomatoes": 700,
+            "rolled oats": 300,
+        }
+        # name, kind, unit, pack size, pack label, section, keep at least, packs a shop,
+        # used a week (in packs)
+        plan = [
+            ("semi-skimmed milk", "food", "ml", 2272, "bottle", "Dairy and eggs", 2272, 2, 1.8),
+            ("egg", "food", "count", None, "", "Dairy and eggs", 6, 12, 10),
+            ("wholemeal bread", "food", "count", None, "", "Bakery", 1, 1, 1),
+            ("rolled oats", "food", "g", 1000, "bag", "Cupboard", 500, 1, 0.5),
+            ("basmati rice", "food", "g", 1000, "bag", "Cupboard", None, 1, 0.4),
+            ("chicken breast", "food", "g", 650, "pack", "Meat and fish", None, 2, 2),
+            ("banana", "food", "count", None, "", "Fruit and veg", None, 6, 6),
+            ("chopped tomatoes", "food", "count", None, "tin", "Cupboard", 2, 3, 2),
+            ("olive oil", "food", "ml", 500, "bottle", "Cupboard", None, 0, 0.1),
+            ("washing-up liquid", "household", "ml", 450, "bottle", "Household", None, 0, 0.2),
+            ("toilet roll", "household", "count", None, "", "Toiletries", 4, 0, 2),
+            ("bin bag", "household", "count", None, "", "Household", 5, 0, 3),
+        ]
+        moves = []
+        first_shop = self.end - timedelta(days=27)
+        for name, kind, unit, pack, label, section, keep, per_shop, per_week in plan:
+            item = StockItem.objects.create(
+                name=name,
+                kind=kind,
+                unit=unit,
+                pack_size=pack,
+                pack_label=label,
+                section=sections[section],
+                keep_at_least=keep,
+            )
+            item.shelf_days = SHELF.get(name)
+            item.save(update_fields=["shelf_days"])
+            link_food(item)
+            size = pack or 1
+            # Things not bought in the weekly shop start with a stock check.
+            if per_shop == 0:
+                start = {"olive oil": 0.6, "washing-up liquid": 1, "toilet roll": 9, "bin bag": 14}[
+                    name
+                ]
+                moves.append(
+                    Move(
+                        item=item,
+                        kind="checked",
+                        amount=start * size,
+                        at=self.at(first_shop, 10),
+                        user=self.user,
+                    )
+                )
+            for week in range(4):
+                shop = first_shop + timedelta(days=7 * week)
+                if per_shop:
+                    moves.append(
+                        Move(
+                            item=item,
+                            kind="bought",
+                            amount=per_shop * size,
+                            price_pence=self.rng.randint(80, 350),
+                            at=self.at(shop, 11, 30),
+                            user=self.user,
+                        )
+                    )
+                # Counted things go one at a time on some days; weighed and poured
+                # ones a little most days.
+                for d in range(1, 7):
+                    when = self.at(shop + timedelta(days=d), 19)
+                    if not self.in_past(when):
+                        continue
+                    if unit == "count":
+                        amount = sum(self.chance(per_week / 12) for _ in range(2))
+                    else:
+                        amount = round(per_week * size / 6)
+                    if amount:
+                        moves.append(
+                            Move(item=item, kind="used", amount=amount, at=when, user=self.user)
+                        )
+        Move.objects.bulk_create(moves)
+        self.bump("stock items", len(plan))
+        self.bump("stock moves", len(moves))
+
     def events(self) -> None:
         """A calendar, from the start of the year to a month ahead: a haircut every five
         weeks, the dentist twice a year, Friday dinners now and then, a work trip, and
@@ -667,6 +762,7 @@ class Seeder:
             self.step_days()
             self.watch_sessions()
             self.events()
+            self.stock()
             self.recent_questions()
             Alert.objects.bulk_create(self.alerts)
             self.bump("alerts", len(self.alerts))

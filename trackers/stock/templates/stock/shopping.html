@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load meals_extras %}
+{% block title %}Shopping · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'stock:list' as u %}{% include "includes/back.html" with url=u label="Stock" %}{% endblock %}
+{% block content %}
+{% comment %}
+The shopping list (Phase 8.5) as a card file, one drawer per shop section (Ben picked F,
+9 Dec). A card is on the list when the item is below its keep level, runs out within the
+cover window, or was added. Tapping a card stamps it GOT and puts it in the basket: that
+logs nothing. Finish shop logs the basket and the receipt together.
+{% endcomment %}
+<div class="split-layout mv fl shp-f">
+  <div class="split-main">
+  <section class="card mealcard-full"><div class="panel">
+    <div class="fl-titlerow"><h1 class="day-title">Shopping <span class="muted small">{{ count }} to get</span></h1>
+      <div class="shp-cover" title="Put things on the list that run out within this many days">
+        <span class="shp-cover-l">cover</span>
+        <form method="post" action="{% url 'stock:shopping_cover' %}">{% csrf_token %}<input type="hidden" name="dir" value="down">{% if levels %}<input type="hidden" name="levels" value="1">{% endif %}<button type="submit" class="fl-key shp-step" aria-label="Cover fewer days">−</button></form>
+        <span class="lcd shp-cover-lcd">{% include "includes/sevenseg.html" with digits=cover|segdigits:2 cls="shp-seg" %}<small>day{{ cover|pluralize }}</small></span>
+        <form method="post" action="{% url 'stock:shopping_cover' %}">{% csrf_token %}<input type="hidden" name="dir" value="up">{% if levels %}<input type="hidden" name="levels" value="1">{% endif %}<button type="submit" class="fl-key shp-step" aria-label="Cover more days">+</button></form>
+        <a class="fl-key{% if levels %} is-down{% endif %}" href="{% if levels %}?{% else %}?levels=1{% endif %}" title="Change keep-at-least levels">Levels</a>
+      </div>
+    </div>
+    {% if groups %}
+      <div class="shp-file">
+        {% for group in groups %}
+          <div class="shp-drawer">
+            <div class="shp-divider"><span>{{ group.name }}</span></div>
+            {% for row in group.rows %}{% include "stock/_shop_card.html" %}{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Nothing to get: everything is above its keep level and lasts past {{ cover }} day{{ cover|pluralize }}.</p>
+    {% endif %}
+    <form method="post" action="{% url 'stock:shopping_add' %}" class="shp-addrow">{% csrf_token %}
+      <label class="fl-search lcd"><i class="ph ph-plus" aria-hidden="true"></i><input name="text" placeholder="Add something" aria-label="Add something" autocomplete="off" required></label>
+      <button type="submit" class="fl-key">Add</button>
+    </form>
+  </div></section>
+  {% include "stock/_shop_basket.html" %}
+  </div>
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="shp-side" aria-expanded="false" aria-label="Basket and keep levels"><i class="ph ph-basket" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-basket tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="shp-side" aria-label="Basket and keep levels">
+    <section class="card sidepanel">
+      <h2>Basket <span class="muted small" id="shp-side-count">{{ basket|length }}</span></h2>
+      {% include "stock/_shop_side_basket.html" %}
+      <a class="fl-key shp-go shp-side-go" href="{% url 'stock:shopping_finish' %}">Finish shop</a>
+      <p class="muted small">Ticks only fill the basket. Finish shop logs it with the receipt, each thing once.</p>
+    </section>
+    {% if suggest %}
+    <section class="card sidepanel">
+      <h2>Keep levels <span class="muted small">suggested</span></h2>
+      <div class="shp-sugs">
+        {% for s in suggest %}
+          <form method="post" action="{% url 'stock:shopping_level' s.item.pk %}" class="shp-sug">{% csrf_token %}
+            <input type="hidden" name="set" value="{{ s.level|stringformat:'g' }}">
+            <span><b>{{ s.item.name }}</b><small>keeping {{ s.now }} now</small></span>
+            <button type="submit" class="fl-key">Keep {{ s.text }}</button>
+          </form>
+        {% endfor %}
+      </div>
+      <p class="muted small">From three weeks of use. The Levels key puts − and + on every card.</p>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

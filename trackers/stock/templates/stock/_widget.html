@@ -1,0 +1,13 @@
+{% comment %}Dashboard Stock card (Ben, 11 Dec): the week as a ruler across the top, then what
+runs out (amber), what food to use up (orange) and what's out (red), each placed on its
+day, soonest first, filling the card. Worked out in stock.page.summary.{% endcomment %}
+<div class="skd">
+  <div class="lcd skd-ruler">
+    <div class="skd-rline">{% for d in w.week %}<i{% if forloop.first %} class="is-today"{% endif %}><b>{% if forloop.first %}today{% else %}{{ d|date:"D" }}{% endif %}</b></i>{% endfor %}</div>
+    <div class="skd-pins">
+      {% for c in w.pins %}<span class="skd-pin is-{{ c.kind }}" style="--at: {{ c.at }}%" title="{{ c.name }}: {% if c.kind == 'out' %}out{% elif c.kind == 'use' %}use by{% else %}runs out{% endif %}">{{ c.name }}</span>
+      {% empty %}<p class="skd-empty">Nothing runs out or needs using up this week.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="skd-foot"><span class="skd-key"><i class="skd-dot"></i>runs out</span><span class="skd-key"><i class="skd-dot is-use"></i>use up</span><span class="skd-key"><i class="skd-dot is-out"></i>out</span><span class="skd-get">{{ w.to_get }} to get</span></div>
+</div>
