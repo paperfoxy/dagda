@@ -17,6 +17,7 @@ class Goal(models.Model):
     class Period(models.TextChoices):
         DAY = "day", "a day"
         WEEK = "week", "a week"
+        BY = "by", "by a date"  # a target to reach (weight), judged by its trend
 
     metric = models.CharField(max_length=32, db_index=True)  # Metric.key: "protein"
     target = models.FloatField()
@@ -24,6 +25,9 @@ class Goal(models.Model):
     period = models.CharField(max_length=8, choices=Period.choices, default=Period.DAY)
     starts_on = models.DateField(null=True, blank=True)
     ends_on = models.DateField(null=True, blank=True)  # the last day it held
+    # A target to reach by a date (period "by"): the date, and where it started from.
+    due = models.DateField(null=True, blank=True)
+    start_value = models.FloatField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -31,6 +35,8 @@ class Goal(models.Model):
 
     def __str__(self) -> str:
         how = self.get_direction_display()
+        if self.period == self.Period.BY:
+            return f"{self.metric} {self.target:g} by {self.due}"
         return f"{self.metric} {how} {self.target:g} {self.get_period_display()}"
 
     def holds_on(self, day) -> bool:
