@@ -1,14 +1,12 @@
-{% comment %} Water (Phase 6, Ben 6 Dec): the daily goal for the meals day page gauge, and the measured
-   size of each container Ben drinks from. A container with no size makes brigit ask how much. {% endcomment %}
+{% comment %} Water (Phase 6, Ben 6 Dec): the measured
+   size (the daily goal is on the Goals page) of each container Ben drinks from. A container with no size makes brigit ask how much. {% endcomment %}
 <section class="card st-sec" id="st-water"><div class="panel">
   <h2 class="st-h"><i class="ph ph-drop" aria-hidden="true"></i> Water</h2>
   <div class="fe-nums st-targets st-water">
-    <label class="lcd fe-box fe-num wt-goal"><span class="lcd-label">water a day</span><span class="fe-in"><input type="number" name="water_goal_ml" value="{{ form.water_goal_ml.value|default_if_none:'' }}" inputmode="numeric"><small>ml</small></span></label>
     {% for c in containers %}
       <label class="lcd fe-box fe-num"><span class="lcd-label">{{ c.name }}</span><span class="fe-in"><input type="number" name="container_{{ c.pk }}" value="{{ c.ml|default_if_none:'' }}" placeholder="--" inputmode="numeric"><small>ml</small></span></label>
     {% endfor %}
     <p class="muted small st-check">Water and tea count. Measure each container once: "a glass" or a press of the water button then logs its size. Until a size is set, brigit asks how much.</p>
   </div>
-  {% for error in form.water_goal_ml.errors %}<p class="message error">Water a day: {{ error }}</p>{% endfor %}
   {% for e in container_errors %}<p class="message error">{{ e }}</p>{% endfor %}
 </div></section>

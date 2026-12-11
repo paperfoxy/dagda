@@ -108,18 +108,11 @@ def test_day_page(logged_in):
     assert f'hx-get="{reverse("meals:day", args=[prev])}"' in page
 
 
-def test_targets_are_set_in_settings(logged_in, user):
-    logged_in.post(
-        reverse("settings"),
-        {
-            "kcal_target": "2400",
-            "protein_target_g": "180",
-            "carbs_target_g": "",
-            "fat_target_g": "80",
-        },
-    )
+def test_targets_are_set_on_the_goals_page(logged_in, user):
+    for key, value in (("kcal", "2400"), ("protein", "180"), ("fat", "80")):
+        logged_in.post(reverse("goals:set"), {"metric": key, "target": value})
     assert nutrition_targets(user) == {"kcal": 2400, "protein": 180, "carbs": 250, "fat": 80}
-    assert 'value="2400"' in logged_in.get(reverse("settings")).content.decode()
+    assert 'name="kcal_target"' not in logged_in.get(reverse("settings")).content.decode()
 
 
 class _Item:

@@ -112,11 +112,10 @@ def test_find_update_delete_and_undo():
     assert not Night.objects.exists()
 
 
-def test_sleep_goal_in_settings(logged_in, user):
-    response = logged_in.post(reverse("settings"), {"sleep_goal_h": "7.5"})
+def test_sleep_goal_on_the_goals_page(logged_in, user):
+    response = logged_in.post(reverse("goals:set"), {"metric": "sleep", "target": "7.5"})
     assert response.status_code == 302
     assert sleep_goal_h(user) == 7.5
-    assert 'name="sleep_goal_h"' in logged_in.get(reverse("settings")).content.decode()
 
 
 def test_the_hours_number_is_not_also_a_wake_time():

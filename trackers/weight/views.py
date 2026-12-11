@@ -34,7 +34,12 @@ def body_page(request):
                 "url": reverse("body") + f"?week={start.isoformat()}",
             }
         )
-    wt = body.weight(today, profile.height_cm if profile else None)
+    from trackers.goals.page import weight_card
+
+    goal = weight_card(today)
+    wt = body.weight(
+        today, profile.height_cm if profile else None, goal["goal"].target if goal else None
+    )
     context = {
         "week": week,
         "week_end": week + timedelta(days=6),
@@ -42,6 +47,7 @@ def body_page(request):
         "strip": strip,
         "show": {s: _on(s) for s in ("weight", "sleep", "water", "steps")},
         "weight": wt,
+        "goal": goal,
         "comp": [("fat", "Fat", wt["fat"]), ("muscle", "Muscle", wt["muscle"])],
         "sleep": body.sleep(week, today, sleep_goal_h(day=today)),
         "water": body.water(week, today, water_goal_ml(day=today)),

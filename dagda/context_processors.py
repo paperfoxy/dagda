@@ -104,9 +104,11 @@ def header_apps(request) -> dict:
 
 
 def account_menu(request) -> list[MenuItem]:
-    """The menu button at the top right: History and Settings (Log out sits under them)."""
+    """The menu button at the top right: History, Goals and Settings (Log out sits under
+    them)."""
     items = [
         MenuItem("History", reverse("history"), "clock-counter-clockwise"),
+        MenuItem("Goals", reverse("goals:page"), "target"),
         MenuItem("Settings", reverse("settings"), "gear-six"),
     ]
     for item in items:
