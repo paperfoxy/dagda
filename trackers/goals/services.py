@@ -64,6 +64,8 @@ def set_goal(
     direction: str | None = None,
     from_day: date | None = None,
     due: date | None = None,
+    source_entry=None,
+    source_job=None,
 ) -> Goal:
     """Set a metric's goal from a day on (today by default). The goal that held before
     ends the day before, so earlier days keep theirs; one starting that same day is
@@ -110,13 +112,17 @@ def set_goal(
         starts_on=from_day,
         due=due,
         start_value=start_value,
+        source_entry=source_entry,
+        source_job=source_job,
     )
 
 
-def set_rest(day: date, rest: bool = True, note: str = "") -> None:
+def set_rest(day: date, rest: bool = True, note: str = "", source_entry=None) -> None:
     """Mark a day as a rest day (not judged, doesn't break streaks), or unmark it."""
     if rest:
-        RestDay.objects.update_or_create(day=day, defaults={"note": note})
+        RestDay.objects.update_or_create(
+            day=day, defaults={"note": note, "source_entry": source_entry}
+        )
     else:
         RestDay.objects.filter(day=day).delete()
 

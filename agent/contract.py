@@ -213,6 +213,7 @@ class Tracker(ABC):
     slug: str = ""  # "exercise"
     name: str = ""  # "Exercise"
     version: str = "0.1.0"  # this tracker's own version; see README "Version"
+    always_on: bool = False  # enabled whatever DAGDA_TRACKERS says (goals: every page needs it)
     description: str = ""  # one line the analyse step uses to route
     guidance: str = ""  # rules sent to every task of this tracker
     change_guidance: str = ""  # extra rules only for "change" tasks (they have write tools)
