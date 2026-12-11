@@ -687,6 +687,15 @@ goals get a weekly tally ("5 of 7 days") and every goal a current and best strea
 weeks for gym visits). Goals off track (a daily goal missed two days running, or more
 visits to go than days left in the week) go on the Needs doing list for Phase 13's board.
 
+The weight goal is a target kg by a date (`trackers/goals/weight.py`), judged by the
+trend (the average of the weigh-ins in the 20 days up to the latest, as on the Body page)
+and its pace (a straight line through the last 6 weeks of weigh-ins): reached, on track,
+behind, overdue, or not enough weigh-ins yet. Behind goes on the Needs doing list. The kcal
+goal never follows it by itself: `suggested_kcal` works out upkeep from the last 4 weeks
+(average intake, with at least 14 days of meals logged, minus 7,700 kcal per kg the trend
+moved) and the intake that reaches the target on time (at most 1 kg a week, never under
+1,500 kcal), for you to accept or not.
+
 Until the Goals page arrives, the goals are set in Settings (Targets and Activity goals); a
 change holds from today. Migration `goals 0002` copied the old Settings numbers into goals
 that hold since the start.

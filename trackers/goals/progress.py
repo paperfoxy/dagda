@@ -96,8 +96,8 @@ def marks(key: str, first: date, last: date, today: date | None = None) -> list[
         direction = goal.direction if goal else m.direction
         if d > current:
             state = FUTURE
-        elif goal is None:
-            state = BLANK
+        elif goal is None or goal.period == Goal.Period.BY:
+            state = BLANK  # a target to reach by a date is judged by weight.outlook
         elif not week and d in rest:
             state = REST
         elif d == current:
@@ -152,7 +152,21 @@ def attention(today: date | None = None) -> list[Attention]:
     today = today or days.today()
     items = []
     for key, m in services.metrics().items():
-        if services.goal_on(key, today) is None:
+        goal = services.goal_on(key, today)
+        if goal is None:
+            continue
+        if goal.period == Goal.Period.BY:
+            from trackers.goals.weight import outlook
+
+            found = outlook(goal, today)
+            if found["state"] in ("behind", "overdue"):
+                items.append(
+                    Attention(
+                        f"{m.label}: behind for {goal.target:g} {m.unit} by {goal.due:%d %b}",
+                        when=Attention.WEEK,
+                        key=f"goals:{key}:{days.week_start(today)}",
+                    )
+                )
             continue
         if m.period == Metric.WEEK:
             mark = marks(key, today, today, today)[0]
