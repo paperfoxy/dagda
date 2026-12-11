@@ -209,6 +209,9 @@ class Tracker(ABC):
     # Another tracker's slug: when that one is enabled, this card sits inside its card
     # (its widget arrives in that widget's `inner`) instead of standing alone.
     dashboard_inside: str = ""
+    # Start a new row of dashboard cards with this one (Ben, 11 Dec: Activity under
+    # Calendar, Meals, Stock).
+    dashboard_new_row: bool = False
     # Whether notes brigit learns for this tracker may hold amounts ("my usual bowl" =
     # 350 g). Off by default: Gym never keeps weights or reps (agent.notes).
     note_amounts: bool = False

@@ -97,6 +97,8 @@ label.inline input { width: auto; }
 /* The row itself: scaled as one piece on narrower screens (data-fit-wrap in dagda.js). */
 .widgets-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 16px; width: 100%; flex-shrink: 0; }
 .widgets-row > .widget { flex: 0 0 var(--widget-width); max-width: 100%; }
+/* A forced row break (Tracker.dashboard_new_row); the negative margin cancels its row gap. */
+.widgets-row > .widgets-break { flex: 0 0 100%; height: 0; margin-top: -16px; }
 .widgets + .card { margin-top: 16px; }
 .widget h2 a { color: inherit; text-decoration: none; }
 .widget h2 a:hover { color: var(--accent); }
@@ -2488,6 +2490,8 @@ a.cld-note { display: block; padding: 5px 10px 6px; font-size: .95rem; white-spa
 .cld-lamp.is-today { outline: 1px solid color-mix(in srgb, var(--lcd-fg) 35%, transparent); }
 .cld-lamp.is-holiday small { color: var(--hol); }
 .cld-lamp.is-planned { color: var(--lcd-dim); } .cld-lamp.is-done { color: var(--k-gym); text-shadow: 0 0 8px var(--k-gym); } .cld-lamp.is-missed { color: var(--hol); text-shadow: 0 0 6px var(--hol); }
+/* A lit lamp lights its day letter too, in the lamp's colour (Ben, 11 Dec). */
+.cld-lamp.is-done small, .cld-lamp.is-home small, .cld-lamp.is-missed small { color: currentColor; text-shadow: inherit; }
 .cld-row[hidden] { display: none; }
 
 /* Category colours (Settings > Calendar, Ben 8 Dec): sticker, name, hue slider, gym key */

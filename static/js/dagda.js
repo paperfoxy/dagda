@@ -722,7 +722,7 @@ document.addEventListener("click", (e) => {
       let left = Infinity, right = -Infinity;
       for (const k of el.children) {
         const b = k.getBoundingClientRect();
-        if (!b.width) continue;
+        if (!b.width || !b.height) continue;  // not a row break
         left = Math.min(left, b.left);
         right = Math.max(right, b.right);
       }
