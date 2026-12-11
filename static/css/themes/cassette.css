@@ -328,6 +328,9 @@ svg.ring, svg.reel { overflow: visible; }
 /* The phone agenda's date keys are buttons with all: unset, which knocks out the position the
    raster needs, so it spread over the whole screen (Ben, 8 Dec). Hold it to the key. */
 .cal-row button.cal-rdate { position: relative; }
+/* The answer key on a question card sits in its answer screen's bezel, a real key on top of
+   the glass, so it stays above the raster like every other key (Ben, 11 Dec). */
+.qc-line .qc-send { position: relative; z-index: 21; }
 /* The log bar is a screen too (a textarea can't hold an overlay, so the mask is painted on). */
 textarea { background-image: var(--crt-mask); background-size: 3px 3px; background-color: var(--lcd); }
 :is(.seg, .sevenseg polygon, .reel .led, .hm, .oa-hm, .rvw-bar i, .lc-pips i) { transition: fill .7s ease-out, background-color .7s ease-out, filter .7s ease-out, opacity .7s ease-out; }
