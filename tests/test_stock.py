@@ -302,5 +302,8 @@ def test_pages(client, django_user_model):
     StockItem.objects.filter(key="rice").update(keep_at_least=3000)
     page = client.get(reverse("stock:list"))
     assert page.status_code == 200 and b"rice" in page.content and b"Cupboard" in page.content
+    # the Needs doing list is off the dashboard for now (Ben, 11 Dec); the attention stays
     dash = client.get(reverse("dashboard"))
-    assert b"Needs doing" in dash.content and b"Running low on rice" in dash.content
+    assert dash.status_code == 200 and b"Needs doing" not in dash.content
+    texts = [a.text for a in StockTracker().attention(timezone.localdate())]
+    assert any("Running low on rice" in t for t in texts)
