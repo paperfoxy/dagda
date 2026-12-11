@@ -191,7 +191,6 @@ def day_rings(selected: date, today: date, weight: float | None) -> list[dict]:
     (activity_goals)."""
     from trackers.steps.services import per_day
 
-    goals = activity_goals()
     steps = per_day(selected, selected + timedelta(days=6))
     gyms, outs = _range(selected, selected + timedelta(days=6))
     gyms = list(gyms.prefetch_related("exercises__exercise", "exercises__sets", "watch_sessions"))
@@ -207,6 +206,7 @@ def day_rings(selected: date, today: date, weight: float | None) -> list[dict]:
         out_min = sum(a.minutes or 0 for a in o)
         kcal = round(sum(w.kcal or 0 for w in g) + sum(a.kcal or 0 for a in o)) if weight else None
         vals = {"steps": steps.get(d), "active": gym_min + out_min, "kcal": kcal}
+        goals = activity_goals(day=d)  # goals are dated: each day has the one it had
         days.append(
             {
                 "day": d,

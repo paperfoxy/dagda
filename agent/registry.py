@@ -57,7 +57,7 @@ class Registry:
         trackers = self.all()
         if wanted is None:
             return trackers
-        return [t for t in trackers if t.slug in wanted]
+        return [t for t in trackers if t.slug in wanted or t.always_on]
 
     def get(self, slug: str) -> Tracker | None:
         tracker = self._trackers.get(slug)

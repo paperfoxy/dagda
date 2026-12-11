@@ -22,8 +22,6 @@ from journal import queue
 from journal.bell import entries_tab
 from journal.forms import EntryForm, ProfileForm
 from journal.models import (
-    GOAL_FIELDS,
-    TARGET_FIELDS,
     Alert,
     Clarification,
     Entry,
@@ -106,6 +104,12 @@ def _needs_doing() -> list:
             found += tracker.attention(today)
         except Exception:
             logger.exception("Needs doing for %s failed", tracker.slug)
+    try:
+        from trackers.goals.progress import attention
+
+        found += attention(today)  # goals off track (Phase 9)
+    except Exception:
+        logger.exception("Needs doing for goals failed")
     order = {"today": 0, "week": 1, "later": 2}
     return sorted(found, key=lambda a: order.get(a.when, 3))
 
@@ -455,7 +459,6 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             "height_cm": profile.height_cm,
             "theme": themes.get(profile.theme).slug,
             "day_starts_late": profile.day_starts_late,
-            **{name: getattr(profile, name) for name in (*TARGET_FIELDS, *GOAL_FIELDS)},
         },
     )
     # Both parts are checked before either is saved, so an error saves nothing.
@@ -468,9 +471,6 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
         profile.height_cm = form.cleaned_data["height_cm"]
         profile.theme = form.cleaned_data["theme"] or profile.theme
         profile.day_starts_late = form.cleaned_data["day_starts_late"]
-        for name in (*TARGET_FIELDS, *GOAL_FIELDS):
-            if form.cleaned_data[name] is not None:  # left blank: keep the current one
-                setattr(profile, name, form.cleaned_data[name])
         profile.save()
         messages.success(request, "Settings saved.")
         response = redirect("settings")
@@ -486,8 +486,7 @@ def profile_settings(request: HttpRequest) -> HttpResponse:
             "themes": themes.THEMES,
             "sections": [
                 ("you", "You", "user"),
-                ("targets", "Targets", "target"),
-                ("goals", "Activity goals", "heartbeat"),
+                ("goals", "Goals", "target"),
                 ("water", "Water", "drop"),
                 ("look", "Look", "palette"),
                 ("alerts", "Alerts", "bell-ringing"),

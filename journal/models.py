@@ -340,29 +340,15 @@ class LLMCallLog(models.Model):
 
 
 class Profile(models.Model):
-    """Personal numbers other trackers need: targets, goals, height (body weight lives
-    in the weight tracker's weigh-ins)."""
+    """Personal settings: height, theme, when the day starts. Goals live in the goals app
+    and body weight in the weight tracker's weigh-ins."""
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, related_name="profile", on_delete=models.CASCADE
     )
     height_cm = models.FloatField(null=True, blank=True, help_text="For BMI on weigh-ins.")
-    # Daily nutrition targets for the meals page gauges. Set by hand for now; later
-    # the analysis phase may suggest them.
-    kcal_target = models.PositiveIntegerField(default=2000)
-    protein_target_g = models.PositiveIntegerField(default=150)
-    carbs_target_g = models.PositiveIntegerField(default=250)
-    fat_target_g = models.PositiveIntegerField(default=70)
-    # Activity goals (Ben, 5 Dec): the Activity rings and the Gym lamps. Set by hand in
-    # Settings for now; analysis and goals will adjust them later.
-    steps_goal = models.PositiveIntegerField(default=10000)
-    active_min_goal = models.PositiveIntegerField(default=30)
-    kcal_burned_goal = models.PositiveIntegerField(default=500)
-    gym_visits_goal = models.PositiveSmallIntegerField(default=4)
-    # Water (Phase 6): ml of water and tea a day, for the meals day page gauge.
-    water_goal_ml = models.PositiveIntegerField(default=2500)
-    # Sleep (Phase 6): hours a night.
-    sleep_goal_h = models.FloatField(default=8)
+    # Goals (kcal, macros, steps, water, sleep, gym visits...) moved to the goals app
+    # in Phase 9 (0.9.1): trackers/goals.
     theme = models.CharField(
         max_length=32, blank=True, help_text="How Dagda looks; see dagda/themes.py."
     )
@@ -383,53 +369,36 @@ class Profile(models.Model):
         days.forget()
 
 
-TARGET_FIELDS = ("kcal_target", "protein_target_g", "carbs_target_g", "fat_target_g")
-GOAL_FIELDS = (
-    "steps_goal",
-    "active_min_goal",
-    "kcal_burned_goal",
-    "gym_visits_goal",
-    "water_goal_ml",
-    "sleep_goal_h",
-)
+def _targets(keys: dict[str, str], day) -> dict:
+    from trackers.goals.services import target
+
+    return {name: round(target(key, day) or 0) for name, key in keys.items()}
 
 
-def nutrition_targets(user=None) -> dict[str, int]:
-    """Daily targets: the user's, else the defaults (Dagda is single-user)."""
-    profile = None
-    if user is not None and getattr(user, "pk", None):
-        profile = Profile.objects.filter(user=user).first()
-    profile = profile or Profile.objects.order_by("-updated_at").first() or Profile()
-    return {
-        "kcal": profile.kcal_target,
-        "protein": profile.protein_target_g,
-        "carbs": profile.carbs_target_g,
-        "fat": profile.fat_target_g,
-    }
+def nutrition_targets(user=None, day=None) -> dict[str, int]:
+    """The day's nutrition goals (today by default), from the goals app."""
+    return _targets({"kcal": "kcal", "protein": "protein", "carbs": "carbs", "fat": "fat"}, day)
 
 
-def activity_goals(user=None) -> dict[str, int]:
-    """Activity goals: steps, active minutes and kcal burned a day, gym visits a week.
-    The user's, else the latest profile's, else the defaults (Dagda is single-user)."""
-    profile = None
-    if user is not None and getattr(user, "pk", None):
-        profile = Profile.objects.filter(user=user).first()
-    profile = profile or Profile.objects.order_by("-updated_at").first() or Profile()
-    return {
-        "steps": profile.steps_goal,
-        "active": profile.active_min_goal,
-        "kcal": profile.kcal_burned_goal,
-        "gym": profile.gym_visits_goal,
-    }
+def activity_goals(user=None, day=None) -> dict[str, int]:
+    """Activity goals: steps, active minutes and kcal burned a day, gym visits a week,
+    as they held on a day (today by default), from the goals app."""
+    return _targets(
+        {"steps": "steps", "active": "active_min", "kcal": "kcal_burned", "gym": "gym_visits"},
+        day,
+    )
 
 
-def water_goal_ml(user=None) -> int:
-    """Daily water goal in ml: the user's, else the latest profile's, else the default."""
-    profile = None
-    if user is not None and getattr(user, "pk", None):
-        profile = Profile.objects.filter(user=user).first()
-    profile = profile or Profile.objects.order_by("-updated_at").first() or Profile()
-    return profile.water_goal_ml
+def water_goal_ml(user=None, day=None) -> int:
+    """Daily water goal in ml on a day (today by default), from the goals app."""
+    return _targets({"water": "water"}, day)["water"]
+
+
+def sleep_goal_h(user=None, day=None) -> float:
+    """Hours of sleep a night on a day (today by default), from the goals app."""
+    from trackers.goals.services import target
+
+    return target("sleep", day) or 8
 
 
 def body_weight_kg(user=None) -> float | None:

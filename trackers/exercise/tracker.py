@@ -259,7 +259,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Gym"
-    version = "0.37.2"
+    version = "0.38.0"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     dashboard_inside = "activity"  # Gym sits inside the Activity card
@@ -308,6 +308,11 @@ first.
 names a day), then delete_workout, update_workout, replace_sets or remove_exercise.
 - Exercises recorded within a few hours on the same day join one session \
 automatically. Set new_session only when the person says it was a separate workout."""
+
+    def metrics(self):
+        from trackers.exercise.metrics import metrics
+
+        return metrics()
 
     def tools(self) -> list[Tool]:
         return [

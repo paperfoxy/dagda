@@ -63,7 +63,7 @@ def trend(rows: list[WeighIn], first: date, get: Callable[[WeighIn], float | Non
     }
 
 
-def weight(today: date, height_cm: float | None) -> dict:
+def weight(today: date, height_cm: float | None, target: float | None = None) -> dict:
     """Weigh-ins over the last 12 weeks as chart points (in a 0-100 box), the latest
     weigh-in, its change over 4 and 12 weeks, and the fat and muscle trends."""
     first = today - timedelta(weeks=TREND_WEEKS)
@@ -75,8 +75,10 @@ def weight(today: date, height_cm: float | None) -> dict:
     out["bmi"] = latest.bmi(height_cm) if latest else None
     if not rows:
         return out
-    kgs = [r.weight_kg for r in rows]
+    kgs = [r.weight_kg for r in rows] + ([target] if target is not None else [])
     lo, hi = min(kgs) - 0.8, max(kgs) + 0.8
+    if target is not None:  # the weight goal's line (Phase 9)
+        out["target_y"] = _y(target, lo, hi)
     out["dots"] = [
         {"x": _x(r.day, first), "y": _y(r.weight_kg, lo, hi), "kg": r.weight_kg, "day": r.day}
         for r in rows

@@ -94,7 +94,7 @@ def _delete_steps(ctx: ToolContext, args: StepDayIdArgs) -> ToolResult:
 class StepsTracker(Tracker):
     slug = "steps"
     name = "Steps"
-    version = "0.7.0"
+    version = "0.8.0"
     icon = "footprints"
     dashboard_order = 55
     description = (
@@ -111,6 +111,11 @@ it. "8.5k" is 8500. Never estimate steps from a walk.
 - No count given: call ask_user for it. If they answer "Leave it blank", log nothing.
 - To correct a total, log the new one for that day. To remove one, find_steps then \
 delete_steps."""
+
+    def metrics(self):
+        from trackers.steps.metrics import metrics
+
+        return metrics()
 
     def tools(self) -> list[Tool]:
         return [
