@@ -2972,3 +2972,30 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .skd-tag.is-use { background: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--warn); }
 .skd-key { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; }
 .skd-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--lcd-fg); } .skd-dot.is-use { background: var(--warn); }
+/* card mocks g-i */
+.skd-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.skd-half { min-height: 170px; padding: 8px 10px; min-width: 0; }
+.skd-half h3 { margin: 0 0 6px; font-family: var(--mono); font-weight: 400; font-size: .68rem; text-transform: uppercase; letter-spacing: .12em; color: var(--lcd-dim); }
+.skd-cd { display: flex; align-items: center; gap: 8px; padding: 4px 0; min-width: 0; }
+.skd-cdn { flex: none; width: 2.1ch; font-family: var(--mono); font-size: 1.5rem; line-height: 1; text-align: right; color: var(--lcd-fg); }
+.skd-half.is-use .skd-cdn { color: var(--warn); }
+.skd-cd.is-hot .skd-cdn { text-shadow: 0 0 8px currentColor; }
+.skd-cdname { display: flex; flex-direction: column; min-width: 0; font-family: var(--mono); font-size: .78rem; color: var(--lcd-fg); }
+.skd-cdname small { color: var(--lcd-dim); font-size: .62rem; }
+.skd-count { min-height: 170px; padding: 6px 10px; }
+.skd-crow { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 3px 0; font-family: var(--mono); color: var(--lcd-fg); }
+.skd-crow + .skd-crow { border-top: 1px solid color-mix(in srgb, var(--lcd-dim) 30%, transparent); }
+.skd-seg1 .cell { flex: 0 0 22px; max-width: 22px; padding: 2px; }
+.skd-crow.is-use polygon.on { fill: var(--warn); } .skd-crow.is-out polygon.on { fill: var(--over, #ff2b3d); }
+.skd-cname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skd-ckind { font-size: .62rem; color: var(--lcd-dim); }
+.skd-crow.is-use .skd-ckind { color: var(--warn); }
+.skd-ruler { position: relative; min-height: 180px; padding: 8px 14px; display: flex; flex-direction: column; }
+.skd-rtop, .skd-rbot { position: relative; flex: 1; }
+.skd-rline { display: grid; grid-template-columns: repeat(8, 1fr); border-top: 2px solid var(--lcd-dim); }
+.skd-rline i { position: relative; height: 6px; border-left: 1px solid var(--lcd-dim); }
+.skd-rline b { position: absolute; top: 6px; left: -4px; font-family: var(--mono); font-weight: 400; font-size: .58rem; color: var(--lcd-dim); }
+.skd-pin { position: absolute; left: calc(var(--d) * 12.5%); font-family: var(--mono); font-size: .62rem; color: var(--lcd-fg); white-space: nowrap; padding-left: 5px; border-left: 2px solid var(--lcd-fg); }
+.skd-rtop .skd-pin { bottom: calc(var(--k) * 15px); }
+.skd-rbot .skd-pin { top: calc(14px + var(--k) * 15px); }
+.skd-pin.is-use { color: var(--warn); border-color: var(--warn); }

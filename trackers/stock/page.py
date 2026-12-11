@@ -5,7 +5,7 @@ trend, plus what's on the shopping list."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
 from trackers.stock import forecast, services, shopping
 from trackers.stock.models import Move, ShoppingPrefs, StockItem, Trip
@@ -116,6 +116,7 @@ def summary(today: date, found: list[ItemRow] | None = None) -> dict:
         "gauges": [r for r in found if r.item.keep_at_least][:7],
         "spent": _spent(today, 28),
         "next": _next(found),
+        "count": _countdown(today, found),
         "week": _week(today, found),
     }
 
@@ -158,3 +159,20 @@ def _spent(today: date, n: int) -> float:
         ).values_list("price_pence", flat=True)
     )
     return pence / 100
+
+
+def _countdown(today: date, found: list[ItemRow]) -> list[dict]:
+    """Runs-out and use-by dates as days from today, soonest first (8.6 card)."""
+    out = []
+    for r in found:
+        if r.out and r.item.keep_at_least:
+            out.append({"name": r.item.name, "days": 0, "kind": "out"})
+        elif r.outlook.runs_out and r.have > 0:
+            out.append(
+                {"name": r.item.name, "days": (r.outlook.runs_out - today).days, "kind": "runs"}
+            )
+        if r.outlook.use_by and r.have > 0 and r.outlook.use_by <= today + timedelta(days=7):
+            out.append(
+                {"name": r.item.name, "days": (r.outlook.use_by - today).days, "kind": "use"}
+            )
+    return sorted(out, key=lambda c: (c["days"], c["kind"] != "use"))

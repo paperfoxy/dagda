@@ -36,6 +36,28 @@
     </div>{% endfor %}
   </div>
   <div class="skd-foot"><span class="skd-key"><i class="skd-dot"></i>runs out</span><span class="skd-key"><i class="skd-dot is-use"></i>use by</span><span style="margin-left:auto">{{ w.s.to_get }} to get</span></div>
+{% elif w.v == "g" %}
+  <div class="skd-split">
+    <div class="lcd skd-half"><h3>runs out</h3>
+      {% for c in w.s.runs %}<div class="skd-cd{% if c.days <= 1 %} is-hot{% endif %}"><span class="skd-cdn">{% if c.kind == "out" %}--{% else %}{{ c.days }}{% endif %}</span><span class="skd-cdname">{{ c.name }}<small>{% if c.kind == "out" %}out now{% elif c.days == 0 %}today{% elif c.days == 1 %}tomorrow{% else %}days{% endif %}</small></span></div>{% empty %}<p class="skd-empty">Nothing soon</p>{% endfor %}
+    </div>
+    <div class="lcd skd-half is-use"><h3>use up</h3>
+      {% for c in w.s.uses %}<div class="skd-cd{% if c.days <= 1 %} is-hot{% endif %}"><span class="skd-cdn">{{ c.days }}</span><span class="skd-cdname">{{ c.name }}<small>{% if c.days == 0 %}today{% elif c.days == 1 %}tomorrow{% else %}days{% endif %}</small></span></div>{% empty %}<p class="skd-empty">Nothing due</p>{% endfor %}
+    </div>
+  </div>
+  <div class="skd-foot"><span>{{ w.s.to_get }} on the shopping list</span></div>
+{% elif w.v == "h" %}
+  <div class="lcd skd-count">
+    {% for c in w.s.count|slice:":5" %}<div class="skd-crow is-{{ c.kind }}"><span class="skd-big">{% include "includes/sevenseg.html" with digits=c.days|segdigits:1 cls="skd-seg1" %}</span><span class="skd-cname">{{ c.name }}</span><span class="skd-ckind">{% if c.kind == "use" %}use by{% elif c.kind == "out" %}out{% else %}runs out{% endif %}</span></div>{% endfor %}
+  </div>
+  <div class="skd-foot"><span>days left · amber = use it up</span><span style="margin-left:auto">{{ w.s.to_get }} to get</span></div>
+{% elif w.v == "i" %}
+  <div class="lcd skd-ruler">
+    <div class="skd-rtop">{% for c in w.s.runs %}<span class="skd-pin" style="--d: {{ c.days }}; --k: {{ forloop.counter0 }}">{{ c.name|truncatechars:12 }}</span>{% endfor %}</div>
+    <div class="skd-rline">{% for n in "01234567" %}<i><b>{% if forloop.first %}now{% else %}{{ n }}{% endif %}</b></i>{% endfor %}</div>
+    <div class="skd-rbot">{% for c in w.s.uses %}<span class="skd-pin is-use" style="--d: {{ c.days }}; --k: {{ forloop.counter0 }}">{{ c.name|truncatechars:12 }}</span>{% endfor %}</div>
+  </div>
+  <div class="skd-foot"><span class="skd-key"><i class="skd-dot"></i>runs out</span><span class="skd-key"><i class="skd-dot is-use"></i>use up</span><span style="margin-left:auto">{{ w.s.to_get }} to get</span></div>
 {% else %}
   <div class="skd-file">
     {% for r in w.s.listed|slice:":4" %}<div class="shp-card skd-card{% if r.tick %} is-ticked{% endif %}{% if r.urgent %} is-urgent{% endif %}" style="--i: {{ forloop.counter0 }}"><span class="shp-cbtn"><span class="shp-cname">{{ r.name }}</span><span class="shp-cbuy">{{ r.buy_text }}</span><span class="shp-stamp" aria-hidden="true">GOT</span></span></div>
