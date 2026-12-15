@@ -14,4 +14,4 @@ def hours(first: date, last: date) -> dict[date, float]:
 
 
 def metrics() -> list[Metric]:
-    return [Metric("sleep", "Sleep", "h", hours, default=8, step=0.25)]
+    return [Metric("sleep", "Sleep", "h", hours, default=8, step=0.25, rest_days=False)]

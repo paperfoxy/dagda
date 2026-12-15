@@ -75,7 +75,7 @@ group. Side third: today (rest day), kcal suggestion, set a goal, latest changes
         <input type="hidden" name="rest" value="{% if rest.today %}0{% else %}1{% endif %}">
         <button type="submit" class="btn mv-key big gl-restkey{% if rest.today %} is-on{% endif %}" aria-pressed="{% if rest.today %}true{% else %}false{% endif %}"><i class="ph ph-{% if rest.today %}bed{% else %}coffee{% endif %}" aria-hidden="true"></i> {% if rest.today %}Rest day: on{% else %}Make today a rest day{% endif %}</button>
       </form>
-      <p class="muted small">A rest day isn't judged: it doesn't count as missed and doesn't break a streak.{% if rest.recent %} Recent: {% for r in rest.recent %}{{ r.day|date:"D j M" }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
+      <p class="muted small">A rest day isn't judged: it doesn't count as missed and doesn't break a streak. Sleep still counts.{% if rest.recent %} Recent: {% for r in rest.recent %}{{ r.day|date:"D j M" }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
     </section>
 
     {% if weight.suggest %}{% with s=weight.suggest %}<section class="card sidepanel">

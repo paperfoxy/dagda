@@ -204,7 +204,7 @@ def _delete_night(ctx: ToolContext, args: NightIdArgs) -> ToolResult:
 class SleepTracker(Tracker):
     slug = "sleep"
     name = "Sleep"
-    version = "0.6.0"
+    version = "0.6.1"
     icon = "moon-stars"
     dashboard_order = 50
     description = (

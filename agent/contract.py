@@ -190,6 +190,9 @@ class Metric:
     # A day with no value: True counts it as 0 (no water logged = none drunk), False
     # leaves it unjudged (sleep only logged when remembered, meals not logged that day).
     blank_is_zero: bool = False
+    # False: a rest day doesn't excuse it, so the day is still judged (Ben, 15 Dec: rest
+    # days shouldn't affect the sleep goal; a rest is no reason to sleep less).
+    rest_days: bool = True
 
 
 @dataclass
