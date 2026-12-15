@@ -148,3 +148,20 @@ def test_attention_for_a_daily_goal_missed_two_days_running():
     texts = [a.text for a in progress.attention(MON + timedelta(days=2))]
     assert "Water: goal missed two days running" in texts
     assert "Protein: goal missed two days running" not in texts  # blank days aren't missed
+
+
+def _sleep(d: date, hours: float):
+    from trackers.sleep.models import Night
+
+    woke = _at(d, 7)
+    Night.objects.create(asleep_at=woke - timedelta(hours=hours), woke_at=woke)
+
+
+def test_rest_days_still_judge_sleep():
+    """Ben (15 Dec): rest days shouldn't affect the sleep goal."""
+    _sleep(MON, 8)
+    _sleep(MON + timedelta(days=1), 6)
+    services.set_rest(MON + timedelta(days=1))
+    states = [m.state for m in progress.marks("sleep", MON, MON + timedelta(days=1), TODAY)]
+    assert states == ["met", "missed"]
+    assert progress.streaks("sleep", TODAY)["current"] == 0
