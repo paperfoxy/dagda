@@ -49,7 +49,7 @@ def _entry_text(ctx: ToolContext) -> str:
     if ctx.entry.pk:
         notes = ctx.entry.notes_used.all()
         if ctx.job is not None:
-            notes = notes.filter(tracker__in=("", ctx.job.tracker))
+            notes = notes.filter(tracker__in=("", ctx.slug))
         learned = list(notes.values_list("meaning", flat=True))
     return " ".join([typed, *meant, *learned])
 
@@ -58,6 +58,21 @@ def asked_enough(ctx: ToolContext) -> bool:
     """Whether the person has answered two of this task's questions: a third gets nowhere
     (Ben, 23 Dec), so brigit makes the most of what they said."""
     return ctx.entry is not None and len(_answers(ctx)) >= 2
+
+
+def _said_before(ctx: ToolContext) -> bool:
+    """Whether the same food or drink was logged from an earlier message, so its amounts
+    are the person's own (one brigit per message only: it is shown them). Never for Gym:
+    last week's weights are not today's."""
+    from agent import whole
+    from agent.registry import registry
+
+    if ctx.job is None or not ctx.job.is_whole:
+        return False
+    tracker = registry.get(ctx.slug)
+    if tracker is None or not tracker.note_amounts:
+        return False
+    return bool(whole.similar(ctx.entry, _entry_text(ctx)))
 
 
 def _is(answer: str, choice: str) -> bool:
@@ -77,7 +92,7 @@ def gave_numbers(ctx: ToolContext, *, besides_length: bool = False) -> bool:
         text = spoken.digits(text)
         return has_amount(spoken.without_lengths(text) if besides_length else text)
 
-    if amount(_entry_text(ctx)):
+    if amount(_entry_text(ctx)) or (not besides_length and _said_before(ctx)):
         return True
     return any(amount(a) or any(_is(a, choice) for choice in FALLBACKS) for a in _answers(ctx))
 

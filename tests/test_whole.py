@@ -1,0 +1,340 @@
+"""One brigit for the whole message (agent.whole; Ben, 23 Dec: "more like an agent layer")."""
+
+import json
+from collections import Counter
+from datetime import timedelta
+
+import pytest
+
+from agent import prompts, whole
+from agent.llm import AssistantMessage, ScriptedLLM, call
+from agent.registry import registry
+from journal import queue
+from journal.models import Clarification, Entry, Job, Note, Revision
+from tests.test_runner import drain
+from trackers.calendar.models import Event
+from trackers.meals.models import Food, Meal, MealItem
+from trackers.water.models import Container, Drink
+
+pytestmark = pytest.mark.django_db
+
+FOOD = {"basis": "100g", "kcal": 150, "protein_g": 5, "carbs_g": 30, "fat_g": 1}
+SERVING = {**FOOD, "basis": "serving", "serving_label": "1 roll"}
+
+
+@pytest.fixture(autouse=True)
+def _on(settings, db):
+    settings.LLM_WHOLE_MESSAGE = True
+    Container.objects.filter(name__in=("glass", "bottle")).update(ml=400)
+
+
+def route(*trackers, mode="change"):
+    return json.dumps({"trackers": list(trackers), "mode": mode})
+
+
+def use(tool, /, **args):
+    return AssistantMessage(tool_calls=[call(tool, **args)])
+
+
+def meal(food="Soup", meal="dinner", **item):
+    item = {"food": food, "new_food": FOOD, **(item or {"grams": 300})}
+    return use("log_meal", meal=meal, items=[item])
+
+
+def run(enqueue, text, *replies):
+    entry = enqueue(text)
+    client = ScriptedLLM(list(replies))
+    drain(client)
+    return Entry.objects.get(pk=entry.pk), client
+
+
+def tool_names(sent):
+    return [t["function"]["name"] for t in sent["tools"]]
+
+
+def test_the_message_reaches_brigit_as_typed_with_both_trackers_tools(enqueue):
+    text = "300g soup for dinner and a glass of water"
+    entry, client = run(
+        enqueue,
+        text,
+        route("water"),
+        meal(),
+        use("log_drink", kind="water", container="glass"),
+        "Logged both.",
+        "Logged soup and a glass of water.",
+    )
+    assert entry.status == "done"
+    job = entry.jobs.get(kind="task")
+    # "dinner" brings meals in even though brigit only picked water
+    assert job.trackers == ["meals", "water"] and job.is_whole
+    sent = client.calls[1]
+    assert sent["messages"][1]["content"].endswith(text)
+    assert {"log_meal", "log_drink", "ask_user", "open_tracker"} <= set(tool_names(sent))
+    assert "add_event" not in tool_names(sent)
+    assert "## Meals (meals)" in sent["messages"][0]["content"]
+    assert MealItem.objects.get().source_job == job and Drink.objects.get().source_job == job
+
+
+def test_it_compares_what_it_saved_with_the_message_and_can_fix_it(enqueue):
+    entry, client = run(
+        enqueue,
+        "two 500ml ciders",
+        route("meals"),
+        meal("Cider", "snack", grams=568),
+        "Logged.",
+        use("find_meals", days=1),
+        "Logged two ciders.",
+    )
+    check = client.calls[3]["messages"][-1]["content"]
+    assert check.startswith(prompts.CHECKING)
+    assert "two 500ml ciders" in check and "568 g Cider" in check
+    # once only: the last reply ended it
+    assert entry.jobs.get(kind="task").result == "Logged two ciders."
+
+
+def test_a_simple_message_is_not_checked(enqueue):
+    glass = use("log_drink", kind="water", container="glass")
+    entry, client = run(enqueue, "glass of water", route("water"), glass, "Logged.")
+    assert entry.status == "done" and len(client.calls) == 3
+
+
+def test_it_can_open_a_tracker_it_was_not_given(enqueue):
+    entry, client = run(
+        enqueue,
+        "finished water bottle",
+        route(),
+        use("open_tracker", tracker="water"),
+        use("log_drink", kind="water", container="bottle"),
+        "Logged a bottle.",
+    )
+    assert entry.status == "done" and Drink.objects.count() == 1
+    assert "No tracker is open yet" in client.calls[1]["messages"][0]["content"]
+    assert "log_drink" not in tool_names(client.calls[1])
+    assert "log_drink" in tool_names(client.calls[2])
+    opened = json.loads(client.calls[2]["messages"][-1]["content"])
+    assert "Water rules" in opened["data"]["rules"]
+
+
+def test_opening_only_is_not_saving(enqueue):
+    entry, _ = run(
+        enqueue, "hmm", route(), use("open_tracker", tracker="water"), "Done!", "Nothing fits."
+    )
+    assert entry.status == "failed"
+    assert "Nothing fits." in entry.jobs.get(kind="task").error
+
+
+def test_a_tool_of_a_tracker_that_is_not_open_is_refused(enqueue):
+    entry, _ = run(
+        enqueue, "dinner at 7", route("meals"), use("add_event", title="Dinner"), "No.", "No."
+    )
+    assert entry.status == "failed" and not Event.objects.exists()
+
+
+def test_questions_pause_and_carry_on_with_every_tool(enqueue, settings):
+    settings.LLM_SECOND_LOOK = True
+    question = use("ask_user", question="How much soup?", tracker="meals")
+    entry, _ = run(enqueue, "soup and water for lunch", route("meals", "water"), question, question)
+    assert entry.status == "needs_input"
+    asked = Clarification.objects.get()
+    assert asked.choices[-1] == prompts.ESTIMATE
+    queue.answer(asked, "300 g")
+    client = ScriptedLLM(
+        [
+            meal(meal="lunch"),
+            use("log_drink", kind="water", container="glass"),
+            "Logged.",
+            "Logged both.",
+        ]
+    )
+    drain(client)
+    assert Entry.objects.get(pk=entry.pk).status == "done"
+    assert {"remember", "log_drink"} <= set(tool_names(client.calls[0]))
+    assert Meal.objects.count() == Drink.objects.count() == 1
+
+
+def test_the_last_button_follows_the_tracker_asked_about(enqueue):
+    gym = use("ask_user", question="How long were you there?", tracker="Gym")
+    entry, _ = run(enqueue, "gym then soup", route("exercise", "meals"), gym)
+    assert Clarification.objects.get().choices == [prompts.LEAVE_BLANK]
+
+
+def test_undo_and_stop_take_back_every_trackers_records(enqueue):
+    entry, _ = run(
+        enqueue,
+        "300g soup and a glass of water",
+        route("meals", "water"),
+        meal(),
+        use("log_drink", kind="water", container="glass"),
+        "Logged.",
+        "Logged.",
+    )
+    assert queue.undo(entry) == 2
+    assert not MealItem.objects.exists() and not Drink.objects.exists()
+
+
+def test_changes_are_filed_under_the_tracker_that_made_them(enqueue):
+    run(enqueue, "300g soup for dinner", route("meals"), meal(), "Logged.", "Logged.")
+    pk = Meal.objects.get().pk
+    entry, _ = run(
+        enqueue,
+        "delete dinner",
+        route("meals", "calendar"),
+        use("delete_meal", meal_id=pk),
+        "Deleted.",
+    )
+    assert Revision.objects.filter(entry=entry, tracker="meals").exists()
+    assert [t.slug for t, _ in queue.entry_records(entry)] == ["meals"]
+
+
+def test_a_question_only_gets_lookup_tools_and_saves_nothing(enqueue):
+    entry, client = run(
+        enqueue, "how much protein today?", route("meals", mode="ask"), "None yet today."
+    )
+    assert entry.status == "done"
+    assert "log_meal" not in tool_names(client.calls[1])
+
+
+def test_recent_messages_are_shown_with_what_they_saved(enqueue):
+    run(enqueue, "300g soup for dinner", route("meals"), meal(), "Logged.", "Logged.")
+    _, client = run(enqueue, "save that as a recipe", route("meals"), "No.", "No.")
+    shown = client.calls[1]["messages"][1]["content"]
+    assert "Their last messages:" in shown
+    assert "“300g soup for dinner” saved Meals: Dinner" in shown
+
+
+def test_a_message_still_waiting_is_not_shown_as_failed(enqueue):
+    run(enqueue, "soup", route("meals"), use("ask_user", question="How much?", tracker="meals"))
+    _, client = run(enqueue, "hmm", route("meals"), "No.", "No.")
+    assert "“soup” saved nothing yet" in client.calls[1]["messages"][1]["content"]
+
+
+def test_the_usual_is_shown_and_its_amounts_can_be_logged_again(enqueue):
+    old, _ = run(
+        enqueue, "chips 200g and beans 100g", route("meals"), meal("Chips"), "Logged.", "Logged."
+    )
+    Entry.objects.filter(pk=old.pk).update(created_at=old.created_at - timedelta(days=4))
+    entry, client = run(
+        enqueue, "chips and beans", route("meals"), meal("Chips"), "Logged.", "Logged."
+    )
+    assert "Earlier messages like this one:" in client.calls[1]["messages"][1]["content"]
+    assert entry.status == "done" and MealItem.objects.filter(source_entry=entry).exists()
+
+
+def test_with_nothing_like_it_before_an_amount_is_still_refused(enqueue):
+    ask = use("ask_user", question="How much?", tracker="meals")
+    entry, _ = run(enqueue, "chips and beans", route("meals"), meal("Chips"), ask)
+    assert entry.status == "needs_input" and not MealItem.objects.exists()
+
+
+def test_gym_numbers_never_come_from_an_earlier_session(enqueue):
+    from django.utils import timezone
+
+    from agent.amounts import gave_numbers
+    from agent.contract import ToolContext
+
+    old = enqueue("leg day squats 100kg")
+    Entry.objects.filter(pk=old.pk).update(created_at=old.created_at - timedelta(days=7))
+    new = enqueue("leg day squats")
+    job = Job.objects.create(entry=new, kind="task", mode="change", trackers=["exercise"])
+    ctx = ToolContext(now=timezone.now(), entry=new, job=job, tracker="exercise")
+    assert not gave_numbers(ctx)
+
+
+def test_what_it_learns_goes_to_the_tracker_it_names(enqueue):
+    ask = use("ask_user", question="What is a PHC?", tracker="meals")
+    entry, _ = run(enqueue, "drank a phc", route("meals", "water"), ask)
+    queue.answer(Clarification.objects.get(), "hot chocolate with protein, 400 g")
+    learn = use("remember", phrase="phc", meaning="protein hot chocolate", tracker="meals")
+    drain(ScriptedLLM([learn, meal("PHC", "snack", grams=400), "Logged."]))
+    assert Note.objects.get().tracker == "meals"
+
+
+def test_a_reply_that_is_not_a_route_still_reads_the_message(enqueue):
+    glass = use("log_drink", kind="water", container="glass")
+    opened = use("open_tracker", tracker="water")
+    entry, _ = run(enqueue, "glass of water", "Water!", "Water!", opened, glass, "Logged.")
+    assert entry.status == "done"
+
+
+def test_tool_names_are_unique_across_trackers():
+    names = Counter(t.name for tracker in registry.all() for t in tracker.tools())
+    assert not [name for name, n in names.items() if n > 1]
+    assert not {whole.OPEN, "ask_user", "remember"} & set(names)
+
+
+def test_pages_name_the_trackers(enqueue, logged_in):
+    entry, _ = run(
+        enqueue, "300g soup and water", route("meals", "water"), meal(), "Logged.", "Logged."
+    )
+    page = logged_in.get(entry.get_absolute_url()).content.decode()
+    assert "MEALS AND WATER" in page
+    assert logged_in.get("/").status_code == 200
+
+
+# --- faults from Ben's log that don't depend on the switch ---------------------
+
+
+def _event():
+    from django.utils import timezone
+
+    from trackers.calendar.models import Calendar
+
+    now = timezone.now()
+    return Event.objects.create(
+        calendar=Calendar.default(), title="DnD", start=now, end=now + timedelta(hours=1)
+    )
+
+
+def _category_job(event):
+    entry = Entry.objects.create(text="Event with no category: DnD", source="calendar")
+    return Job.objects.create(
+        entry=entry, kind="task", mode="change", tracker="calendar", instruction="Set it"
+    )
+
+
+def test_a_blank_category_is_asked_about_not_taken_as_the_persons_choice():
+    event = _event()
+    job = _category_job(event)
+    drain(
+        ScriptedLLM(
+            [
+                use("set_event_category", event_id=event.pk, category=""),
+                use("ask_user", question="Which category is DnD?"),
+            ]
+        )
+    )
+    event.refresh_from_db()
+    assert not event.category_left
+    queue.answer(job.clarifications.get(), "Leave uncategorised")
+    drain(
+        ScriptedLLM(
+            [use("set_event_category", event_id=event.pk, category="Uncategorised"), "Left it."]
+        )
+    )
+    event.refresh_from_db()
+    assert event.category_left
+
+
+def test_body_water_in_kg_is_kept_as_a_percentage(enqueue):
+    from trackers.weight.models import WeighIn
+
+    log = use("log_weigh_in", weight=100, water_kg=45)
+    entry, _ = run(enqueue, "weigh in 100kg, 45 w", route("weight"), log, "Logged.", "Logged.")
+    assert WeighIn.objects.get().water_pct == 45
+
+
+def test_a_portions_label_is_not_saved_per_100_g(enqueue):
+    per_100 = use("save_food", name="Nachos", nutrition={**FOOD, "kcal": 620}, from_person=True)
+    portion = use("save_food", name="Nachos", nutrition={**SERVING, "kcal": 620}, from_person=True)
+    entry, client = run(
+        enqueue,
+        "nachos, one portion: 620 kcal, 30g carbs, 5g protein, 1g fat",
+        route("meals"),
+        per_100,
+        portion,
+        use("log_meal", meal="dinner", items=[{"food": "Nachos", "servings": 1}]),
+        "Logged.",
+        "Logged.",
+    )
+    assert Food.objects.get().basis == "serving"
+    assert entry.status == "done"

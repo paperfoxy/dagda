@@ -51,7 +51,16 @@ class _Extras(BaseModel):
     fat_kg: float | None = Field(default=None, ge=0, le=400, description=EXTRAS["fat_kg"])
     fat_pct: float | None = Field(default=None, ge=0, le=90, description=EXTRAS["fat_pct"])
     muscle_kg: float | None = Field(default=None, ge=0, le=200, description=EXTRAS["muscle_kg"])
-    water_pct: float | None = Field(default=None, ge=0, le=100, description=EXTRAS["water_pct"])
+    water_pct: float | None = Field(
+        default=None, ge=0, le=100, description="Total body water (H2O) if given as a percentage"
+    )
+    water_kg: float | None = Field(
+        default=None,
+        ge=0,
+        le=400,
+        description="Total body water in kg, if given in kg. A bare number listed after "
+        "others in kg is kg too",
+    )
     water_intra_pct: float | None = Field(
         default=None, ge=0, le=100, description=EXTRAS["water_intra_pct"]
     )
@@ -125,13 +134,22 @@ def _parse_time(value: str | None) -> time | None:
 def _untyped(ctx: ToolContext, args: BaseModel) -> str | None:
     """The first number in the call the person never typed, by field name. Ben: ask,
     never invent; a weight or a body fat figure brigit made up is worse than none."""
-    for name in ("weight", "pounds", *EXTRAS):
+    for name in ("weight", "pounds", "water_kg", *EXTRAS):
         value = getattr(args, name, None)
         if value is None or (name == "pounds" and not value):
             continue
         if not was_typed(ctx, value):
             return name
     return None
+
+
+def _water_pct(args: _Extras, weight_kg: float) -> None:
+    """Body water given in kg, as the % Dagda keeps. A number typed with kg was once saved
+    as a percentage, because there was nowhere to put it (Ben's log, 15 Dec)."""
+    if args.water_kg is not None:
+        if args.water_kg >= weight_kg:
+            raise ValueError("water_kg is more than the whole weight. Is it a percentage?")
+        args.water_pct = round(args.water_kg / weight_kg * 100, 1)
 
 
 def _refuse(name: str) -> ToolResult:
@@ -168,6 +186,7 @@ def _log_weigh_in(ctx: ToolContext, args: LogWeighInArgs) -> ToolResult:
     missing = _untyped(ctx, args)
     if missing:
         return _refuse(missing)
+    _water_pct(args, services.to_kg(args.weight, args.unit, args.pounds))
     day = resolve_date(args.date, ctx.today)
     at = _parse_time(args.time)
     if at is not None:
@@ -235,6 +254,7 @@ def _update_weigh_in(ctx: ToolContext, args: UpdateWeighInArgs) -> ToolResult:
         weigh_in.measured_at = days.at_on(day, _parse_time(args.time) or local.time())
     if args.weight is not None:
         weigh_in.weight_kg = round(services.to_kg(args.weight, args.unit, args.pounds), 2)
+    _water_pct(args, weigh_in.weight_kg)
     _apply_extras(weigh_in, args)
     for name in args.clear:
         setattr(weigh_in, name, None)
@@ -247,7 +267,7 @@ def _update_weigh_in(ctx: ToolContext, args: UpdateWeighInArgs) -> ToolResult:
 class WeightTracker(Tracker):
     slug = "weight"
     name = "Weight"
-    version = "0.8.0"
+    version = "0.8.1"
     icon = "scales"
     dashboard_order = 40
     description = (
@@ -290,7 +310,8 @@ weight 13, unit st, pounds 2). Dagda converts.
 - If the person mentions weighing themselves but gives no weight, call ask_user for it. \
 If they answer "Leave it blank", log nothing: a weigh-in needs its weight.
 - Body composition is optional: pass only the numbers they gave (fat as kg or %, \
-muscle kg, total, intra and extracellular water %, metabolic age, metabolic rate kcal). \
+muscle kg, total water as kg or %, intra and extracellular water %, metabolic age, \
+metabolic rate kcal). \
 Never ask for the ones they left out. BMI is worked out by Dagda; don't save it.
 - No time given: leave time out (Dagda takes it as when they typed it).
 - To correct or delete a weigh-in, call find_weigh_ins first, then update_weigh_in or \

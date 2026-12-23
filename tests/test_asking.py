@@ -123,7 +123,8 @@ def test_new_food_field_allows_estimates_for_plain_food_only():
     from trackers.meals.tracker import ItemArgs
 
     description = ItemArgs.model_fields["new_food"].description
-    assert "fine for plain food; for pre-made food only if the person chose" in description
+    assert "for branded food only if the person chose the estimate" in description
+    assert "local takeaway" in description  # nobody has a label for those (Ben's log)
 
 
 def test_meals_asks_what_was_in_a_mixed_dish():

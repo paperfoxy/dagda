@@ -81,6 +81,9 @@ class Entry(models.Model):
         # all still waiting their turn leave it queued.
         if any(j.status == Job.Status.QUEUED for j in tasks):
             return "queued"
+        if any(j.is_whole for j in tasks):
+            # One task holds everything, so picking its trackers isn't "part" of it done.
+            jobs = tasks
         statuses = {j.status for j in jobs} - {Job.Status.CANCELLED}
         if not statuses:
             return "done"
@@ -135,6 +138,9 @@ class Job(models.Model):
         "self", null=True, blank=True, related_name="children", on_delete=models.CASCADE
     )
     tracker = models.CharField(max_length=32, blank=True)
+    # One brigit for the whole message (agent.whole): `tracker` is blank and these are the
+    # trackers whose tools it has.
+    trackers = models.JSONField(default=list, blank=True)
     mode = models.CharField(max_length=8, choices=Mode.choices, blank=True)
     instruction = models.TextField(blank=True)
     plan_ref = models.PositiveIntegerField(null=True, blank=True)  # the task's id in the plan
@@ -170,6 +176,11 @@ class Job(models.Model):
     def __str__(self) -> str:
         label = self.instruction or self.entry.text
         return f"{self.kind} #{self.pk} [{self.status}] {label[:40]}"
+
+    @property
+    def is_whole(self) -> bool:
+        """A task that handles the whole message, with several trackers' tools."""
+        return self.kind == self.Kind.TASK and not self.tracker
 
     @property
     def is_finished(self) -> bool:

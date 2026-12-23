@@ -55,7 +55,7 @@ def keep(ctx, *things, label: str = "") -> None:
         Revision.objects.create(
             entry=entry,
             job=job if job is not None and job.pk else None,
-            tracker=job.tracker if job is not None else "",
+            tracker=getattr(ctx, "slug", "") or (job.tracker if job is not None else ""),
             model=model,
             object_pk=str(obj.pk),
             data=serializers.serialize("json", [obj]),
@@ -80,7 +80,7 @@ def made(ctx, *things) -> None:
             object_pk=str(obj.pk),
             defaults={
                 "job": job if job is not None and job.pk else None,
-                "tracker": job.tracker if job is not None else "",
+                "tracker": getattr(ctx, "slug", "") or (job.tracker if job is not None else ""),
                 "data": "",
             },
         )

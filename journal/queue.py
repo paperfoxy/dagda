@@ -93,6 +93,8 @@ def fail(job: Job, error: str, now=None) -> None:
         from alerts.service import notify
 
         what = f"{job.tracker.title()} task" if job.tracker else "Reading your entry"
+        if job.is_whole:
+            what = "Logging your entry"
         notify(
             "dagda.task_failed",
             AlertEvent(
@@ -184,7 +186,8 @@ def dismiss(clarification: Clarification, now=None) -> None:
         clarification.answered_at = now
         clarification.save()
         job = clarification.job
-        done = list(job.tool_calls.filter(ok=True).exclude(tool__in=("ask_user", "remember")))
+        not_records = ("ask_user", "remember", "open_tracker")
+        done = list(job.tool_calls.filter(ok=True).exclude(tool__in=not_records))
         result = "; ".join(c.message for c in done) or "Nothing recorded."
         complete(job, f"Question dismissed. {result}", now)
 

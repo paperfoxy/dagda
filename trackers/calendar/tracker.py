@@ -297,20 +297,37 @@ def _category(ctx: ToolContext, name: str, title: str) -> tuple[list, ToolResult
         ):
             found.append(known)
             continue
-        # brigit's own pick first, so the button is there (review 5)
-        top: list[str] = []
-        for c in [known.name if known else n, *(c.name for c in categories.top())]:
-            if c.casefold() not in {t.casefold() for t in top}:
-                top.append(c)
-        top = top[:3]
-        hint = f" with choices {', '.join(top)}"
-        return [], ToolResult(
-            False,
-            f'Ask which category it is: call ask_user "Which category is {title}?"{hint}. '
-            "Then pass their answer as category exactly as they gave it (several are "
-            "fine, separated by commas).",
-        )
+        return [], _ask_category(title, known.name if known else n)
     return found, None
+
+
+def _ask_category(title: str, pick: str = "") -> ToolResult:
+    from trackers.calendar import categories
+
+    # brigit's own pick first, so the button is there (review 5)
+    top: list[str] = []
+    for c in [pick, *(c.name for c in categories.top())]:
+        if c and c.casefold() not in {t.casefold() for t in top}:
+            top.append(c)
+    hint = f" with choices {', '.join(top[:3])}" if top else " with no choices"
+    return ToolResult(
+        False,
+        f'Ask which category it is: call ask_user "Which category is {title}?"{hint}. '
+        "Then pass their answer as category exactly as they gave it (several are "
+        "fine, separated by commas).",
+    )
+
+
+def _said_none(ctx: ToolContext) -> bool:
+    """Whether the person said to leave it without a category. brigit used to pass a blank
+    one when it wasn't sure, which counted as their choice and was never asked about
+    (Ben's log, 23 Dec: 8 events)."""
+    if ctx.entry is None:
+        return True
+    said = [_entry_text(ctx).casefold(), *(a.strip().casefold() for a in _answers(ctx))]
+    return any(word in text for word in _NONE_WORDS - {"none"} for text in said) or (
+        "none" in said[1:]
+    )
 
 
 def _vouched(ctx: ToolContext, cat, title: str) -> bool:
@@ -510,6 +527,8 @@ def _set_event_category(ctx: ToolContext, args: CategoryArgs) -> ToolResult:
     if event is None:
         return ToolResult(False, f"No event has id {args.event_id}. Use find_events to get the id.")
     cats, ask = _category(ctx, args.category, event.title)
+    if not cats and not ask and not _said_none(ctx):
+        ask = _ask_category(event.title)
     if ask:
         return ToolResult(False, _ask_then_set(ask, event))
     keep(ctx, event, label=f"Category changed: {services.describe(event)}")
@@ -654,7 +673,7 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.12.2"
+    version = "0.12.3"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 5  # the leftmost card (Ben, 8 Dec)

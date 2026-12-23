@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from agent import whole
 from agent.registry import registry
 from journal import queue
 from journal.models import Entry, Job
@@ -49,6 +50,8 @@ def _dress(entry: Entry) -> Entry:
             info = registry.get(job.tracker) if job.tracker else None
             icon = info.icon if info else "squares-four"
             name = info.name if info else (job.tracker or "Task").title()
+            if job.is_whole:
+                name = whole.names(job.trackers) or "brigit"
         job.icon, job.name, job.word = icon, name, JOB_WORDS.get(job.status, job.status)
         entry.lamps.append(job)
     return entry
