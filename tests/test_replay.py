@@ -5,7 +5,7 @@ from django.core.management import CommandError, call_command
 
 from agent.llm import ScriptedLLM
 from journal import queue, replay
-from journal.management.commands.replay import _entries_in
+from journal.management.commands.replay import _code_version, _entries_in
 from journal.models import Clarification, Entry, LLMCallLog
 from tests.test_runner import drain
 from tests.test_whole import FOOD, meal, route, use
@@ -87,3 +87,7 @@ def test_entries_can_be_read_from_another_servers_file(enqueue, tmp_path):
     file.write_text("not json")
     with pytest.raises(CommandError):
         _entries_in(file)
+
+
+def test_the_file_says_which_code_ran():
+    assert _code_version().startswith("Dagda 0.")

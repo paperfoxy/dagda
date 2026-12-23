@@ -34,6 +34,7 @@ from django.db import connection
 from django.test import override_settings
 
 from agent.llm import get_client
+from dagda import __version__
 from journal import replay
 from journal.models import Entry
 
@@ -46,6 +47,16 @@ def _restore(clean: Path, base: Path) -> None:
     for extra in ("-wal", "-shm"):
         Path(f"{base}{extra}").unlink(missing_ok=True)
     shutil.copyfile(clean, base)
+
+
+def _code_version() -> str:
+    """Which code this was, so a result from an old checkout can't pass for a new one."""
+    git = ["git", "-C", str(settings.BASE_DIR), "log", "-1", "--format=%h, %s (%ad)"]
+    try:
+        commit = subprocess.run(git, capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        commit = "commit unknown"
+    return f"Dagda {__version__}, {commit}"
 
 
 def _entries_in(data: Path) -> set[int]:
@@ -82,6 +93,7 @@ class Command(BaseCommand):
             self.stdout.write(f"Not in {place}, skipped: {', '.join(map(str, missing))}")
         if why := replay.check_brigit(get_client()):
             raise CommandError(f"brigit didn't answer: {why}")
+        self.stdout.write(_code_version())
         # a private folder, deleted at the end: it holds a copy of everything logged
         with tempfile.TemporaryDirectory(prefix="dagda-replay-") as tmp:
             dump, copy = Path(tmp) / "dump.json", Path(tmp) / "base.sqlite3"
@@ -115,7 +127,7 @@ class Command(BaseCommand):
         shutil.copyfile(base, clean)
         versions = [("One brigit", True), *([("Split up", False)] if both else [])]
         client, rows = get_client(), []
-        output.write_text("# brigit, run again\n\n", encoding="utf-8")
+        output.write_text(f"# brigit, run again\n\n{_code_version()}\n\n", encoding="utf-8")
         for n, pk in enumerate(entries, 1):
             entry = Entry.objects.get(pk=pk)
             results = [("At the time", replay.outcome(entry))]
