@@ -18,7 +18,7 @@ from dagda import days, themes
 from dagda.context_processors import ALERTS_SHOWN, back_from
 from dagda.security import access_status, safe_next
 from devices import views as device_views
-from journal import queue
+from journal import export, queue
 from journal.bell import entries_tab
 from journal.forms import EntryForm, ProfileForm
 from journal.models import (
@@ -448,6 +448,22 @@ def _latest_weigh_in(user, profile: Profile) -> dict | None:
         "day": weigh_in.day,
         "bmi": weigh_in.bmi(profile.height_cm),
     }
+
+
+@require_GET
+def export_log(request: HttpRequest) -> HttpResponse:
+    """brigit's log as a file to download (Settings), to look through real entries."""
+    days_back = export.clean_days(request.GET.get("days"))
+    text = export.build(days_back, only_flagged="flagged" in request.GET)
+    name = f"brigit-log-{days.today():%Y-%m-%d}.md"
+    return HttpResponse(
+        text,
+        content_type="text/markdown; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @require_http_methods(["GET", "POST"])

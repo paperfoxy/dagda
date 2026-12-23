@@ -65,6 +65,13 @@ class Registry:
             return None
         return tracker
 
+    def is_read(self, slug: str, name: str) -> bool:
+        """Whether a tracker's tool only looks things up."""
+        tracker = self._trackers.get(slug)
+        return tracker is not None and any(
+            t.name == name and t.kind == "read" for t in tracker.tools()
+        )
+
     def tools_for(self, slug: str, mode: str) -> list[Tool]:
         tracker = self.get(slug)
         if tracker is None:

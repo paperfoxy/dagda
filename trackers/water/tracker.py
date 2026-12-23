@@ -182,7 +182,7 @@ def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
 class WaterTracker(Tracker):
     slug = "water"
     name = "Water"
-    version = "0.6.0"
+    version = "0.6.1"
     note_amounts = True
     icon = "drop"
     dashboard_order = 45

@@ -99,6 +99,20 @@ never to ask for data that should be recorded.
 """
 
 
+# Sent once when brigit ends a change without saving anything (Ben, 23 Dec: never log
+# nothing without saying so).
+NOTHING_SAVED = """Nothing has been saved yet. If the task can be done, call the tool now. \
+If you need a detail from the person, call ask_user: they can't see a question written \
+here. If it can't be done with your tools, reply with one short sentence saying why."""
+
+# What brigit gets back the first time it asks something (Ben, 23 Dec: "I still want it
+# asking, just not dumb questions"). Calling ask_user again sends the question.
+SECOND_LOOK = """Not sent yet: check this question first. Would a friend who knows this \
+person need to ask it? Don't ask what their message, an earlier answer or the records \
+already say, or what is common knowledge (how big a pint is): use that and carry on. If \
+only the person can know it, such as how much they ate, call ask_user again and it will \
+be sent. Never make up a number to avoid asking."""
+
 # Asked after the person had to explain an entry (Ben, 7 Dec: never ask twice). Sent
 # only then, so the fixed prompt (and llama.cpp's cache of it) stays the same.
 LEARN_ASK = """The person had to explain this message. Also add "learned": 0 to 2 notes \

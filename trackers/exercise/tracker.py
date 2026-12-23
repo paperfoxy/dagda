@@ -152,7 +152,8 @@ def _with_id(workout: Workout) -> str:
 
 
 def _log_workout(ctx: ToolContext, args: LogWorkoutArgs) -> ToolResult:
-    if not gave_numbers(ctx):
+    strength = any(s.reps or s.weight_kg for ex in args.exercises for s in ex.sets)
+    if not gave_numbers(ctx, besides_length=strength):
         # Ben: ask, never invent. With no number anywhere, every rep, weight, distance
         # or time below would be made up.
         return ToolResult(
@@ -259,7 +260,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Gym"
-    version = "0.38.0"
+    version = "0.38.1"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     dashboard_inside = "activity"  # Gym sits inside the Activity card
