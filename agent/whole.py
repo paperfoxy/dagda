@@ -213,7 +213,22 @@ def _line(entry) -> str:
         waiting = entry.is_active or entry.status == "needs_input"
         saved = "nothing yet (not finished)" if waiting else "nothing"
     text = " ".join(entry.text.split())[:200]
-    return f"- {when:%a %d %b %H:%M}: “{text}” saved {saved}"
+    return f"- {when:%a %d %b %H:%M}: “{text}” saved {saved}{_said(entry)}"
+
+
+def _said(entry) -> str:
+    """brigit's side of an earlier message: a question still open, or its reply when there
+    was nothing to save, so an answered question doesn't look like one that went wrong."""
+    from journal.models import Clarification, Job
+
+    asked = Clarification.objects.filter(job__entry=entry, status=Clarification.Status.OPEN)
+    if open_now := [" ".join(q.question.split()) for q in asked]:
+        return f". You asked, not answered yet: “{' / '.join(open_now)[:MAX_SAVED_CHARS]}”"
+    if entry.status != "done" or saved_lines(entry):
+        return ""
+    replies = entry.jobs.filter(kind=Job.Kind.TASK).values_list("result", flat=True)
+    reply = " ".join(" ".join(replies).split())
+    return f". You said: “{reply[:MAX_SAVED_CHARS]}”" if reply else ""
 
 
 def _earlier(entry, since):

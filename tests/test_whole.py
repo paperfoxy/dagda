@@ -410,3 +410,61 @@ def test_questions_asked_together_are_one_alert(enqueue):
     queue.answer(bar, "200 kcal")
     (rest,) = _question_waiting(later, {})
     assert rest.dedupe == event.dedupe and "yoghurt" in rest.text
+
+
+def test_questions_for_different_trackers_each_get_their_own_last_button(enqueue):
+    ask = use(
+        "ask_user",
+        questions=[
+            {"question": "What weight was the bench?", "tracker": "exercise"},
+            {"question": "How far was the run?", "tracker": "activity"},
+        ],
+    )
+    run(enqueue, "bench 3x8 then ran home", route("exercise", "activity"), ask)
+    weight, run_home = Clarification.objects.all()
+    assert weight.choices == [prompts.LEAVE_BLANK] and run_home.choices == [prompts.ESTIMATE]
+
+
+def test_nothing_to_log_is_fine_once_the_person_was_asked(enqueue):
+    ask = use("ask_user", question="Anything to log, or just letting off steam?")
+    entry, _ = run(enqueue, "knackered", route(), ask)
+    question = Clarification.objects.get()
+    assert question.choices == [prompts.NOTHING_TO_LOG]
+    queue.answer(question, "just moaning")
+    drain(ScriptedLLM(["No problem.", "Nothing to log then."]))
+    entry = Entry.objects.get(pk=entry.pk)
+    assert entry.status == "done"
+    assert entry.jobs.get(kind="task").result == "Nothing to log then."
+
+
+def test_brigit_sees_its_own_side_of_earlier_messages(enqueue):
+    run(enqueue, "hows my protein", route("meals", mode="ask"), "About 90 g so far.")
+    run(enqueue, "soup", route("meals"), use("ask_user", question="How much?", tracker="meals"))
+    _, client = run(enqueue, "300 g", route("meals"), "No.", "No.")
+    seen = client.calls[1]["messages"][1]["content"]
+    assert "You said: “About 90 g so far.”" in seen
+    assert "You asked, not answered yet: “How much?”" in seen
+
+
+def test_the_same_as_yesterday_uses_the_amounts_in_the_records(enqueue):
+    run(enqueue, "250g soup for lunch", route("meals"), meal(meal="lunch", grams=250), "Ok.", "OK")
+    entry, _ = run(
+        enqueue,
+        "same lunch as last time",
+        route("meals"),
+        use("find_meals", days=3),
+        use("log_meal", meal="lunch", items=[{"food": "Soup", "grams": 250}]),
+        "Logged the soup again.",
+    )
+    assert entry.status == "done"
+    assert not Clarification.objects.exists() and MealItem.objects.count() == 2
+    # Gym never takes last week's weights for today's
+    entry, _ = run(
+        enqueue,
+        "same bench again",
+        route("exercise"),
+        use("log_workout", exercises=[{"name": "Bench", "sets": [{"reps": 8, "weight_kg": 80}]}]),
+        "No.",
+        "No.",
+    )
+    assert entry.status == "failed"

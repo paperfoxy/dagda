@@ -68,6 +68,10 @@ class AskUserArgs(BaseModel):
 MAX_AT_ONCE = 6  # prompts one ask_user call can open
 
 
+class AskOneArgs(AskUserArgs):
+    tracker: str = Field(default="", description="The tracker it is for")
+
+
 class AskAboutArgs(BaseModel):
     """ask_user for a whole message: one call opens a prompt per question, so each food
     whose label is needed can have its own (Ben, 23 Dec). One call with a list rather than
@@ -76,17 +80,17 @@ class AskAboutArgs(BaseModel):
 
     model_config = {"extra": "forbid"}
 
-    questions: list[AskUserArgs] = Field(
+    questions: list[AskOneArgs] = Field(
         min_length=1,
         max_length=MAX_AT_ONCE,
         description="One question, or several that are each shown and answered on their own",
     )
-    tracker: str = Field(default="", description="The tracker the questions are for")
 
     @model_validator(mode="before")
     @classmethod
     def _one(cls, data):
-        """A lone question given flat, or as plain text, means the same."""
+        """A lone question given flat, one tracker for them all, or plain text means the
+        same."""
         if not isinstance(data, dict):
             return data
         data = dict(data)
@@ -96,9 +100,9 @@ class AskAboutArgs(BaseModel):
                 one["choices"] = data.pop("choices")
             data["questions"] = [one]
         if isinstance(data.get("questions"), list):
-            data["questions"] = [
-                {"question": q} if isinstance(q, str) else q for q in data["questions"]
-            ]
+            shared = {"tracker": data.pop("tracker")} if "tracker" in data else {}
+            asked = [{"question": q} if isinstance(q, str) else q for q in data["questions"]]
+            data["questions"] = [{**shared, **q} if isinstance(q, dict) else q for q in asked]
         return data
 
 
@@ -585,8 +589,9 @@ def _ask_user(job: Job, tool_call, fallback: str = prompts.ESTIMATE) -> tuple[To
     except (json.JSONDecodeError, ValidationError) as exc:
         result = ToolResult(False, f"Invalid arguments for ask_user: {exc}")
     else:
-        slug = _about(job, getattr(args, "tracker", ""))
-        if _second_look(job, slug):
+        items = args.questions if job.is_whole else [args]
+        slugs = [_about(job, getattr(item, "tracker", "")) for item in items]
+        if any(_second_look(job, slug) for slug in slugs):
             result = ToolResult(True, prompts.SECOND_LOOK)
         elif _times_asked(job) >= MAX_QUESTIONS:
             result = ToolResult(
@@ -597,17 +602,17 @@ def _ask_user(job: Job, tool_call, fallback: str = prompts.ESTIMATE) -> tuple[To
         else:
             # Earlier answers first, then the tracker's last button (estimate, or leave
             # it blank), which is always offered.
-            tracker = registry.get(slug)
-            for item in args.questions if job.is_whole else [args]:
-                if tracker is not None:  # a tracker may end some questions its own way
-                    fallback = tracker.fallback_for(job, item.question)[0]
-                last = {choice.casefold() for choice in (*prompts.FALLBACKS, fallback)}
+            for item, slug in zip(items, slugs, strict=True):
+                tracker = registry.get(slug)
+                # a tracker may end some questions its own way
+                button = tracker.fallback_for(job, item.question)[0] if tracker else fallback
+                last = {choice.casefold() for choice in (*prompts.FALLBACKS, button)}
                 choices = [c.strip() for c in item.choices if c.strip()]
                 choices = [c for c in choices if c.casefold() not in last][:MAX_CHOICES]
                 Clarification.objects.create(
                     job=job,
                     question=item.question.strip(),
-                    choices=[*choices, fallback],
+                    choices=[*choices, button],
                     tool_call_id=tool_call.id,
                 )
                 asked = f"{asked} / {item.question.strip()}".strip(" /")
@@ -778,6 +783,10 @@ def _left_blank(job: Job) -> bool:
     return any(a.strip().casefold() == blank for a in answers.values_list("answer", flat=True))
 
 
+def answered(job: Job) -> bool:
+    return job.clarifications.filter(status=Clarification.Status.ANSWERED).exists()
+
+
 def _must_save(job: Job) -> bool:
     return job.mode == Job.Mode.CHANGE and not saved_anything(job) and not _left_blank(job)
 
@@ -837,6 +846,8 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
                 if nudge not in messages:
                     messages.append(nudge)
                     continue
+                if said and job.is_whole and answered(job):
+                    return said  # they were asked, so ending with nothing saved is no surprise
                 raise JobFailed(f"Nothing was logged. brigit said: {said or '(nothing)'}")
             if _needs_check(job, messages):
                 check = whole.check(job, entry_text(job.entry))
@@ -862,6 +873,8 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
             elif tool_call.name == ASK_USER:
                 tracker = registry.get(job.tracker)
                 fallback = tracker.fallback_for(job)[0] if tracker else prompts.ESTIMATE
+                if job.is_whole and not job.trackers:
+                    fallback = prompts.NOTHING_TO_LOG
                 result, sent = _ask_user(job, tool_call, fallback)
                 if sent:
                     asked = sent
@@ -876,7 +889,7 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
                 {
                     "role": "tool",
                     "tool_call_id": tool_call.id,
-                    "content": json.dumps(result.for_model()),
+                    "content": json.dumps(result.for_model(), ensure_ascii=False),
                 }
             )
         job.messages = messages

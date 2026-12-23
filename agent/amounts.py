@@ -60,9 +60,18 @@ def asked_enough(ctx: ToolContext) -> bool:
     return ctx.entry is not None and len(_answers(ctx)) >= 2
 
 
+# "Same lunch as yesterday": the amounts are in the records, which brigit can look up.
+_POINTS_BACK = re.compile(
+    r"\b(?:same|again|usual|another|as (?:before|last time|yesterday)"
+    r"|like (?:before|last|yesterday))\b",
+    re.IGNORECASE,
+)
+
+
 def _said_before(ctx: ToolContext) -> bool:
-    """Whether the same food or drink was logged from an earlier message, so its amounts
-    are the person's own (one brigit per message only: it is shown them). Never for Gym:
+    """Whether the message points back to food or drink already logged, in words or by
+    being like an earlier message, so its amounts are the person's own (one brigit per
+    message only: it can see them). Never for Gym:
     last week's weights are not today's."""
     from agent import whole
     from agent.registry import registry
@@ -72,7 +81,8 @@ def _said_before(ctx: ToolContext) -> bool:
     tracker = registry.get(ctx.slug)
     if tracker is None or not tracker.note_amounts:
         return False
-    return bool(whole.similar(ctx.entry, _entry_text(ctx)))
+    text = _entry_text(ctx)
+    return bool(_POINTS_BACK.search(text) or whole.similar(ctx.entry, text))
 
 
 def _is(answer: str, choice: str) -> bool:

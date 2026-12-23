@@ -194,7 +194,7 @@ def _take_answers(job: Job, clarification: Clarification) -> None:
         {
             "role": "tool",
             "tool_call_id": clarification.tool_call_id,
-            "content": json.dumps(reply),
+            "content": json.dumps(reply, ensure_ascii=False),
         },
     ]
     _carry_on(job)

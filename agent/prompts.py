@@ -68,7 +68,9 @@ ALL_DAY = "Make it all-day"
 ALL_DAY_RULE = 'If the answer is "Make it all-day", add it as an all-day event.'
 # What brigit is told about a question closed without an answer, when others were answered.
 SKIPPED_QUESTION = "(they skipped this one)"
-FALLBACKS = (ESTIMATE, LEAVE_BLANK, ALL_DAY)
+# For a question asked before any tracker is involved ("knackered"): nothing to estimate.
+NOTHING_TO_LOG = "Nothing to log"
+FALLBACKS = (ESTIMATE, LEAVE_BLANK, ALL_DAY, NOTHING_TO_LOG)
 
 TASK_SYSTEM = """You are the {name} tracker in Dagda, a personal life log.
 
