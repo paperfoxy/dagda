@@ -21,7 +21,7 @@ from agent import whole
 from agent.llm import LLMClient, LLMUnavailable
 from agent.prompts import ESTIMATE
 from journal import queue
-from journal.models import Clarification, Entry, Job, Note
+from journal.models import Clarification, Entry, Job, LLMCallLog, Note
 from journal.worker import process_one
 
 MAX_JOBS = 40  # per entry, so a confused model can't run for ever
@@ -42,6 +42,36 @@ class Outcome:
     result: str = ""
     seconds: float = 0
     calls: int = 0
+    trackers: str = ""
+    steps: list[str] = field(default_factory=list)  # what each call cost (call_line)
+
+
+def call_line(log: LLMCallLog) -> str:
+    """Where one call's time went. brigit reads slowly, but only what it hasn't just read:
+    llama.cpp's "timings" say how much was new and how much it still remembered."""
+    raw = log.response or {}
+    timings = raw.get("timings") or {}
+    details = (raw.get("usage") or {}).get("prompt_tokens_details") or {}
+    kept = timings.get("cache_n", details.get("cached_tokens"))
+    new = timings.get("prompt_n")
+    if new is None and log.prompt_tokens is not None:
+        new = log.prompt_tokens - (kept or 0)
+    wrote = timings.get("predicted_n", log.completion_tokens)
+
+    def took(key: str) -> str:
+        return f" in {timings[key] / 1000:.0f} s" if key in timings else ""
+
+    parts = [f"{log.duration_ms / 1000:.0f} s"]
+    if new is not None:
+        parts.append(f"read {new} new tokens{took('prompt_ms')}")
+    if kept is not None:
+        parts.append(f"remembered {kept}")
+    if wrote is not None:
+        parts.append(f"wrote {wrote}{took('predicted_ms')}")
+    if log.error:
+        parts.append("failed")
+    did = [c["function"]["name"] for c in log.tool_calls or []]
+    return f"{', '.join(did) or 'reply'}: {', '.join(parts)}"
 
 
 def outcome(entry: Entry, answers: bool = True) -> Outcome:
@@ -56,6 +86,10 @@ def outcome(entry: Entry, answers: bool = True) -> Outcome:
         result=" ".join(j.error or j.result for j in jobs if j.kind == "task"),
         seconds=sum(c.duration_ms for c in calls) / 1000,
         calls=len(calls),
+        trackers=whole.names(
+            dict.fromkeys(s for j in jobs if j.kind == "task" for s in (j.trackers or [j.tracker]))
+        ),
+        steps=[call_line(c) for c in calls],
     )
 
 
@@ -128,6 +162,11 @@ def _outcome_lines(name: str, o: Outcome) -> list[str]:
         lines.append(f"  - Answered: {' '.join(answer.split()) or '(nothing)'}")
     if o.result:
         lines.append(f"- Said: {' '.join(o.result.split())[:600]}")
+    if o.trackers:
+        lines.append(f"- Trackers: {o.trackers}")
+    if o.steps:
+        lines.append("- brigit's calls:")
+        lines += [f"  {n}. {step}" for n, step in enumerate(o.steps, 1)]
     return [*lines, ""]
 
 

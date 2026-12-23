@@ -6,7 +6,7 @@ from django.core.management import CommandError, call_command
 from agent.llm import ScriptedLLM
 from journal import queue, replay
 from journal.management.commands.replay import _entries_in
-from journal.models import Clarification, Entry
+from journal.models import Clarification, Entry, LLMCallLog
 from tests.test_runner import drain
 from tests.test_whole import FOOD, meal, route, use
 from trackers.meals.models import Food, MealItem
@@ -54,6 +54,25 @@ def test_questions_get_the_answers_given_the_first_time(enqueue):
     text = replay.entry_lines(entry, [("One brigit", new)])
     assert "Asked: How much?" in text and "Answered: 300 g" in text
     assert "1 questions, 0 entries saved nothing" in replay.totals([[("One brigit", new)]])
+
+
+def test_each_call_says_where_its_time_went():
+    log = LLMCallLog(
+        duration_ms=52_400,
+        tool_calls=[{"function": {"name": "log_meal"}}],
+        response={
+            "timings": {
+                "cache_n": 6900, "prompt_n": 812, "prompt_ms": 41_000,
+                "predicted_n": 60, "predicted_ms": 11_000,
+            }
+        },
+    )  # fmt: skip
+    assert replay.call_line(log) == (
+        "log_meal: 52 s, read 812 new tokens in 41 s, remembered 6900, wrote 60 in 11 s"
+    )
+    # a server that only counts tokens
+    log = LLMCallLog(duration_ms=9000, prompt_tokens=700, completion_tokens=12)
+    assert replay.call_line(log) == "reply: 9 s, read 700 new tokens, wrote 12"
 
 
 def test_the_test_set_is_39_entries():

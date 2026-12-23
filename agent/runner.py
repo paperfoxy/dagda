@@ -773,6 +773,16 @@ def _needs_check(job: Job, messages: list[dict]) -> bool:
     )
 
 
+def _said_before_check(messages: list[dict], said: str) -> str:
+    """What to show as the result. The check is answered with a bare "OK" when all is well
+    (every word costs brigit time), so then it's what brigit said before the check."""
+    if said.strip(" .!*\"'").casefold() not in ("ok", "okay"):
+        return said
+    if messages[-2].get("role") == "user" and messages[-2]["content"].startswith(prompts.CHECKING):
+        return (messages[-3].get("content") or "").strip()
+    return ""  # it fixed something first: what the tools said is the better account
+
+
 def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
     last_error = ""
     max_rounds = whole.MAX_ROUNDS if job.is_whole else MAX_TASK_ROUNDS
@@ -795,7 +805,7 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
                 check = whole.check(job, entry_text(job.entry))
                 messages.append({"role": "user", "content": check})
                 continue
-            summary = reply.content.strip() or "; ".join(successes)
+            summary = _said_before_check(messages, reply.content.strip()) or "; ".join(successes)
             if not summary:
                 raise JobFailed("The model finished without doing anything.")
             return summary

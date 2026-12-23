@@ -303,7 +303,7 @@ now has these records:
 {saved}
 
 Compare them, part by part. Is anything missing, saved twice, in the wrong tracker, on the \
-wrong day, or a different amount from the one typed? If so, fix it with your tools. If it \
-all matches, change nothing and reply with one or two short sentences saying what you \
-logged."""
+wrong day, or a different amount from the one typed? If it all \
+matches, reply with only the word OK. If not, fix it with your tools, then reply with one or \
+two short sentences saying what is logged now."""
 )

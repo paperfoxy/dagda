@@ -92,6 +92,14 @@ def test_it_compares_what_it_saved_with_the_message_and_can_fix_it(enqueue):
     assert entry.jobs.get(kind="task").result == "Logged two ciders."
 
 
+def test_a_check_answered_ok_keeps_what_brigit_said_before_it(enqueue):
+    entry, _ = run(enqueue, "300g soup", route("meals"), meal(), "Logged your soup.", "OK.")
+    assert entry.jobs.get(kind="task").result == "Logged your soup."
+    again = meal("Bread", "dinner", grams=100)
+    entry, _ = run(enqueue, "300g soup, 100g bread", route("meals"), meal(), "Done.", again, "OK")
+    assert "Bread" in entry.jobs.get(kind="task").result
+
+
 def test_a_simple_message_is_not_checked(enqueue):
     glass = use("log_drink", kind="water", container="glass")
     entry, client = run(enqueue, "glass of water", route("water"), glass, "Logged.")
