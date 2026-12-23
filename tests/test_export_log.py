@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from agent.llm import AssistantMessage, ScriptedLLM, call
 from journal import export, queue
+from journal.models import Entry
 from tests.test_runner import BENCH, drain, plan, task
 
 pytestmark = pytest.mark.django_db
@@ -24,7 +25,7 @@ def good(enqueue):
 
 
 def lost(enqueue):
-    """brigit asked in plain words, so the task ended with nothing saved."""
+    """brigit asked in plain words. Before 0.9.8 that ended as done, nothing saved."""
     entry = enqueue("had pasta for lunch")
     drain(
         ScriptedLLM(
@@ -32,9 +33,11 @@ def lost(enqueue):
                 plan(task(1, "Log pasta", tracker="meals")),
                 AssistantMessage(tool_calls=[call("find_foods", name="pasta")]),
                 "How much pasta was it?",
+                "How much pasta was it?",
             ]
         )
     )
+    entry.jobs.filter(kind="task").update(status="done", error="")
     return entry
 
 
@@ -49,7 +52,7 @@ def test_good_entry_has_no_flags_and_shows_what_was_saved(enqueue):
 
 def test_nothing_saved_is_flagged(enqueue):
     good(enqueue)
-    assert export.flags(lost(enqueue)) == ["finished with nothing saved"]
+    assert export.flags(Entry.objects.get(pk=lost(enqueue).pk)) == ["finished with nothing saved"]
     text = export.build(14, only_flagged=True)
     assert "had pasta for lunch" in text and "How much pasta was it?" in text
     assert "bench 3x8" not in text

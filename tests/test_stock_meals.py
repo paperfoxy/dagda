@@ -147,7 +147,6 @@ def test_batch_cooking_moves_ingredients_out_and_portions_in(kitchen):
         _ctx("chilli for tea"),
         items=[{"food": "Chilli", "servings": 1}],
         meal="dinner",
-        time="20:00",
     )
     assert _have(pot) == 3
     assert _have(kitchen["mince"]) == 500

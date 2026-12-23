@@ -82,6 +82,18 @@ def _hours_of(value: str) -> set[int]:
     return {hour, hour % 12, (hour % 12) or 12}
 
 
+_JUST_WOKE = re.compile(r"\bjust (?:woke|woken|got up|waking|getting up)\b", re.IGNORECASE)
+
+
+def _just_woke(ctx: ToolContext, value: str) -> bool:
+    """ "Just woke up" gives the wake time: when it was typed, give or take half an hour."""
+    if ctx.entry is None or not _JUST_WOKE.search(ctx.entry.text):
+        return False
+    now, woke = ctx.entered_at, _parse(value)
+    gap = abs((now.hour * 60 + now.minute) - (woke.hour * 60 + woke.minute))
+    return min(gap, 24 * 60 - gap) <= 30
+
+
 def _untyped(ctx: ToolContext, args) -> str | None:
     """The first time or length the person never gave. Each needs a number of its own:
     in "slept 8 hours" the 8 is the length, so it can't also be an 08:00 wake time
@@ -106,6 +118,8 @@ def _untyped(ctx: ToolContext, args) -> str | None:
         if not value:
             continue
         clock = _hours_of(value)
+        if name == "woke_time" and _just_woke(ctx, value):
+            continue
         # "2030" is 20:30 typed without a colon (Ben, 7 Dec).
         if not take(
             lambda n, clock=clock: int(n) in clock or (100 <= n < 2400 and int(n) // 100 in clock)
@@ -204,7 +218,7 @@ def _delete_night(ctx: ToolContext, args: NightIdArgs) -> ToolResult:
 class SleepTracker(Tracker):
     slug = "sleep"
     name = "Sleep"
-    version = "0.6.1"
+    version = "0.6.2"
     icon = "moon-stars"
     dashboard_order = 50
     description = (
@@ -221,6 +235,7 @@ asleep_time 23:00, woke_time 07:00, date today.
 - A nap is logged the same way, with date the day they woke from it: "napped 2030 to \
 2330 yesterday" is asleep_time 20:30, woke_time 23:30, date yesterday. Dagda adds an \
 evening nap to the night after it by itself.
+- "Just woke up" means woke_time is the current time.
 - Never guess a time or a length. A night needs the wake time plus either when they \
 fell asleep or how long they slept. If either is missing, call ask_user ("When did you \
 wake up?", "When did you fall asleep?"). If they answer "Leave it blank", log nothing.

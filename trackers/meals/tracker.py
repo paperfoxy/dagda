@@ -1,16 +1,17 @@
 from __future__ import annotations
 
 import re
-from datetime import date, time
+from datetime import date, time, timedelta
 from typing import Literal
 
 from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from agent.amounts import gave_numbers
+from agent.amounts import asked_enough, gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
+from dagda import days
 from journal.revisions import keep
 from trackers.meals import services
 from trackers.meals.models import Food, Meal
@@ -275,7 +276,7 @@ def _recipe_line(recipe: Food) -> str:
 
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
     guessed = [item.food for item in args.items if item.grams is not None]
-    if guessed and not gave_numbers(ctx):
+    if guessed and not gave_numbers(ctx) and not asked_enough(ctx):
         return ToolResult(
             False,
             f"The person gave no amount for {guessed[0]}, so its weight would be a guess. "
@@ -287,6 +288,13 @@ def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
     entered = ctx.entered_at
     day = resolve_date(args.date, ctx.today)
     at = _parse_time(args.time)
+    if at is not None and days.at_on(day, at) > entered + timedelta(minutes=15):
+        return ToolResult(
+            False,
+            f"{at:%H:%M} on {day:%a %d %b} is still to come, so this wasn't eaten then. If "
+            "that time belongs to something else in the message, leave time out. If the meal "
+            "is only planned, don't log it: say so.",
+        )
     if at is None:
         # Unless told otherwise, the food was eaten when the entry was typed,
         # as long as that fits the day and the meal named.
@@ -330,7 +338,6 @@ def _save_recipe(ctx: ToolContext, args: SaveRecipeArgs) -> ToolResult:
 
 
 def _cook_batch(ctx: ToolContext, args: CookBatchArgs) -> ToolResult:
-    from dagda import days
     from trackers.stock import meal_sync
 
     weighed = [i.food for i in args.ingredients or [] if i.grams is not None]
@@ -403,8 +410,8 @@ def _find_meals(ctx: ToolContext, args: FindMealsArgs) -> ToolResult:
             else (" It is a saved food." if saved else " No saved food or recipe has that name.")
         )
         return ToolResult(True, f"No meals {when}.{known}", data)
-    days = sorted({m.date for m in meals})
-    totals = [f"{d:%a %d %b}: {services.day_totals(d).total.label()}" for d in days]
+    dates = sorted({m.date for m in meals})
+    totals = [f"{d:%a %d %b}: {services.day_totals(d).total.label()}" for d in dates]
     data.update(meals=[services.describe_meal(m) for m in meals], day_totals=totals)
     return ToolResult(True, f"{len(meals)} meal(s).", data)
 
@@ -523,7 +530,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.35.0"
+    version = "0.36.0"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"
@@ -612,6 +619,9 @@ banana", "an apple", "an egg", "a slice of toast", "a cup of tea"), log one medi
 without asking: do not ask its size. Use servings 1, and save a new one with basis \
 "serving" and serving_label like "1 medium banana". A known packaged item ("a can of \
 cola" once saved) is also servings 1.
+- Standard measures are amounts, so never ask their size: a pint is 568 ml, a litre \
+1000 ml, a tablespoon 15 ml, a teaspoon 5 ml, a can of drink 330 ml. "Three pints of \
+cider" is 1704 g of cider.
 - For anything else with no amount, or a vague amount ("a bowl", "a plate", "some"), \
 call ask_user for the portion first, e.g. "How much pasta was in the bowl?". For its \
 choices, call find_meals with that food and days 90 and offer up to 3 of its \

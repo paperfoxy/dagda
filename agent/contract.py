@@ -232,6 +232,10 @@ class Tracker(ABC):
         and fallback_rule unless a tracker has its own (Calendar's category questions)."""
         return self.fallback_choice, self.fallback_rule
 
+    # Whether brigit checks its own question before it goes out (runner._second_look).
+    # Off where the tools themselves say what to ask.
+    second_look: bool = True
+
     # The date words this tracker's tools take, as the task's rules describe them.
     # Calendar looks forward, so it swaps in its own.
     date_words: str = DATE_WORDS

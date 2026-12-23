@@ -301,10 +301,10 @@ def test_failed_tool_writes_nothing(enqueue):
 
 
 def test_task_gives_up_after_max_rounds(enqueue):
-    replies = [AssistantMessage(tool_calls=[call("exercise__missing")])] * 10
+    replies = [AssistantMessage(tool_calls=[call("exercise__missing")])] * 14
     job, _ = _run_single_task(enqueue, replies)
     assert job.status == Job.Status.FAILED
-    assert "No result after 10 rounds" in job.error
+    assert "No result after 14 rounds" in job.error
     assert "Last error: Unknown tool" in job.error
 
 
@@ -354,7 +354,7 @@ def test_failed_task_skips_its_dependents_but_not_siblings(enqueue):
     entry = enqueue("x")
     client = ScriptedLLM(
         [
-            plan(task(1, "a"), task(2, "b", depends_on=[1]), task(3, "c")),
+            plan(task(1, "a"), task(2, "b", depends_on=[1]), task(3, "c", mode="ask")),
             LLMError("broken"),
             "Did c.",
         ]

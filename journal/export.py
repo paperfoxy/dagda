@@ -15,14 +15,13 @@ from django.conf import settings
 from django.utils import timezone
 
 from agent.registry import registry
+from agent.runner import saved_anything
 from dagda import __version__
 from journal import queue
 from journal.models import Clarification, Entry, Job
 
 MAX_DAYS = 365
 DEFAULT_DAYS = 14
-ASK_USER = "ask_user"
-REMEMBER = "remember"
 
 # Entries brigit never reads: a device's fixed action and a finished shop.
 NOT_READ = (Entry.Source.QUICK, Entry.Source.SHOP)
@@ -48,14 +47,6 @@ def entries(days: int, now: datetime | None = None) -> list[Entry]:
     )
 
 
-def _saved(job: Job) -> bool:
-    """Whether a tool that writes worked. A tool that no longer exists counts as a
-    write, so an old entry is never flagged by mistake."""
-    tracker = next((t for t in registry.all() if t.slug == job.tracker), None)
-    reads = {t.name for t in tracker.tools() if t.kind == "read"} if tracker else set()
-    return any(c.ok and c.tool not in reads | {ASK_USER, REMEMBER} for c in job.tool_calls.all())
-
-
 def flags(entry: Entry) -> list[str]:
     """Why this entry is worth a look, in a few words each. Empty when it looks fine."""
     out = []
@@ -75,7 +66,7 @@ def flags(entry: Entry) -> list[str]:
             and job.mode == Job.Mode.CHANGE
             and job.status == Job.Status.DONE
             and not any(q.tool_call_id.startswith(queue.LOCAL) for q in questions)
-            and not _saved(job)
+            and not saved_anything(job)
         ):
             out.append("finished with nothing saved")
         if questions:

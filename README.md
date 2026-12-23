@@ -136,6 +136,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_TIMEOUT_S` | `300` | Per request (5 minutes). |
 | `LLM_THINKING_ANALYSE` | `false` | Let Qwen-style models think before splitting an entry (slower). |
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
+| `LLM_SECOND_LOOK` | `true` | brigit checks each question before it reaches you, and drops it if your message, records or common sense already answer it (one extra call per question). |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. Settings → What brigit knows → Download (or `manage.py export_log`) puts entries and logs in one readable file. |
 | `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps,calendar,stock` | Which trackers are switched on. |
@@ -775,6 +776,7 @@ How the current versions were reached:
 | | Phase 6 | Walks and hikes are never pulled into a workout (ones already pulled go back to Out and about); heart rate and heart-rate calories dropped (Health Connect doesn't send it); Strong's whole-visit sessions skipped | 0.31.0 |
 | | #94 | The watch never makes a workout: its sessions wait in Out and about and move onto a typed or Strong workout whose time fits (back out if it's deleted); empty "From watch" workouts go back to Out and about; "other workout" sessions never join a workout; a periodic pass redoes the matching | 0.33.0 |
 | | Phase 9 | Goal metrics: gym visits a week, for the goals app | 0.38.0 |
+| | Phase 9 | An hour at the gym alone doesn't let reps through; numbers in words count | 0.38.1 |
 | Meals | #12 | Added | 0.1.0 |
 | | #13 | Fix: complex meals ran out of rounds | 0.1.1 |
 | | #14 | Meal times, meal types, separate snacks | 0.2.0 |
@@ -812,6 +814,7 @@ How the current versions were reached:
 | | Notes | brigit's notes may hold amounts ("my usual bowl" is 350 g) | 0.30.0 |
 | | Phase 8 | A meal takes its stocked foods out of stock (not when eaten out: `away`); cook_batch records a batch, its ingredients out and its portions in | 0.34.0 |
 | | Phase 9 | Goal metrics: kcal, protein, carbs, fat a day, for the goals app | 0.35.0 |
+| | Phase 9 | Numbers in words and standard measures count; a meal can't be in the future | 0.36.0 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
