@@ -1523,6 +1523,8 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .dv-scope .fl-tag { color: var(--lcd-fg); }
 .dv-add { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px dashed var(--border); }
 .dv-add .al-group { flex-basis: 100%; margin: 0; }
+.dv-add > p { flex-basis: 100%; margin: 0; }
+.st-notes { margin-bottom: 16px; }
 .dv-namebox { flex: 1 1 200px; padding: 6px 10px; } .dv-namebox input { width: 100%; font-size: 1.1rem; }
 .dv-allow { display: flex; flex-wrap: wrap; gap: 8px; }
 .dv-add > .btn { border: 0; cursor: pointer; }
