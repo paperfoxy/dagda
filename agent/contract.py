@@ -190,6 +190,9 @@ class Metric:
     # A day with no value: True counts it as 0 (no water logged = none drunk), False
     # leaves it unjudged (sleep only logged when remembered, meals not logged that day).
     blank_is_zero: bool = False
+    # False: a rest day doesn't excuse it, so the day is still judged (Ben: rest days
+    # shouldn't affect the sleep goal (15 Dec) or water (23 Dec)).
+    rest_days: bool = True
 
 
 @dataclass
@@ -228,6 +231,10 @@ class Tracker(ABC):
         """The last button and its rule for this task (or this question): fallback_choice
         and fallback_rule unless a tracker has its own (Calendar's category questions)."""
         return self.fallback_choice, self.fallback_rule
+
+    # Whether brigit checks its own question before it goes out (runner._second_look).
+    # Off where the tools themselves say what to ask.
+    second_look: bool = True
 
     # The date words this tracker's tools take, as the task's rules describe them.
     # Calendar looks forward, so it swaps in its own.

@@ -113,10 +113,12 @@ def test_question_limits(enqueue):
     queue.answer(Clarification.objects.get(status="open"), "no")
     drain(ScriptedLLM([_ask("A third?")]))
     queue.answer(Clarification.objects.get(status="open"), "maybe")
-    drain(ScriptedLLM([_ask("A fourth?"), "I could not work out the portion."]))
+    drain(ScriptedLLM([_ask("A fourth?"), *["I could not work out the portion."] * 2]))
     job.refresh_from_db()
     assert Clarification.objects.count() == 3
-    assert job.status == Job.Status.DONE
+    # nothing was saved, so it says so instead of ending as done (Ben, 23 Dec)
+    assert job.status == Job.Status.FAILED
+    assert "I could not work out the portion." in job.error
     assert "already asked 3 questions" in job.tool_calls.filter(ok=False).last().message
 
 
