@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 from pathlib import Path
 
 from django.conf import settings
@@ -116,6 +117,14 @@ class Command(BaseCommand):
             command += ["--on-copy", str(copy), "-o", str(Path(output).resolve())]
             subprocess.run([*manage, *command, *(["--both"] if both else [])], env=env, check=True)
 
+    def _one(self, pk: int, client) -> replay.Outcome:
+        """One entry's run. A crash is written down, so it can't end an overnight run."""
+        try:
+            return replay.run(Entry.objects.get(pk=pk), client)
+        except Exception as exc:
+            self.stderr.write(traceback.format_exc())
+            return replay.Outcome(status="the test itself crashed", result=f"{exc}")
+
     def _run(self, base: Path, entries: list[int], both: bool, output: Path) -> None:
         db = settings.DATABASES["default"]
         if "sqlite" not in db["ENGINE"] or Path(db["NAME"]) != base:
@@ -137,7 +146,7 @@ class Command(BaseCommand):
                 with override_settings(
                     LLM_WHOLE_MESSAGE=on, CALDAV_URL="", NTFY_URL="", NTFY_TOPIC=""
                 ):
-                    results.append((name, replay.run(Entry.objects.get(pk=pk), client)))
+                    results.append((name, self._one(pk, client)))
                 _restore(clean, base)
             rows.append(results)
             with output.open("a", encoding="utf-8") as file:

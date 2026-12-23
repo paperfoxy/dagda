@@ -94,13 +94,15 @@ def outcome(entry: Entry, answers: bool = True) -> Outcome:
 
 
 def wind_back(entry: Entry) -> None:
-    """Take out what came after the entry was typed (on the copy)."""
+    """Take the entry's own records and everything after it out (on the copy), newest
+    first, as undoing them one by one would, and queue the entry to be read again."""
     from trackers.meals.models import Food
 
     later = Entry.objects.filter(created_at__gt=entry.created_at).order_by("-created_at", "-id")
     for old in later:
         queue._remove_records(old)
     later.delete()
+    queue.rerun(entry)
     # anything else still waiting for brigit is not part of this
     Job.objects.filter(status__in=queue.IN_QUEUE).exclude(entry=entry).update(
         status=Job.Status.SKIPPED
@@ -122,7 +124,6 @@ def run(entry: Entry, client: LLMClient) -> Outcome:
         .values_list("question", "answer")
     )
     real = [(q, a) for q, a in given if a.casefold() != ESTIMATE.casefold()]
-    queue.rerun(entry)
     wind_back(entry)
     started = time.monotonic()
     asked = 0

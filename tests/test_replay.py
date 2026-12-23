@@ -2,6 +2,7 @@
 
 import pytest
 from django.core.management import CommandError, call_command
+from django.db import connection
 
 from agent.llm import ScriptedLLM
 from journal import queue, replay
@@ -9,6 +10,7 @@ from journal.management.commands.replay import _code_version, _entries_in
 from journal.models import Clarification, Entry, LLMCallLog
 from tests.test_runner import drain
 from tests.test_whole import FOOD, meal, route, use
+from trackers.calendar.models import Event
 from trackers.meals.models import Food, MealItem
 
 pytestmark = pytest.mark.django_db
@@ -91,3 +93,33 @@ def test_entries_can_be_read_from_another_servers_file(enqueue, tmp_path):
 
 def test_the_file_says_which_code_ran():
     assert _code_version().startswith("Dagda 0.")
+
+
+def later_change(enqueue):
+    """An event made by one entry and changed by the next (entries 134 and 135)."""
+    add = use("add_event", title="Dinner", date="today", start_time="23:55", category="Food")
+    first = enqueue("dinner in the diary at 23:55, food")
+    drain(ScriptedLLM([route("calendar"), add, "Added.", "OK"]))
+    event = Event.objects.get()
+    second = enqueue("move dinner to 23:50")
+    move = use("update_event", event_id=event.pk, start_time="23:50")
+    drain(ScriptedLLM([route("calendar"), move, "Moved.", "OK"]))
+    assert second.revisions.exists()
+    return first, second
+
+
+def test_an_entry_can_be_read_again_when_a_later_one_changed_its_record(enqueue):
+    first, _ = later_change(enqueue)
+    new = replay.run(Entry.objects.get(pk=first.pk), ScriptedLLM([route("calendar"), "No.", "No."]))
+    assert not new.saved and not Event.objects.exists()
+    connection.check_constraints()
+
+
+@pytest.mark.parametrize("remove", [queue.rerun, queue.undo])
+def test_undoing_a_change_does_not_bring_back_what_its_own_entry_removed(enqueue, remove):
+    first, second = later_change(enqueue)
+    remove(Entry.objects.get(pk=first.pk))
+    Event.objects.all().delete()
+    queue.undo(Entry.objects.get(pk=second.pk))
+    connection.check_constraints()
+    assert not Event.objects.exists()
