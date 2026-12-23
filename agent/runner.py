@@ -318,7 +318,7 @@ def run_route(job: Job, client: LLMClient, now=None) -> str:
             plan_ref=1,
             status=Job.Status.QUEUED,
         )
-    return f"Reading it for {whole.names(slugs)}." if slugs else "Working out what it is about."
+    return f"This is for {whole.names(slugs)}." if slugs else "Working out what it is about."
 
 
 def run_analyse(job: Job, client: LLMClient, now=None) -> str:

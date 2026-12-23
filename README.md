@@ -137,7 +137,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_ANALYSE` | `false` | Let Qwen-style models think before splitting an entry (slower). |
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_SECOND_LOOK` | `true` | brigit checks each question before it reaches you, and drops it if your message, records or common sense already answer it (one extra call per question). |
-| `LLM_WHOLE_MESSAGE` | `false` | One brigit handles each whole message, with your exact words, your recent entries and every tracker's tools it needs (`agent/whole.py`), instead of splitting it into reworded tasks. `false` goes back to splitting. Restart the web app and worker after changing it. Try it first with `manage.py replay`, which runs old entries again on a throwaway copy. |
+| `LLM_WHOLE_MESSAGE` | `false` | One brigit handles each whole message, with your exact words, your recent entries and every tracker's tools it needs (`agent/whole.py`), instead of splitting it into reworded tasks. `false` goes back to splitting. Restart the web app and worker after changing it. Try it first with `manage.py replay`, which runs old entries again on a throwaway copy (`--data` reads them from another server's `dumpdata` file). |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. Settings → What brigit knows → Download (or `manage.py export_log`) puts entries and logs in one readable file. |
 | `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps,calendar,stock` | Which trackers are switched on. |

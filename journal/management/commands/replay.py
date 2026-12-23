@@ -5,6 +5,13 @@ works (journal.replay). Nothing real is changed. Run it where the entries are:
     uv run python manage.py replay 114 129 -o replay.md     # only these entries
     uv run python manage.py replay --both -o replay.md      # and with splitting, too
 
+If the entries are on a server that runs an older Dagda, copy them out there, move the file
+here (it holds everything logged, so keep it private and delete it after), then use --data:
+
+    manage.py dumpdata -e contenttypes -e auth.permission -e sessions -e admin.logentry \
+        -o entries.json
+    uv run python manage.py replay --data entries.json -o replay.md
+
 It takes about as long as brigit took the first time (a few minutes an entry), and new
 entries wait their turn for brigit meanwhile. The file is written as it goes, so stopping
 part way keeps what is done.
@@ -12,6 +19,7 @@ part way keeps what is done.
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -40,6 +48,14 @@ def _restore(clean: Path, base: Path) -> None:
     shutil.copyfile(clean, base)
 
 
+def _entries_in(data: Path) -> set[int]:
+    try:
+        rows = json.loads(data.read_text(encoding="utf-8"))
+        return {row["pk"] for row in rows if row["model"] == "journal.entry"}
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise CommandError(f"Can't read {data} as a dumpdata file: {exc}") from exc
+
+
 class Command(BaseCommand):
     help = "Run old entries through brigit again on a throwaway copy of the database."
 
@@ -47,25 +63,33 @@ class Command(BaseCommand):
         parser.add_argument("entries", nargs="*", type=int, help="Entry numbers (default: all 39)")
         parser.add_argument("--both", action="store_true", help="Run them split up as well.")
         parser.add_argument("-o", "--output", default="replay.md", help="File to write.")
+        parser.add_argument("--data", help="Read the entries from a dumpdata file instead.")
         parser.add_argument("--on-copy", help="Used by the command itself.")
 
-    def handle(self, *args, entries, both, output, on_copy, **options):
+    def handle(self, *args, entries, both, output, data, on_copy, **options):
         if on_copy:
             self._run(Path(on_copy), entries, both, Path(output))
             return
         wanted = entries or list(replay.TEST_SET)
-        found = set(Entry.objects.filter(pk__in=wanted).values_list("pk", flat=True))
+        if data:
+            found = _entries_in(Path(data)) & set(wanted)
+        else:
+            found = set(Entry.objects.filter(pk__in=wanted).values_list("pk", flat=True))
+        place = "that file" if data else "this database"
         if not found:
-            raise CommandError("None of those entries are in this database.")
+            raise CommandError(f"None of those entries are in {place}.")
         if missing := [n for n in wanted if n not in found]:
-            self.stdout.write(f"Not in this database, skipped: {', '.join(map(str, missing))}")
+            self.stdout.write(f"Not in {place}, skipped: {', '.join(map(str, missing))}")
         if why := replay.check_brigit(get_client()):
             raise CommandError(f"brigit didn't answer: {why}")
         # a private folder, deleted at the end: it holds a copy of everything logged
         with tempfile.TemporaryDirectory(prefix="dagda-replay-") as tmp:
             dump, copy = Path(tmp) / "dump.json", Path(tmp) / "base.sqlite3"
             self.stdout.write("Copying the database...")
-            call_command("dumpdata", exclude=LEFT_OUT, output=str(dump), verbosity=0)
+            if data:
+                shutil.copyfile(data, dump)
+            else:
+                call_command("dumpdata", exclude=LEFT_OUT, output=str(dump), verbosity=0)
             env = {**os.environ, "DAGDA_DATABASE_URL": "", "DAGDA_DB_PATH": str(copy)}
             manage = [sys.executable, str(settings.BASE_DIR / "manage.py")]
             for step in (

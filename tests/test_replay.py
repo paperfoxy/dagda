@@ -1,9 +1,11 @@
 """Running old entries through brigit again (journal.replay)."""
 
 import pytest
+from django.core.management import CommandError, call_command
 
 from agent.llm import ScriptedLLM
 from journal import queue, replay
+from journal.management.commands.replay import _entries_in
 from journal.models import Clarification, Entry
 from tests.test_runner import drain
 from tests.test_whole import FOOD, meal, route, use
@@ -56,3 +58,13 @@ def test_questions_get_the_answers_given_the_first_time(enqueue):
 
 def test_the_test_set_is_39_entries():
     assert len(set(replay.TEST_SET)) == 39 and FOOD
+
+
+def test_entries_can_be_read_from_another_servers_file(enqueue, tmp_path):
+    entry = log(enqueue, "300g rice", "Rice")
+    file = tmp_path / "entries.json"
+    call_command("dumpdata", "journal", output=str(file), verbosity=0)
+    assert _entries_in(file) == {entry.pk}
+    file.write_text("not json")
+    with pytest.raises(CommandError):
+        _entries_in(file)
