@@ -3,7 +3,7 @@
 Ben's choices (11 Dec): a day is judged only once it is over (until then it is "open"
 and just shows progress); daily goals get a weekly tally ("5 of 7 days") beside them;
 streaks (current and best) per goal; rest days marked by hand are skipped, neither
-missed nor breaking a streak (except metrics with rest_days=False: sleep). Week goals
+missed nor breaking a streak (except metrics with rest_days=False: sleep, water). Week goals
 (gym visits) are judged per Monday-to-Sunday week the same way.
 
 States: met, missed, open (today or this week, still going), rest, blank (nothing

@@ -154,7 +154,8 @@ protein": goal protein, target 160. "10k steps": target 10000. Never pick a targ
 "get to 80kg by April" needs by_date; ask the day if they gave only a month.
 - "Lose 4 kg by June" is a target weight: call find_goals or ask for their weight if you \
 need it, never work it out from a guess.
-- "Today's a rest day", "I'm ill, skip today": rest_day. Rest days aren't judged (sleep still is).
+- "Today's a rest day", "I'm ill, skip today": rest_day. Rest days aren't \
+judged (sleep and water still are).
 - "Stop the weight goal", "drop the protein goal": stop_goal."""
 
     def tools(self) -> list[Tool]:

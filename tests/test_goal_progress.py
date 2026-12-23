@@ -79,14 +79,14 @@ def test_at_most_goals_and_the_gap():
 
 def test_rest_days_are_skipped_and_keep_the_streak():
     for i in range(3):
-        _water(MON + timedelta(days=i), 2600)
+        _protein(MON + timedelta(days=i), 200)
     services.set_rest(MON + timedelta(days=1))
-    states = [m.state for m in progress.marks("water", MON, MON + timedelta(days=2), TODAY)]
+    states = [m.state for m in progress.marks("protein", MON, MON + timedelta(days=2), TODAY)]
     assert states == ["met", "rest", "met"]
-    assert progress.streaks("water", TODAY) == {"current": 2, "best": 2}
+    assert progress.streaks("protein", TODAY) == {"current": 2, "best": 2}
     services.set_rest(MON + timedelta(days=1), False)
     assert (
-        progress.marks("water", MON + timedelta(days=1), MON + timedelta(days=1), TODAY)[0].state
+        progress.marks("protein", MON + timedelta(days=1), MON + timedelta(days=1), TODAY)[0].state
         == "met"
     )
 
@@ -157,11 +157,14 @@ def _sleep(d: date, hours: float):
     Night.objects.create(asleep_at=woke - timedelta(hours=hours), woke_at=woke)
 
 
-def test_rest_days_still_judge_sleep():
-    """Ben (15 Dec): rest days shouldn't affect the sleep goal."""
+def test_rest_days_still_judge_sleep_and_water():
+    """Ben: rest days shouldn't affect the sleep goal (15 Dec) or water (23 Dec)."""
     _sleep(MON, 8)
     _sleep(MON + timedelta(days=1), 6)
     services.set_rest(MON + timedelta(days=1))
     states = [m.state for m in progress.marks("sleep", MON, MON + timedelta(days=1), TODAY)]
     assert states == ["met", "missed"]
     assert progress.streaks("sleep", TODAY)["current"] == 0
+    _water(MON, 2600)
+    states = [m.state for m in progress.marks("water", MON, MON + timedelta(days=1), TODAY)]
+    assert states == ["met", "missed"]
