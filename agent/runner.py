@@ -34,7 +34,7 @@ from journal.models import Clarification, Job, ToolCallLog
 
 logger = logging.getLogger(__name__)
 
-MAX_TASK_ROUNDS = 10
+MAX_TASK_ROUNDS = 14  # each question can take two: the second look, then asking
 MAX_TASKS = 8
 MAX_QUESTIONS = 3  # ask_user calls per task, so a confused model can't keep asking
 ASK_USER = "ask_user"
@@ -434,6 +434,20 @@ def _run_tool(job: Job, ctx: ToolContext, name: str, raw_args: str) -> ToolResul
     return result
 
 
+LOOKED = "Not sent yet"  # how every second look starts (prompts.SECOND_LOOK)
+
+
+def _second_look(job: Job) -> bool:
+    """Whether this question goes back to brigit to check first: once per question."""
+    tracker = registry.get(job.tracker)
+    if not settings.LLM_SECOND_LOOK or job.mode != Job.Mode.CHANGE:
+        return False
+    if tracker is None or not tracker.second_look:
+        return False
+    looks = job.tool_calls.filter(tool=ASK_USER, message__startswith=LOOKED).count()
+    return looks <= job.clarifications.count() < MAX_QUESTIONS
+
+
 def _ask_user(
     job: Job, tool_call, fallback: str = prompts.ESTIMATE
 ) -> tuple[ToolResult, Clarification | None]:
@@ -448,7 +462,9 @@ def _ask_user(
     except (json.JSONDecodeError, ValidationError) as exc:
         result = ToolResult(False, f"Invalid arguments for ask_user: {exc}")
     else:
-        if job.clarifications.count() >= MAX_QUESTIONS:
+        if _second_look(job):
+            result = ToolResult(True, prompts.SECOND_LOOK)
+        elif job.clarifications.count() >= MAX_QUESTIONS:
             result = ToolResult(
                 False,
                 f"You have already asked {MAX_QUESTIONS} questions. Do the task with what "
@@ -587,6 +603,27 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
     return _task_loop(job, client, ctx, tools, messages, [], 0)
 
 
+def saved_anything(job: Job) -> bool:
+    """Whether a tool that changes data worked in this task (lookups don't count)."""
+    return any(
+        call.ok
+        and call.tool not in (ASK_USER, REMEMBER)
+        and not registry.is_read(job.tracker, call.tool)
+        for call in job.tool_calls.all()
+    )
+
+
+def _left_blank(job: Job) -> bool:
+    """Whether the person chose "Leave it blank", so saving nothing is what they want."""
+    answers = job.clarifications.filter(status=Clarification.Status.ANSWERED)
+    blank = prompts.LEAVE_BLANK.casefold()
+    return any(a.strip().casefold() == blank for a in answers.values_list("answer", flat=True))
+
+
+def _must_save(job: Job) -> bool:
+    return job.mode == Job.Mode.CHANGE and not saved_anything(job) and not _left_blank(job)
+
+
 def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str:
     last_error = ""
     for _round in range(rounds_done, MAX_TASK_ROUNDS):
@@ -596,6 +633,13 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
         if not reply.tool_calls:
             job.messages = messages
             job.save(update_fields=["messages", "updated_at"])
+            if _must_save(job):
+                said = " ".join(reply.content.split())
+                nudge = {"role": "user", "content": prompts.NOTHING_SAVED}
+                if nudge not in messages:
+                    messages.append(nudge)
+                    continue
+                raise JobFailed(f"Nothing was logged. brigit said: {said or '(nothing)'}")
             summary = reply.content.strip() or "; ".join(successes)
             if not summary:
                 raise JobFailed("The model finished without doing anything.")
@@ -635,7 +679,7 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
         if asked is not None:
             raise NeedsInput(asked.question)
 
-    if successes:
+    if successes and not _must_save(job):
         return "; ".join(successes)
     detail = f" Last error: {last_error}" if last_error else ""
     raise JobFailed(f"No result after {MAX_TASK_ROUNDS} rounds.{detail}")

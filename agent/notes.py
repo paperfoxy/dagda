@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from difflib import SequenceMatcher
 
+from agent import spoken
 from agent.amounts import has_amount
 
 MAX_NOTES = 8  # matched notes sent with one entry, longest phrase first
@@ -123,6 +124,8 @@ def problem(phrase: str, meaning: str, tracker: str, said: str, typed=None) -> s
             )
         if typed is not None:
             for value in numbers(meaning):
+                if spoken.standard_size(value, f"{phrase} {meaning}"):
+                    return "That is a standard size: just use it, there is nothing to remember."
                 if not any(abs(value - n) < 0.05 for n in typed):
                     return (
                         f"{value:g} is not a number the person gave. Only remember what they said."

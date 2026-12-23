@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from agent import spoken
 from agent.amounts import _answers, _entry_text, typed_numbers, was_typed
 from agent.contract import (
     AlertEvent,
@@ -194,7 +195,7 @@ _DATE_NUMBERS = re.compile(
 def _clock_times(text: str) -> set[tuple[int, int]]:
     """Every (hour, minute) the text could name: 15:30, 3.30pm, 3pm, half 3, quarter to
     4, "at 7", 2030, noon. Hours are as typed (3 may be 03:00 or 15:00)."""
-    text = _DATE_NUMBERS.sub(" ", text.lower())
+    text = _DATE_NUMBERS.sub(" ", spoken.clock_digits(text))
     out: set[tuple[int, int]] = set()
     for h, m in re.findall(r"(?<!\d)(\d{1,2})[:.](\d{2})(?!\d)", text):
         out.add((int(h), int(m)))
@@ -226,6 +227,13 @@ def _time_typed(ctx: ToolContext, value: str) -> bool:
     wanted = _parse(value)
     for hour, minute in _clock_times(_said(ctx)):
         if minute == wanted.minute and wanted.hour in {hour, (hour + 12) % 24}:
+            return True
+    # "in an hour", from when it was typed, rounded as people do
+    now = ctx.entered_at
+    for ahead in spoken.minutes_from_now(_said(ctx)):
+        then = now + timedelta(minutes=ahead)
+        gap = abs((then.hour * 60 + then.minute) - (wanted.hour * 60 + wanted.minute))
+        if min(gap, 24 * 60 - gap) <= 15:
             return True
     return False
 
@@ -646,7 +654,7 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.12.1"
+    version = "0.12.2"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 5  # the leftmost card (Ben, 8 Dec)
@@ -704,6 +712,7 @@ class CalendarTracker(Tracker):
         'the person\'s date and time words exactly as typed ("next Tuesday", "the 14th"): '
         "never turn them into a date yourself."
     )
+    second_look = False  # its tools say exactly what to ask, and only when they need it
     fallback_choice = ALL_DAY
     fallback_rule = ALL_DAY_RULE
 

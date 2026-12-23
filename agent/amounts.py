@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from agent import spoken
 from agent.contract import ToolContext
 from agent.prompts import ESTIMATE, FALLBACKS
 
@@ -17,8 +18,9 @@ _WHEN = re.compile(
 
 
 def has_amount(text: str) -> bool:
-    """Whether text holds a number that could be an amount (not a time or a date)."""
-    return bool(re.search(r"\d", _WHEN.sub(" ", text)))
+    """Whether text holds a number that could be an amount (not a time or a date), in
+    digits or in words."""
+    return bool(re.search(r"\d", _WHEN.sub(" ", spoken.digits(text))))
 
 
 def _answers(ctx: ToolContext) -> list[str]:
@@ -52,20 +54,32 @@ def _entry_text(ctx: ToolContext) -> str:
     return " ".join([typed, *meant, *learned])
 
 
+def asked_enough(ctx: ToolContext) -> bool:
+    """Whether the person has answered two of this task's questions: a third gets nowhere
+    (Ben, 23 Dec), so brigit makes the most of what they said."""
+    return ctx.entry is not None and len(_answers(ctx)) >= 2
+
+
 def _is(answer: str, choice: str) -> bool:
     return answer.strip().casefold() == choice.casefold()
 
 
-def gave_numbers(ctx: ToolContext) -> bool:
+def gave_numbers(ctx: ToolContext, *, besides_length: bool = False) -> bool:
     """Whether the person gave any amount, in the entry (with what they said they
     meant, if brigit asked) or in an answer to this task's questions, or picked a
     question's last button (estimate, or leave it blank). Without that, a number is
-    only a guess."""
+    only a guess. `besides_length`: a length of time alone ("an hour at the gym") isn't
+    enough, for numbers it says nothing about (reps and weights)."""
     if ctx.entry is None:
         return True  # not from a typed entry (tests, imports): nothing to check
-    if has_amount(_entry_text(ctx)):
+
+    def amount(text: str) -> bool:
+        text = spoken.digits(text)
+        return has_amount(spoken.without_lengths(text) if besides_length else text)
+
+    if amount(_entry_text(ctx)):
         return True
-    return any(has_amount(a) or any(_is(a, choice) for choice in FALLBACKS) for a in _answers(ctx))
+    return any(amount(a) or any(_is(a, choice) for choice in FALLBACKS) for a in _answers(ctx))
 
 
 def chose_estimate(ctx: ToolContext) -> bool:
@@ -90,7 +104,7 @@ def typed_numbers(ctx: ToolContext) -> list[float] | None:
     if ctx.entry is None:
         return None
     text = " ".join([_entry_text(ctx), *_answers(ctx)])
-    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", spoken.digits(text))
     text = _HALF.sub(lambda m: f"{m.group(1)}.5", text)  # "7 and a half" is 7.5
     return [float(n.replace(",", ".")) for n in _NUMBER.findall(text)]
 
