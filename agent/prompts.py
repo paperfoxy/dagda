@@ -254,7 +254,9 @@ Tools:
 send the same call twice.
 - If no tool can do a part, say so. Never use another tool as a stand-in.
 {mode_rules}
-- When everything is done, reply with one or two short sentences saying what you did.
+- When everything is done, reply in one or two short, plain sentences: what you logged, how \
+much, and the day if it isn't today. Say if you estimated something or took it to mean \
+something: "Logged three pints of cider as a snack. The calories are my estimate."
 {others}
 
 The rules of each open tracker follow. They were written for one task at a time: "the task" \
@@ -274,7 +276,10 @@ Use the amounts they typed, unchanged.
 in that one question, and say which tracker it is for. Save the parts you are sure of first.
 - Choices come only from the records. A last button and a box for any answer are always shown.
 - An answer settles it. Don't ask again in other words.
-- If you can't tell what they meant at all, ask that."""
+- If you can't tell what they meant at all, ask that.
+- Write it like a text to a friend: short, everyday words, and their own name for things. \
+Say what you have saved, then what you need: "I've logged the coffee. How much soup did you \
+have, and was there bread with it?" Never mention the buttons, trackers, tools or ids."""
 
 WHOLE_ASK_RULES = """- This message is a question: you can only look things up. Answer from \
 what the tools return, and say so if the data is not there.
