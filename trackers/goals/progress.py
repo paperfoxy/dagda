@@ -3,8 +3,8 @@
 Ben's choices (11 Dec): a day is judged only once it is over (until then it is "open"
 and just shows progress); daily goals get a weekly tally ("5 of 7 days") beside them;
 streaks (current and best) per goal; rest days marked by hand are skipped, neither
-missed nor breaking a streak. Week goals (gym visits) are judged per Monday-to-Sunday
-week the same way.
+missed nor breaking a streak (except metrics with rest_days=False: sleep, water). Week goals
+(gym visits) are judged per Monday-to-Sunday week the same way.
 
 States: met, missed, open (today or this week, still going), rest, blank (nothing
 logged for a metric whose blank days aren't judged, e.g. sleep), future.
@@ -98,7 +98,7 @@ def marks(key: str, first: date, last: date, today: date | None = None) -> list[
             state = FUTURE
         elif goal is None or goal.period == Goal.Period.BY:
             state = BLANK  # a target to reach by a date is judged by weight.outlook
-        elif not week and d in rest:
+        elif not week and m.rest_days and d in rest:
             state = REST
         elif d == current:
             # Still going: met already only for "at least" (an "at most" can still go over).
