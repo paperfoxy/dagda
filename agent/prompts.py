@@ -314,6 +314,6 @@ now has these records:
 
 Compare them, part by part. Is anything missing, saved twice, in the wrong tracker, on the \
 wrong day, or a different amount from the one typed? You can still fix it with your tools. If \
-it all matches, just reply OK. If you change anything, say in a sentence or two what is logged \
-now."""
+it all matches, the whole reply is just: OK. If you change anything, say in a sentence or two \
+what is logged now."""
 )

@@ -11,6 +11,7 @@ brigit asks something, it gets the answer the person gave the first time.
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -43,6 +44,7 @@ class Outcome:
     seconds: float = 0
     calls: int = 0
     trackers: str = ""
+    refused: list[str] = field(default_factory=list)  # what the tools sent back
     steps: list[str] = field(default_factory=list)  # what each call cost (call_line)
 
 
@@ -71,13 +73,15 @@ def call_line(log: LLMCallLog) -> str:
     if log.error:
         parts.append("failed")
     did = [c["function"]["name"] for c in log.tool_calls or []]
-    return f"{', '.join(did) or 'reply'}: {', '.join(parts)}"
+    line = f"{', '.join(did) or 'reply'}: {', '.join(parts)}"
+    said = " ".join((log.content or "").split())
+    return f"{line}. Said: {said[:300]}" if said else line
 
 
 def outcome(entry: Entry, answers: bool = True) -> Outcome:
     """What an entry came to, from its records and jobs."""
     entry = Entry.objects.get(pk=entry.pk)
-    jobs = list(entry.jobs.prefetch_related("llm_calls", "clarifications"))
+    jobs = list(entry.jobs.prefetch_related("llm_calls", "clarifications", "tool_calls"))
     calls = [c for j in jobs for c in j.llm_calls.all()]
     return Outcome(
         status=entry.status_label,
@@ -90,6 +94,7 @@ def outcome(entry: Entry, answers: bool = True) -> Outcome:
             dict.fromkeys(s for j in jobs if j.kind == "task" for s in (j.trackers or [j.tracker]))
         ),
         steps=[call_line(c) for c in calls],
+        refused=[f"{t.tool}: {t.message}" for j in jobs for t in j.tool_calls.all() if not t.ok],
     )
 
 
@@ -115,6 +120,25 @@ def wind_back(entry: Entry) -> None:
             continue
 
 
+def _their_answer(question: str, real: list[tuple[str, str]], *, alone: bool) -> str:
+    """What they said the first time that fits this question ("" if nothing does). A lone
+    question gets all of it: brigit now asks at once what it once asked bit by bit. With
+    several prompts, each gets the answers to the questions most like it, so "150 g" of
+    rice isn't the answer to "which day?" (entry 134)."""
+    if alone:
+        return ". ".join(a for _, a in real)
+    words = _topic(question)
+    return ". ".join(a for q, a in real if _topic(q) & words)
+
+
+_ASKING = set("how much many what which when where who you your did do does have had".split())
+_ASKING |= set("was were is are it this that the a an of in on at for to or and roughly".split())
+
+
+def _topic(question: str) -> set[str]:
+    return set(re.findall(r"[^\W\d_]{3,}", question.casefold())) - _ASKING
+
+
 def run(entry: Entry, client: LLMClient) -> Outcome:
     """Read one entry again from the start, answering its questions as they were
     answered the first time (then with "Use your best estimate")."""
@@ -129,11 +153,9 @@ def run(entry: Entry, client: LLMClient) -> Outcome:
     asked = 0
     for _job in range(MAX_JOBS):
         waiting = list(queue.open_questions().filter(job__entry=entry))
-        # Everything they said, in reply to the first round: brigit asks at once now what
-        # it asked bit by bit then. With several prompts, each also says what was asked.
-        said = ". ".join(a if len(waiting) == 1 else f"{q} {a}" for q, a in real)
         for question in waiting:
             fallback = (question.choices or [ESTIMATE])[-1]
+            said = _their_answer(question.question, real, alone=len(waiting) == 1)
             queue.answer(question, said if asked == 0 and said else fallback)
         asked += bool(waiting)
         if not process_one(client, "replay"):
@@ -166,6 +188,7 @@ def _outcome_lines(name: str, o: Outcome) -> list[str]:
         lines.append(f"- Said: {' '.join(o.result.split())[:600]}")
     if o.trackers:
         lines.append(f"- Trackers: {o.trackers}")
+    lines += [f"- Refused: {' '.join(line.split())[:300]}" for line in o.refused]
     if o.steps:
         lines.append("- brigit's calls:")
         lines += [f"  {n}. {step}" for n, step in enumerate(o.steps, 1)]

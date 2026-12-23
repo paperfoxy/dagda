@@ -123,3 +123,11 @@ def test_undoing_a_change_does_not_bring_back_what_its_own_entry_removed(enqueue
     queue.undo(Entry.objects.get(pk=second.pk))
     connection.check_constraints()
     assert not Event.objects.exists()
+
+
+def test_each_prompt_gets_the_answer_to_its_own_question():
+    real = [("How much rice did you have?", "150 g")]
+    answer = replay._their_answer
+    assert answer("Was this dinner on Monday or tonight?", real, alone=False) == ""
+    assert answer("How much rice was it, roughly?", real, alone=False) == "150 g"
+    assert answer("What did you have, and how much?", real, alone=True) == "150 g"

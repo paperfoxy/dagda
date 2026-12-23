@@ -468,3 +468,41 @@ def test_the_same_as_yesterday_uses_the_amounts_in_the_records(enqueue):
         "No.",
     )
     assert entry.status == "failed"
+
+
+def test_the_tools_never_change_part_way(enqueue):
+    """They come first in the prompt: one more after an answer cost a 15 minute re-read."""
+    ask = use("ask_user", question="How much soup?", tracker="meals")
+    entry, client = run(enqueue, "soup", route("meals"), ask)
+    before = client.calls[1]["tools"]
+    queue.answer(Clarification.objects.get(), "300 g")
+    client = ScriptedLLM([meal(), "Logged.", "Logged."])
+    drain(client)
+    assert all(sent["tools"] == before for sent in client.calls)
+
+
+def test_nothing_is_remembered_before_an_answer(enqueue):
+    learn = use("remember", phrase="soup", meaning="tomato soup", tracker="meals")
+    entry, _ = run(enqueue, "300g soup", route("meals"), learn, meal(), "Logged.", "OK")
+    refused = entry.jobs.get(kind="task").tool_calls.get(tool="remember")
+    assert not refused.ok and "haven't answered" in refused.message
+    assert not Note.objects.exists()
+
+
+def test_a_check_that_ends_in_ok_keeps_the_earlier_reply(enqueue):
+    long = "The log matches exactly: 300 g soup. All logged as requested. OK"
+    entry, _ = run(enqueue, "300g soup", route("meals"), meal(), "Logged your soup.", long)
+    assert entry.jobs.get(kind="task").result == "Logged your soup."
+
+
+def test_after_midnight_it_is_told_which_evening_7pm_was():
+    from datetime import datetime
+
+    from django.utils import timezone
+
+    from agent.runner import _now_text
+
+    at = timezone.make_aware(datetime(2026, 12, 23, 0, 45))
+    text = _now_text(at)
+    assert "today is still Tuesday 22 December 2026" in text
+    assert "19:00 on Tuesday 22 December" in text and "Yesterday was Monday 21 December" in text

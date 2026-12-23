@@ -7,6 +7,7 @@ import logging
 import re
 import time
 from dataclasses import replace
+from datetime import timedelta
 from typing import Literal
 
 from django.conf import settings
@@ -145,7 +146,7 @@ def remember_spec(args: type[RememberArgs] = RememberArgs) -> dict:
         "function": {
             "name": REMEMBER,
             "description": "Save what a word or phrase in the message means to the person, "
-            "from their answer, so the question is never asked again.",
+            "from their answer to a question, so it is never asked again.",
             "parameters": compact_schema(args),
         },
     }
@@ -237,17 +238,20 @@ def _now_text(now) -> str:
     hour = days.start_hour()
     if not hour:
         return text
-    text += (
+    day = days.day_of(local)
+    if day != local.date():
+        # 00:45 on Wednesday, "dinner at 7pm": brigit asked if that was Monday or tonight
+        # (entry 134), so this says it with the actual dates.
+        return (
+            f"{text}. It is still the night of {day:%A %d %B}: days run {hour:02d}:00 to "
+            f"{hour:02d}:00, so today is still {day:%A %d %B %Y}, for them and for your tools. "
+            f'Something that has happened "at 7pm" was at 19:00 on {day:%A %d %B}, this '
+            f"evening. Yesterday was {day - timedelta(days=1):%A %d %B}"
+        )
+    return text + (
         f". Days run {hour:02d}:00 to {hour:02d}:00: a time before {hour:02d}:00 belongs to "
         "the date of the evening before it"
     )
-    day = days.day_of(local)
-    if day != local.date():
-        text += (
-            f", so today is still {day:%A %d %B %Y} (anything since that evening, even "
-            "after midnight, is today; yesterday is the day before)"
-        )
-    return text
 
 
 def _validate_plan(plan: Plan, slugs: set[str]) -> None:
@@ -644,7 +648,10 @@ def _remember(job: Job, ctx: ToolContext, tool_call) -> ToolResult:
         )
         said = " ".join([entry_text(job.entry), *(a.answer for a in answers)])
         slug = _about(job, getattr(args, "tracker", ""))
-        why = notebook.problem(args.phrase, args.meaning, slug, said, typed_numbers(ctx))
+        why = (
+            "" if answers else "They haven't answered a question yet, so there's nothing to learn."
+        )
+        why = why or notebook.problem(args.phrase, args.meaning, slug, said, typed_numbers(ctx))
         if why:
             result = ToolResult(False, why)
         else:
@@ -682,13 +689,10 @@ def _task_tools(job: Job) -> list[dict]:
             specs.append(whole.open_spec())
     else:
         specs.append(ask_user_spec())
-    if (
-        job.mode == Job.Mode.CHANGE
-        and job.clarifications.filter(status=Clarification.Status.ANSWERED)
-        .exclude(tool_call_id__startswith=queue.LOCAL)
-        .exists()
-    ):
-        # Only once there's an answer to learn from (Ben, 7 Dec: never ask twice).
+    if job.mode == Job.Mode.CHANGE:
+        # Always listed, though it only works once there's an answer to learn from (Ben,
+        # 7 Dec: never ask twice). Tools come first in the prompt, so adding it after an
+        # answer made brigit read everything again: 11,000 tokens, 15 minutes (23 Dec).
         specs.append(remember_spec(RememberAboutArgs if job.is_whole else RememberArgs))
     return specs
 
@@ -820,9 +824,9 @@ def _needs_check(job: Job, messages: list[dict]) -> bool:
 
 
 def _said_before_check(messages: list[dict], said: str) -> str:
-    """What to show as the result. The check is answered with a bare "OK" when all is well
-    (every word costs brigit time), so then it's what brigit said before the check."""
-    if said.strip(" .!*\"'").casefold() not in ("ok", "okay"):
+    """What to show as the result. The check is answered with "OK" when all is well, so
+    then it's what brigit said before the check, not its working ("... matches. OK")."""
+    if not re.search(r"(?:^|[\s*\"'])ok(?:ay)?[.!*\"'\s]*$", said, re.IGNORECASE):
         return said
     if messages[-2].get("role") == "user" and messages[-2]["content"].startswith(prompts.CHECKING):
         return (messages[-3].get("content") or "").strip()
