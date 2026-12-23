@@ -142,7 +142,9 @@ def answer_question(request: HttpRequest, pk: int) -> HttpResponse:
         messages.error(request, str(exc))
     else:
         if not request.headers.get("HX-Request"):
-            messages.success(request, "Thanks. Dagda is carrying on.")
+            left = clarification.job.clarifications.filter(status=Clarification.Status.OPEN).count()
+            more = f"Thanks. {left} more about this entry." if left else ""
+            messages.success(request, more or "Thanks. Dagda is carrying on.")
     return _back(request, clarification)
 
 

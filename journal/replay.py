@@ -119,21 +119,22 @@ def run(entry: Entry, client: LLMClient) -> Outcome:
     given = list(
         Clarification.objects.filter(job__entry=entry, status=Clarification.Status.ANSWERED)
         .order_by("id")
-        .values_list("answer", flat=True)
+        .values_list("question", "answer")
     )
-    real = [a for a in given if a.casefold() != ESTIMATE.casefold()]
+    real = [(q, a) for q, a in given if a.casefold() != ESTIMATE.casefold()]
     queue.rerun(entry)
     wind_back(entry)
     started = time.monotonic()
     asked = 0
     for _job in range(MAX_JOBS):
-        question = queue.open_questions().filter(job__entry=entry).first()
-        if question is not None:
-            # all of it at once: brigit now asks in one question what it asked in three
+        waiting = list(queue.open_questions().filter(job__entry=entry))
+        # Everything they said, in reply to the first round: brigit asks at once now what
+        # it asked bit by bit then. With several prompts, each also says what was asked.
+        said = ". ".join(a if len(waiting) == 1 else f"{q} {a}" for q, a in real)
+        for question in waiting:
             fallback = (question.choices or [ESTIMATE])[-1]
-            answer = ". ".join(real) if asked == 0 and real else fallback
-            queue.answer(question, answer)
-            asked += 1
+            queue.answer(question, said if asked == 0 and said else fallback)
+        asked += bool(waiting)
         if not process_one(client, "replay"):
             # brigit dropped out: try again now rather than wait for the usual delay
             waiting = entry.jobs.filter(status=Job.Status.QUEUED, available_at__isnull=False)

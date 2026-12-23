@@ -79,15 +79,23 @@ def _question_waiting(now: datetime, params: dict[str, int]) -> list[AlertEvent]
     waiting = Clarification.objects.filter(
         status=Clarification.Status.OPEN, created_at__lte=cutoff
     ).select_related("job__entry")
-    return [
-        AlertEvent(
-            f"brigit asks: {q.question[:200]}",
-            url=q.job.entry.get_absolute_url(),
-            dedupe=f"q{q.pk}",
-            in_bell=False,  # Ben: the question is already in the bell's Questions tab
+    # Questions asked together are one alert, and answering one of them isn't news.
+    together: dict[tuple[int, str], list] = {}
+    for q in waiting:
+        together.setdefault((q.job_id, q.tool_call_id), []).append(q)
+    events = []
+    for (job, call), questions in together.items():
+        more = f" (and {len(questions) - 1} more)" if len(questions) > 1 else ""
+        first = Clarification.objects.filter(job=job, tool_call_id=call).order_by("id").first()
+        events.append(
+            AlertEvent(
+                f"brigit asks: {questions[0].question[:200]}{more}",
+                url=questions[0].job.entry.get_absolute_url(),
+                dedupe=f"q{first.pk}",
+                in_bell=False,  # Ben: the question is already in the bell's Questions tab
+            )
         )
-        for q in waiting
-    ]
+    return events
 
 
 QUESTION = AlertType(

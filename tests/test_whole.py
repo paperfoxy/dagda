@@ -346,3 +346,67 @@ def test_a_portions_label_is_not_saved_per_100_g(enqueue):
     )
     assert Food.objects.get().basis == "serving"
     assert entry.status == "done"
+
+
+def ask_two(enqueue, *more):
+    ask = use(
+        "ask_user",
+        questions=[
+            {"question": "What does the protein bar's label say?"},
+            {"question": "And the yoghurt's?", "choices": ["60 kcal, P 10 g, C 4 g, F 0 g"]},
+        ],
+        tracker="meals",
+    )
+    entry, _ = run(enqueue, "protein bar and a yoghurt", route("meals"), ask)
+    return entry, list(Clarification.objects.all())
+
+
+def test_brigit_can_open_a_prompt_per_food_and_gets_the_answers_together(enqueue):
+    entry, (bar, yoghurt) = ask_two(enqueue)
+    assert entry.status == "needs_input"
+    assert bar.choices == [prompts.ESTIMATE] and yoghurt.choices[-1] == prompts.ESTIMATE
+
+    queue.answer(yoghurt, "60 kcal, P 10 g")
+    job = entry.jobs.get(kind="task")
+    assert job.status == "needs_input"  # the bar is still open
+    assert queue.claim_next("w") is None
+
+    queue.answer(bar, "200 kcal, P 20 g")
+    client = ScriptedLLM([meal("Bar", "snack", servings=1), "Logged.", "OK"])
+    drain(client)
+    replies = [m for m in client.calls[0]["messages"] if m["role"] == "tool"]
+    assert len(replies) == 1  # one call, one result
+    said = json.loads(replies[0]["content"])["message"]
+    assert "protein bar's label say? 200 kcal, P 20 g" in said
+    assert said.index("200 kcal") < said.index("And the yoghurt's? 60 kcal")
+
+
+def test_skipping_one_of_several_questions_keeps_the_others(enqueue):
+    entry, (bar, yoghurt) = ask_two(enqueue)
+    queue.answer(bar, "200 kcal")
+    queue.dismiss(yoghurt)
+    job = entry.jobs.get(kind="task")
+    assert job.status == "queued"
+    assert prompts.SKIPPED_QUESTION in json.loads(job.messages[-1]["content"])["message"]
+
+
+def test_skipping_all_of_them_ends_the_task(enqueue):
+    entry, (bar, yoghurt) = ask_two(enqueue)
+    queue.dismiss(bar)
+    assert entry.jobs.get(kind="task").status == "needs_input"
+    queue.dismiss(yoghurt)
+    assert entry.jobs.get(kind="task").status == "done"
+
+
+def test_questions_asked_together_are_one_alert(enqueue):
+    from django.utils import timezone
+
+    from alerts.core import _question_waiting
+
+    _, (bar, _yoghurt) = ask_two(enqueue)
+    later = timezone.now() + timedelta(minutes=5)
+    (event,) = _question_waiting(later, {})
+    assert event.text.endswith("(and 1 more)")
+    queue.answer(bar, "200 kcal")
+    (rest,) = _question_waiting(later, {})
+    assert rest.dedupe == event.dedupe and "yoghurt" in rest.text

@@ -13,7 +13,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from agent import notes as notebook
 from agent import prompts, whole
@@ -65,10 +65,41 @@ class AskUserArgs(BaseModel):
     )
 
 
-class AskAboutArgs(AskUserArgs):
-    """ask_user when one task has several trackers' tools."""
+MAX_AT_ONCE = 6  # prompts one ask_user call can open
 
-    tracker: str = Field(default="", description="The tracker the question is for")
+
+class AskAboutArgs(BaseModel):
+    """ask_user for a whole message: one call opens a prompt per question, so each food
+    whose label is needed can have its own (Ben, 23 Dec). One call with a list rather than
+    several calls: small models send one call at a time, and Qwen's template pairs
+    results with calls by order."""
+
+    model_config = {"extra": "forbid"}
+
+    questions: list[AskUserArgs] = Field(
+        min_length=1,
+        max_length=MAX_AT_ONCE,
+        description="One question, or several that are each shown and answered on their own",
+    )
+    tracker: str = Field(default="", description="The tracker the questions are for")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _one(cls, data):
+        """A lone question given flat, or as plain text, means the same."""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        if "question" in data and "questions" not in data:
+            one = {"question": data.pop("question")}
+            if "choices" in data:
+                one["choices"] = data.pop("choices")
+            data["questions"] = [one]
+        if isinstance(data.get("questions"), list):
+            data["questions"] = [
+                {"question": q} if isinstance(q, str) else q for q in data["questions"]
+            ]
+        return data
 
 
 def ask_user_spec(args: type[AskUserArgs] = AskUserArgs) -> dict:
@@ -76,8 +107,11 @@ def ask_user_spec(args: type[AskUserArgs] = AskUserArgs) -> dict:
         "type": "function",
         "function": {
             "name": ASK_USER,
-            "description": "Ask the person one question when the task needs a detail only "
-            "they know. The task pauses until they answer.",
+            "description": "Ask the person for details only they know. The task pauses until "
+            "they answer."
+            if args is AskAboutArgs
+            else "Ask the person one question when the task needs a detail only they know. "
+            "The task pauses until they answer.",
             "parameters": compact_schema(args),
         },
     }
@@ -531,17 +565,20 @@ def _second_look(job: Job, slug: str) -> bool:
         if not job.is_whole or (last is not None and ASK_USER in last.message):
             return False
     looks = job.tool_calls.filter(tool=ASK_USER, message__startswith=LOOKED).count()
-    return looks <= job.clarifications.count() < MAX_QUESTIONS
+    return looks <= _times_asked(job) < MAX_QUESTIONS
 
 
-def _ask_user(
-    job: Job, tool_call, fallback: str = prompts.ESTIMATE
-) -> tuple[ToolResult, Clarification | None]:
-    """Turn an ask_user call into a question in the inbox. Returns the tool result
-    to send back now (only on a problem) and the new question, if one was made."""
+def _times_asked(job: Job) -> int:
+    """How often the person was asked. Prompts opened together count once."""
+    return job.clarifications.order_by().values("tool_call_id").distinct().count()
+
+
+def _ask_user(job: Job, tool_call, fallback: str = prompts.ESTIMATE) -> tuple[ToolResult, str]:
+    """Turn an ask_user call into questions in the inbox. Returns the tool result to send
+    back now (only on a problem) and what was asked ("" if nothing was)."""
     started = time.monotonic()
     arguments: dict = {}
-    question = None
+    asked = ""
     try:
         arguments = json.loads(tool_call.arguments or "{}")
         args = (AskAboutArgs if job.is_whole else AskUserArgs).model_validate(arguments)
@@ -551,7 +588,7 @@ def _ask_user(
         slug = _about(job, getattr(args, "tracker", ""))
         if _second_look(job, slug):
             result = ToolResult(True, prompts.SECOND_LOOK)
-        elif job.clarifications.count() >= MAX_QUESTIONS:
+        elif _times_asked(job) >= MAX_QUESTIONS:
             result = ToolResult(
                 False,
                 f"You have already asked {MAX_QUESTIONS} questions. Do the task with what "
@@ -561,20 +598,20 @@ def _ask_user(
             # Earlier answers first, then the tracker's last button (estimate, or leave
             # it blank), which is always offered.
             tracker = registry.get(slug)
-            if tracker is not None:  # a tracker may end some questions its own way
-                fallback = tracker.fallback_for(job, args.question)[0]
-            last = {choice.casefold() for choice in (*prompts.FALLBACKS, fallback)}
-            choices = [
-                c.strip() for c in args.choices if c.strip() and c.strip().casefold() not in last
-            ][:MAX_CHOICES]
-            choices.append(fallback)
-            question = Clarification.objects.create(
-                job=job,
-                question=args.question.strip(),
-                choices=choices,
-                tool_call_id=tool_call.id,
-            )
-            result = ToolResult(True, f"Asked: {question.question}")
+            for item in args.questions if job.is_whole else [args]:
+                if tracker is not None:  # a tracker may end some questions its own way
+                    fallback = tracker.fallback_for(job, item.question)[0]
+                last = {choice.casefold() for choice in (*prompts.FALLBACKS, fallback)}
+                choices = [c.strip() for c in item.choices if c.strip()]
+                choices = [c for c in choices if c.casefold() not in last][:MAX_CHOICES]
+                Clarification.objects.create(
+                    job=job,
+                    question=item.question.strip(),
+                    choices=[*choices, fallback],
+                    tool_call_id=tool_call.id,
+                )
+                asked = f"{asked} / {item.question.strip()}".strip(" /")
+            result = ToolResult(True, f"Asked: {asked}")
     ToolCallLog.objects.create(
         job=job,
         tool=ASK_USER,
@@ -583,7 +620,7 @@ def _ask_user(
         message=result.message,
         duration_ms=int((time.monotonic() - started) * 1000),
     )
-    return result, question
+    return result, asked
 
 
 def _remember(job: Job, ctx: ToolContext, tool_call) -> ToolResult:
@@ -825,9 +862,9 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
             elif tool_call.name == ASK_USER:
                 tracker = registry.get(job.tracker)
                 fallback = tracker.fallback_for(job)[0] if tracker else prompts.ESTIMATE
-                result, question = _ask_user(job, tool_call, fallback)
-                if question is not None:
-                    asked = question
+                result, sent = _ask_user(job, tool_call, fallback)
+                if sent:
+                    asked = sent
                     continue  # its result is the person's answer, added when they reply
             else:
                 result = _run_tool(job, ctx, tool_call.name, tool_call.arguments)
@@ -845,7 +882,7 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
         job.messages = messages
         job.save(update_fields=["messages", "updated_at"])
         if asked is not None:
-            raise NeedsInput(asked.question)
+            raise NeedsInput(asked)
 
     if successes and not _must_save(job):
         unsure = f" Stopped after {max_rounds} rounds, so part of the message may be missing."
