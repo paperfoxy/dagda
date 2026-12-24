@@ -1,0 +1,310 @@
+"""One running conversation with brigit, condensed daily (agent.conversation; Ben, 24 Dec)."""
+
+import json
+from datetime import datetime, timedelta
+
+import pytest
+from django.utils import timezone
+
+from agent import conversation, prompts
+from agent.llm import AssistantMessage, LLMError, LLMUnavailable, ScriptedLLM
+from journal import queue, replay
+from journal.models import Clarification, Conversation, Entry, Job, LLMCallLog, Memory
+from tests.test_runner import drain
+from tests.test_whole import meal, tool_names, use
+from trackers.meals.models import MealItem
+from trackers.water.models import Container, Drink
+
+pytestmark = pytest.mark.django_db
+
+GLASS = {"kind": "water", "container": "glass"}
+
+
+@pytest.fixture(autouse=True)
+def _on(settings, db):
+    settings.LLM_CONVERSATION = True
+    settings.LLM_CONTEXT_TOKENS = 65536
+    Container.objects.filter(name__in=("glass", "bottle")).update(ml=400)
+
+
+def say(enqueue, text, *replies):
+    entry = enqueue(text)
+    client = ScriptedLLM(list(replies))
+    drain(client)
+    return Entry.objects.get(pk=entry.pk), client
+
+
+def water(enqueue, text="glass of water"):
+    return say(enqueue, text, use("log_drink", **GLASS), "Logged a glass.")
+
+
+def last(client, n=-1):
+    return client.calls[n]["messages"][-1]["content"]
+
+
+def test_messages_join_one_conversation_that_only_grows(enqueue):
+    first, one = water(enqueue)
+    second, two = say(enqueue, "300g soup", meal(), "Logged soup.", "OK")
+    assert first.status == second.status == "done"
+    assert Conversation.objects.count() == 1
+    before, after = one.calls[-1]["messages"], two.calls[0]["messages"]
+    # what brigit read before is all still there, unchanged, so it needn't read it again
+    assert after[: len(before)] == before
+    assert one.calls[0]["tools"] == two.calls[0]["tools"]
+    assert {"log_meal", "log_drink", "add_event", "ask_user", "remember"} <= set(
+        tool_names(two.calls[0])
+    )
+    assert f"Message #{second.pk}, typed" in after[-1]["content"]
+    assert after[-1]["content"].endswith("Exactly as typed:\n300g soup")
+    job = second.jobs.get(kind="task")
+    assert job.trackers == ["meals"] and MealItem.objects.get().source_job == job
+
+
+def test_a_change_made_by_hand_is_told_before_the_next_message(enqueue):
+    first, _ = water(enqueue)
+    queue.undo(first)
+    _, client = water(enqueue, "another glass of water")
+    told = last(client, 0)
+    assert "They changed these by hand" in told and f"#{first.pk} has nothing" in told
+    _, client = water(enqueue, "one more glass of water")
+    assert "by hand" not in last(client, 0)  # once is enough
+
+
+def test_an_answer_comes_back_as_its_own_message_after_others(enqueue):
+    ask = use("ask_user", question="How much soup?", tracker="meals")
+    entry, _ = say(enqueue, "soup", ask)
+    assert entry.status == "needs_input"
+    water(enqueue)
+    queue.answer(Clarification.objects.get(), "300 g")
+    client = ScriptedLLM([meal(), "Logged soup.", "OK"])
+    drain(client)
+    sent = client.calls[0]["messages"]
+    assert f"Message #{entry.pk} (“soup”" in sent[-1]["content"]
+    assert "How much soup? 300 g" in sent[-1]["content"]
+    # every call to a tool has its result straight after it
+    for n, message in enumerate(sent):
+        for offset, made in enumerate(message.get("tool_calls") or [], 1):
+            assert sent[n + offset]["tool_call_id"] == made["id"]
+    assert Entry.objects.get(pk=entry.pk).status == "done" and MealItem.objects.count() == 1
+
+
+def test_a_skipped_question_is_mentioned(enqueue):
+    ask = use("ask_user", question="How much soup?", tracker="meals")
+    say(enqueue, "soup", ask)
+    queue.dismiss(Clarification.objects.get())
+    _, client = water(enqueue)
+    assert "They skipped these" in last(client, 0) and "How much soup?" in last(client, 0)
+
+
+def test_a_question_from_the_person_can_end_with_nothing_saved(enqueue):
+    entry, client = say(enqueue, "how much water today?", "None yet.", "ANSWERED")
+    job = entry.jobs.get(kind="task")
+    assert entry.status == "done" and job.result == "None yet."
+    assert last(client) == prompts.TALK_NOTHING_SAVED
+    # something to log that brigit only talked about doesn't pass for logged
+    entry, _ = say(enqueue, "went on a walk", "Logged your walk.", "ANSWERED")
+    assert "Nothing was saved" in entry.jobs.get(kind="task").result
+    entry, _ = say(enqueue, "went on a hike", "Logged your hike.", "I can't.")
+    assert entry.status == "failed"
+
+
+def test_nothing_is_left_behind_when_brigit_is_down(enqueue):
+    water(enqueue)
+    before = Conversation.objects.get().messages
+    entry = enqueue("300g soup")
+    job = queue.claim_next("t")
+    from agent import runner
+
+    runner.run_job(job, ScriptedLLM([]))
+    job = queue.claim_next("t")
+    with pytest.raises(LLMUnavailable):
+        runner.run_job(job, ScriptedLLM([LLMUnavailable("down")]))
+    assert Conversation.objects.get().messages == before
+    queue.retry_later(job, "down")
+    Job.objects.filter(pk=job.pk).update(available_at=None)
+    drain(ScriptedLLM([meal(), "Logged.", "OK"]))
+    assert Entry.objects.get(pk=entry.pk).status == "done"
+    asked = [m for m in Conversation.objects.get().messages if m["role"] == "user"]
+    assert sum(m["content"].endswith("Exactly as typed:\n300g soup") for m in asked) == 1
+
+
+def later(hours):
+    return timezone.now() + timedelta(hours=hours)
+
+
+def test_a_finished_day_is_condensed_when_idle_and_read_at_once(enqueue):
+    entry, _ = water(enqueue)
+    old = Conversation.objects.get()
+    assert not conversation.idle(ScriptedLLM([]), timezone.now())  # the day isn't over
+    notes = f"- Their glass is 400 ml (#{entry.pk})"
+    client = ScriptedLLM([notes, "Ready."])
+    assert conversation.idle(client, later(30))
+    assert last(client, 0) == prompts.CONDENSE
+    assert client.calls[0]["messages"][:-1] == old.messages  # nothing to read again
+    old.refresh_from_db()
+    new = conversation.current()
+    assert old.ended_at and new.pk != old.pk and new.warm
+    opening = new.messages[1]["content"]
+    assert notes in opening and f"#{entry.pk}, " in opening and "glass of water" in opening
+    assert Memory.objects.get().source == "brigit"
+    assert not conversation.idle(ScriptedLLM([]), later(60))  # nothing said: nothing to condense
+
+
+def test_condensing_waits_for_anything_typed(enqueue, monkeypatch):
+    water(enqueue)
+    enqueue("300g soup")
+    assert conversation._waiting()
+
+
+def test_a_full_conversation_moves_on_before_the_next_message(enqueue):
+    water(enqueue)
+    Conversation.objects.update(tokens=60000)
+    entry = enqueue("another glass of water")
+    client = ScriptedLLM(["- Drinks water (#1)", use("log_drink", **GLASS), "Logged."])
+    drain(client)
+    assert Entry.objects.get(pk=entry.pk).status == "done"
+    assert Conversation.objects.count() == 2 and "- Drinks water" in str(client.calls[1])
+    # the message itself isn't in the opening as well
+    assert "another glass" not in client.calls[1]["messages"][1]["content"]
+
+
+def test_filling_up_part_way_through_carries_on_in_a_new_one(enqueue):
+    water(enqueue)
+    full = LLMError("the request exceeds the available context size")
+    entry, client = say(
+        enqueue, "300g soup", meal(), full, "- Likes soup (#2)", "Logged soup.", "OK"
+    )
+    assert entry.status == "done" and MealItem.objects.count() == 1
+    assert Conversation.objects.count() == 2
+    assert "300g soup" in str(conversation.current().messages[3:])
+
+
+def test_when_brigit_writes_no_notes_the_old_ones_stay(enqueue):
+    Memory.objects.create(text="- Has two bikes (#3)")
+    water(enqueue)
+    Conversation.objects.update(tokens=60000)
+    tool = AssistantMessage(tool_calls=use("find_meals", days=1).tool_calls)
+    entry, _ = say(enqueue, "glass of water", tool, tool, use("log_drink", **GLASS), "Logged.")
+    assert entry.status == "done" and Drink.objects.count() == 2
+    assert Memory.objects.count() == 1
+    assert "two bikes" in conversation.current().messages[1]["content"]
+
+
+def test_an_edited_memory_is_told_at_the_next_message(enqueue):
+    water(enqueue)
+    Memory.objects.create(text="- Vegetarian", source="you")
+    _, client = water(enqueue)
+    assert "They edited your notes" in last(client, 0) and "Vegetarian" in last(client, 0)
+    _, client = water(enqueue)
+    assert "Vegetarian" not in last(client, 0)
+
+
+def test_switching_a_tracker_off_starts_a_new_conversation(enqueue, settings):
+    water(enqueue)
+    settings.DAGDA_TRACKERS = ["water", "meals"]
+    _, client = say(enqueue, "glass of water", "- Nothing yet", use("log_drink", **GLASS), "Done.")
+    assert Conversation.objects.count() == 2
+    assert "log_workout" not in tool_names(client.calls[1])
+
+
+def test_the_call_log_leaves_out_what_was_there_before(enqueue):
+    water(enqueue)
+    entry, _ = water(enqueue)
+    log = LLMCallLog.objects.filter(job__entry=entry).order_by("id").first()
+    assert log.request["earlier_messages"] == 7  # its start, then four
+    assert "Exactly as typed" in log.request["messages"][0]["content"]
+
+
+def test_only_what_changed_in_a_tracker_is_said():
+    before = "Foods: a; b; c; d\nToday so far: 400 ml\n[id 4] Fri Dinner"
+    now = "Foods: b; a; c; e\nToday so far: 800 ml"
+    assert conversation._line_changes(before, now) == [
+        "Foods, new or changed: e",
+        "Today so far: 800 ml",
+        "No longer there: [id 4] Fri Dinner",
+    ]
+
+
+def test_an_undone_entry_read_again_says_so(enqueue):
+    entry, _ = water(enqueue)
+    queue.rerun(entry)
+    client = ScriptedLLM([use("log_drink", **GLASS), "Logged."])
+    drain(client)
+    assert "the same message read again" in last(client, 0) and Drink.objects.count() == 1
+
+
+def test_a_day_ends_at_five(settings):
+    zone = timezone.get_current_timezone()
+    at = lambda day, hour: datetime(2026, 12, day, hour, tzinfo=zone)  # noqa: E731
+    conv = Conversation(started_at=at(20, 9), last_at=at(21, 1), turns=3, messages=[], tokens=9)
+    assert not conversation.due(conv, at(21, 4)) and conversation.due(conv, at(21, 6))
+
+
+def test_it_condenses_early_when_nearly_full_but_not_after_every_message(settings):
+    now = timezone.now()
+    conv = Conversation(started_at=now, last_at=now - timedelta(hours=1), tokens=60000, turns=2)
+    assert not conversation.due(conv, now)
+    conv.turns = 9
+    assert conversation.due(conv, now)
+
+
+def test_the_tools_are_kept_as_json(enqueue):
+    water(enqueue)
+    conv = Conversation.objects.get()
+    assert conv.tools == json.loads(json.dumps(conv.tools)) and not conversation._changed_rules(
+        conv
+    )
+
+
+def test_what_brigit_knows_can_be_read_edited_and_put_back(client, django_user_model, enqueue):
+    client.force_login(django_user_model.objects.create_user("ben", password="x"))
+    entry, _ = water(enqueue)
+    first = Memory.objects.create(
+        text=f"About them:\n- Drinks from a 400 ml glass (#{entry.pk}, #999)"
+    )
+    page = client.get("/brigit/notes/").content.decode()
+    assert (
+        "Drinks from a 400 ml glass" in page and f'href="/entries/{entry.pk}/">#{entry.pk}' in page
+    )
+    assert "#999" not in page  # an entry that isn't there
+    client.post("/brigit/memory/", {"text": "- Vegetarian\r\n"})
+    assert Memory.objects.first().text == "- Vegetarian" and Memory.objects.first().source == "you"
+    client.post("/brigit/memory/", {"text": "- Vegetarian"})
+    assert Memory.objects.count() == 2  # nothing changed, so no new version
+    old = client.get(f"/brigit/memory/?v={first.pk}").content.decode()
+    assert "Use this one" in old and "400 ml glass" in old
+
+
+def test_a_stretch_of_days_is_replayed_as_one_conversation(enqueue, settings):
+    settings.LLM_CONVERSATION = False
+    start = timezone.now() - timedelta(days=3)
+    ask = use("ask_user", question="How much soup?", tracker="meals")
+    typed = []
+    for n, text in enumerate(("soup", "glass of water", "another glass of water")):
+        entry = enqueue(text)
+        Entry.objects.filter(pk=entry.pk).update(created_at=start + timedelta(days=n))
+        typed.append(entry.pk)
+    settings.LLM_CONVERSATION = True
+    job = Job.objects.create(entry_id=typed[0], kind="task", status="done")
+    Clarification.objects.create(job=job, question="How much?", answer="300 g", status="answered")
+    glass = use("log_drink", **GLASS)
+    llm = ScriptedLLM(
+        [ask, meal(), "Logged.", "OK", "- Had soup (#1)", "Ready."]
+        + [
+            glass,
+            "Logged.",
+            "- Had soup (#1)\n- A glass is 400 ml (#2)",
+            "Ready.",
+            glass,
+            "Logged.",
+        ]
+    )
+    out = []
+    rows = replay.talk(replay.typed_between(typed[0], typed[-1]), llm, out.append)
+    assert not llm.replies and [r[1][1].status for r in rows] == ["done"] * 3
+    assert rows[0][1][1].questions == [("How much soup?", "300 g")]
+    days_of = [timezone.localtime(d.drunk_at).date() for d in Drink.objects.order_by("drunk_at")]
+    assert (days_of[1] - days_of[0]).days == 1 and days_of[1] < timezone.localdate()
+    text = "\n".join(out)
+    assert text.count("## Condensed") == 2 and "A glass is 400 ml" in text
+    assert list(Entry.objects.order_by("id").values_list("pk", flat=True)) == typed

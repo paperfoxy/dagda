@@ -312,6 +312,49 @@ def whole_system(*, mode: str, rules: str, others: str) -> str:
     return text.strip()
 
 
+TALK_RULES = """This is one running conversation with them:
+- Each message starts with its number and when it was typed. What was said and saved before is \
+above it, so "the same again" or "not that one" usually points there.
+- A question of yours goes out and the conversation moves on. Their answer comes later as its \
+own message, with the number of the message it is about.
+- What changed outside the conversation is told to you before their next message. The newest \
+word on something is the right one.
+- When this gets long you write notes for yourself, and carry on from those."""
+
+TALK_KNOWN = """What you know about them, from your own notes. It is background: what they \
+type now comes first, and a number in it is not an amount they gave today.
+
+{memory}"""
+TALK_KNOWS_NOTHING = "You have no notes about them yet."
+TALK_READY = "Their next message follows. Reply with just: Ready."
+TALK_MEMORY_EDITED = "They edited your notes about them, which now read:\n\n{memory}"
+TALK_ASKED = "Sent. Their answer will come as its own message."
+
+# In a conversation nothing says beforehand whether a message is a question.
+TALK_NOTHING_SAVED = """Nothing has been saved for this message. If it only asked something \
+and you have answered it, reply with just: ANSWERED. If there is something to save, call the \
+tool now. If you need a detail from them, call ask_user: they can't see a question written \
+here. If it can't be done with your tools, reply with one short sentence saying why."""
+
+CONDENSE = """This stretch of the conversation is finished. Write the notes you will start the \
+next one from. You won't see any of this again, only your notes, their last few messages, and \
+the records, which you can always look up.
+
+Two parts:
+About them: what will still help in a month. What their own words and names mean, what they \
+usually have and how much, their routines, how they like things done, and what they \
+corrected you on. Start from the notes you had: keep what still holds, put right what turned \
+out wrong, and drop what no longer matters.
+Still open: anything unfinished, or that they said they would come back to.
+
+- One short line for each thing, starting with "- ", ending with the message it came from, \
+like (#134). Keep the numbers your old notes had.
+- Only what they said or the records show. If you worked it out yourself, say "probably". \
+Something seen once is not a habit.
+- Leave out what was logged today: it is in the records.
+- Under 400 words. Reply with just the notes."""
+JUST_NOTES = "Reply with the notes themselves as text, and no tool calls."
+
 CHECKING = "Check before you finish."  # how the check starts (agent.runner looks for it)
 
 CHECK_SAVED = (

@@ -140,6 +140,11 @@ def open_tracker(job, ctx: ToolContext, raw_args: str) -> tuple[ToolResult, dict
     )
 
 
+LATE_NIGHT = (
+    'So for something that already happened, "20th 0000" or "1am on the 20th" is '
+    "the end of the evening of the 19th: give the 19th as the date"
+)
+
 # --- the prompt ---------------------------------------------------------------
 
 
@@ -157,7 +162,8 @@ def tracker_rules(tracker, job) -> str:
     return "\n".join(lines)
 
 
-def system(job) -> str:
+def system(job, *, talk: bool = False) -> str:
+    """The fixed part. `talk`: for one running conversation (agent.conversation)."""
     slugs = job.trackers
     closed = [t.slug for t in registry.enabled() if t.slug not in slugs]
     open_rules = "\n\n".join(tracker_rules(registry.get(s), job) for s in slugs if registry.get(s))
@@ -167,15 +173,15 @@ def system(job) -> str:
         others = f"Not open (call {OPEN} if part of the message needs one): {', '.join(closed)}."
     else:
         others = ""
+    if talk:
+        late = f"\n{LATE_NIGHT}." if days.start_hour() else ""
+        others = f"{others}\n\n{prompts.TALK_RULES}{late}".strip()
     return prompts.whole_system(mode=job.mode, rules=open_rules, others=others)
 
 
 def user(job, ctx: ToolContext, *, text: str, now_text: str, notes: str) -> str:
     if days.start_hour():
-        now_text += (
-            '. So for something that already happened, "20th 0000" or "1am on the 20th" is '
-            "the end of the evening of the 19th: give the 19th as the date"
-        )
+        now_text += f". {LATE_NIGHT}"
     contexts = []
     for slug in job.trackers:
         tracker = registry.get(slug)
@@ -204,7 +210,7 @@ def saved_lines(entry) -> list[str]:
     ]
 
 
-def _line(entry) -> str:
+def _line(entry, *, numbered: bool = False) -> str:
     when = timezone.localtime(entry.created_at)
     saved = "; ".join(saved_lines(entry))
     if len(saved) > MAX_SAVED_CHARS:
@@ -213,7 +219,8 @@ def _line(entry) -> str:
         waiting = entry.is_active or entry.status == "needs_input"
         saved = "nothing yet (not finished)" if waiting else "nothing"
     text = " ".join(entry.text.split())[:200]
-    return f"- {when:%a %d %b %H:%M}: “{text}” saved {saved}{_said(entry)}"
+    number = f"#{entry.pk}, " if numbered else ""
+    return f"- {number}{when:%a %d %b %H:%M}: “{text}” saved {saved}{_said(entry)}"
 
 
 def _said(entry) -> str:
@@ -283,14 +290,26 @@ def like_earlier(entry, text: str) -> bool:
     return any(_alike(wanted, _content(e.text)) and saved_lines(e) for e in _earlier(entry, since))
 
 
-def similar(entry, text: str) -> str:
+def last_ones(now) -> tuple[str, list[int]]:
+    """The last few messages before a moment, for the start of a conversation, and which
+    they were. One brigit is still working on comes in its own turn."""
+    from journal.models import Entry
+
+    since = now - timedelta(hours=RECENT_HOURS)
+    found = _earlier(Entry(created_at=now), since)[: MAX_RECENT * 2]
+    found = [e for e in found if not e.is_active][:MAX_RECENT]
+    lines = [_line(e, numbered=True) for e in reversed(found)]
+    return "\n".join(["Their last messages:", *lines]) if found else "", [e.pk for e in found]
+
+
+def similar(entry, text: str, skip=()) -> str:
     """Older messages about the same thing, so "bacon and lorne on a roll" is logged as it
-    was last time instead of being asked about again."""
+    was last time instead of being asked about again. `skip`: ones brigit has already."""
     wanted = _content(text)
     if not wanted:
         return ""
     recent_from = entry.created_at - timedelta(hours=RECENT_HOURS)
-    shown = set(_earlier(entry, recent_from).values_list("pk", flat=True)[:MAX_RECENT])
+    shown = set(skip) or set(_earlier(entry, recent_from).values_list("pk", flat=True)[:MAX_RECENT])
     found, seen = [], set()
     for old in _earlier(entry, entry.created_at - timedelta(days=SIMILAR_DAYS)):
         words = _content(old.text)

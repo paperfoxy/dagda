@@ -28,6 +28,11 @@ from urllib3.exceptions import HTTPError as Urllib3Error
 logger = logging.getLogger(__name__)
 
 
+# brigit reads about 12 tokens a second, so a whole conversation it has forgotten (after a
+# restart) can take the best part of an hour. Every other call only reads what is new.
+CONVERSATION_TIMEOUT_S = 90 * 60
+
+
 class LLMError(Exception):
     """The model or server returned something unusable. Not worth retrying blindly."""
 
@@ -276,9 +281,13 @@ class RecordingClient:
     def __init__(self, client: LLMClient, job) -> None:
         self.client = client
         self.job = job
+        self.earlier = 0  # messages that were in the conversation before this task
 
     def chat(self, messages, tools, *, thinking):
         request = {"messages": messages, "tools": tools, "thinking": thinking}
+        if self.earlier:  # the same rules, tools and messages every time: don't save them again
+            request |= {"messages": messages[self.earlier :], "earlier_messages": self.earlier}
+            request["tools"] = []
         return self._record(
             "chat", request, lambda: self.client.chat(messages, tools, thinking=thinking)
         )
@@ -366,4 +375,7 @@ def get_client() -> LLMClient:
     factory = getattr(settings, "DAGDA_LLM_CLIENT", "")
     if factory:
         return import_string(factory)()
-    return LlamaCppClient(settings.LLM_BASE_URL, settings.LLM_MODEL, settings.LLM_TIMEOUT_S)
+    timeout = settings.LLM_TIMEOUT_S
+    if settings.LLM_CONVERSATION:
+        timeout = max(timeout, CONVERSATION_TIMEOUT_S)
+    return LlamaCppClient(settings.LLM_BASE_URL, settings.LLM_MODEL, timeout)

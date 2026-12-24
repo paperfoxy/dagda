@@ -19,6 +19,7 @@ urlpatterns = [
     path("alerts/read/", views.alerts_read, name="alerts_read"),
     path("settings/", views.profile_settings, name="settings"),
     path("brigit/log/", views.export_log, name="export_log"),
+    path("brigit/memory/", notes_views.memory_edit, name="memory_edit"),
     path("brigit/notes/", notes_views.note_list, name="notes"),
     path("brigit/notes/<int:pk>/", notes_views.note_edit, name="note_edit"),
     path("brigit/notes/<int:pk>/forget/", notes_views.note_forget, name="note_forget"),

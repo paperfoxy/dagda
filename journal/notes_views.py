@@ -3,7 +3,10 @@ forget, or add by hand. See agent.notes."""
 
 from __future__ import annotations
 
+import re
+
 from django import forms
+from django.conf import settings
 from django.contrib import messages
 from django.db.models import Count, Max
 from django.http import HttpRequest, HttpResponse
@@ -13,7 +16,7 @@ from django.views.decorators.http import require_http_methods
 from agent import notes as notebook
 from agent.registry import registry
 from dagda.security import safe_next
-from journal.models import Note
+from journal.models import Entry, Memory, Note
 
 
 def _tracker_choices() -> list[tuple[str, str]]:
@@ -57,6 +60,51 @@ class NoteForm(forms.ModelForm):
         return data
 
 
+_FROM = re.compile(r"\s*\((#\d+(?:,? (?:and )?#\d+)*)\)\.?\s*$")
+MAX_VERSIONS = 30
+
+
+def _memory_lines(text: str) -> list[dict]:
+    """What brigit knows, line by line, with the entries each line came from."""
+    lines = []
+    for raw in filter(None, map(str.strip, text.splitlines())):
+        found = _FROM.search(raw)
+        words = raw[: found.start()] if found else raw
+        point = words.startswith(("- ", "* "))
+        if words.strip("#*: ").casefold() == "about them":  # the card's own heading says it
+            continue
+        lines.append(
+            {
+                "text": words[2:] if point else words.strip("#*: "),
+                "point": point,
+                "entries": [int(n) for n in re.findall(r"\d+", found.group(1))] if found else [],
+            }
+        )
+    numbers = [n for line in lines for n in line["entries"]]
+    known = set(Entry.objects.filter(pk__in=numbers).values_list("pk", flat=True))
+    for line in lines:
+        line["entries"] = [n for n in line["entries"] if n in known]
+    return lines
+
+
+@require_http_methods(["GET", "POST"])
+def memory_edit(request: HttpRequest) -> HttpResponse:
+    """What brigit knows from the conversation: edit it, or go back to an earlier version.
+    Saving always adds a version, so nothing is lost."""
+    now = Memory.objects.first()
+    if request.method == "POST":
+        text = "\n".join(s.rstrip() for s in request.POST.get("text", "").splitlines()).strip()
+        if text != (now.text.strip() if now else ""):
+            Memory.objects.create(text=text, source=Memory.Source.YOU)
+            messages.success(request, "Saved. brigit is told before your next entry.")
+        return redirect("notes")
+    versions = list(Memory.objects.all()[:MAX_VERSIONS])
+    wanted = request.GET.get("v", "")
+    shown = next((v for v in versions if str(v.pk) == wanted), now)
+    context = {"shown": shown, "now": now, "versions": versions}
+    return render(request, "journal/memory_edit.html", context)
+
+
 def _with_use(notes):
     return notes.annotate(uses=Count("used_by"), last_used=Max("used_by__created_at"))
 
@@ -76,10 +124,19 @@ def note_list(request: HttpRequest) -> HttpResponse:
         notes = notes.order_by("-created_at", "-id")
     elif sort == "used":
         notes = notes.order_by("-uses", "phrase")
+    memory = Memory.objects.first()
     return render(
         request,
         "journal/notes.html",
-        {"notes": list(notes), "form": form, "sort": sort, "count": Note.objects.count()},
+        {
+            "notes": list(notes),
+            "form": form,
+            "sort": sort,
+            "count": Note.objects.count(),
+            "memory": memory,
+            "memory_lines": _memory_lines(memory.text) if memory else [],
+            "show_memory": settings.LLM_CONVERSATION or memory is not None,
+        },
     )
 
 

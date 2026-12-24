@@ -1,0 +1,420 @@
+"""One running conversation with brigit (Ben, 24 Dec: "hold onto a single context window
+and only move to a new one when it needs condensed").
+
+With agent.whole each message starts from nothing but a few recent lines. Here every message
+joins the same conversation, so "the same again" and "no, the other one" have something to
+point at, and brigit (llama.cpp) only reads what is new. That only works while nothing
+already said changes: messages are added at the end and never edited, and every tracker's
+tools and rules are there from the start.
+
+What happens outside the conversation is told to it before the next message: an answer to a
+question, a record edited or undone by hand, new numbers from a tracker.
+
+Once a day, when the day is over and nothing is waiting, brigit condenses it: it writes what
+it knows about the person (Memory), and a new conversation starts from that and the last few
+messages. If the window fills up sooner, that happens sooner.
+
+Switched on by LLM_CONVERSATION. Everything about one message (its Job, undo, stop,
+questions) works as in agent.whole.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from datetime import timedelta
+
+from django.conf import settings
+from django.core.cache import cache
+from django.db import transaction
+from django.utils import timezone
+
+from agent import prompts, whole
+from agent.contract import ToolContext
+from agent.llm import Cancelled, LLMClient, LLMError, LLMUnavailable, ShuttingDown, stop_when
+from agent.registry import registry
+from dagda import days
+from journal.models import Clarification, Conversation, Entry, Job, Memory
+
+logger = logging.getLogger(__name__)
+
+QUIET = timedelta(minutes=10)  # nothing said for this long counts as idle
+CHARS_PER_TOKEN = 3.3  # measured on brigit's rules and tools, for when it gives no count
+MAX_MEMORY = 6000  # characters; brigit is asked for much less
+RETRY_KEY = "conversation:retry-later"
+RETRY_S = 600
+
+
+def on() -> bool:
+    return settings.LLM_CONVERSATION
+
+
+def current() -> Conversation | None:
+    return Conversation.objects.filter(ended_at=None).order_by("-pk").first()
+
+
+def memory() -> Memory | None:
+    """What brigit knows, as it stands (every earlier version is kept)."""
+    return Memory.objects.order_by("-pk").first()
+
+
+# --- starting one -------------------------------------------------------------
+
+
+def _stand_in() -> Job:
+    """The rules don't depend on a message: this fills in where one is expected."""
+    return Job(
+        entry=Entry(text=""),
+        kind=Job.Kind.TASK,
+        mode=Job.Mode.CHANGE,
+        trackers=[t.slug for t in registry.enabled()],
+    )
+
+
+def _fixed(job: Job) -> tuple[str, list[dict]]:
+    """The rules and tools, which stay the same for a whole conversation."""
+    from agent.runner import _task_tools
+
+    return whole.system(job, talk=True), _task_tools(job)
+
+
+def _facts(ctx: ToolContext, slugs) -> dict[str, str]:
+    trackers = [t for s in slugs if (t := registry.get(s))]
+    return {t.slug: text for t in trackers if (text := t.context(ctx))}
+
+
+def start(now=None) -> Conversation:
+    """A new conversation, opened with what brigit knows and the last few messages."""
+    now = now or timezone.now()
+    job = _stand_in()
+    system, tools = _fixed(job)
+    facts = _facts(ToolContext(now=timezone.localtime(now)), job.trackers)
+    known = memory()
+    parts = [
+        prompts.TALK_KNOWN.format(memory=known.text)
+        if known and known.text.strip()
+        else prompts.TALK_KNOWS_NOTHING
+    ]
+    last, shown = whole.last_ones(now)
+    if last:
+        parts.append(last)
+    parts += [f"{registry.get(slug).name} now:\n{text}" for slug, text in facts.items()]
+    parts.append(prompts.TALK_READY)
+    with transaction.atomic():
+        Conversation.objects.filter(ended_at=None).update(ended_at=now)
+        return Conversation.objects.create(
+            started_at=now,
+            last_at=now,
+            trackers=job.trackers,
+            tools=tools,
+            facts=facts,
+            told={str(pk): _saved(pk) for pk in shown},
+            memory=known,
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": "\n\n".join(parts)},
+                {"role": "assistant", "content": "Ready."},
+            ],
+        )
+
+
+def _changed_rules(conv: Conversation) -> bool:
+    """Whether Dagda was updated, or a tracker switched on or off, since it started."""
+    system, tools = _fixed(_stand_in())
+    # compared as stored: JSON has no tuples
+    return conv.messages[0]["content"] != system or conv.tools != json.loads(json.dumps(tools))
+
+
+def size(conv: Conversation) -> int:
+    """Tokens in it so far: brigit's own count, else worked out from its length."""
+    text = json.dumps([conv.messages, conv.tools], ensure_ascii=False)
+    return conv.tokens or round(len(text) / CHARS_PER_TOKEN)
+
+
+def _room() -> int:
+    """How big it may be when a message arrives: one message with several foods and a few
+    questions can add 6,000 tokens or more."""
+    limit = settings.LLM_CONTEXT_TOKENS
+    return limit - min(8000, limit // 5)
+
+
+def ready(client: LLMClient, now=None) -> Conversation:
+    """The conversation for the next message, moving to a new one first if it has to."""
+    conv = current()
+    if conv is None:
+        return start(now)
+    if _changed_rules(conv) or size(conv) > _room():
+        if not conv.turns:
+            return start(now)
+        return move_on(conv, client, now)
+    return conv
+
+
+# --- one message --------------------------------------------------------------
+
+
+def _line_changes(before: str, now: str) -> list[str]:
+    """What is different in a tracker's facts. A long list ("Most used foods: a; b; c") only
+    gives its new items, as it is mostly reordered."""
+    old_lines, new_lines = before.splitlines(), now.splitlines()
+    lists = {
+        line.split(": ", 1)[0]: line for line in old_lines if ": " in line and line.count("; ") > 2
+    }
+    out, kept = [], set()
+    for line in new_lines:
+        if line in old_lines:
+            continue
+        label = line.split(": ", 1)[0]
+        if label in lists and ": " in line:
+            kept.add(lists[label])
+            had = set(lists[label].split(": ", 1)[1].split("; "))
+            fresh = [i for i in line.split(": ", 1)[1].split("; ") if i not in had]
+            if fresh:
+                out.append(f"{label}, new or changed: {'; '.join(fresh)}")
+        else:
+            out.append(line)
+    # an event taken out of the calendar; not "Today so far: ...", which has a new line
+    labels = {line.split(": ", 1)[0] for line in new_lines}
+    for line in old_lines:
+        if line in new_lines or line in kept or line.split(": ", 1)[0] in labels:
+            continue
+        out.append(f"No longer there: {line}")
+    return out
+
+
+def _fact_changes(conv: Conversation, ctx: ToolContext) -> list[str]:
+    facts = _facts(ctx, conv.trackers)
+    out = []
+    for slug, text in facts.items():
+        if lines := _line_changes(conv.facts.get(slug, ""), text):
+            out.append(f"{registry.get(slug).name} now:\n" + "\n".join(lines))
+    conv.facts = facts
+    return out
+
+
+def _saved(pk: int) -> list[str]:
+    entry = Entry.objects.filter(pk=pk).first()
+    return whole.saved_lines(entry) if entry else []
+
+
+def _record_changes(conv: Conversation, but: int | None = None) -> list[str]:
+    """Records of earlier messages that were edited, undone or deleted by hand since."""
+    out = []
+    for key, before in conv.told.items():
+        now = _saved(int(key))
+        if now != before:
+            conv.told[key] = now
+            if int(key) != but:
+                out.append(f"- #{key} now has {'; '.join(now)}" if now else f"- #{key} has nothing")
+    return ["They changed these by hand since:", *out] if out else []
+
+
+def _memory_change(conv: Conversation) -> str:
+    known = memory()
+    if known is None or known.pk == conv.memory_id:
+        return ""
+    conv.memory = known
+    return prompts.TALK_MEMORY_EDITED.format(memory=known.text.strip() or "(nothing)")
+
+
+def _skipped(conv: Conversation) -> str:
+    """Questions they closed without an answer since the last message."""
+    closed = Clarification.objects.filter(
+        job__conversation=conv,
+        status=Clarification.Status.DISMISSED,
+        answered_at__gt=conv.last_at,
+    )
+    lines = [f"- #{q.job.entry_id}: {q.question}" for q in closed.select_related("job")]
+    return "\n".join(["They skipped these questions of yours:", *lines]) if lines else ""
+
+
+def _news(conv: Conversation, ctx: ToolContext, but: int | None = None) -> list[str]:
+    changes = "\n".join(_record_changes(conv, but))
+    news = (_memory_change(conv), changes, _skipped(conv), *_fact_changes(conv, ctx))
+    return [part for part in news if part]
+
+
+def turn(conv: Conversation, job: Job, ctx: ToolContext, *, text, now_text, notes) -> dict:
+    """One message as brigit gets it: what changed since the last, then their words."""
+    pk = job.entry_id
+    again = " (the same message read again: what it saved before was taken out)"
+    shown = {int(key) for key in conv.told}
+    parts = [
+        f"Message #{pk}{again if pk in shown else ''}, typed {now_text}",
+        *_news(conv, ctx, but=pk),
+        whole.similar(job.entry, text, skip=shown),
+        notes,
+        f"Exactly as typed:\n{text}",
+    ]
+    return {"role": "user", "content": "\n\n".join(p for p in parts if p)}
+
+
+def answer_turn(job: Job, answers: str) -> dict:
+    """The person's answers as a message of their own: others may have come in between, or
+    a new day may have started."""
+    when = timezone.localtime(job.entry.created_at)
+    about = (
+        f"Message #{job.entry_id} (“{job.entry.text.strip()[:300]}”, typed {when:%a %d %b %H:%M})"
+    )
+    saved = "; ".join(whole.saved_lines(job.entry)) or "nothing"
+    parts = [f"{about}. {answers}", f"Saved for it so far: {saved}.", "Carry on with that message."]
+    return {"role": "user", "content": "\n\n".join(parts)}
+
+
+class InConversation:
+    """The client a message's task talks through: it sends the conversation so far and then
+    the task's own messages, which join the conversation when the task pauses or ends."""
+
+    def __init__(self, client: LLMClient, conv: Conversation, job: Job, now=None) -> None:
+        self.client, self.conv, self.job, self.now = client, conv, job, now
+        self.moved = False
+
+    def chat(self, messages, tools, *, thinking):
+        try:
+            return self._send(messages, thinking)
+        except (LLMUnavailable, Cancelled, ShuttingDown):
+            raise
+        except LLMError as exc:
+            if self.moved or "context" not in str(exc).lower():
+                raise
+        # Full part way through a message: condense what came before it, and carry on.
+        self.moved = True
+        self.conv = move_on(self.conv, self.client, self.now)
+        self.job.conversation = self.conv
+        self.job.save(update_fields=["conversation", "updated_at"])
+        return self._send(messages, thinking)
+
+    def _send(self, messages, thinking):
+        earlier = self.conv.messages
+        reply = _chat(self.client, [*earlier, *messages], self.conv, len(earlier), thinking)
+        self.conv.tokens = _tokens(self.client)
+        return reply
+
+    def join(self) -> None:
+        """Add the task's messages to the conversation."""
+        messages = list(self.job.messages)
+        if not any(m.get("role") == "assistant" for m in messages):
+            return  # brigit never got to answer it
+        last = messages[-1]
+        if last.get("tool_calls"):
+            # Its question is out. The answer comes later as a message (answer_turn).
+            sent = json.dumps({"ok": True, "message": prompts.TALK_ASKED})
+            messages.append({"role": "tool", "tool_call_id": last["tool_calls"][-1]["id"]})
+            messages[-1]["content"] = sent
+        with transaction.atomic():
+            conv = Conversation.objects.select_for_update().get(pk=self.conv.pk)
+            conv.messages = [*conv.messages, *messages]
+            conv.told = {**self.conv.told, str(self.job.entry_id): []}
+            conv.told = {key: _saved(int(key)) for key in conv.told}
+            conv.facts, conv.memory = self.conv.facts, self.conv.memory
+            conv.tokens = self.conv.tokens
+            conv.turns += 1
+            conv.last_at = self.now or timezone.now()
+            conv.save()
+
+
+def _chat(client, messages, conv, earlier: int, thinking: bool):
+    """Send it, telling the call log how much of it was there before (it isn't saved again
+    with every call)."""
+    inner = client
+    while inner is not None:
+        if hasattr(inner, "earlier"):
+            inner.earlier = earlier
+        inner = getattr(inner, "client", None)
+    return client.chat(messages, conv.tools, thinking=thinking)
+
+
+def _tokens(client) -> int:
+    """How big the conversation is after the last call, by brigit's count (0 if unknown)."""
+    while hasattr(client, "client"):
+        client = client.client
+    usage = (getattr(client, "last_response", None) or {}).get("usage") or {}
+    return (usage.get("prompt_tokens") or 0) + (usage.get("completion_tokens") or 0)
+
+
+# --- condensing ---------------------------------------------------------------
+
+
+def condense(conv: Conversation, client: LLMClient) -> Memory:
+    """brigit's notes from this conversation. It has just read all of it, so asking at the
+    end costs little more than the writing."""
+    ask = {"role": "user", "content": f"{_memory_change(conv)}\n\n{prompts.CONDENSE}".strip()}
+    messages = [*conv.messages, ask]
+    for _attempt in range(2):
+        reply = _chat(client, messages, conv, len(conv.messages), False)
+        text = reply.content.strip()
+        if text and not reply.tool_calls:
+            if len(text) > MAX_MEMORY:
+                text = text[:MAX_MEMORY].rsplit("\n", 1)[0]
+            return Memory.objects.create(text=text, source=Memory.Source.BRIGIT)
+        messages = [*conv.messages, {**ask, "content": f"{ask['content']}\n\n{prompts.JUST_NOTES}"}]
+    raise LLMError("brigit wrote no notes.")
+
+
+def move_on(conv: Conversation, client: LLMClient, now=None) -> Conversation:
+    """Condense this conversation and start the next. When brigit can't write its notes, the
+    ones it had stay: the records themselves are never at risk."""
+    try:
+        condense(conv, client)
+    except (LLMUnavailable, Cancelled, ShuttingDown):
+        raise
+    except LLMError as exc:
+        logger.warning("Could not condense conversation %s: %s", conv.pk, exc)
+    return start(now)
+
+
+def warm_up(conv: Conversation, client: LLMClient) -> None:
+    """Have brigit read a new conversation now, so the next message doesn't wait for it."""
+    reply = _chat(client, conv.messages[:-1], conv, 0, False)
+    conv.warm = True
+    said = reply.content.strip()
+    if said and not reply.tool_calls:
+        conv.messages = [*conv.messages[:-1], {"role": "assistant", "content": said}]
+    conv.tokens = _tokens(client)
+    # only while nothing has joined it
+    Conversation.objects.filter(pk=conv.pk, turns=0).update(
+        messages=conv.messages, tokens=conv.tokens, warm=True
+    )
+
+
+def due(conv: Conversation, now) -> bool:
+    """Whether to condense it now: its day is over, or it is getting full."""
+    if not conv.turns or now - conv.last_at < QUIET:
+        return False
+    if days.day_of(conv.started_at) != days.day_of(now):
+        return True
+    # a few turns at least: with a small window even a new conversation is nearly full
+    return conv.turns >= 5 and size(conv) > _room() * 0.9
+
+
+def _waiting() -> bool:
+    """Something typed or answered is waiting for brigit."""
+    from journal import queue
+
+    return queue.ready_jobs().exists()
+
+
+def idle(client: LLMClient, now=None) -> bool:
+    """The worker has nothing to do: condense a finished day, then read the new start. It
+    lets go of brigit as soon as something is typed, and tries again later."""
+    now = now or timezone.now()
+    if not on() or cache.get(RETRY_KEY):
+        return False
+    conv = current()
+    if conv is None:
+        return False
+    try:
+        with stop_when(_waiting):
+            if due(conv, now):
+                condense(conv, client)
+                conv = start(now)
+            elif conv.warm or conv.turns:
+                return False
+            warm_up(conv, client)
+    except (Cancelled, ShuttingDown):
+        return True
+    except LLMError as exc:
+        logger.warning("Could not condense or read the conversation: %s", exc)
+        cache.set(RETRY_KEY, True, RETRY_S)
+        return False
+    return True

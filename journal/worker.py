@@ -12,6 +12,7 @@ from django.core.cache import cache
 from django.db import close_old_connections, connection
 from django.utils import timezone
 
+from agent import conversation
 from agent.llm import LLMClient, LLMUnavailable, ShuttingDown, get_client
 from agent.runner import run_job
 from alerts import core as alerts_core
@@ -98,7 +99,7 @@ def run_forever(
         target=_alerts_loop, args=(stop, stale_check_seconds), name="alerts", daemon=True
     )
     alert_thread.start()
-    last_stale_check = time.monotonic()
+    last_stale_check = last_idle = time.monotonic()
     while not stop.is_set():
         close_old_connections()
         if time.monotonic() - last_stale_check > stale_check_seconds:
@@ -113,6 +114,12 @@ def run_forever(
             logger.exception("Worker loop error")
             worked = False
             stop.wait(5)
+        if not worked and time.monotonic() - last_idle > stale_check_seconds:
+            last_idle = time.monotonic()
+            try:
+                conversation.idle(client)
+            except Exception:
+                logger.exception("Condensing the conversation failed")
         if not worked:
             stop.wait(poll_seconds)
     alert_thread.join(10)

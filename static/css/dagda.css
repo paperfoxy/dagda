@@ -3056,3 +3056,13 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .gl-wprog.is-behind .gl-wends span:nth-child(2) { color: var(--over); }
 .gl-wends { display: flex; justify-content: space-between; margin-top: 6px; opacity: .8; }
 .bd-page .gl-target { stroke: var(--bd-w); }
+
+/* What brigit knows: the notes it keeps from the conversation */
+.nt-memory { padding: 14px 16px; }
+.nt-memory p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.nt-memory p:last-child { margin-bottom: 0; }
+.nt-memory-keys { margin-top: 12px; }
+.nt-memory .is-point { padding-left: 1.1em; text-indent: -1.1em; }
+.nt-memory .is-point::before { content: "\2013"; display: inline-block; width: 1.1em; text-indent: 0; }
+.nt-memory .is-head { font-weight: 700; margin-top: 12px; }
+.nt-memory .is-head:first-child { margin-top: 0; }

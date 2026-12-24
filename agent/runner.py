@@ -16,8 +16,8 @@ from django.db.models import Q
 from django.utils import timezone
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
+from agent import conversation, prompts, whole
 from agent import notes as notebook
-from agent import prompts, whole
 from agent.amounts import told_before, typed_numbers
 from agent.contract import ToolContext, ToolResult
 from agent.dates import MONTHS, resolve_date
@@ -231,7 +231,7 @@ def entry_text(entry) -> str:
     return prompts.with_clarification(entry.text, answer) if answer else entry.text
 
 
-def _now_text(now) -> str:
+def _now_text(now, *, brief: bool = False) -> str:
     """The time the entry was typed: a task that runs later (after a question, or a
     re-run) still reads "this morning" from that moment."""
     local = timezone.localtime(now)
@@ -249,6 +249,8 @@ def _now_text(now) -> str:
             f'"Dinner at 7pm" was this evening, at 19:00 on {day:%A %d %B}: date "today" in a '
             f"tool. Only if they say yesterday is it {day - timedelta(days=1):%A %d %B}"
         )
+    if brief:  # the conversation's rules say it once
+        return text
     return text + (
         f". Days run {hour:02d}:00 to {hour:02d}:00: a time before {hour:02d}:00 belongs to "
         "the date of the evening before it"
@@ -364,7 +366,30 @@ def run_route(job: Job, client: LLMClient, now=None) -> str:
     return f"This is for {whole.names(slugs)}." if slugs else "Working out what it is about."
 
 
+_QUESTION = re.compile(
+    r"(?:how|what|when|where|which|who|why|did|do|does|am|is|are|was|were|have|has|can|could"
+    r"|should|show|tell|list)(?:['’]?s)?\b",
+    re.IGNORECASE,
+)
+
+
+def _straight_on(job: Job) -> str:
+    """In a running conversation every tracker is there already, so nothing is picked."""
+    Job.objects.create(
+        entry=job.entry,
+        kind=Job.Kind.TASK,
+        parent=job,
+        mode=Job.Mode.CHANGE,
+        instruction="Your whole message",
+        plan_ref=1,
+        status=Job.Status.QUEUED,
+    )
+    return "Part of the conversation."
+
+
 def run_analyse(job: Job, client: LLMClient, now=None) -> str:
+    if settings.LLM_CONVERSATION:
+        return _straight_on(job)
     if settings.LLM_WHOLE_MESSAGE:
         return run_route(job, client, now)
     now = now or timezone.now()
@@ -495,6 +520,8 @@ def _earlier_results(job: Job) -> str:
 
 def _slugs(job: Job) -> list[str]:
     """The trackers whose tools this task has."""
+    if job.conversation_id:
+        return list(job.conversation.trackers)
     return list(job.trackers) if job.is_whole else [job.tracker]
 
 
@@ -504,11 +531,12 @@ def _about(job: Job, named: str) -> str:
     if not job.is_whole:
         return job.tracker
     wanted = named.strip().casefold()
-    for slug in job.trackers:
+    slugs = _slugs(job)
+    for slug in slugs:
         tracker = registry.get(slug)
         if tracker is not None and wanted in (slug, tracker.name.casefold()):
             return slug
-    return job.trackers[0] if len(job.trackers) == 1 else ""
+    return slugs[0] if len(slugs) == 1 else ""
 
 
 DAY_CHECK = "Check the day"
@@ -577,6 +605,10 @@ def _run_tool(job: Job, ctx: ToolContext, name: str, raw_args: str) -> ToolResul
                         # Mark what this task added, so stopping it undoes only its part.
                         for tracker in registry.all():
                             tracker.claim_records(ctx.entry, job)
+                    if result.ok and tool.kind == "write" and job.conversation_id:
+                        if slug not in job.trackers:  # for the entry page: what it was about
+                            job.trackers = whole.in_order([*job.trackers, slug])
+                            job.save(update_fields=["trackers", "updated_at"])
             except ValueError as exc:
                 result = ToolResult(False, str(exc))
             except Exception as exc:  # a bug in a handler must not kill the job
@@ -719,6 +751,8 @@ def _remember(job: Job, ctx: ToolContext, tool_call) -> ToolResult:
 
 
 def _task_tools(job: Job) -> list[dict]:
+    if job.conversation_id:
+        return job.conversation.tools
     specs = [spec for slug in _slugs(job) for spec in registry.tool_specs(slug, job.mode)]
     if job.is_whole:
         specs.append(ask_user_spec(AskAboutArgs))
@@ -761,6 +795,8 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
     if tracker is None and not job.is_whole:
         raise JobFailed(f"Tracker {job.tracker!r} is not enabled.")
     ctx = ToolContext(now=timezone.localtime(now), entry=job.entry, job=job)
+    if job.conversation_id or (job.is_whole and conversation.on() and not job.messages):
+        return _run_in_conversation(job, client, ctx, now)
     if job.messages:
         # A retry after the LLM went away: carry on from the saved conversation so
         # tools that already ran are not run twice.
@@ -805,6 +841,48 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
         },
     ]
     return _task_loop(job, client, ctx, messages, [], 0)
+
+
+def _run_in_conversation(job: Job, client: LLMClient, ctx: ToolContext, now) -> str:
+    """A whole message as the next part of the running conversation (agent.conversation).
+    What brigit said joins it when the task pauses for a question or ends. A task that
+    stops half way (brigit is down, or it was cancelled) leaves nothing behind."""
+    conv = conversation.ready(client, now)
+    job.conversation = conv
+    if job.messages:  # an answer came, or brigit was away
+        messages = list(job.messages)
+    else:
+        text = entry_text(job.entry)
+        notes = notebook.find(text)
+        if notes:
+            job.entry.notes_used.add(*notes)
+        messages = [
+            conversation.turn(
+                conv,
+                job,
+                ctx,
+                text=text,
+                now_text=_now_text(job.entry.created_at or now, brief=True),
+                notes=notebook.block(notes, notebook.HEADER_TASK),
+            )
+        ]
+    job.messages = messages
+    job.save(update_fields=["conversation", "messages", "updated_at"])
+    successes = [
+        call.message
+        for call in job.tool_calls.filter(ok=True).exclude(tool__in=NOT_RECORDS).order_by("id")
+    ]
+    rounds_done = sum(1 for m in messages if m.get("role") == "assistant")
+    line = conversation.InConversation(client, conv, job, now)
+    try:
+        result = _task_loop(job, line, ctx, messages, successes, rounds_done)
+    except LLMUnavailable:
+        raise
+    except (JobFailed, NeedsInput, LLMError):
+        line.join()
+        raise
+    line.join()
+    return result
 
 
 def saved_anything(job: Job) -> bool:
@@ -910,7 +988,16 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
             job.save(update_fields=["messages", "updated_at"])
             if _must_save(job):
                 said = " ".join(reply.content.split())
-                nudge = {"role": "user", "content": prompts.NOTHING_SAVED}
+                talk = bool(job.conversation_id)
+                ask = prompts.TALK_NOTHING_SAVED if talk else prompts.NOTHING_SAVED
+                nudge = {"role": "user", "content": ask}
+                if talk and nudge in messages and said.upper().startswith("ANSWERED"):
+                    job.mode = Job.Mode.ASK  # it was a question, and this is its answer
+                    job.save(update_fields=["mode", "updated_at"])
+                    answer = (messages[messages.index(nudge) - 1].get("content") or "").strip()
+                    # Said plainly, in case it was something to log after all.
+                    asked = "?" in job.entry.text or _QUESTION.match(job.entry.text.strip())
+                    return answer if asked else f"{answer} (Nothing was saved.)".strip()
                 if nudge not in messages:
                     messages.append(nudge)
                     continue
@@ -954,7 +1041,7 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
             elif tool_call.name == ASK_USER:
                 tracker = registry.get(job.tracker)
                 fallback = tracker.fallback_for(job)[0] if tracker else prompts.ESTIMATE
-                if job.is_whole and not job.trackers:
+                if job.is_whole and not _slugs(job):
                     fallback = prompts.NOTHING_TO_LOG
                 result, sent = _ask_user(job, tool_call, fallback)
                 if sent:
