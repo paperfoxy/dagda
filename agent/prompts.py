@@ -109,6 +109,14 @@ NOTHING_SAVED = """Nothing has been saved yet. If the task can be done, call the
 If you need a detail from the person, call ask_user: they can't see a question written \
 here. If it can't be done with your tools, reply with one short sentence saying why."""
 
+# A question looked over and then written as a reply, which they never see.
+QUESTION_NOT_SENT = """That question was not sent: they only see one from ask_user. Call it \
+again if you still need the answer. If not, save what they said with what you know."""
+
+# Added to a refusal that comes back word for word.
+SAME_AGAIN = """ (Refused {n} times for the same reason, so the same call won't work. Change \
+what it names, or do it another way: save the parts that work on their own first.)"""
+
 # What brigit gets back the first time it asks something (Ben, 23 Dec: "I still want it
 # asking, just not dumb questions"). Calling ask_user again sends the question.
 SECOND_LOOK = """Not sent yet, so you can look it over. Would a friend who knows this \
@@ -234,7 +242,7 @@ friend who knows them well.
 
 How they write:
 - Names and abbreviations you don't know ("S&B pasta", "PHC") are usually their own, and \
-often in the records under that name.
+often in the records under that name. The same name does for a recipe made from it.
 - Typos and slang mean what they sound like ("bowl o soop" is a bowl of soup).
 - Messages connect to what you can see: their last messages, earlier messages like this one, \
 the records and the known meanings. "The snack 15 mins ago" is in their last messages. A \
@@ -284,7 +292,9 @@ different foods. You choose.
 - You can save the parts you are sure of before you ask, and offer answers from the records as \
 choices. A last button and a box for any answer are always there, so a question needn't \
 mention them.
-- Questions read best like a text to a friend, in their own words for things."""
+- Questions read best like a text to a friend, in their own words for things.
+- A plain name is a complete record: "a pint of cider" needs no brand, and where they ate only \
+matters if they say so. One answer often settles your other questions too."""
 
 WHOLE_ASK_RULES = """- This message is a question: you can only look things up. Answer from \
 what the tools return, and say so if the data is not there.

@@ -115,7 +115,9 @@ def _amount_ml(ctx: ToolContext, args: LogDrinkArgs) -> tuple[int | None, str]:
                 "they drank, in ml."
             )
         return container.ml * args.count, ""
-    return None, "Give a container or an amount. If neither is known, call ask_user."
+    if args.kind == Drink.Kind.TEA and services.find_container("mug"):
+        return None, 'No container was sent. Tea with no size said is their usual: container "mug".'
+    return None, "No container or amount was sent. If they named neither, call ask_user."
 
 
 def _log(ctx: ToolContext, args: LogDrinkArgs, source: str = Drink.Source.TYPED) -> ToolResult:
@@ -182,7 +184,7 @@ def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
 class WaterTracker(Tracker):
     slug = "water"
     name = "Water"
-    version = "0.6.1"
+    version = "0.6.2"
     note_amounts = True
     icon = "drop"
     dashboard_order = 45

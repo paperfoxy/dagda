@@ -11,6 +11,7 @@ brigit asks something, it gets the answer the person gave the first time.
 
 from __future__ import annotations
 
+import json
 import re
 import time
 from dataclasses import dataclass, field
@@ -44,7 +45,8 @@ class Outcome:
     seconds: float = 0
     calls: int = 0
     trackers: str = ""
-    refused: list[str] = field(default_factory=list)  # what the tools sent back
+    refused: list[str] = field(default_factory=list)  # what was sent and what came back
+    did: list[str] = field(default_factory=list)  # changes that aren't records (a recipe)
     steps: list[str] = field(default_factory=list)  # what each call cost (call_line)
 
 
@@ -94,7 +96,18 @@ def outcome(entry: Entry, answers: bool = True) -> Outcome:
             dict.fromkeys(s for j in jobs if j.kind == "task" for s in (j.trackers or [j.tracker]))
         ),
         steps=[call_line(c) for c in calls],
-        refused=[f"{t.tool}: {t.message}" for j in jobs for t in j.tool_calls.all() if not t.ok],
+        refused=[
+            f"{t.tool}: {t.message[:300]} Sent: {json.dumps(t.arguments, ensure_ascii=False)}"
+            for j in jobs
+            for t in j.tool_calls.all()
+            if not t.ok
+        ],
+        did=[
+            t.message
+            for j in jobs
+            for t in j.tool_calls.all()
+            if t.ok and t.tool in ("save_recipe", "save_food")
+        ],
     )
 
 
@@ -180,7 +193,8 @@ def check_brigit(client: LLMClient) -> str:
 def _outcome_lines(name: str, o: Outcome) -> list[str]:
     minutes, seconds = divmod(round(o.seconds), 60)
     lines = [f"**{name}**: {o.status}, {o.calls} brigit calls, {minutes} min {seconds:02d} s", ""]
-    lines += [f"- Saved in {line}" for line in o.saved] or ["- Saved nothing"]
+    lines += [f"- Saved in {line}" for line in o.saved] or ["- No records"]
+    lines += [f"- {' '.join(line.split())[:300]}" for line in o.did]
     for question, answer in o.questions:
         lines.append(f"- Asked: {' '.join(question.split())}")
         lines.append(f"  - Answered: {' '.join(answer.split()) or '(nothing)'}")
@@ -188,7 +202,7 @@ def _outcome_lines(name: str, o: Outcome) -> list[str]:
         lines.append(f"- Said: {' '.join(o.result.split())[:600]}")
     if o.trackers:
         lines.append(f"- Trackers: {o.trackers}")
-    lines += [f"- Refused: {' '.join(line.split())[:300]}" for line in o.refused]
+    lines += [f"- Refused: {' '.join(line.split())[:900]}" for line in o.refused]
     if o.steps:
         lines.append("- brigit's calls:")
         lines += [f"  {n}. {step}" for n, step in enumerate(o.steps, 1)]
@@ -213,7 +227,7 @@ def totals(rows: list[list[tuple[str, Outcome]]]) -> str:
         got = [row[n][1] for row in rows]
         lines.append(
             f"- **{name}**: {sum(len(o.questions) for o in got)} questions, "
-            f"{sum(not o.saved for o in got)} entries saved nothing, "
+            f"{sum(not (o.saved or o.did) for o in got)} entries saved nothing, "
             f"{sum(o.seconds for o in got) / 60:.0f} min of brigit's time"
         )
     return "\n".join(lines) + "\n"

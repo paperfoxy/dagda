@@ -150,6 +150,14 @@ def _water_pct(args: _Extras, weight_kg: float) -> None:
         if args.water_kg >= weight_kg:
             raise ValueError("water_kg is more than the whole weight. Is it a percentage?")
         args.water_pct = round(args.water_kg / weight_kg * 100, 1)
+    elif args.water_pct is not None:
+        fat = args.fat_pct or (args.fat_kg or 0) / weight_kg * 100
+        # Fat holds almost no water, and the rest of the body is about 73% water.
+        if fat and args.water_pct > 0.9 * (100 - fat):
+            raise ValueError(
+                f"{args.water_pct:g}% water can't be right with {fat:.0f}% fat. A number listed "
+                "with others in kg is kg: send it as water_kg."
+            )
 
 
 def _refuse(name: str) -> ToolResult:
@@ -267,7 +275,7 @@ def _update_weigh_in(ctx: ToolContext, args: UpdateWeighInArgs) -> ToolResult:
 class WeightTracker(Tracker):
     slug = "weight"
     name = "Weight"
-    version = "0.8.1"
+    version = "0.8.2"
     icon = "scales"
     dashboard_order = 40
     description = (

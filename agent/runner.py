@@ -18,8 +18,9 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from agent import notes as notebook
 from agent import prompts, whole
-from agent.amounts import typed_numbers
+from agent.amounts import told_before, typed_numbers
 from agent.contract import ToolContext, ToolResult
+from agent.dates import MONTHS, resolve_date
 from agent.llm import (
     Cancelled,
     CancelWatch,
@@ -245,8 +246,8 @@ def _now_text(now) -> str:
         return (
             f"{text}. It is still the night of {day:%A %d %B}: days run {hour:02d}:00 to "
             f"{hour:02d}:00, so today is still {day:%A %d %B %Y}, for them and for your tools. "
-            f'Something that has happened "at 7pm" was at 19:00 on {day:%A %d %B}, this '
-            f"evening. Yesterday was {day - timedelta(days=1):%A %d %B}"
+            f'"Dinner at 7pm" was this evening, at 19:00 on {day:%A %d %B}: date "today" in a '
+            f"tool. Only if they say yesterday is it {day - timedelta(days=1):%A %d %B}"
         )
     return text + (
         f". Days run {hour:02d}:00 to {hour:02d}:00: a time before {hour:02d}:00 belongs to "
@@ -510,6 +511,41 @@ def _about(job: Job, named: str) -> str:
     return job.trackers[0] if len(job.trackers) == 1 else ""
 
 
+DAY_CHECK = "Check the day"
+
+# Words that point to an earlier day: then a date before today is what they said.
+_EARLIER_DAY = re.compile(
+    r"\b(?:yesterday|ago|(?:mon|tues|wednes|thurs|fri|satur|sun)day|mon|tues?|weds?"
+    r"|thurs?|fri|sat|sun|\d{1,2}(?:st|nd|rd|th)|\d{1,2}/\d{1,2}|\d{4}-\d{2}-\d{2}"
+    rf"|\d{{1,2}} (?:{'|'.join(m for name in MONTHS for m in (name, name[:3]))}))\b",
+    re.IGNORECASE,
+)
+
+
+def _wrong_evening(ctx: ToolContext, tool, args: BaseModel) -> str:
+    """Why a date looks a day early ("" if it doesn't). Typed at 00:54, "dinner at half 6"
+    was this evening, but brigit thinks in calendar days and says "yesterday", which is the
+    evening before that (entries 69, 114 and 134). Said once: it may know better."""
+    if tool.kind != "write" or ctx.entry is None or not getattr(args, "date", None):
+        return ""
+    typed = ctx.entered_at
+    if ctx.today == typed.date() or told_before(ctx, DAY_CHECK):
+        return ""
+    try:
+        day = resolve_date(args.date, ctx.today)
+    except ValueError:
+        return ""  # the tool explains this better
+    answers = ctx.job.clarifications.filter(status="answered") if ctx.job else []
+    said = " ".join([entry_text(ctx.entry), *(a.answer for a in answers)])
+    if day != ctx.today - timedelta(days=1) or _EARLIER_DAY.search(said):
+        return ""
+    return (
+        f"{DAY_CHECK}: this is for {day:%A %d %B}. They typed it at {typed:%H:%M}, when for "
+        f'them it was still {ctx.today:%A %d %B}, so this evening is date "today". Call the '
+        "tool again with the day you mean."
+    )
+
+
 def _run_tool(job: Job, ctx: ToolContext, name: str, raw_args: str) -> ToolResult:
     started = time.monotonic()
     slug = registry.owner(name, _slugs(job))
@@ -533,7 +569,8 @@ def _run_tool(job: Job, ctx: ToolContext, name: str, raw_args: str) -> ToolResul
         else:
             try:
                 with transaction.atomic():
-                    result = tool.handler(ctx, args)
+                    doubt = _wrong_evening(ctx, tool, args)
+                    result = ToolResult(False, doubt) if doubt else tool.handler(ctx, args)
                     if not result.ok:
                         transaction.set_rollback(True)
                     elif ctx.entry is not None:
@@ -833,6 +870,26 @@ def _said_before_check(messages: list[dict], said: str) -> str:
     return ""  # it fixed something first: what the tools said is the better account
 
 
+MAX_SAME = 5  # the same refusal this many times running: more rounds won't help
+
+
+def _same_again(job: Job) -> int:
+    """How many times running the last tool call was refused in the same words."""
+    last, count = None, 0
+    for call in job.tool_calls.order_by("-id")[: MAX_SAME + 1]:
+        if call.ok or (last and (call.tool, call.message) != last):
+            break
+        last = (call.tool, call.message)
+        count += 1
+    return count
+
+
+def _unsent_question(job: Job) -> bool:
+    """Whether brigit's last step was a question it was asked to look over and never sent."""
+    last = job.tool_calls.order_by("-id").first()
+    return last is not None and last.tool == ASK_USER and last.message.startswith(LOOKED)
+
+
 def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
     last_error = ""
     max_rounds = whole.MAX_ROUNDS if job.is_whole else MAX_TASK_ROUNDS
@@ -853,6 +910,18 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
                 if said and job.is_whole and answered(job):
                     return said  # they were asked, so ending with nothing saved is no surprise
                 raise JobFailed(f"Nothing was logged. brigit said: {said or '(nothing)'}")
+            unsent = {"role": "user", "content": prompts.QUESTION_NOT_SENT}
+            if (
+                job.is_whole
+                and job.mode == Job.Mode.CHANGE
+                and messages[-2] != unsent
+                and _unsent_question(job)
+                and ("?" in reply.content or not whole.saved_lines(job.entry))
+            ):
+                # It wrote its question as a reply, where they can't answer it. With only
+                # the food's nutrition saved this ended as "done" (entry 126).
+                messages.append(unsent)
+                continue
             if _needs_check(job, messages):
                 check = whole.check(job, entry_text(job.entry))
                 messages.append({"role": "user", "content": check})
@@ -862,6 +931,7 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
                 raise JobFailed("The model finished without doing anything.")
             return summary
         asked = None
+        stuck = False
         for n, tool_call in enumerate(reply.tool_calls):
             if asked is not None:
                 # Calls after a question are dropped unrun: the answer must be the last
@@ -889,6 +959,13 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
                     successes.append(result.message)
             if not result.ok:
                 last_error = result.message
+                same = _same_again(job)
+                stuck = same >= MAX_SAME
+                if same > 1:
+                    # Told "give grams", brigit sent the same call 16 times (entry 6).
+                    result = replace(
+                        result, message=result.message + prompts.SAME_AGAIN.format(n=same)
+                    )
             messages.append(
                 {
                     "role": "tool",
@@ -900,12 +977,15 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
         job.save(update_fields=["messages", "updated_at"])
         if asked is not None:
             raise NeedsInput(asked)
+        if stuck:
+            break
 
     if successes and not _must_save(job):
-        unsure = f" Stopped after {max_rounds} rounds, so part of the message may be missing."
+        unsure = " Stopped before the end, so part of the message may be missing."
         return "; ".join(successes) + (unsure if job.is_whole else "")
     detail = f" Last error: {last_error}" if last_error else ""
-    raise JobFailed(f"No result after {max_rounds} rounds.{detail}")
+    rounds = sum(1 for m in messages if m.get("role") == "assistant")
+    raise JobFailed(f"No result after {rounds} rounds.{detail}")
 
 
 # --- dispatch -----------------------------------------------------------------

@@ -270,6 +270,19 @@ def _content(text: str) -> set[str]:
     return {w for w in words if w not in _COMMON}
 
 
+def _alike(wanted: set[str], words: set[str]) -> bool:
+    """Whether most of both messages is the same."""
+    return bool(wanted and words) and len(wanted & words) / len(wanted | words) >= 0.6
+
+
+def like_earlier(entry, text: str) -> bool:
+    """Whether they logged the same thing before, however recently, so its amounts are in
+    what brigit was shown: yesterday's roll came with its ketchup (entry 81)."""
+    wanted = _content(text)
+    since = entry.created_at - timedelta(days=SIMILAR_DAYS)
+    return any(_alike(wanted, _content(e.text)) and saved_lines(e) for e in _earlier(entry, since))
+
+
 def similar(entry, text: str) -> str:
     """Older messages about the same thing, so "bacon and lorne on a roll" is logged as it
     was last time instead of being asked about again."""
@@ -282,10 +295,7 @@ def similar(entry, text: str) -> str:
     for old in _earlier(entry, entry.created_at - timedelta(days=SIMILAR_DAYS)):
         words = _content(old.text)
         key = frozenset(words)
-        if old.pk in shown or key in seen or not words:
-            continue
-        # most of both messages is the same
-        if len(wanted & words) / len(wanted | words) < 0.6:
+        if old.pk in shown or key in seen or not _alike(wanted, words):
             continue
         seen.add(key)
         if saved_lines(old):

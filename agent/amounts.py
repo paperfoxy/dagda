@@ -82,7 +82,13 @@ def _said_before(ctx: ToolContext) -> bool:
     if tracker is None or not tracker.note_amounts:
         return False
     text = _entry_text(ctx)
-    return bool(_POINTS_BACK.search(text) or whole.similar(ctx.entry, text))
+    return bool(_POINTS_BACK.search(text) or whole.like_earlier(ctx.entry, text))
+
+
+def told_before(ctx: ToolContext, start: str) -> bool:
+    """Whether this task was already sent back with a message that starts like this, so a
+    doubt is raised once and brigit then decides."""
+    return ctx.job is not None and ctx.job.tool_calls.filter(message__startswith=start).exists()
 
 
 def _is(answer: str, choice: str) -> bool:

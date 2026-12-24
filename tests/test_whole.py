@@ -505,4 +505,165 @@ def test_after_midnight_it_is_told_which_evening_7pm_was():
     at = timezone.make_aware(datetime(2026, 12, 23, 0, 45))
     text = _now_text(at)
     assert "today is still Tuesday 22 December 2026" in text
-    assert "19:00 on Tuesday 22 December" in text and "Yesterday was Monday 21 December" in text
+    assert "19:00 on Tuesday 22 December" in text and "yesterday is it Monday 21 December" in text
+
+
+# --- what the overnight replay of 23 December got wrong ------------------------
+
+
+def at_night(entry, day=18, hour=1, minute=10):
+    from datetime import datetime
+
+    from django.utils import timezone
+
+    entry.created_at = timezone.make_aware(datetime(2026, 12, day, hour, minute))
+    entry.save(update_fields=["created_at"])
+
+
+def run_at(enqueue, text, *replies, **when):
+    entry = enqueue(text)
+    at_night(entry, **when)
+    client = ScriptedLLM(list(replies))
+    drain(client)
+    entry.refresh_from_db()
+    return entry, client
+
+
+def cider(**more):
+    new = {"basis": "100g", "kcal": 43, "protein_g": 0, "carbs_g": 4, "fat_g": 0}
+    return use(
+        "log_meal", meal="snack", items=[{"food": "cider", "grams": 1704, "new_food": new}], **more
+    )
+
+
+def test_yesterday_after_midnight_is_questioned_once(enqueue):
+    """Entry 114, typed at 01:10 on Friday, went on Wednesday."""
+    entry, _ = run_at(
+        enqueue, "snack, three pints of cider", route("meals"), cider(date="yesterday"),
+        cider(date="today"), "Logged.", "OK",
+    )  # fmt: skip
+    assert Meal.objects.get().date.isoformat() == "2026-12-17"
+    refused = entry.jobs.get(kind="task").tool_calls.filter(ok=False).get()
+    assert refused.message.startswith("Check the day") and "Thursday 17 December" in refused.message
+
+
+def test_it_may_still_mean_the_day_before(enqueue):
+    twice = [cider(date="yesterday"), cider(date="yesterday")]
+    run_at(enqueue, "three pints of cider", route("meals"), *twice, "Logged.", "OK")
+    assert Meal.objects.get().date.isoformat() == "2026-12-16"
+
+
+@pytest.mark.parametrize("words", ["yesterday three pints of cider", "wed 3 pints of cider"])
+def test_an_earlier_day_they_named_is_not_questioned(enqueue, words):
+    entry, _ = run_at(
+        enqueue, words, route("meals"), cider(date="2026-12-16"), "Logged.", "OK"
+    )  # fmt: skip
+    assert not entry.jobs.get(kind="task").tool_calls.filter(ok=False).exists()
+
+
+def test_fried_is_not_a_friday(enqueue):
+    from agent.runner import _EARLIER_DAY
+
+    assert not _EARLIER_DAY.search("3 korean fried chicken, satay, sunflower seeds, 2 marshmallows")
+    assert _EARLIER_DAY.search("fri: chips") and _EARLIER_DAY.search("dinner 21 dec")
+
+
+def test_food_sent_without_a_weight_is_named_with_an_example(enqueue):
+    """Entry 6: told only to "give grams", brigit sent the same call 16 times."""
+    new = {"basis": "100g", "kcal": 30, "protein_g": 3, "carbs_g": 4, "fat_g": 0}
+    bare = use(
+        "log_meal", meal="dinner",
+        items=[{"food": "broccoli", "new_food": new}, {"food": "leek", "new_food": new}],
+    )  # fmt: skip
+    entry, _ = run(enqueue, "80g broccoli, 50g leek", route("meals"), *[bare] * 9)
+    calls = entry.jobs.get(kind="task").tool_calls.all()
+    assert "broccoli, leek" in calls[0].message and '"grams": <' in calls[0].message
+    assert len(calls) == 5  # then it stops, rather than use every round
+    assert entry.status == "failed"
+
+
+def test_the_same_refusal_again_says_so(enqueue):
+    ask = use("open_tracker", tracker="nope")
+    entry, client = run(enqueue, "300g soup", route("meals"), ask, ask, meal(), "Logged.", "OK")
+    told = [m["content"] for m in client.calls[-1]["messages"] if m.get("role") == "tool"]
+    assert "Refused 2 times" not in told[0] and "Refused 2 times" in told[1]
+    assert entry.status == "done"
+
+
+def test_a_question_written_as_a_reply_is_sent_back(enqueue, settings):
+    """Entry 126 ended as done with only the food's nutrition saved."""
+    settings.LLM_SECOND_LOOK = True
+    new = {"basis": "serving", "kcal": 150, "protein_g": 20, "carbs_g": 10, "fat_g": 2}
+    save = use("save_food", name="yogurt pouch", nutrition=new)
+    ask = use("ask_user", question="How many pouches?", tracker="meals")
+    entry, client = run(
+        enqueue, "yogurt pouch", route("meals"), save, ask, "I need to know how many.",
+        use("log_meal", meal="snack", items=[{"food": "yogurt pouch", "servings": 1}]), "Logged.",
+    )  # fmt: skip
+    assert Meal.objects.count() == 1 and entry.status == "done"
+
+
+def test_the_same_breakfast_two_days_running_keeps_its_ketchup(enqueue):
+    """Entry 81: the last day and a half of messages didn't count as earlier ones."""
+    run(enqueue, "roll with 300g soup", route("meals"), meal(), "Logged.", "OK")
+    entry, _ = run(enqueue, "soup with a roll", route("meals"), meal(), "Logged.")
+    assert not entry.jobs.get(kind="task").tool_calls.filter(ok=False).exists()
+
+
+def test_a_label_that_gives_the_weight_takes_grams():
+    from trackers.meals import services
+
+    values = services.FoodValues(
+        basis="serving", kcal=17, protein_g=0, carbs_g=4, fat_g=0,
+        serving_label="1 tablespoon (15g)",
+    )  # fmt: skip
+    ketchup, _ = services.save_food("ketchup", values, estimate=True)
+    assert services._pick_amount(ketchup, 30, None) == (None, 2)
+
+
+def test_a_day_at_the_forge_is_not_a_walk(enqueue):
+    from trackers.activity.models import Activity
+
+    def went(kind):
+        return use("log_activity", kind=kind, start_time="11:00", duration_minutes=450)
+
+    text = "log in out and about: forge 1100 to 1830"
+    run_at(
+        enqueue, text, route("activity"), went("walk"), went("forge"), "Logged.", "OK", hour=20
+    )  # fmt: skip
+    activity = Activity.objects.get()
+    assert activity.kind == "forge" and activity.distance_m is None
+
+
+def test_tea_with_no_size_is_pointed_to_the_mug(enqueue):
+    from trackers.water.models import Container, Drink
+
+    Container.objects.update_or_create(name="mug", defaults={"ml": 320})
+    entry, _ = run(
+        enqueue, "oolong tea", route("water"), use("log_drink", kind="tea"),
+        use("log_drink", kind="tea", container="mug"), "Logged.",
+    )  # fmt: skip
+    assert Drink.objects.get().ml == 320
+    assert '"mug"' in entry.jobs.get(kind="task").tool_calls.filter(ok=False).get().message
+
+
+def test_impossible_body_water_is_kg(enqueue):
+    from trackers.weight.models import WeighIn
+
+    text = "weigh in. 127.8kg, 52.82kg f, 37.13kg m, 55.77 w"
+    sent = {"weight": 127.8, "fat_kg": 52.82, "muscle_kg": 37.13}
+    run(
+        enqueue, text, route("weight"), use("log_weigh_in", **sent, water_pct=55.77),
+        use("log_weigh_in", **sent, water_kg=55.77), "Logged.", "OK",
+    )  # fmt: skip
+    assert WeighIn.objects.get().water_pct == 43.6
+
+
+def test_a_blank_dish_means_on_its_own(enqueue):
+    from trackers.meals import services
+
+    run(enqueue, "300g soup", route("meals"), meal(), "Logged.", "OK")
+    saved = Meal.objects.get()
+    with pytest.raises(ValueError, match="leave dish out"):
+        services._item(saved, "Soup", "Lunch bowl")
+    assert services._item(saved, "Soup", "").food.name == "Soup"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, time, timedelta
 
@@ -130,6 +131,9 @@ def _resolve_food(item: ItemData) -> Food:
     return food
 
 
+_LABEL_GRAMS = re.compile(r"\b(\d+(?:\.\d+)?)\s*(?:g|grams?)\b", re.IGNORECASE)
+
+
 def _pick_amount(food: Food, grams, servings) -> tuple[float | None, float | None]:
     """Settle an item's amount, forgiving the easy mistakes: no amount means one
     serving, and both amounts keep the one that suits how the food is measured."""
@@ -140,6 +144,11 @@ def _pick_amount(food: Food, grams, servings) -> tuple[float | None, float | Non
             servings = None
     if grams is None and servings is None:
         servings = 1.0
+    if grams is not None and food.basis == Food.Basis.PER_SERVING and not food.serving_grams:
+        # "1 tablespoon (15g)" says what a serving weighs
+        weight = _LABEL_GRAMS.search(food.serving_label or "")
+        if weight and float(weight[1]):
+            grams, servings = None, round(grams / float(weight[1]), 2)
     amount = grams if grams is not None else servings
     if amount <= 0:
         raise ValueError(f"The amount of {food.name} must be more than 0.")
@@ -150,12 +159,32 @@ def _pick_amount(food: Food, grams, servings) -> tuple[float | None, float | Non
 def _resolve_items(items: list[ItemData]) -> list[tuple[Food, float | None, float | None]]:
     """Resolve every item. The first problem stops it, so the model fixes one
     thing per round rather than juggling several at once."""
-    resolved = []
+    resolved, missing = [], []
     for item in items:
         food = _resolve_food(item)
+        weighed = food.basis == Food.Basis.PER_100G and not food.serving_grams
+        if weighed and item.grams is None:
+            missing.append((food, item.servings))
+            continue
         grams, servings = _pick_amount(food, item.grams, item.servings)
         resolved.append((food, grams, servings))
+    if missing:
+        raise ValueError(_no_grams(missing))
     return resolved
+
+
+def _no_grams(missing: list[tuple[Food, float | None]]) -> str:
+    """What to send for foods that came without a weight. Just "give grams" wasn't enough:
+    brigit thought it had, and sent the same call again (entries 6 and 101)."""
+    food, servings = missing[0]
+    names = ", ".join(food.name for food, _ in missing)
+    sent = f"servings {servings:g}" if servings else "no amount"
+    example = f'{{"food": "{food.name}", "grams": <weight in g>}}'
+    return (
+        f"These items came with no grams: {names}. {food.name} had {sent}, but it is saved per "
+        f"100 g with no serving weight, so its item needs its own weight: {example}. If it is "
+        'counted, not weighed (a pouch, a slice), save_food it with basis "serving" instead.'
+    )
 
 
 # When each main meal is usually eaten: [start, end) in hours. Outside these a
@@ -674,8 +703,18 @@ def recent_amounts(today: date, food: str, *, days: int = 90, limit: int = 3) ->
 def _item(meal: Meal, food_name: str, dish: str | None = None) -> MealItem:
     key = normalise_name(food_name)
     items = list(meal.items.filter(food__key=key).select_related("dish", "food"))
-    if dish is not None:
+    if dish is not None and not dish.strip():
+        items = [i for i in items if i.dish is None]  # "" is on its own
+        dish = None
+    elif dish is not None:
         dish_key = normalise_name(dish)
+        elsewhere = [i for i in items if not (i.dish and i.dish.key == dish_key)]
+        if items and len(elsewhere) == len(items):
+            place = elsewhere[0].dish.name if elsewhere[0].dish else ""
+            raise ValueError(
+                f"{items[0].food.name} is in that meal, but not in a dish called {dish}: "
+                + (f"it is in {place}." if place else "it is on its own, so leave dish out.")
+            )
         items = [i for i in items if i.dish and i.dish.key == dish_key]
     if not items:
         names = ", ".join(i.food.name for i in meal.items.select_related("food"))
