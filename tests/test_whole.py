@@ -667,3 +667,81 @@ def test_a_blank_dish_means_on_its_own(enqueue):
     with pytest.raises(ValueError, match="leave dish out"):
         services._item(saved, "Soup", "Lunch bowl")
     assert services._item(saved, "Soup", "").food.name == "Soup"
+
+
+# --- the second replay, 24 December --------------------------------------------
+
+
+def test_forge_gets_its_length_from_the_times_and_no_distance(enqueue):
+    from trackers.activity.models import Activity
+
+    def went(**more):
+        return use("log_activity", kind="out and about", start_time="11:00", notes="forge", **more)
+
+    text = "log in out and about: forge 1100 to 1830"
+    entry, _ = run_at(
+        enqueue, text, route("activity"), went(), went(), went(end_time="18:30"), "Logged.", "OK",
+        hour=20,
+    )  # fmt: skip
+    activity = Activity.objects.get()
+    assert activity.duration_s == 450 * 60 and activity.distance_m is None
+    told = entry.jobs.get(kind="task").tool_calls.filter(ok=False).last().message
+    assert "start_time and end_time" in told
+
+
+def test_a_walk_still_gets_its_distance(enqueue):
+    from trackers.activity.models import Activity
+
+    walk = use("log_activity", kind="walk", duration_minutes=60)
+    run(enqueue, "walked for 60 min", route("activity"), walk, "Logged.", "OK")
+    assert Activity.objects.get().distance_estimated
+
+
+def test_two_sausages_are_not_saved_as_one(enqueue):
+    new = {"basis": "serving", "kcal": 238, "protein_g": 18, "carbs_g": 1, "fat_g": 23}
+    new["serving_label"] = "1 sausage"
+    bare = use("log_meal", meal="dinner", items=[{"food": "Sausage", "new_food": new}])
+    both = [{"food": "Sausage", "new_food": new, "servings": 2}]
+    text = "dinner: 80g broccoli, 2 pork sausages"
+    entry, _ = run(
+        enqueue, text, route("meals"), bare, use("log_meal", meal="dinner", items=both),
+        "Logged.", "OK",
+    )  # fmt: skip
+    assert Meal.objects.get().items.get().servings == 2
+    assert "they typed 2" in entry.jobs.get(kind="task").tool_calls.filter(ok=False).get().message
+
+
+def test_a_meal_is_copied_exactly_into_a_recipe(enqueue):
+    from trackers.meals import services
+    from trackers.meals.models import Food
+
+    dry = services.FoodValues(
+        basis="100g", kcal=371, protein_g=13, carbs_g=74, fat_g=2, raw=True
+    )  # fmt: skip
+    services.save_food("pasta (dry)", dry, estimate=True)
+    items = [{"food": "pasta (dry)", "grams": 108, "cooked_grams": 270, "dish": "S&B pasta"}]
+    run(
+        enqueue, "108g dry pasta", route("meals"), use("log_meal", meal="dinner", items=items),
+        "Logged.", "OK",
+    )  # fmt: skip
+    saved = Meal.objects.get()
+    assert "[food: pasta (dry)]" in services.describe_meal(saved)
+    copy = use("save_recipe", name="S&B pasta 2", from_meal=saved.pk, dish="S&B pasta")
+    run(enqueue, "save that as a recipe", route("meals"), copy, "Saved.")
+    ingredient = Food.objects.get(name="S&B pasta 2").ingredients.get()
+    assert (ingredient.food.name, ingredient.grams) == ("pasta (dry)", 108)
+
+
+def test_a_food_logged_twice_can_be_taken_out_once(enqueue):
+    from trackers.meals import services
+
+    run(enqueue, "300g soup", route("meals"), meal(), meal(), "Logged.", "OK")
+    services.remove_item(Meal.objects.get(), "Soup")
+    assert Meal.objects.get().items.count() == 1
+
+
+def test_a_check_that_only_looks_keeps_the_earlier_reply(enqueue):
+    look = use("find_meals", days=1)
+    ticks = "Soup \u2713 Everything matches. OK."
+    entry, _ = run(enqueue, "300g soup", route("meals"), meal(), "Logged your soup.", look, ticks)
+    assert entry.jobs.get(kind="task").result == "Logged your soup."

@@ -19,6 +19,7 @@ part way keeps what is done.
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import shutil
@@ -126,6 +127,15 @@ class Command(BaseCommand):
             return replay.Outcome(status="the test itself crashed", result=f"{exc}")
 
     def _run(self, base: Path, entries: list[int], both: bool, output: Path) -> None:
+        # Two runs at once share brigit, which makes both slow, and mix their results.
+        with Path(tempfile.gettempdir(), "dagda-replay.lock").open("w") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as exc:
+                raise CommandError("Another replay is still running on this machine.") from exc
+            self._replay(base, entries, both, output)
+
+    def _replay(self, base: Path, entries: list[int], both: bool, output: Path) -> None:
         db = settings.DATABASES["default"]
         if "sqlite" not in db["ENGINE"] or Path(db["NAME"]) != base:
             raise CommandError("Not on the copy: run the command without --on-copy.")

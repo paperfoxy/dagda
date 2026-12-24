@@ -213,5 +213,5 @@ def test_meal_rules_are_grouped_and_cover_adding_and_saving_dishes():
     positions = [guidance.index(heading) for heading in headings]
     assert positions == sorted(positions)
     assert "Adding food is always log_meal" in guidance
-    assert "copy the dish's foods and amounts into save_recipe" in guidance
+    assert "give save_recipe that as from_meal" in guidance
     assert "call find_meals first" in guidance

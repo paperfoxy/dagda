@@ -865,8 +865,15 @@ def _said_before_check(messages: list[dict], said: str) -> str:
     then it's what brigit said before the check, not its working ("... matches. OK")."""
     if not re.search(r"(?:^|[\s*\"'])ok(?:ay)?[.!*\"'\s]*$", said, re.IGNORECASE):
         return said
-    if messages[-2].get("role") == "user" and messages[-2]["content"].startswith(prompts.CHECKING):
-        return (messages[-3].get("content") or "").strip()
+    for n, message in enumerate(messages):
+        if message.get("role") == "user" and message["content"].startswith(prompts.CHECKING):
+            looked = {
+                c["function"]["name"] for m in messages[n:] for c in m.get("tool_calls") or []
+            }
+            if all(
+                any(registry.is_read(t.slug, name) for t in registry.enabled()) for name in looked
+            ):
+                return (messages[n - 1].get("content") or "").strip()
     return ""  # it fixed something first: what the tools said is the better account
 
 

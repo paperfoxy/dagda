@@ -42,11 +42,15 @@ class LogActivityArgs(BaseModel):
     duration_minutes: float | None = Field(
         default=None, gt=0, le=1440, description="How long it lasted, if given"
     )
+    end_time: str | None = Field(
+        default=None,
+        description=f"{TIME_WORDS}. With start_time, instead of duration_minutes",
+    )
     distance_km: float | None = Field(default=None, gt=0, le=1000, description="Only if given")
     effort: str | None = Field(default=None, description=EFFORT)
     notes: str = Field(default="", description="Anything else the person said about it")
 
-    @field_validator("start_time")
+    @field_validator("start_time", "end_time")
     @classmethod
     def _time(cls, value: str | None) -> str | None:
         return _check_time(value)
@@ -123,6 +127,12 @@ _ON_THE_MOVE = re.compile(
 )
 
 
+def _moved(ctx: ToolContext) -> bool:
+    """Whether they said anything about going on foot or by bike."""
+    said = " ".join([_entry_text(ctx), *_answers(ctx)]) if ctx.entry is not None else "walk"
+    return bool(_ON_THE_MOVE.search(said))
+
+
 def _unknown_kind(ctx: ToolContext, args: LogActivityArgs) -> bool:
     """Whether brigit called something a walk (or run, hike, ride) that they didn't. Dagda
     then adds a distance: a day at the forge was a 32 km walk (entry 85). Raised once."""
@@ -130,17 +140,16 @@ def _unknown_kind(ctx: ToolContext, args: LogActivityArgs) -> bool:
         return False
     if not pace.is_paced(normalise_kind(args.kind)):
         return False
-    return not _ON_THE_MOVE.search(" ".join([_entry_text(ctx), *_answers(ctx)]))
+    return not _moved(ctx)
 
 
 def _log_activity(ctx: ToolContext, args: LogActivityArgs) -> ToolResult:
     if _unknown_kind(ctx, args):
         return ToolResult(
             False,
-            f"{KIND_CHECK}: they didn't say it was a {args.kind}, and Dagda would add a "
-            "distance to one. Any words of theirs can be the kind, whatever it was. Ask them "
-            "only if you can't tell it belongs here. Call log_activity again with the kind "
-            "you mean.",
+            f'{KIND_CHECK}: they didn\'t say "{args.kind}". Any words of theirs can be the '
+            "kind, whatever it was, so there's no need to ask. Call log_activity again with "
+            "the kind you mean.",
         )
     if not gave_numbers(ctx):
         # Ben: ask, never invent. With no number anywhere, the length is a guess.
@@ -150,13 +159,18 @@ def _log_activity(ctx: ToolContext, args: LogActivityArgs) -> ToolResult:
             "ask_user for how long it took (or how far, for a walk, hike, run or ride), "
             "with earlier results from find_activities as choices.",
         )
+    if args.duration_minutes is None and args.start_time and args.end_time:
+        start, end = _parse_time(args.start_time), _parse_time(args.end_time)
+        minutes = (end.hour - start.hour) * 60 + end.minute - start.minute
+        args.duration_minutes = minutes % (24 * 60) or None  # past midnight wraps round
     paced = pace.is_paced(normalise_kind(args.kind))
     if args.duration_minutes is None and not (paced and args.distance_km):
         what = "how long it took" if not paced else "how long it took or how far it was"
         return ToolResult(
             False,
-            f"An activity needs its length. Call ask_user for {what}, with earlier ones "
-            "from find_activities as choices.",
+            "An activity needs its length. If they gave a start and an end, send start_time "
+            f"and end_time. Otherwise call ask_user for {what}, with earlier ones from "
+            "find_activities as choices.",
         )
     entered = ctx.entered_at
     day = resolve_date(args.date, ctx.today)
@@ -181,7 +195,8 @@ def _log_activity(ctx: ToolContext, args: LogActivityArgs) -> ToolResult:
         # it shows with a ~ and the pace is not learned from it.
         activity.duration_estimated = activity.duration_s is not None
         activity.distance_estimated = activity.distance_m is not None
-    estimated = pace.fill_in(activity)
+    # No distance is made up for something that may not have gone anywhere.
+    estimated = pace.fill_in(activity) if args.distance_km or _moved(ctx) else ""
     if start is None and day == ctx.today:
         # No time given: it has just finished, so work back from when it was typed.
         began = entered - timedelta(seconds=activity.duration_s or 0)
@@ -251,7 +266,7 @@ def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
 class ActivityTracker(Tracker):
     slug = "activity"
     name = "Out and about"
-    version = "0.15.1"
+    version = "0.16.0"
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30

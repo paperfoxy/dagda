@@ -114,12 +114,14 @@ def outcome(entry: Entry, answers: bool = True) -> Outcome:
 def wind_back(entry: Entry) -> None:
     """Take the entry's own records and everything after it out (on the copy), newest
     first, as undoing them one by one would, and queue the entry to be read again."""
-    from trackers.meals.models import Food
+    from trackers.meals.models import Food, Meal
 
     later = Entry.objects.filter(created_at__gt=entry.created_at).order_by("-created_at", "-id")
     for old in later:
         queue._remove_records(old)
     later.delete()
+    # meals put right by hand afterwards aren't what brigit saw either
+    Meal.objects.filter(created_at__gt=entry.created_at, items__source_entry=None).delete()
     queue.rerun(entry)
     # anything else still waiting for brigit is not part of this
     Job.objects.filter(status__in=queue.IN_QUEUE).exclude(entry=entry).update(

@@ -497,6 +497,18 @@ def save_recipe(
     return recipe, created
 
 
+def meal_ingredients(meal: Meal, dish: str | None = None) -> list[ItemData]:
+    """What a logged meal (or one dish of it) was made of, as recipe ingredients."""
+    items = list(meal.items.select_related("food", "dish"))
+    if dish and dish.strip():
+        key = normalise_name(dish)
+        items = [i for i in items if i.dish and i.dish.key == key]
+        if not items:
+            names = ", ".join(d.name for d in meal.dishes.all()) or "none"
+            raise ValueError(f"{dish} is not a dish in that meal. Its dishes: {names}.")
+    return [ItemData(food=i.food.name, grams=i.grams, servings=i.servings) for i in items]
+
+
 def recompute_recipe(recipe: Food) -> None:
     """Set a recipe's values from its ingredients.
 
@@ -555,14 +567,21 @@ def day_totals(day: date) -> MealTotals:
     return MealTotals(meals=meals, total=total)
 
 
+def _told(item: MealItem) -> str:
+    """An item for brigit, with the food's exact name when the label shortens it: "270 g
+    cooked (108 g raw) pasta" is the food "pasta (dry)", and "pasta" isn't found."""
+    exact = item.food.name
+    return str(item) if item.display_name == exact else f"{item} [food: {exact}]"
+
+
 def describe_meal(meal: Meal) -> str:
     parts = []
     for group in meal.groups():
         if group.dish is None:
             item = group.items[0]
-            parts.append(f"{item} ({item.nutrition().label()})")
+            parts.append(f"{_told(item)} ({item.nutrition().label()})")
         else:
-            foods = ", ".join(str(item) for item in group.items)
+            foods = ", ".join(_told(item) for item in group.items)
             parts.append(f"{group.dish.name} [{foods}] ({group.nutrition().label()})")
     notes = f" ({meal.notes})" if meal.notes else ""
     return f"[id {meal.pk}] {meal}{notes}: {'; '.join(parts)}. Total {meal.nutrition().label()}"
@@ -720,6 +739,8 @@ def _item(meal: Meal, food_name: str, dish: str | None = None) -> MealItem:
         names = ", ".join(i.food.name for i in meal.items.select_related("food"))
         where = f" {dish}" if dish else " that meal"
         raise ValueError(f"{food_name} is not in{where}. It has: {names}.")
+    if len({i.dish_id for i in items}) == 1:
+        return items[-1]  # logged twice in the same place: the later one
     if len(items) > 1 and dish is None:
         places = ", ".join(i.dish.name if i.dish else "on its own" for i in items)
         raise ValueError(f"{items[0].food.name} is in more than one place ({places}); give dish.")

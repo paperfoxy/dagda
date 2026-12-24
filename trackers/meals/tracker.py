@@ -7,6 +7,7 @@ from typing import Literal
 from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from agent import spoken
 from agent.amounts import _answers, _entry_text, asked_enough, gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
@@ -140,8 +141,15 @@ class SaveRecipeArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1)
-    ingredients: list[ItemArgs] = Field(
-        min_length=1, description="Every ingredient with its amount, as weighed"
+    ingredients: list[ItemArgs] | None = Field(
+        default=None, description="Every ingredient with its amount, as weighed"
+    )
+    from_meal: int | None = Field(
+        default=None,
+        description="Instead of ingredients: the id of a logged meal to copy exactly",
+    )
+    dish: str | None = Field(
+        default=None, description="With from_meal: only this dish, not the whole meal"
     )
     servings: float | None = Field(
         default=None, gt=0, description="How many servings the whole recipe makes"
@@ -275,7 +283,31 @@ def _recipe_line(recipe: Food) -> str:
     return f"{recipe.name} (makes {makes:g} serving{'s' if makes != 1 else ''}): {', '.join(parts)}"
 
 
+def _typed_count(ctx: ToolContext, food: str) -> float | None:
+    """How many of a food they typed: 2 for sausage in "80g broccoli, 2 sausages"."""
+    if ctx.entry is None:
+        return None
+    said = spoken.digits(" ".join([_entry_text(ctx), *_answers(ctx)]))
+    words = [w.removesuffix("s") for w in re.findall(r"[^\W\d_]{3,}", food)]
+    for word in reversed(words):  # the last word is usually the thing itself
+        # up to two words between: "2 cloves of garlic", "2 pork sausages"
+        near = rf"(?<![\d.])(\d+(?:\.\d+)?)\s+(?:x\s+)?(?:[^\W\d_]+\s+){{0,2}}{re.escape(word)}"
+        if found := re.search(near, said, re.IGNORECASE):
+            return float(found[1])
+    return None
+
+
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
+    for item in args.items:
+        # With no amount an item counts as one, so "2 sausages" was saved as 1 (entry 6).
+        if item.grams is None and item.servings is None:
+            count = _typed_count(ctx, item.food)
+            if count and count != 1:
+                return ToolResult(
+                    False,
+                    f"{item.food} came with no amount, which counts as one, but they typed "
+                    f"{count:g}. Give every item its grams or servings.",
+                )
     guessed = [item.food for item in args.items if item.grams is not None]
     if guessed and not gave_numbers(ctx) and not asked_enough(ctx):
         return ToolResult(
@@ -346,9 +378,13 @@ def _save_food(ctx: ToolContext, args: SaveFoodArgs) -> ToolResult:
 
 
 def _save_recipe(ctx: ToolContext, args: SaveRecipeArgs) -> ToolResult:
+    if args.from_meal is not None:
+        ingredients = services.meal_ingredients(_get_meal(args.from_meal), args.dish)
+    else:
+        ingredients = [item.to_item() for item in args.ingredients or []]
     recipe, created = services.save_recipe(
         args.name,
-        [item.to_item() for item in args.ingredients],
+        ingredients,
         servings=args.servings,
         cooked_grams=args.cooked_grams,
     )
@@ -550,7 +586,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.37.1"
+    version = "0.38.0"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"
@@ -610,7 +646,7 @@ log_meal of the recipe.
 - Meals eaten out, takeaways and meals at someone else's house: away true.
 - To save a homemade dish for reuse, call save_recipe with its ingredients as weighed. \
 To save a dish already logged ("save tonight's rice bowl as a recipe"), call find_meals \
-for that day and copy the dish's foods and amounts into save_recipe.
+for its id and give save_recipe that as from_meal: it copies the foods and amounts.
 
 Names and nutrition:
 - Use a known food's exact name when it is the same food. Otherwise give a clear, \
