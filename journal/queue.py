@@ -14,7 +14,7 @@ from django.db.models import F, Q
 from django.db.models.functions import Greatest
 from django.utils import timezone
 
-from agent.prompts import FALLBACKS, REMEMBER_HINT
+from agent.prompts import FALLBACKS, REMEMBER_HINT, SKIPPED_QUESTION
 from journal.models import Clarification, Entry, Job
 
 # Longer than one LLM call can take (LLM_TIMEOUT_S, 5 minutes), so a slow call never
@@ -93,6 +93,8 @@ def fail(job: Job, error: str, now=None) -> None:
         from alerts.service import notify
 
         what = f"{job.tracker.title()} task" if job.tracker else "Reading your entry"
+        if job.is_whole:
+            what = "Logging your entry"
         notify(
             "dagda.task_failed",
             AlertEvent(
@@ -126,19 +128,18 @@ def _answer_local(clarification: Clarification, text: str) -> str:
 
 
 def answer(clarification: Clarification, text: str, now=None) -> None:
-    """Record the person's answer and put the task back in the queue, where it
-    carries on from the saved conversation."""
-    import json
-
+    """Record the person's answer. Once every question asked with it is settled, the task
+    goes back in the queue and carries on from the saved conversation."""
     now = now or timezone.now()
     text = text.strip()
     if not text:
         raise ValueError("The answer is empty.")
     with transaction.atomic():
+        # the job first: two answers sent together must not both think the other is open
+        job = Job.objects.select_for_update().get(pk=clarification.job_id)
         clarification = Clarification.objects.select_for_update().get(pk=clarification.pk)
         if clarification.status != Clarification.Status.OPEN:
             raise ValueError("This question was already answered or dismissed.")
-        job = clarification.job
         clarification.status = Clarification.Status.ANSWERED
         clarification.answer = text
         clarification.answered_at = now
@@ -152,39 +153,74 @@ def answer(clarification: Clarification, text: str, now=None) -> None:
             # "What did you mean?": the entry is read again with the answer added
             # (agent.runner.entry_text), so nothing goes on the old conversation.
             job.messages = []
-        else:
-            reply = {"ok": True, "message": f"The person answered: {text}"}
-            # Something to learn from: brigit gets the remember tool (agent.runner).
-            fallback = text.casefold() in {f.casefold() for f in FALLBACKS}
-            if job.mode == Job.Mode.CHANGE and not fallback:
-                reply["note"] = REMEMBER_HINT
-            job.messages = [
-                *job.messages,
-                {
-                    "role": "tool",
-                    "tool_call_id": clarification.tool_call_id,
-                    "content": json.dumps(reply),
-                },
-            ]
-        job.status = Job.Status.QUEUED
-        job.attempts = 0  # attempts count LLM outages, not questions
-        job.available_at = None
-        job.save()
+            _carry_on(job)
+        elif not _asked_with(clarification).filter(status=Clarification.Status.OPEN).exists():
+            _take_answers(job, clarification)
+
+
+def _asked_with(clarification: Clarification):
+    """The questions from the same ask_user call, itself included. brigit can open several
+    prompts at once, e.g. one per food."""
+    return Clarification.objects.filter(
+        job_id=clarification.job_id, tool_call_id=clarification.tool_call_id
+    ).order_by("id")
+
+
+def _carry_on(job: Job) -> None:
+    job.status = Job.Status.QUEUED
+    job.attempts = 0  # attempts count LLM outages, not questions
+    job.available_at = None
+    job.save()
+
+
+def _take_answers(job: Job, clarification: Clarification) -> None:
+    """Give brigit the answers as the ask_user call's result, and carry on."""
+    import json
+
+    questions = list(_asked_with(clarification))
+    if len(questions) == 1:
+        message = f"The person answered: {questions[0].answer}"
+    else:
+        message = "The person answered:" + "".join(
+            f"\n- {q.question} {q.answer or SKIPPED_QUESTION}" for q in questions
+        )
+    reply = {"ok": True, "message": message}
+    # Something to learn from: brigit gets the remember tool (agent.runner).
+    fallbacks = {"", *(f.casefold() for f in FALLBACKS)}
+    if job.mode == Job.Mode.CHANGE and any(q.answer.casefold() not in fallbacks for q in questions):
+        reply["note"] = REMEMBER_HINT
+    job.messages = [
+        *job.messages,
+        {
+            "role": "tool",
+            "tool_call_id": clarification.tool_call_id,
+            "content": json.dumps(reply, ensure_ascii=False),
+        },
+    ]
+    _carry_on(job)
 
 
 def dismiss(clarification: Clarification, now=None) -> None:
     """Close a question without an answer: the task finishes with whatever it
-    had already recorded, and anything waiting for it carries on."""
+    had already recorded, and anything waiting for it carries on. If other questions were
+    asked with it, only this one is skipped."""
     now = now or timezone.now()
     with transaction.atomic():
+        job = Job.objects.select_for_update().get(pk=clarification.job_id)
         clarification = Clarification.objects.select_for_update().get(pk=clarification.pk)
         if clarification.status != Clarification.Status.OPEN:
             raise ValueError("This question was already answered or dismissed.")
         clarification.status = Clarification.Status.DISMISSED
         clarification.answered_at = now
         clarification.save()
-        job = clarification.job
-        done = list(job.tool_calls.filter(ok=True).exclude(tool__in=("ask_user", "remember")))
+        together = _asked_with(clarification)
+        if together.filter(status=Clarification.Status.OPEN).exists():
+            return
+        if together.filter(status=Clarification.Status.ANSWERED).exists():
+            _take_answers(job, clarification)
+            return
+        not_records = ("ask_user", "remember", "open_tracker")
+        done = list(job.tool_calls.filter(ok=True).exclude(tool__in=not_records))
         result = "; ".join(c.message for c in done) or "Nothing recorded."
         complete(job, f"Question dismissed. {result}", now)
 

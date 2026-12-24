@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, time, timedelta
 
@@ -130,6 +131,9 @@ def _resolve_food(item: ItemData) -> Food:
     return food
 
 
+_LABEL_GRAMS = re.compile(r"\b(\d+(?:\.\d+)?)\s*(?:g|grams?)\b", re.IGNORECASE)
+
+
 def _pick_amount(food: Food, grams, servings) -> tuple[float | None, float | None]:
     """Settle an item's amount, forgiving the easy mistakes: no amount means one
     serving, and both amounts keep the one that suits how the food is measured."""
@@ -140,6 +144,11 @@ def _pick_amount(food: Food, grams, servings) -> tuple[float | None, float | Non
             servings = None
     if grams is None and servings is None:
         servings = 1.0
+    if grams is not None and food.basis == Food.Basis.PER_SERVING and not food.serving_grams:
+        # "1 tablespoon (15g)" says what a serving weighs
+        weight = _LABEL_GRAMS.search(food.serving_label or "")
+        if weight and float(weight[1]):
+            grams, servings = None, round(grams / float(weight[1]), 2)
     amount = grams if grams is not None else servings
     if amount <= 0:
         raise ValueError(f"The amount of {food.name} must be more than 0.")
@@ -150,12 +159,32 @@ def _pick_amount(food: Food, grams, servings) -> tuple[float | None, float | Non
 def _resolve_items(items: list[ItemData]) -> list[tuple[Food, float | None, float | None]]:
     """Resolve every item. The first problem stops it, so the model fixes one
     thing per round rather than juggling several at once."""
-    resolved = []
+    resolved, missing = [], []
     for item in items:
         food = _resolve_food(item)
+        weighed = food.basis == Food.Basis.PER_100G and not food.serving_grams
+        if weighed and item.grams is None:
+            missing.append((food, item.servings))
+            continue
         grams, servings = _pick_amount(food, item.grams, item.servings)
         resolved.append((food, grams, servings))
+    if missing:
+        raise ValueError(_no_grams(missing))
     return resolved
+
+
+def _no_grams(missing: list[tuple[Food, float | None]]) -> str:
+    """What to send for foods that came without a weight. Just "give grams" wasn't enough:
+    brigit thought it had, and sent the same call again (entries 6 and 101)."""
+    food, servings = missing[0]
+    names = ", ".join(food.name for food, _ in missing)
+    sent = f"servings {servings:g}" if servings else "no amount"
+    example = f'{{"food": "{food.name}", "grams": <weight in g>}}'
+    return (
+        f"These items came with no grams: {names}. {food.name} had {sent}, but it is saved per "
+        f"100 g with no serving weight, so its item needs its own weight: {example}. If it is "
+        'counted, not weighed (a pouch, a slice), save_food it with basis "serving" instead.'
+    )
 
 
 # When each main meal is usually eaten: [start, end) in hours. Outside these a
@@ -468,6 +497,18 @@ def save_recipe(
     return recipe, created
 
 
+def meal_ingredients(meal: Meal, dish: str | None = None) -> list[ItemData]:
+    """What a logged meal (or one dish of it) was made of, as recipe ingredients."""
+    items = list(meal.items.select_related("food", "dish"))
+    if dish and dish.strip():
+        key = normalise_name(dish)
+        items = [i for i in items if i.dish and i.dish.key == key]
+        if not items:
+            names = ", ".join(d.name for d in meal.dishes.all()) or "none"
+            raise ValueError(f"{dish} is not a dish in that meal. Its dishes: {names}.")
+    return [ItemData(food=i.food.name, grams=i.grams, servings=i.servings) for i in items]
+
+
 def recompute_recipe(recipe: Food) -> None:
     """Set a recipe's values from its ingredients.
 
@@ -526,14 +567,21 @@ def day_totals(day: date) -> MealTotals:
     return MealTotals(meals=meals, total=total)
 
 
+def _told(item: MealItem) -> str:
+    """An item for brigit, with the food's exact name when the label shortens it: "270 g
+    cooked (108 g raw) pasta" is the food "pasta (dry)", and "pasta" isn't found."""
+    exact = item.food.name
+    return str(item) if item.display_name == exact else f"{item} [food: {exact}]"
+
+
 def describe_meal(meal: Meal) -> str:
     parts = []
     for group in meal.groups():
         if group.dish is None:
             item = group.items[0]
-            parts.append(f"{item} ({item.nutrition().label()})")
+            parts.append(f"{_told(item)} ({item.nutrition().label()})")
         else:
-            foods = ", ".join(str(item) for item in group.items)
+            foods = ", ".join(_told(item) for item in group.items)
             parts.append(f"{group.dish.name} [{foods}] ({group.nutrition().label()})")
     notes = f" ({meal.notes})" if meal.notes else ""
     return f"[id {meal.pk}] {meal}{notes}: {'; '.join(parts)}. Total {meal.nutrition().label()}"
@@ -674,13 +722,25 @@ def recent_amounts(today: date, food: str, *, days: int = 90, limit: int = 3) ->
 def _item(meal: Meal, food_name: str, dish: str | None = None) -> MealItem:
     key = normalise_name(food_name)
     items = list(meal.items.filter(food__key=key).select_related("dish", "food"))
-    if dish is not None:
+    if dish is not None and not dish.strip():
+        items = [i for i in items if i.dish is None]  # "" is on its own
+        dish = None
+    elif dish is not None:
         dish_key = normalise_name(dish)
+        elsewhere = [i for i in items if not (i.dish and i.dish.key == dish_key)]
+        if items and len(elsewhere) == len(items):
+            place = elsewhere[0].dish.name if elsewhere[0].dish else ""
+            raise ValueError(
+                f"{items[0].food.name} is in that meal, but not in a dish called {dish}: "
+                + (f"it is in {place}." if place else "it is on its own, so leave dish out.")
+            )
         items = [i for i in items if i.dish and i.dish.key == dish_key]
     if not items:
         names = ", ".join(i.food.name for i in meal.items.select_related("food"))
         where = f" {dish}" if dish else " that meal"
         raise ValueError(f"{food_name} is not in{where}. It has: {names}.")
+    if len({i.dish_id for i in items}) == 1:
+        return items[-1]  # logged twice in the same place: the later one
     if len(items) > 1 and dish is None:
         places = ", ".join(i.dish.name if i.dish else "on its own" for i in items)
         raise ValueError(f"{items[0].food.name} is in more than one place ({places}); give dish.")

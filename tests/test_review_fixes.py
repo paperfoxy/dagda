@@ -246,4 +246,5 @@ def test_meal_rules_cover_the_estimate_answer_and_branded_items():
     guidance = MealsTracker().guidance_for("change")
     assert '"Saved recipes" in the tracker context' in guidance
     assert 'or answer "Use your best estimate", log the recipe by name' in guidance
-    assert "a can of cola), do not estimate" in guidance
+    assert "a can of cola" in guidance
+    assert "that is not known yet, do not estimate its nutrition" in guidance

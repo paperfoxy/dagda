@@ -301,11 +301,19 @@ def test_failed_tool_writes_nothing(enqueue):
 
 
 def test_task_gives_up_after_max_rounds(enqueue):
-    replies = [AssistantMessage(tool_calls=[call("exercise__missing")])] * 14
+    # a different mistake each time: the same one over and over stops sooner
+    replies = [AssistantMessage(tool_calls=[call(f"exercise__missing{n}")]) for n in range(14)]
     job, _ = _run_single_task(enqueue, replies)
     assert job.status == Job.Status.FAILED
     assert "No result after 14 rounds" in job.error
     assert "Last error: Unknown tool" in job.error
+
+
+def test_the_same_refusal_five_times_running_ends_the_task(enqueue):
+    replies = [AssistantMessage(tool_calls=[call("exercise__missing")])] * 14
+    job, client = _run_single_task(enqueue, replies)
+    assert job.status == Job.Status.FAILED
+    assert "No result after 5 rounds. Last error: Unknown tool" in job.error
 
 
 def test_final_reply_without_text_uses_tool_results(enqueue):

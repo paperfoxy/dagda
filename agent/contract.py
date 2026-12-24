@@ -33,6 +33,12 @@ class ToolContext:
     now: datetime  # timezone-aware, in the user's time zone
     entry: Entry | None = None
     job: Job | None = None
+    tracker: str = ""  # whose tool is running, when one task has several trackers' tools
+
+    @property
+    def slug(self) -> str:
+        """The tracker this call is for: the running tool's, else the task's own."""
+        return self.tracker or (self.job.tracker if self.job is not None else "")
 
     @property
     def today(self) -> date:
@@ -222,6 +228,9 @@ class Tracker(ABC):
     change_guidance: str = ""  # extra rules only for "change" tasks (they have write tools)
     ask_guidance: str = ""  # extra rules only for "ask" tasks (read tools only)
     analyse_hint: str = ""  # how the analyse step should split work for this tracker
+    # Words (a regex, matched whole) that always bring this tracker in when one brigit
+    # handles the whole message (agent.whole), whatever it picks itself.
+    words: str = ""
     # The last button on every question this tracker's tasks ask, and the rule that
     # tells brigit what it means. Gym swaps in LEAVE_BLANK: it never guesses.
     fallback_choice: str = ESTIMATE

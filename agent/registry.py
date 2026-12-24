@@ -72,6 +72,15 @@ class Registry:
             t.name == name and t.kind == "read" for t in tracker.tools()
         )
 
+    def owner(self, name: str, slugs) -> str:
+        """Which of these trackers has this tool ("" if none does). Tool names are
+        different in every tracker (tests/test_whole.py checks)."""
+        for slug in slugs:
+            tracker = self.get(slug)
+            if tracker is not None and any(t.name == name for t in tracker.tools()):
+                return slug
+        return ""
+
     def tools_for(self, slug: str, mode: str) -> list[Tool]:
         tracker = self.get(slug)
         if tracker is None:

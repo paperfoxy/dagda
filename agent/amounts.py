@@ -49,7 +49,7 @@ def _entry_text(ctx: ToolContext) -> str:
     if ctx.entry.pk:
         notes = ctx.entry.notes_used.all()
         if ctx.job is not None:
-            notes = notes.filter(tracker__in=("", ctx.job.tracker))
+            notes = notes.filter(tracker__in=("", ctx.slug))
         learned = list(notes.values_list("meaning", flat=True))
     return " ".join([typed, *meant, *learned])
 
@@ -58,6 +58,37 @@ def asked_enough(ctx: ToolContext) -> bool:
     """Whether the person has answered two of this task's questions: a third gets nowhere
     (Ben, 23 Dec), so brigit makes the most of what they said."""
     return ctx.entry is not None and len(_answers(ctx)) >= 2
+
+
+# "Same lunch as yesterday": the amounts are in the records, which brigit can look up.
+_POINTS_BACK = re.compile(
+    r"\b(?:same|again|usual|another|as (?:before|last time|yesterday)"
+    r"|like (?:before|last|yesterday))\b",
+    re.IGNORECASE,
+)
+
+
+def _said_before(ctx: ToolContext) -> bool:
+    """Whether the message points back to food or drink already logged, in words or by
+    being like an earlier message, so its amounts are the person's own (one brigit per
+    message only: it can see them). Never for Gym:
+    last week's weights are not today's."""
+    from agent import whole
+    from agent.registry import registry
+
+    if ctx.job is None or not ctx.job.is_whole:
+        return False
+    tracker = registry.get(ctx.slug)
+    if tracker is None or not tracker.note_amounts:
+        return False
+    text = _entry_text(ctx)
+    return bool(_POINTS_BACK.search(text) or whole.like_earlier(ctx.entry, text))
+
+
+def told_before(ctx: ToolContext, start: str) -> bool:
+    """Whether this task was already sent back with a message that starts like this, so a
+    doubt is raised once and brigit then decides."""
+    return ctx.job is not None and ctx.job.tool_calls.filter(message__startswith=start).exists()
 
 
 def _is(answer: str, choice: str) -> bool:
@@ -77,7 +108,7 @@ def gave_numbers(ctx: ToolContext, *, besides_length: bool = False) -> bool:
         text = spoken.digits(text)
         return has_amount(spoken.without_lengths(text) if besides_length else text)
 
-    if amount(_entry_text(ctx)):
+    if amount(_entry_text(ctx)) or (not besides_length and _said_before(ctx)):
         return True
     return any(amount(a) or any(_is(a, choice) for choice in FALLBACKS) for a in _answers(ctx))
 

@@ -6,18 +6,21 @@ import json
 import logging
 import re
 import time
+from dataclasses import replace
+from datetime import timedelta
 from typing import Literal
 
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from agent import notes as notebook
-from agent import prompts
-from agent.amounts import typed_numbers
+from agent import prompts, whole
+from agent.amounts import told_before, typed_numbers
 from agent.contract import ToolContext, ToolResult
+from agent.dates import MONTHS, resolve_date
 from agent.llm import (
     Cancelled,
     CancelWatch,
@@ -39,6 +42,7 @@ MAX_TASKS = 8
 MAX_QUESTIONS = 3  # ask_user calls per task, so a confused model can't keep asking
 ASK_USER = "ask_user"
 REMEMBER = "remember"
+NOT_RECORDS = (ASK_USER, REMEMBER, whole.OPEN)  # tools that save nothing to a tracker
 MAX_CHOICES = 3  # earlier answers offered as buttons, before the estimate choice
 
 
@@ -63,14 +67,58 @@ class AskUserArgs(BaseModel):
     )
 
 
-def ask_user_spec() -> dict:
+MAX_AT_ONCE = 6  # prompts one ask_user call can open
+
+
+class AskOneArgs(AskUserArgs):
+    tracker: str = Field(default="", description="The tracker it is for")
+
+
+class AskAboutArgs(BaseModel):
+    """ask_user for a whole message: one call opens a prompt per question, so each food
+    whose label is needed can have its own (Ben, 23 Dec). One call with a list rather than
+    several calls: small models send one call at a time, and Qwen's template pairs
+    results with calls by order."""
+
+    model_config = {"extra": "forbid"}
+
+    questions: list[AskOneArgs] = Field(
+        min_length=1,
+        max_length=MAX_AT_ONCE,
+        description="One question, or several that are each shown and answered on their own",
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _one(cls, data):
+        """A lone question given flat, one tracker for them all, or plain text means the
+        same."""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        if "question" in data and "questions" not in data:
+            one = {"question": data.pop("question")}
+            if "choices" in data:
+                one["choices"] = data.pop("choices")
+            data["questions"] = [one]
+        if isinstance(data.get("questions"), list):
+            shared = {"tracker": data.pop("tracker")} if "tracker" in data else {}
+            asked = [{"question": q} if isinstance(q, str) else q for q in data["questions"]]
+            data["questions"] = [{**shared, **q} if isinstance(q, dict) else q for q in asked]
+        return data
+
+
+def ask_user_spec(args: type[AskUserArgs] = AskUserArgs) -> dict:
     return {
         "type": "function",
         "function": {
             "name": ASK_USER,
-            "description": "Ask the person one question when the task needs a detail only "
-            "they know. The task pauses until they answer.",
-            "parameters": compact_schema(AskUserArgs),
+            "description": "Ask the person for details only they know. The task pauses until "
+            "they answer."
+            if args is AskAboutArgs
+            else "Ask the person one question when the task needs a detail only they know. "
+            "The task pauses until they answer.",
+            "parameters": compact_schema(args),
         },
     }
 
@@ -89,14 +137,18 @@ class RememberArgs(BaseModel):
     )
 
 
-def remember_spec() -> dict:
+class RememberAboutArgs(RememberArgs):
+    tracker: str = Field(default="", description="The tracker it is about")
+
+
+def remember_spec(args: type[RememberArgs] = RememberArgs) -> dict:
     return {
         "type": "function",
         "function": {
             "name": REMEMBER,
             "description": "Save what a word or phrase in the message means to the person, "
-            "from their answer, so the question is never asked again.",
-            "parameters": compact_schema(RememberArgs),
+            "from their answer to a question, so it is never asked again.",
+            "parameters": compact_schema(args),
         },
     }
 
@@ -187,17 +239,20 @@ def _now_text(now) -> str:
     hour = days.start_hour()
     if not hour:
         return text
-    text += (
+    day = days.day_of(local)
+    if day != local.date():
+        # 00:45 on Wednesday, "dinner at 7pm": brigit asked if that was Monday or tonight
+        # (entry 134), so this says it with the actual dates.
+        return (
+            f"{text}. It is still the night of {day:%A %d %B}: days run {hour:02d}:00 to "
+            f"{hour:02d}:00, so today is still {day:%A %d %B %Y}, for them and for your tools. "
+            f'"Dinner at 7pm" was this evening, at 19:00 on {day:%A %d %B}: date "today" in a '
+            f"tool. Only if they say yesterday is it {day - timedelta(days=1):%A %d %B}"
+        )
+    return text + (
         f". Days run {hour:02d}:00 to {hour:02d}:00: a time before {hour:02d}:00 belongs to "
         "the date of the evening before it"
     )
-    day = days.day_of(local)
-    if day != local.date():
-        text += (
-            f", so today is still {day:%A %d %B %Y} (anything since that evening, even "
-            "after midnight, is today; yesterday is the day before)"
-        )
-    return text
 
 
 def _validate_plan(plan: Plan, slugs: set[str]) -> None:
@@ -263,7 +318,55 @@ def analyse_messages(
     return messages, {t.slug for t in trackers}
 
 
+def run_route(job: Job, client: LLMClient, now=None) -> str:
+    """The first step when one brigit handles the whole message (agent.whole): pick the
+    trackers it might need. Nothing is reworded, and a bad pick isn't fatal: the task can
+    open any tracker itself, and asks if it can't tell what was meant."""
+    now = now or timezone.now()
+    if not [t for t in registry.enabled() if not t.always_on]:
+        raise JobFailed("No trackers are enabled: check DAGDA_TRACKERS in .env.")
+    text = entry_text(job.entry)
+    notes = notebook.find(text)
+    messages = [
+        {"role": "system", "content": prompts.route_system(whole.tracker_lines())},
+        {
+            "role": "user",
+            "content": prompts.route_user(
+                now_text=_now_text(job.entry.created_at or now),
+                message=text,
+                notes=notebook.block(notes, notebook.HEADER_ANALYSE),
+            ),
+        },
+    ]
+    route = whole.Route(trackers=[])
+    for _attempt in range(2):
+        raw = client.chat(messages, [], thinking=settings.LLM_THINKING_ANALYSE).content
+        messages.append({"role": "assistant", "content": raw})
+        try:
+            route = whole.read_route(raw)
+            break
+        except ValueError as exc:
+            messages.append({"role": "user", "content": f"That was not valid: {exc}. Reply again."})
+    slugs = whole.in_order([*route.trackers, *whole.by_words(text)])
+    with transaction.atomic():
+        job.messages = messages
+        job.save(update_fields=["messages", "updated_at"])
+        Job.objects.create(
+            entry=job.entry,
+            kind=Job.Kind.TASK,
+            parent=job,
+            trackers=slugs,
+            mode=route.mode,
+            instruction="Your whole message",
+            plan_ref=1,
+            status=Job.Status.QUEUED,
+        )
+    return f"This is for {whole.names(slugs)}." if slugs else "Working out what it is about."
+
+
 def run_analyse(job: Job, client: LLMClient, now=None) -> str:
+    if settings.LLM_WHOLE_MESSAGE:
+        return run_route(job, client, now)
     now = now or timezone.now()
     # Asked once already (the answer is in the text now): never ask a second time.
     asked = job.clarifications.exists()
@@ -390,9 +493,64 @@ def _earlier_results(job: Job) -> str:
     return "\n".join(lines)
 
 
+def _slugs(job: Job) -> list[str]:
+    """The trackers whose tools this task has."""
+    return list(job.trackers) if job.is_whole else [job.tracker]
+
+
+def _about(job: Job, named: str) -> str:
+    """The tracker a question or a note is about: the one brigit named if the task has
+    it, else the only one (blank when it can't be told)."""
+    if not job.is_whole:
+        return job.tracker
+    wanted = named.strip().casefold()
+    for slug in job.trackers:
+        tracker = registry.get(slug)
+        if tracker is not None and wanted in (slug, tracker.name.casefold()):
+            return slug
+    return job.trackers[0] if len(job.trackers) == 1 else ""
+
+
+DAY_CHECK = "Check the day"
+
+# Words that point to an earlier day: then a date before today is what they said.
+_EARLIER_DAY = re.compile(
+    r"\b(?:yesterday|ago|(?:mon|tues|wednes|thurs|fri|satur|sun)day|mon|tues?|weds?"
+    r"|thurs?|fri|sat|sun|\d{1,2}(?:st|nd|rd|th)|\d{1,2}/\d{1,2}|\d{4}-\d{2}-\d{2}"
+    rf"|\d{{1,2}} (?:{'|'.join(m for name in MONTHS for m in (name, name[:3]))}))\b",
+    re.IGNORECASE,
+)
+
+
+def _wrong_evening(ctx: ToolContext, tool, args: BaseModel) -> str:
+    """Why a date looks a day early ("" if it doesn't). Typed at 00:54, "dinner at half 6"
+    was this evening, but brigit thinks in calendar days and says "yesterday", which is the
+    evening before that (entries 69, 114 and 134). Said once: it may know better."""
+    if tool.kind != "write" or ctx.entry is None or not getattr(args, "date", None):
+        return ""
+    typed = ctx.entered_at
+    if ctx.today == typed.date() or told_before(ctx, DAY_CHECK):
+        return ""
+    try:
+        day = resolve_date(args.date, ctx.today)
+    except ValueError:
+        return ""  # the tool explains this better
+    answers = ctx.job.clarifications.filter(status="answered") if ctx.job else []
+    said = " ".join([entry_text(ctx.entry), *(a.answer for a in answers)])
+    if day != ctx.today - timedelta(days=1) or _EARLIER_DAY.search(said):
+        return ""
+    return (
+        f"{DAY_CHECK}: this is for {day:%A %d %B}. They typed it at {typed:%H:%M}, when for "
+        f'them it was still {ctx.today:%A %d %B}, so this evening is date "today". Call the '
+        "tool again with the day you mean."
+    )
+
+
 def _run_tool(job: Job, ctx: ToolContext, name: str, raw_args: str) -> ToolResult:
     started = time.monotonic()
-    tool = registry.resolve(job.tracker, job.mode, name)
+    slug = registry.owner(name, _slugs(job))
+    tool = registry.resolve(slug, job.mode, name)
+    ctx = replace(ctx, tracker=slug)
     arguments: dict = {}
     if tool is None:
         result = ToolResult(False, f"Unknown tool {name!r}. Use only the tools you were given.")
@@ -411,7 +569,8 @@ def _run_tool(job: Job, ctx: ToolContext, name: str, raw_args: str) -> ToolResul
         else:
             try:
                 with transaction.atomic():
-                    result = tool.handler(ctx, args)
+                    doubt = _wrong_evening(ctx, tool, args)
+                    result = ToolResult(False, doubt) if doubt else tool.handler(ctx, args)
                     if not result.ok:
                         transaction.set_rollback(True)
                     elif ctx.entry is not None:
@@ -437,34 +596,45 @@ def _run_tool(job: Job, ctx: ToolContext, name: str, raw_args: str) -> ToolResul
 LOOKED = "Not sent yet"  # how every second look starts (prompts.SECOND_LOOK)
 
 
-def _second_look(job: Job) -> bool:
+def _second_look(job: Job, slug: str) -> bool:
     """Whether this question goes back to brigit to check first: once per question."""
-    tracker = registry.get(job.tracker)
+    tracker = registry.get(slug)
     if not settings.LLM_SECOND_LOOK or job.mode != Job.Mode.CHANGE:
         return False
-    if tracker is None or not tracker.second_look:
+    if tracker is None and not job.is_whole:
         return False
+    if tracker is not None and not tracker.second_look:
+        # Calendar's tools say exactly what to ask. With the whole message, brigit also
+        # asks things of its own ("What date?"), and those are checked.
+        last = job.tool_calls.order_by("-id").first()
+        if not job.is_whole or (last is not None and ASK_USER in last.message):
+            return False
     looks = job.tool_calls.filter(tool=ASK_USER, message__startswith=LOOKED).count()
-    return looks <= job.clarifications.count() < MAX_QUESTIONS
+    return looks <= _times_asked(job) < MAX_QUESTIONS
 
 
-def _ask_user(
-    job: Job, tool_call, fallback: str = prompts.ESTIMATE
-) -> tuple[ToolResult, Clarification | None]:
-    """Turn an ask_user call into a question in the inbox. Returns the tool result
-    to send back now (only on a problem) and the new question, if one was made."""
+def _times_asked(job: Job) -> int:
+    """How often the person was asked. Prompts opened together count once."""
+    return job.clarifications.order_by().values("tool_call_id").distinct().count()
+
+
+def _ask_user(job: Job, tool_call, fallback: str = prompts.ESTIMATE) -> tuple[ToolResult, str]:
+    """Turn an ask_user call into questions in the inbox. Returns the tool result to send
+    back now (only on a problem) and what was asked ("" if nothing was)."""
     started = time.monotonic()
     arguments: dict = {}
-    question = None
+    asked = ""
     try:
         arguments = json.loads(tool_call.arguments or "{}")
-        args = AskUserArgs.model_validate(arguments)
+        args = (AskAboutArgs if job.is_whole else AskUserArgs).model_validate(arguments)
     except (json.JSONDecodeError, ValidationError) as exc:
         result = ToolResult(False, f"Invalid arguments for ask_user: {exc}")
     else:
-        if _second_look(job):
+        items = args.questions if job.is_whole else [args]
+        slugs = [_about(job, getattr(item, "tracker", "")) for item in items]
+        if any(_second_look(job, slug) for slug in slugs):
             result = ToolResult(True, prompts.SECOND_LOOK)
-        elif job.clarifications.count() >= MAX_QUESTIONS:
+        elif _times_asked(job) >= MAX_QUESTIONS:
             result = ToolResult(
                 False,
                 f"You have already asked {MAX_QUESTIONS} questions. Do the task with what "
@@ -473,21 +643,21 @@ def _ask_user(
         else:
             # Earlier answers first, then the tracker's last button (estimate, or leave
             # it blank), which is always offered.
-            tracker = registry.get(job.tracker)
-            if tracker is not None:  # a tracker may end some questions its own way
-                fallback = tracker.fallback_for(job, args.question)[0]
-            last = {choice.casefold() for choice in (*prompts.FALLBACKS, fallback)}
-            choices = [
-                c.strip() for c in args.choices if c.strip() and c.strip().casefold() not in last
-            ][:MAX_CHOICES]
-            choices.append(fallback)
-            question = Clarification.objects.create(
-                job=job,
-                question=args.question.strip(),
-                choices=choices,
-                tool_call_id=tool_call.id,
-            )
-            result = ToolResult(True, f"Asked: {question.question}")
+            for item, slug in zip(items, slugs, strict=True):
+                tracker = registry.get(slug)
+                # a tracker may end some questions its own way
+                button = tracker.fallback_for(job, item.question)[0] if tracker else fallback
+                last = {choice.casefold() for choice in (*prompts.FALLBACKS, button)}
+                choices = [c.strip() for c in item.choices if c.strip()]
+                choices = [c for c in choices if c.casefold() not in last][:MAX_CHOICES]
+                Clarification.objects.create(
+                    job=job,
+                    question=item.question.strip(),
+                    choices=[*choices, button],
+                    tool_call_id=tool_call.id,
+                )
+                asked = f"{asked} / {item.question.strip()}".strip(" /")
+            result = ToolResult(True, f"Asked: {asked}")
     ToolCallLog.objects.create(
         job=job,
         tool=ASK_USER,
@@ -496,7 +666,7 @@ def _ask_user(
         message=result.message,
         duration_ms=int((time.monotonic() - started) * 1000),
     )
-    return result, question
+    return result, asked
 
 
 def _remember(job: Job, ctx: ToolContext, tool_call) -> ToolResult:
@@ -506,7 +676,7 @@ def _remember(job: Job, ctx: ToolContext, tool_call) -> ToolResult:
     arguments: dict = {}
     try:
         arguments = json.loads(tool_call.arguments or "{}")
-        args = RememberArgs.model_validate(arguments)
+        args = (RememberAboutArgs if job.is_whole else RememberArgs).model_validate(arguments)
     except (json.JSONDecodeError, ValidationError) as exc:
         result = ToolResult(False, f"Invalid arguments for remember: {exc}")
     else:
@@ -514,11 +684,15 @@ def _remember(job: Job, ctx: ToolContext, tool_call) -> ToolResult:
             job.clarifications.filter(status=Clarification.Status.ANSWERED).order_by("id")
         )
         said = " ".join([entry_text(job.entry), *(a.answer for a in answers)])
-        why = notebook.problem(args.phrase, args.meaning, job.tracker, said, typed_numbers(ctx))
+        slug = _about(job, getattr(args, "tracker", ""))
+        why = (
+            "" if answers else "They haven't answered a question yet, so there's nothing to learn."
+        )
+        why = why or notebook.problem(args.phrase, args.meaning, slug, said, typed_numbers(ctx))
         if why:
             result = ToolResult(False, why)
         else:
-            tracker = registry.get(job.tracker)
+            tracker = registry.get(slug)
             kept = tracker.learn(args.phrase, args.meaning) if tracker else None
             if kept:
                 result = ToolResult(True, kept)
@@ -527,7 +701,7 @@ def _remember(job: Job, ctx: ToolContext, tool_call) -> ToolResult:
                 note = notebook.save(
                     phrase=args.phrase,
                     meaning=args.meaning,
-                    tracker=job.tracker,
+                    tracker=slug,
                     entry=job.entry,
                     question=last.question if last else "",
                     answer=last.answer if last else "",
@@ -544,33 +718,63 @@ def _remember(job: Job, ctx: ToolContext, tool_call) -> ToolResult:
     return result
 
 
+def _task_tools(job: Job) -> list[dict]:
+    specs = [spec for slug in _slugs(job) for spec in registry.tool_specs(slug, job.mode)]
+    if job.is_whole:
+        specs.append(ask_user_spec(AskAboutArgs))
+        if len(job.trackers) < len(registry.enabled()):
+            specs.append(whole.open_spec())
+    else:
+        specs.append(ask_user_spec())
+    if job.mode == Job.Mode.CHANGE:
+        # Always listed, though it only works once there's an answer to learn from (Ben,
+        # 7 Dec: never ask twice). Tools come first in the prompt, so adding it after an
+        # answer made brigit read everything again: 11,000 tokens, 15 minutes (23 Dec).
+        specs.append(remember_spec(RememberAboutArgs if job.is_whole else RememberArgs))
+    return specs
+
+
+def _whole_messages(job: Job, ctx: ToolContext, now) -> list[dict]:
+    """The prompt for a task that handles the whole message (agent.whole)."""
+    text = entry_text(job.entry)
+    notes = notebook.find(text)
+    if notes:
+        job.entry.notes_used.add(*notes)
+    return [
+        {"role": "system", "content": whole.system(job)},
+        {
+            "role": "user",
+            "content": whole.user(
+                job,
+                ctx,
+                text=text,
+                now_text=_now_text(job.entry.created_at or now),
+                notes=notebook.block(notes, notebook.HEADER_TASK),
+            ),
+        },
+    ]
+
+
 def run_task(job: Job, client: LLMClient, now=None) -> str:
     now = now or timezone.now()
     tracker = registry.get(job.tracker)
-    if tracker is None:
+    if tracker is None and not job.is_whole:
         raise JobFailed(f"Tracker {job.tracker!r} is not enabled.")
     ctx = ToolContext(now=timezone.localtime(now), entry=job.entry, job=job)
-    tools = [*registry.tool_specs(job.tracker, job.mode), ask_user_spec()]
-    if (
-        job.mode == Job.Mode.CHANGE
-        and job.clarifications.filter(status=Clarification.Status.ANSWERED)
-        .exclude(tool_call_id__startswith=queue.LOCAL)
-        .exists()
-    ):
-        # Only once there's an answer to learn from (Ben, 7 Dec: never ask twice).
-        tools.append(remember_spec())
     if job.messages:
         # A retry after the LLM went away: carry on from the saved conversation so
         # tools that already ran are not run twice.
         messages = list(job.messages)
         successes = list(
             job.tool_calls.filter(ok=True)
-            .exclude(tool__in=(ASK_USER, REMEMBER))
+            .exclude(tool__in=NOT_RECORDS)
             .order_by("id")
             .values_list("message", flat=True)
         )
         rounds_done = sum(1 for m in messages if m.get("role") == "assistant")
-        return _task_loop(job, client, ctx, tools, messages, successes, rounds_done)
+        return _task_loop(job, client, ctx, messages, successes, rounds_done)
+    if job.is_whole:
+        return _task_loop(job, client, ctx, _whole_messages(job, ctx, now), [], 0)
     text = entry_text(job.entry)
     notes = notebook.find(text, job.tracker)
     if notes:
@@ -600,15 +804,15 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
             ),
         },
     ]
-    return _task_loop(job, client, ctx, tools, messages, [], 0)
+    return _task_loop(job, client, ctx, messages, [], 0)
 
 
 def saved_anything(job: Job) -> bool:
     """Whether a tool that changes data worked in this task (lookups don't count)."""
     return any(
         call.ok
-        and call.tool not in (ASK_USER, REMEMBER)
-        and not registry.is_read(job.tracker, call.tool)
+        and call.tool not in NOT_RECORDS
+        and not any(registry.is_read(slug, call.tool) for slug in _slugs(job))
         for call in job.tool_calls.all()
     )
 
@@ -620,13 +824,84 @@ def _left_blank(job: Job) -> bool:
     return any(a.strip().casefold() == blank for a in answers.values_list("answer", flat=True))
 
 
+def answered(job: Job) -> bool:
+    return job.clarifications.filter(status=Clarification.Status.ANSWERED).exists()
+
+
 def _must_save(job: Job) -> bool:
     return job.mode == Job.Mode.CHANGE and not saved_anything(job) and not _left_blank(job)
 
 
-def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str:
+def _open_tracker(job: Job, ctx: ToolContext, tool_call) -> ToolResult:
+    started = time.monotonic()
+    result, arguments = whole.open_tracker(job, ctx, tool_call.arguments)
+    ToolCallLog.objects.create(
+        job=job,
+        tool=whole.OPEN,
+        arguments=arguments if isinstance(arguments, dict) else {"raw": tool_call.arguments},
+        ok=result.ok,
+        message=result.message,
+        duration_ms=int((time.monotonic() - started) * 1000),
+    )
+    return result
+
+
+def _needs_check(job: Job, messages: list[dict]) -> bool:
+    """Whether brigit should compare what it saved with the message before finishing: once
+    per whole-message task that saved something and holds enough to get wrong."""
+    return (
+        job.is_whole
+        and job.mode == Job.Mode.CHANGE
+        and saved_anything(job)
+        and whole.worth_checking(job.entry.text)
+        and not any(
+            m.get("role") == "user" and m["content"].startswith(prompts.CHECKING) for m in messages
+        )
+    )
+
+
+def _said_before_check(messages: list[dict], said: str) -> str:
+    """What to show as the result. The check is answered with "OK" when all is well, so
+    then it's what brigit said before the check, not its working ("... matches. OK")."""
+    if not re.search(r"(?:^|[\s*\"'])ok(?:ay)?[.!*\"'\s]*$", said, re.IGNORECASE):
+        return said
+    for n, message in enumerate(messages):
+        if message.get("role") == "user" and message["content"].startswith(prompts.CHECKING):
+            looked = {
+                c["function"]["name"] for m in messages[n:] for c in m.get("tool_calls") or []
+            }
+            if all(
+                any(registry.is_read(t.slug, name) for t in registry.enabled()) for name in looked
+            ):
+                return (messages[n - 1].get("content") or "").strip()
+    return ""  # it fixed something first: what the tools said is the better account
+
+
+MAX_SAME = 5  # the same refusal this many times running: more rounds won't help
+
+
+def _same_again(job: Job) -> int:
+    """How many times running the last tool call was refused in the same words."""
+    last, count = None, 0
+    for call in job.tool_calls.order_by("-id")[: MAX_SAME + 1]:
+        if call.ok or (last and (call.tool, call.message) != last):
+            break
+        last = (call.tool, call.message)
+        count += 1
+    return count
+
+
+def _unsent_question(job: Job) -> bool:
+    """Whether brigit's last step was a question it was asked to look over and never sent."""
+    last = job.tool_calls.order_by("-id").first()
+    return last is not None and last.tool == ASK_USER and last.message.startswith(LOOKED)
+
+
+def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
     last_error = ""
-    for _round in range(rounds_done, MAX_TASK_ROUNDS):
+    max_rounds = whole.MAX_ROUNDS if job.is_whole else MAX_TASK_ROUNDS
+    tools = _task_tools(job)
+    for _round in range(rounds_done, max_rounds):
         queue.heartbeat(job)
         reply = client.chat(messages, tools, thinking=settings.LLM_THINKING_TASKS)
         messages.append(reply.as_message())
@@ -639,12 +914,31 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
                 if nudge not in messages:
                     messages.append(nudge)
                     continue
+                if said and job.is_whole and answered(job):
+                    return said  # they were asked, so ending with nothing saved is no surprise
                 raise JobFailed(f"Nothing was logged. brigit said: {said or '(nothing)'}")
-            summary = reply.content.strip() or "; ".join(successes)
+            unsent = {"role": "user", "content": prompts.QUESTION_NOT_SENT}
+            if (
+                job.is_whole
+                and job.mode == Job.Mode.CHANGE
+                and messages[-2] != unsent
+                and _unsent_question(job)
+                and ("?" in reply.content or not whole.saved_lines(job.entry))
+            ):
+                # It wrote its question as a reply, where they can't answer it. With only
+                # the food's nutrition saved this ended as "done" (entry 126).
+                messages.append(unsent)
+                continue
+            if _needs_check(job, messages):
+                check = whole.check(job, entry_text(job.entry))
+                messages.append({"role": "user", "content": check})
+                continue
+            summary = _said_before_check(messages, reply.content.strip()) or "; ".join(successes)
             if not summary:
                 raise JobFailed("The model finished without doing anything.")
             return summary
         asked = None
+        stuck = False
         for n, tool_call in enumerate(reply.tool_calls):
             if asked is not None:
                 # Calls after a question are dropped unrun: the answer must be the last
@@ -654,12 +948,17 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
                 break
             if tool_call.name == REMEMBER:
                 result = _remember(job, ctx, tool_call)
+            elif tool_call.name == whole.OPEN and job.is_whole:
+                result = _open_tracker(job, ctx, tool_call)
+                tools = _task_tools(job)
             elif tool_call.name == ASK_USER:
                 tracker = registry.get(job.tracker)
                 fallback = tracker.fallback_for(job)[0] if tracker else prompts.ESTIMATE
-                result, question = _ask_user(job, tool_call, fallback)
-                if question is not None:
-                    asked = question
+                if job.is_whole and not job.trackers:
+                    fallback = prompts.NOTHING_TO_LOG
+                result, sent = _ask_user(job, tool_call, fallback)
+                if sent:
+                    asked = sent
                     continue  # its result is the person's answer, added when they reply
             else:
                 result = _run_tool(job, ctx, tool_call.name, tool_call.arguments)
@@ -667,22 +966,33 @@ def _task_loop(job, client, ctx, tools, messages, successes, rounds_done) -> str
                     successes.append(result.message)
             if not result.ok:
                 last_error = result.message
+                same = _same_again(job)
+                stuck = same >= MAX_SAME
+                if same > 1:
+                    # Told "give grams", brigit sent the same call 16 times (entry 6).
+                    result = replace(
+                        result, message=result.message + prompts.SAME_AGAIN.format(n=same)
+                    )
             messages.append(
                 {
                     "role": "tool",
                     "tool_call_id": tool_call.id,
-                    "content": json.dumps(result.for_model()),
+                    "content": json.dumps(result.for_model(), ensure_ascii=False),
                 }
             )
         job.messages = messages
         job.save(update_fields=["messages", "updated_at"])
         if asked is not None:
-            raise NeedsInput(asked.question)
+            raise NeedsInput(asked)
+        if stuck:
+            break
 
     if successes and not _must_save(job):
-        return "; ".join(successes)
+        unsure = " Stopped before the end, so part of the message may be missing."
+        return "; ".join(successes) + (unsure if job.is_whole else "")
     detail = f" Last error: {last_error}" if last_error else ""
-    raise JobFailed(f"No result after {MAX_TASK_ROUNDS} rounds.{detail}")
+    rounds = sum(1 for m in messages if m.get("role") == "assistant")
+    raise JobFailed(f"No result after {rounds} rounds.{detail}")
 
 
 # --- dispatch -----------------------------------------------------------------

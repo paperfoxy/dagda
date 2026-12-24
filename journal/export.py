@@ -103,7 +103,8 @@ def _job_lines(job: Job) -> list[str]:
     if job.kind == Job.Kind.ANALYSE:
         lines = [f"### Splitting [{job.status}{timing}]", ""]
     else:
-        name = f"Task {job.plan_ref or job.pk}: {job.tracker}, {job.mode}"
+        about = job.tracker or f"whole message ({', '.join(job.trackers) or 'no tracker'})"
+        name = f"Task {job.plan_ref or job.pk}: {about}, {job.mode}"
         lines = [f"### {name} [{job.status}{timing}]", "", _quote(job.instruction), ""]
     for question in job.clarifications.all():
         lines.append(f"- Question: {_one_line(question.question)}")

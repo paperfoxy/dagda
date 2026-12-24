@@ -55,7 +55,7 @@ def keep(ctx, *things, label: str = "") -> None:
         Revision.objects.create(
             entry=entry,
             job=job if job is not None and job.pk else None,
-            tracker=job.tracker if job is not None else "",
+            tracker=getattr(ctx, "slug", "") or (job.tracker if job is not None else ""),
             model=model,
             object_pk=str(obj.pk),
             data=serializers.serialize("json", [obj]),
@@ -80,10 +80,37 @@ def made(ctx, *things) -> None:
             object_pk=str(obj.pk),
             defaults={
                 "job": job if job is not None and job.pk else None,
-                "tracker": job.tracker if job is not None else "",
+                "tracker": getattr(ctx, "slug", "") or (job.tracker if job is not None else ""),
                 "data": "",
             },
         )
+
+
+def _made_gone(obj: models.Model) -> bool:
+    """Whether the entry that made this record has itself been undone or read again since.
+    That removed the record, so undoing a later change to it must not bring it back."""
+    from journal.models import Entry, Job
+
+    job, entry = getattr(obj, "source_job_id", None), getattr(obj, "source_entry_id", None)
+    if job is not None and not Job.objects.filter(pk=job).exists():
+        return True
+    return entry is not None and Entry.objects.filter(pk=entry, undone_at__isnull=False).exists()
+
+
+def _links_ok(obj: models.Model) -> bool:
+    """Clear links to rows that are gone (a task, once its entry is read again). False if
+    the record can't be without one, like an item whose meal is gone."""
+    for field in obj._meta.concrete_fields:
+        if not isinstance(field, models.ForeignKey):
+            continue
+        value = getattr(obj, field.attname)
+        target = field.remote_field.model._base_manager
+        if value is None or target.filter(**{field.target_field.name: value}).exists():
+            continue
+        if not field.null:
+            return False
+        setattr(obj, field.attname, None)
+    return True
 
 
 def _restore(revisions) -> int:
@@ -103,6 +130,8 @@ def _restore(revisions) -> int:
             for name in getattr(model, "RESTORE_KEEP", ()):
                 if now is not None:
                     setattr(obj, name, getattr(now, name))
+            if (now is None and _made_gone(obj)) or not _links_ok(obj):
+                continue
             obj.save()  # a plain save, so signals run (a workout claims its watch sessions)
             for name, values in (item.m2m_data or {}).items():
                 getattr(obj, name).set(values)

@@ -137,6 +137,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_ANALYSE` | `false` | Let Qwen-style models think before splitting an entry (slower). |
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_SECOND_LOOK` | `true` | brigit checks each question before it reaches you, and drops it if your message, records or common sense already answer it (one extra call per question). |
+| `LLM_WHOLE_MESSAGE` | `false` | One brigit handles each whole message, with your exact words, your recent entries and every tracker's tools it needs (`agent/whole.py`), instead of splitting it into reworded tasks. `false` goes back to splitting. Restart the web app and worker after changing it. Try it first with `manage.py replay`, which runs old entries again on a throwaway copy (`--data` reads them from another server's `dumpdata` file). |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. Settings → What brigit knows → Download (or `manage.py export_log`) puts entries and logs in one readable file. |
 | `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps,calendar,stock` | Which trackers are switched on. |
@@ -815,6 +816,7 @@ How the current versions were reached:
 | | Phase 8 | A meal takes its stocked foods out of stock (not when eaten out: `away`); cook_batch records a batch, its ingredients out and its portions in | 0.34.0 |
 | | Phase 9 | Goal metrics: kcal, protein, carbs, fat a day, for the goals app | 0.35.0 |
 | | Phase 9 | Numbers in words and standard measures count; a meal can't be in the future | 0.36.0 |
+| | Phase 9 | A dish from a local takeaway, cafe or restaurant is estimated, not asked about; a portion's label can't be saved as if per 100 g | 0.37.0 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
@@ -835,6 +837,7 @@ How the current versions were reached:
 | | Phase 6 | Weigh-in CSV import (Settings → Import, `import_weigh_ins`) for scale history | 0.4.0 |
 | | Notes | Body page sleep: a night drawn as all its pieces, naps shaded at the end of their day | 0.6.0 |
 | | Phase 9 | Goal metrics: each day's weigh-in, for the goals app | 0.8.0 |
+| | Phase 9 | Fix: body water given in kg is worked out as a percentage | 0.8.1 |
 | Water | Phase 6 | Added: water and tea by measured container or typed amount, daily goal, water button quick action | 0.1.0 |
 | | Phase 6 | Hydration from Health Connect | 0.2.0 |
 | | Notes | A container's size brigit learns from an answer is saved to Settings; "my water bottle" is the bottle | 0.4.0 |
@@ -861,6 +864,7 @@ How the current versions were reached:
 | | Phase 7 | Edit form: a + key makes a new category (with its colour) and latches it, so several can be added before Save | 0.8.1 |
 | | Phase 7 | brigit is sent every uncategorised event (old ones and ones made here too), not only pulled ones; a failed task is tried again (3 tries); "Leave uncategorised" or unticking every key is never asked again | 0.8.2 |
 | | Phase 7 | The calendar's name comes from .env: `CALDAV_CALENDAR_NAME`, else the end of `CALDAV_URL` (`-` as a space); the server copy is renamed to match | 0.11.2 |
+| | Phase 9 | Fix: brigit can't leave an event without a category unless you said so; it asks | 0.12.3 |
 | Stock | Phase 8 | Added: food and household things bought, used, thrown away and counted from typed text, as a ledger of moves; keep-at-least levels; shop sections; a plain list page; running low on the Needs doing list | 0.1.0 |
 | | Phase 8 | Meals and batch cooking move stock; cooked portions are stock items for their recipe | 0.2.0 |
 | | Phase 8 | Pasted receipts: Python reads the lines and logs the ones it knows, brigit does the rest and Dagda learns them; price per pack kept for a price trend | 0.3.0 |

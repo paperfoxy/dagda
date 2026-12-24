@@ -7,7 +7,8 @@ from typing import Literal
 from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from agent.amounts import asked_enough, gave_numbers
+from agent import spoken
+from agent.amounts import _answers, _entry_text, asked_enough, gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
@@ -64,7 +65,8 @@ class ItemArgs(BaseModel):
     new_food: NutritionArgs | None = Field(
         default=None,
         description="Only for a food that is not known yet: its nutrition. An estimate is "
-        "fine for plain food; for pre-made food only if the person chose the estimate",
+        "fine for plain food and dishes from a local takeaway, cafe or restaurant; for "
+        "branded food only if the person chose the estimate",
     )
 
     @model_validator(mode="before")
@@ -139,8 +141,15 @@ class SaveRecipeArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1)
-    ingredients: list[ItemArgs] = Field(
-        min_length=1, description="Every ingredient with its amount, as weighed"
+    ingredients: list[ItemArgs] | None = Field(
+        default=None, description="Every ingredient with its amount, as weighed"
+    )
+    from_meal: int | None = Field(
+        default=None,
+        description="Instead of ingredients: the id of a logged meal to copy exactly",
+    )
+    dish: str | None = Field(
+        default=None, description="With from_meal: only this dish, not the whole meal"
     )
     servings: float | None = Field(
         default=None, gt=0, description="How many servings the whole recipe makes"
@@ -274,7 +283,31 @@ def _recipe_line(recipe: Food) -> str:
     return f"{recipe.name} (makes {makes:g} serving{'s' if makes != 1 else ''}): {', '.join(parts)}"
 
 
+def _typed_count(ctx: ToolContext, food: str) -> float | None:
+    """How many of a food they typed: 2 for sausage in "80g broccoli, 2 sausages"."""
+    if ctx.entry is None:
+        return None
+    said = spoken.digits(" ".join([_entry_text(ctx), *_answers(ctx)]))
+    words = [w.removesuffix("s") for w in re.findall(r"[^\W\d_]{3,}", food)]
+    for word in reversed(words):  # the last word is usually the thing itself
+        # up to two words between: "2 cloves of garlic", "2 pork sausages"
+        near = rf"(?<![\d.])(\d+(?:\.\d+)?)\s+(?:x\s+)?(?:[^\W\d_]+\s+){{0,2}}{re.escape(word)}"
+        if found := re.search(near, said, re.IGNORECASE):
+            return float(found[1])
+    return None
+
+
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
+    for item in args.items:
+        # With no amount an item counts as one, so "2 sausages" was saved as 1 (entry 6).
+        if item.grams is None and item.servings is None:
+            count = _typed_count(ctx, item.food)
+            if count and count != 1:
+                return ToolResult(
+                    False,
+                    f"{item.food} came with no amount, which counts as one, but they typed "
+                    f"{count:g}. Give every item its grams or servings.",
+                )
     guessed = [item.food for item in args.items if item.grams is not None]
     if guessed and not gave_numbers(ctx) and not asked_enough(ctx):
         return ToolResult(
@@ -316,7 +349,26 @@ def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
     return ToolResult(True, f"{verb} {services.describe_meal(meal)}", {"meal_id": meal.pk})
 
 
+_PER_100 = re.compile(r"100\s*(?:g|ml|grams?|mls?)\b", re.IGNORECASE)
+
+
+def _not_per_100(ctx: ToolContext, args: SaveFoodArgs) -> bool:
+    """Whether brigit is about to save a portion's label as if it were per 100 g ("one
+    portion: 620 kcal" once became 620 kcal per 100 g, Ben's log)."""
+    if ctx.entry is None or not args.from_person or args.nutrition.basis != "100g":
+        return False
+    return not _PER_100.search(" ".join([_entry_text(ctx), *_answers(ctx)]))
+
+
 def _save_food(ctx: ToolContext, args: SaveFoodArgs) -> ToolResult:
+    if _not_per_100(ctx, args):
+        return ToolResult(
+            False,
+            "The person never said these values are per 100 g, so they are for what they "
+            'ate: a portion, a pack or one item. Save them unchanged with basis "serving" '
+            "and a serving_label. If the values are for more than one item (2 sausages), "
+            "make that the serving.",
+        )
     food, created = services.save_food(
         args.name, args.nutrition.to_values(), estimate=not args.from_person
     )
@@ -326,9 +378,13 @@ def _save_food(ctx: ToolContext, args: SaveFoodArgs) -> ToolResult:
 
 
 def _save_recipe(ctx: ToolContext, args: SaveRecipeArgs) -> ToolResult:
+    if args.from_meal is not None:
+        ingredients = services.meal_ingredients(_get_meal(args.from_meal), args.dish)
+    else:
+        ingredients = [item.to_item() for item in args.ingredients or []]
     recipe, created = services.save_recipe(
         args.name,
-        [item.to_item() for item in args.ingredients],
+        ingredients,
         servings=args.servings,
         cooked_grams=args.cooked_grams,
     )
@@ -530,7 +586,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.36.0"
+    version = "0.38.0"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"
@@ -539,6 +595,7 @@ class MealsTracker(Tracker):
         "Food and drink: meals, snacks, foods' nutrition and recipes. Not plain water "
         "(the water tracker has it)."
     )
+    words = r"breakfasts?|brunch|lunch|dinner|supper|snack(?:s|ed)?|ate|eaten|recipes?"
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
         "a food's nutrition or a recipe is its own task."
@@ -589,21 +646,26 @@ log_meal of the recipe.
 - Meals eaten out, takeaways and meals at someone else's house: away true.
 - To save a homemade dish for reuse, call save_recipe with its ingredients as weighed. \
 To save a dish already logged ("save tonight's rice bowl as a recipe"), call find_meals \
-for that day and copy the dish's foods and amounts into save_recipe.
+for its id and give save_recipe that as from_meal: it copies the foods and amounts.
 
 Names and nutrition:
 - Use a known food's exact name when it is the same food. Otherwise give a clear, \
 plain name ("semi-skimmed milk", not "milk 2.272L").
-- For a single plain food that is not known yet (banana, pasta, chicken breast), fill \
+- For a single plain food or drink that is not known yet (banana, pasta, chicken \
+breast, honey, yogurt, beer, cider, whiskey, tea), fill \
 new_food with its nutrition. Your best estimate is fine; it is marked as an estimate \
 for the person to check.
-- For pre-made, packaged or branded food that is not known yet (a ready meal, a \
-takeaway, a restaurant dish, a chocolate bar, a can of cola), do not estimate its \
-nutrition: call ask_user for the values from the label or app, e.g. "What does the \
+- For packaged or branded food, or food from a chain that publishes its nutrition \
+(a ready meal, a chocolate bar, a can of cola, a protein powder, KFC, Greggs, Dominos), \
+that is not known yet, do not estimate its nutrition: call ask_user for the values from \
+the label or app, e.g. "What does the \
 label say per pack: kcal, protein, carbs, fat?". Save them with save_food and \
 from_person true (and raw true if the label is for the dry or raw food). If the \
 answer is "Use your best estimate", save your estimate with from_person false. Once \
 saved, it is logged like any known food.
+- Nobody has a label for a dish from a local takeaway, a cafe or a restaurant ("Chinese \
+for dinner"): don't ask for its nutrition. Save your estimate with from_person false, \
+per portion or per item as they counted it. Still ask for amounts they left out.
 - When the person gives exact nutrition (from a label or an app), call save_food with \
 from_person true.
 - Use basis "100g" for food usually weighed (rice, chicken, milk in ml), with \

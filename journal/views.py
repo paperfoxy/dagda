@@ -10,6 +10,7 @@ from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
+from agent import whole
 from agent.contract import Tracker, Widget
 from agent.registry import registry
 from agent.runner import ASK_USER
@@ -141,7 +142,9 @@ def answer_question(request: HttpRequest, pk: int) -> HttpResponse:
         messages.error(request, str(exc))
     else:
         if not request.headers.get("HX-Request"):
-            messages.success(request, "Thanks. Dagda is carrying on.")
+            left = clarification.job.clarifications.filter(status=Clarification.Status.OPEN).count()
+            more = f"Thanks. {left} more about this entry." if left else ""
+            messages.success(request, more or "Thanks. Dagda is carrying on.")
     return _back(request, clarification)
 
 
@@ -197,6 +200,8 @@ def _entry_context(pk: int) -> dict:
         tracker = registry.get(job.tracker) if job.tracker else None
         job.icon = tracker.icon if tracker else "brain"
         job.label = tracker.name if tracker else (job.tracker or "brigit").title()
+        if job.is_whole and job.trackers:
+            job.label = whole.names(job.trackers)
         job.secs = (
             round((job.finished_at - job.started_at).total_seconds())
             if job.started_at and job.finished_at
