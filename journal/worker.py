@@ -87,6 +87,7 @@ def run_forever(
     client: LLMClient | None = None,
     poll_seconds: float = 1.0,
     stale_check_seconds: float = 60.0,
+    idle_seconds: float = 10.0,
 ) -> None:
     client = client or get_client()
     name = worker_name()
@@ -99,7 +100,8 @@ def run_forever(
         target=_alerts_loop, args=(stop, stale_check_seconds), name="alerts", daemon=True
     )
     alert_thread.start()
-    last_stale_check = last_idle = time.monotonic()
+    last_stale_check = time.monotonic()
+    last_idle = float("-inf")  # brigit starts reading as soon as the worker is up
     while not stop.is_set():
         close_old_connections()
         if time.monotonic() - last_stale_check > stale_check_seconds:
@@ -114,7 +116,7 @@ def run_forever(
             logger.exception("Worker loop error")
             worked = False
             stop.wait(5)
-        if not worked and time.monotonic() - last_idle > stale_check_seconds:
+        if not worked and time.monotonic() - last_idle > idle_seconds:
             last_idle = time.monotonic()
             try:
                 conversation.idle(client)

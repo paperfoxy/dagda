@@ -328,6 +328,9 @@ type now comes first, and a number in it is not an amount they gave today.
 {memory}"""
 TALK_KNOWS_NOTHING = "You have no notes about them yet."
 TALK_READY = "Their next message follows. Reply with just: Ready."
+TALK_CATCH_UP = (
+    "Nothing new yet: you are only being given time to read this. Reply with just: Ready."
+)
 TALK_MEMORY_EDITED = "They edited your notes about them, which now read:\n\n{memory}"
 TALK_ASKED = "Sent. Their answer will come as its own message."
 

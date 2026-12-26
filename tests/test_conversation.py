@@ -1,14 +1,23 @@
 """One running conversation with brigit, condensed when nearly full (agent.conversation)."""
 
 import json
+import threading
 from datetime import datetime, timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 from django.core.cache import cache
 from django.utils import timezone
 
 from agent import conversation, prompts
-from agent.llm import AssistantMessage, Cancelled, LLMError, LLMUnavailable, ScriptedLLM
+from agent.llm import (
+    AssistantMessage,
+    Cancelled,
+    LlamaCppClient,
+    LLMError,
+    LLMUnavailable,
+    ScriptedLLM,
+)
 from journal import queue, replay
 from journal.models import Clarification, Conversation, Entry, Job, LLMCallLog, Memory
 from tests.test_runner import drain
@@ -25,6 +34,7 @@ GLASS = {"kind": "water", "container": "glass"}
 def _on(settings, db):
     settings.LLM_CONVERSATION = True
     settings.LLM_CONTEXT_TOKENS = 65536
+    conversation._brigit.has_read = False
     Container.objects.filter(name__in=("glass", "bottle")).update(ml=400)
 
 
@@ -500,3 +510,71 @@ def test_history_is_honest_when_condensing_stops_or_fails(enqueue):
     assert not conversation.idle(ScriptedLLM(["Lovely chat!", "Bye!"]), later(30))
     conv.refresh_from_db()
     assert conv.condense_state == "failed" and conv.condensed == Conversation.NO_NOTES
+
+
+# --- read before the first message (Ben, 26 Dec) ------------------------------
+
+
+def test_brigit_reads_everything_before_the_first_message(enqueue):
+    client = ScriptedLLM(["Ready."])
+    assert conversation.idle(client)
+    conv = Conversation.objects.get()
+    assert conv.warm and last(client, 0).endswith(prompts.TALK_READY)
+    assert not conversation.idle(ScriptedLLM([]))  # once is enough
+    _, client = water(enqueue)
+    assert client.calls[0]["messages"][:3] == conv.messages  # what it read is still in front
+
+
+def test_brigit_reads_it_again_after_a_restart(enqueue):
+    water(enqueue)
+    before = Conversation.objects.get().messages
+    assert not conversation.idle(ScriptedLLM([]))
+
+    class Restarting(ScriptedLLM):
+        running = False
+
+        def up(self):
+            return self.running
+
+    client = Restarting(["Ready."])
+    assert not conversation.idle(client) and not client.calls  # down: nothing to ask yet
+    client.running = True
+    assert conversation.idle(client)
+    assert client.calls[0]["messages"][:-1] == before
+    assert last(client, 0) == prompts.TALK_CATCH_UP
+    assert Conversation.objects.get().messages == before  # and none of it is kept
+    assert not conversation.idle(client)
+
+
+def test_after_an_update_it_condenses_and_reads_the_new_rules_before_a_message(enqueue):
+    water(enqueue)
+    conv = Conversation.objects.get()
+    conv.messages[0]["content"] += " An older rule."
+    conv.save()
+    conversation._brigit.has_read = False
+    client = ScriptedLLM(["SAME", "Ready."])
+    assert conversation.idle(client)
+    new = conversation.current()
+    assert new.pk != conv.pk and new.warm and not conversation._changed_rules(new)
+
+
+@pytest.mark.parametrize(("status", "up"), [(200, True), (404, True), (503, False)])
+def test_brigit_is_up_once_its_model_is_loaded(status, up):
+    seen = []
+
+    class Server(BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append(self.path)
+            self.send_response(status)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Server)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    client = LlamaCppClient(f"http://127.0.0.1:{server.server_port}/v1")
+    assert client.up() is up and seen == ["/v1/health"]
+    server.shutdown()
+    server.server_close()
+    assert not client.up()

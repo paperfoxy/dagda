@@ -318,6 +318,22 @@ class InConversation:
             conv.save()
 
 
+class _Brigit:
+    """Whether brigit holds the conversation in its memory, as far as this worker knows. It
+    forgets when llama-server restarts, and reading it all again takes half an hour or more."""
+
+    has_read = False
+
+
+_brigit = _Brigit()
+
+
+def _is_up(client) -> bool:
+    while hasattr(client, "client"):
+        client = client.client
+    return client.up() if hasattr(client, "up") else True
+
+
 def _chat(client, messages, conv, earlier: int, thinking: bool):
     """Send it, telling the call log how much of it was there before (it isn't saved again
     with every call)."""
@@ -326,7 +342,13 @@ def _chat(client, messages, conv, earlier: int, thinking: bool):
         if hasattr(inner, "earlier"):
             inner.earlier = earlier
         inner = getattr(inner, "client", None)
-    return client.chat(messages, conv.tools, thinking=thinking)
+    try:
+        reply = client.chat(messages, conv.tools, thinking=thinking)
+    except LLMUnavailable:
+        _brigit.has_read = False
+        raise
+    _brigit.has_read = True
+    return reply
 
 
 def _tokens(client) -> int:
@@ -531,27 +553,46 @@ def _waiting() -> bool:
     return queue.ready_jobs().exists()
 
 
+def catch_up(conv: Conversation, client: LLMClient) -> None:
+    """Have brigit read a running conversation again. Nothing of this joins it, so if brigit
+    still remembered it, it only costs a few seconds."""
+    ask = {"role": "user", "content": prompts.TALK_CATCH_UP}
+    _chat(client, [*conv.messages, ask], conv, len(conv.messages), False)
+
+
 def idle(client: LLMClient, now=None) -> bool:
-    """The worker has nothing to do: condense a conversation that
-    is due, then read the new start. It
-    lets go of brigit as soon as something is typed, and tries again later."""
+    """The worker has nothing to do: condense a conversation that is due, and have brigit
+    read whatever the next message would otherwise wait for (Ben, 26 Dec): the first
+    conversation, a new one, or all of it when Dagda or llama-server has restarted. It lets
+    go of brigit as soon as something is typed, and tries again later."""
     now = now or timezone.now()
-    if not on() or cache.get(RETRY_KEY):
+    if not on():
+        return False
+    if not _is_up(client):
+        _brigit.has_read = False
+        return False
+    if cache.get(RETRY_KEY):
         return False
     conv = current()
-    if conv is None:
-        return False
     try:
         with stop_when(_waiting):
-            if due(conv, now):
+            # rules only change when Dagda restarts, so there is no need to keep looking
+            if conv is None or (not _brigit.has_read and _changed_rules(conv)):
+                conv = move_on(conv, client, now) if conv and conv.turns else start(now)
+            elif due(conv, now):
                 condense(conv, client)
                 conv = start(now)
-            elif conv.warm or conv.turns:
+            elif _brigit.has_read and (conv.warm or conv.turns):
                 return False
-            warm_up(conv, client)
+            if conv.turns:
+                catch_up(conv, client)
+            else:
+                warm_up(conv, client)
     except (Cancelled, ShuttingDown):
         return True
     except LLMError as exc:
+        if isinstance(exc, LLMUnavailable) and not _is_up(client):
+            return False  # it went down: looked at again as soon as it is back
         logger.warning("Could not condense or read the conversation: %s", exc)
         cache.set(RETRY_KEY, True, RETRY_S)
         return False

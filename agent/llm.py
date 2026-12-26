@@ -136,6 +136,19 @@ class LlamaCppClient:
         self.timeout = timeout
         self.last_response: dict[str, Any] | None = None  # raw JSON of the last reply
 
+    def up(self) -> bool:
+        """Whether it is running with its model loaded (llama-server says 503 until then)."""
+        parts = urlsplit(self.url)
+        cls = HTTPSConnection if parts.scheme == "https" else HTTPConnection
+        conn = cls(parts.hostname or "localhost", parts.port, timeout=5)
+        try:
+            conn.request("GET", parts.path.removesuffix("/chat/completions") + "/health")
+            return conn.getresponse().status < 500
+        except (OSError, HTTPException, Urllib3Error):
+            return False
+        finally:
+            conn.close()
+
     def _send(self, body: bytes) -> tuple[int, bytes]:
         """POST to the server and return (status, body). Inside stop_when(), the request
         runs on a helper thread while this one watches for a cancel and hangs up."""
