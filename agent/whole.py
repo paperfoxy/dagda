@@ -272,7 +272,7 @@ _COMMON = {
 }
 
 
-def content(text: str) -> set[str]:
+def _content(text: str) -> set[str]:
     words = re.findall(r"[^\W\d_]+(?:&[^\W\d_]+)*", spoken.digits(text).casefold())
     return {w for w in words if w not in _COMMON}
 
@@ -285,9 +285,9 @@ def _alike(wanted: set[str], words: set[str]) -> bool:
 def like_earlier(entry, text: str) -> bool:
     """Whether they logged the same thing before, however recently, so its amounts are in
     what brigit was shown: yesterday's roll came with its ketchup (entry 81)."""
-    wanted = content(text)
+    wanted = _content(text)
     since = entry.created_at - timedelta(days=SIMILAR_DAYS)
-    return any(_alike(wanted, content(e.text)) and saved_lines(e) for e in _earlier(entry, since))
+    return any(_alike(wanted, _content(e.text)) and saved_lines(e) for e in _earlier(entry, since))
 
 
 def last_ones(now) -> tuple[str, list[int]]:
@@ -305,14 +305,14 @@ def last_ones(now) -> tuple[str, list[int]]:
 def similar(entry, text: str, skip=()) -> str:
     """Older messages about the same thing, so "bacon and lorne on a roll" is logged as it
     was last time instead of being asked about again. `skip`: ones brigit has already."""
-    wanted = content(text)
+    wanted = _content(text)
     if not wanted:
         return ""
     recent_from = entry.created_at - timedelta(hours=RECENT_HOURS)
     shown = set(skip) or set(_earlier(entry, recent_from).values_list("pk", flat=True)[:MAX_RECENT])
     found, seen = [], set()
     for old in _earlier(entry, entry.created_at - timedelta(days=SIMILAR_DAYS)):
-        words = content(old.text)
+        words = _content(old.text)
         key = frozenset(words)
         if old.pk in shown or key in seen or not _alike(wanted, words):
             continue

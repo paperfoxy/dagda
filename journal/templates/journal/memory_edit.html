@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block title %}About you · Dagda{% endblock %}
+{% block title %}Your conversation so far · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block back %}{% url 'notes' as u %}{% include "includes/back.html" with url=u label="What brigit knows" %}{% endblock %}
 {% block content %}
 {% comment %}
-What brigit wrote about you when it condensed the conversation (agent.conversation). Saving
+How brigit summed up your conversation when it condensed the conversation (agent.conversation). Saving
 adds a version, so an earlier one from the side third can always be brought back.
 {% endcomment %}
 <div class="split-layout mv fe nt">
   <div class="split-main">
   <form method="post" class="card mealcard-full" id="mem-form"><div class="panel">
     {% csrf_token %}
-    <h1 class="day-title">About you{% if shown and shown.pk != now.pk %} <span class="muted small">as it was {{ shown.created_at|date:"D j M, H:i" }}</span>{% endif %}</h1>
+    <h1 class="day-title">Your conversation so far{% if shown and shown.pk != now.pk %} <span class="muted small">as it was {{ shown.created_at|date:"D j M, H:i" }}</span>{% endif %}</h1>
     <p class="muted small">One thing per line. The number at the end is the entry it came from; you can leave it off.</p>
-    <textarea name="text" rows="14" data-grow aria-label="What brigit knows about you">{{ shown.text }}</textarea>
+    <textarea name="text" rows="14" data-grow aria-label="brigit's summary of your conversation">{{ shown.text }}</textarea>
     <div class="mv-bigkeys fe-keys is-narrow">
       <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> {% if shown and shown.pk != now.pk %}Use this one{% else %}Save{% endif %}</button>
       <a class="btn mv-key" href="{% url 'notes' %}">Cancel</a>
@@ -31,7 +31,7 @@ adds a version, so an earlier one from the side third can always be brought back
     </section>
     <section class="card sidepanel">
       <h2>How it works</h2>
-      <p class="muted small">brigit keeps one conversation with you. When it gets long and nothing is waiting, it notes down what is worth keeping and starts the next one from that and your last few messages.</p>
+      <p class="muted small">brigit keeps one conversation with you. When it gets long and nothing is waiting, it sums it up and starts the next one from that and your last few messages.</p>
       <p class="muted small">It is only background: what you type comes first, and your records are never changed by it.</p>
     </section>
     {% url 'notes' as cancel %}{% if shown and shown.pk != now.pk %}{% include "includes/save_card.html" with form_id="mem-form" save_label="Use this one" cancel_url=cancel %}{% else %}{% include "includes/save_card.html" with form_id="mem-form" save_label="Save" cancel_url=cancel %}{% endif %}

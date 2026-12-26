@@ -12,8 +12,8 @@ question, a record edited or undone by hand, new numbers from a tracker.
 
 Each morning, when the Dagda day changes, it works out whether an average day's messages
 would still fit (Ben, 26 Dec: "AVG log * AVG logs"). If not, brigit condenses it before the
-day starts: it brings its notes about the person up to date (Memory), and a new conversation
-starts from those and the last few messages. If a busy day fills it anyway, it condenses then.
+day starts: it sums it up for itself (Memory), and a new conversation
+starts from that and the last few messages. If a busy day fills it anyway, it condenses then.
 
 Switched on by LLM_CONVERSATION. Everything about one message (its Job, undo, stop,
 questions) works as in agent.whole.
@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 
 QUIET = timedelta(minutes=10)  # nothing said for this long counts as idle
 CHARS_PER_TOKEN = 3.3  # measured on brigit's rules and tools, for when it gives no count
-OPENING = 3  # messages in a new conversation: the rules, what brigit knows, its "Ready."
+OPENING = 3  # messages in a new conversation: the rules, its summary, its "Ready."
 RECENT = timedelta(days=28)  # how far back an average day is worked out from
 USUAL_LOG = 1300  # tokens one message adds, measured over 23 real ones, until there are 5
 MAX_MEMORY = 6000  # characters; brigit is asked for much less
@@ -62,7 +62,7 @@ def current() -> Conversation | None:
 
 
 def memory() -> Memory | None:
-    """What brigit knows, as it stands (every earlier version is kept)."""
+    """brigit's summary so far, as it stands (every earlier version is kept)."""
     return Memory.objects.order_by("-pk").first()
 
 
@@ -92,7 +92,7 @@ def _facts(ctx: ToolContext, slugs) -> dict[str, str]:
 
 
 def start(now=None) -> Conversation:
-    """A new conversation, opened with what brigit knows and the last few messages."""
+    """A new conversation, opened with brigit's summary and the last few messages."""
     now = now or timezone.now()
     job = _stand_in()
     system, tools = _fixed(job)
@@ -365,54 +365,14 @@ def _tokens(client) -> int:
 # --- condensing ---------------------------------------------------------------
 
 
-def _their_answers(conv: Conversation) -> str:
-    """What they told brigit when it asked, in their words: where most corrections are
-    ("2000 was referring to the time", which the first real notes left out)."""
-    given = Clarification.objects.filter(
-        job__conversation=conv,
-        status=Clarification.Status.ANSWERED,
-        answered_at__gte=conv.started_at,
-    ).order_by("id")
-    usual = {f.casefold() for f in prompts.FALLBACKS}
-    lines = [
-        f"- #{q.job.entry_id}, you asked “{q.question}”: “{q.answer}”"
-        for q in given.select_related("job")
-        if q.answer.casefold() not in usual
-    ]
-    return "\n".join(["What they told you when you asked:", *lines]) if lines else ""
-
-
-def _is_note(line: str) -> bool:
-    """A line of the notes, not a heading the person typed ("About food:")."""
-    return bool(line.strip()) and not line.rstrip().endswith(":")
-
-
-def _bare(line: str) -> str:
-    return line.strip().removeprefix("- ").removeprefix("* ").strip()
-
-
 def _notes_in(reply: str) -> str | None:
-    """The notes in brigit's reply, as it laid them out, or None if it wrote none (or far
+    """The summary in brigit's reply, as it laid them out, or None if it wrote none (or far
     too much)."""
-    match = re.match(r"\W*notes\W*?:\W*?(?:\n|\s)(.*)", reply.strip(), re.IGNORECASE | re.DOTALL)
+    match = re.match(
+        r"\W*(?:summary|notes)\W*?:\W*?(?:\n|\s)(.*)", reply.strip(), re.IGNORECASE | re.DOTALL
+    )
     text = match[1].strip() if match else ""
     return text if 0 < len(text) <= MAX_MEMORY else None
-
-
-def _left_out(before: str, after: str) -> list[str]:
-    """The old notes that the new ones don't seem to hold: most of a
-    note's words, or a number in it, are gone. The first notes brigit wrote again lost every
-    old one without a word (the replay of 26 Dec)."""
-    there = whole.content(after)
-    numbers = set(re.findall(r"\d+", after))
-    out = []
-    for line in filter(_is_note, before.splitlines()):
-        note = re.sub(r"\(#[^)]*\)", "", _bare(line))
-        words = whole.content(note)
-        gone = set(re.findall(r"\d+", note)) - numbers
-        if gone or (words and len(words & there) < len(words) / 2):
-            out.append(_bare(line))
-    return out
 
 
 @contextmanager
@@ -436,7 +396,7 @@ def _shown(kind: str, conv: Conversation) -> Iterator[Upkeep]:
     except BaseException:
         state, note = Upkeep.State.FAILED, "It will try again."
         if kind == Upkeep.Kind.CONDENSE:
-            note = "It couldn't update its notes, so they stay as they were."
+            note = "It couldn't sum it up, so its last summary stays."
         raise
     finally:
         now = timezone.now()
@@ -453,58 +413,33 @@ def condense(conv: Conversation, client: LLMClient) -> None:
         work.note = _write_notes(conv, client)
 
 
-def _notes_changed(before: str, after: str) -> str:
-    if after == before.strip():
-        return "Nothing new to note."
-    return "It updated its notes." if before.strip() else "It wrote its first notes."
-
-
-def _kept(before: str, text: str, messages: list[dict], conv, client) -> str:
-    """The new notes, plus any old ones brigit left out without meaning to: it
-    is shown those and decides."""
-    gone = _left_out(before, text)
-    if not gone:
-        return text
-    listed = "\n".join(f"{n}. {note}" for n, note in enumerate(gone, 1))
-    ask = {"role": "user", "content": prompts.LEFT_OUT.format(notes=listed)}
-    reply = _chat(client, [*messages, ask], conv, len(conv.messages), False).content.strip()
-    if re.match(r"\W*ok\b", reply, re.IGNORECASE):
-        return text
-    named = {int(n) for n in re.findall(r"\d+", reply)}
-    # no clear answer keeps them all: a note too many does less harm than one lost
-    keep = [note for n, note in enumerate(gone, 1) if n in named] or gone
-    return "\n".join([text, *(f"- {note}" for note in keep)])
-
-
 def _write_notes(conv: Conversation, client: LLMClient) -> str:
-    """Bring brigit's notes up to date from this conversation, as a new version if anything
-    changed, and say what did. How they are written is up to brigit (Ben, 26 Dec: "in a way
-    that lets it understand best"). It has just read all of it, so asking at the end costs
-    little more than the writing."""
+    """Have brigit sum up the conversation so the next one can carry on from it, and say
+    what came of it. It holds what only the conversation does: how to handle messages is in
+    the rules, and what was logged is in the records (Ben, 26 Dec). How it is written is up
+    to brigit. It has just read all of it, so asking at the end costs little more than the
+    writing."""
     known = memory()
-    before = known.text if known else ""
-    limit = f"{MAX_MEMORY - 1000:,}"  # leaves room for a few it wants to keep after all
-    now = prompts.NOTES_NOW.format(notes=before.strip()) if before.strip() else prompts.NO_NOTES
-    known_now = "\n\n".join(filter(None, [now, _their_answers(conv)]))
-    ask = {"role": "user", "content": prompts.CONDENSE.format(notes=known_now, limit=limit)}
+    before = known.text.strip() if known else ""
+    limit = f"{MAX_MEMORY - 1000:,}"  # a little over is fine
+    now = prompts.NOTES_NOW.format(notes=before) if before else prompts.NO_NOTES
+    ask = {"role": "user", "content": prompts.CONDENSE.format(notes=now, limit=limit)}
     messages = [*conv.messages, ask]
     for _attempt in range(2):
         reply = _chat(client, messages, conv, len(conv.messages), False)
         text = None if reply.tool_calls else _notes_in(reply.content)
         if text is not None:
-            said = {"role": "assistant", "content": reply.content}
-            text = _kept(before, text, [*messages, said], conv, client)
-            if text != before.strip():
+            if text != before:
                 Memory.objects.create(text=text, source=Memory.Source.BRIGIT)
-            return _notes_changed(before, text)
+            return "It summed it up." if text != before else "Its summary stayed the same."
         again = f"{ask['content']}\n\n{prompts.JUST_NOTES.format(limit=limit)}"
         messages = [*conv.messages, {**ask, "content": again}]
-    raise LLMError("brigit wrote no notes.")
+    raise LLMError("brigit wrote no summary.")
 
 
 def move_on(conv: Conversation, client: LLMClient, now=None) -> Conversation:
-    """Condense this conversation and start the next. When brigit can't write its notes, the
-    ones it had stay: the records themselves are never at risk."""
+    """Condense this conversation and start the next. When brigit can't sum it up, the
+    summary it had stays: the records themselves are never at risk."""
     try:
         condense(conv, client)
     except (LLMUnavailable, Cancelled, ShuttingDown):

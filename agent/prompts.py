@@ -320,19 +320,19 @@ above it, so "the same again" or "not that one" usually points there.
 own message, with the number of the message it is about.
 - What changed outside the conversation is told to you before their next message. The newest \
 word on something is the right one.
-- When this gets long you write notes for yourself, and carry on from those."""
+- When this gets long you sum it up for yourself, and carry on from that."""
 
-TALK_KNOWN = """What you know about them, from your own notes. It is background: what they \
-type now comes first, and a number in it is not an amount they gave today. When you are unsure \
-of something, look it up with your tools: the records are not in these notes.
+TALK_KNOWN = """This carries on a longer conversation with them. Your own summary of it so far is \
+below. It is background: what they type now comes first, and a number in it is not an amount they \
+gave today. When you are unsure of something, look it up with your tools.
 
 {memory}"""
-TALK_KNOWS_NOTHING = "You have no notes about them yet."
+TALK_KNOWS_NOTHING = "This is the start of your conversation with them."
 TALK_READY = "Their next message follows. Reply with just: Ready."
 TALK_CATCH_UP = (
     "Nothing new yet: you are only being given time to read this. Reply with just: Ready."
 )
-TALK_MEMORY_EDITED = "They edited your notes about them, which now read:\n\n{memory}"
+TALK_MEMORY_EDITED = "They edited your summary of the conversation. It now reads:\n\n{memory}"
 TALK_ASKED = "Sent. Their answer will come as its own message."
 
 # In a conversation nothing says beforehand whether a message is a question.
@@ -343,35 +343,29 @@ tool now. If you need a detail from them, call ask_user: they can't see a questi
 here. If it can't be done with your tools, reply with one short sentence saying why."""
 
 CONDENSE = """This conversation is getting long, so it ends here and you carry on in a new one. \
-There you will have the same rules and tools, their last few messages and all their records, but \
-no memory of this conversation except the notes you write now. You are the only one who relies \
-on them. What they are for: they should never have to tell you the same thing twice.
+There you will have the same rules and tools, all their records and their last few messages. What \
+you won't have is this conversation. Sum it up for yourself, so that you can pick up where you \
+left off as if it had never stopped.
 
 {notes}
 
-Think back over the conversation. What did they correct, or explain when you asked? What do they \
-mean by the words and names they use? How do they like things done? What is still open between \
-you?
+What belongs in it is what only this conversation holds: what has been going on, what their \
+messages were about or pointed back to, what you worked out or settled together and may come up \
+again, what they changed their mind about, and what is unfinished or coming up.
 
-A note earns its place if it would change how you handle a message of theirs next month. "Four \
-digits after a meal are the time" does. That they had soup on Tuesday doesn't, as you can look \
-it up in the records, and nor does anything your rules and tools tell you anyway. Once is not a \
-habit: keep to what they told you or what you saw more than once, and say when it is your guess.
+Leave out how to handle their messages, as your rules cover that, and what was logged, as you \
+can look it up when you need it. Mention a record only where the story needs it ("the pizza from \
+Wednesday is what they were finishing on Thursday"). Say when something is only your guess.
 
-Reply with NOTES: and then the notes in full, in whatever form you will understand best. They \
-replace the ones above, so carry over what still holds, and correct or leave out what doesn't. \
+Reply with SUMMARY: and then the summary, in whatever form you will understand best. It takes \
+the place of any earlier one, so bring along what still matters from that and let the rest go. \
 There is room for {limit} characters, but shorter is fine. A number like (#12) after something \
 shows which message it came from."""
-NOTES_NOW = "The notes you have been working from:\n{notes}"
-NO_NOTES = "You have no notes yet: these are the first."
+NOTES_NOW = "Your summary of what came before this conversation:\n{notes}"
+NO_NOTES = "Nothing came before this conversation."
 JUST_NOTES = (
-    "Reply in text, with no tool calls: NOTES: and all your notes, in up to {limit} characters."
+    "Reply in text, with no tool calls: SUMMARY: and your summary, in up to {limit} characters."
 )
-LEFT_OUT = """These old notes don't seem to be in what you just wrote:
-{notes}
-
-If you meant to leave them out, reply OK. To keep any just as they were, reply KEEP and their \
-numbers."""
 
 CHECKING = "Check before you finish."  # how the check starts (agent.runner looks for it)
 

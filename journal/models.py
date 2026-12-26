@@ -112,7 +112,7 @@ class Entry(models.Model):
 
 
 class Memory(models.Model):
-    """What brigit knows about the person, in its own words. It writes a new version each
+    """How brigit sums up the conversation so far, in its own words. It writes a new version each
     time it condenses the conversation (agent.conversation), and the person can edit it. The
     newest is the one in use; the others are kept to go back to."""
 
