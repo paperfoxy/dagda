@@ -168,13 +168,6 @@ def test_a_long_conversation_is_condensed_when_idle_and_read_at_once(enqueue):
     assert not conversation.idle(ScriptedLLM([]), later(60))  # nothing said: nothing to condense
 
 
-def test_condensing_waits_for_anything_typed(enqueue, monkeypatch):
-    water(enqueue)
-    fill()
-    enqueue("300g soup")
-    assert conversation._waiting()
-
-
 def test_a_full_conversation_moves_on_before_the_next_message(enqueue):
     water(enqueue)
     Conversation.objects.update(tokens=60000)
@@ -532,7 +525,7 @@ def test_history_is_honest_when_it_stops_or_fails(enqueue, monkeypatch):
     fill()
 
     def typed():
-        raise Cancelled("something was typed")
+        raise Cancelled("the entry was cancelled")
 
     assert conversation.idle(Watched([], monkeypatch, typed), later(30))
     assert not Upkeep.objects.exists()  # it had barely begun
@@ -544,7 +537,7 @@ def test_history_is_honest_when_it_stops_or_fails(enqueue, monkeypatch):
 
     assert conversation.idle(Watched([], monkeypatch, later_typed), later(30))
     stopped = Upkeep.objects.get()
-    assert stopped.state == "stopped" and "what you logged" in stopped.note
+    assert stopped.state == "stopped" and "you cancelled" in stopped.note
     for _go in range(2):  # another go replaces a failed one
         cache.clear()
         assert not conversation.idle(ScriptedLLM(["Lovely chat!", "Bye!"]), later(30))
@@ -620,9 +613,11 @@ def test_brigit_is_up_once_its_model_is_loaded(status, up):
     assert not client.up()
 
 
-def test_a_read_goes_on_when_something_is_logged_but_condensing_stops(enqueue, monkeypatch):
+def test_a_log_waits_for_condensing_and_priming(enqueue, monkeypatch):
     from agent import llm
 
+    water(enqueue)
+    fill()
     stops = []
 
     def look():
@@ -630,10 +625,6 @@ def test_a_read_goes_on_when_something_is_logged_but_condensing_stops(enqueue, m
         check = getattr(llm._watch, "check", None)
         stops.append(bool(check and check()))
 
-    assert conversation.idle(Watched(["Ready."], monkeypatch, look))
-    assert stops == [False]  # the soup needs the same read first
-    Entry.objects.all().delete()
-    water(enqueue)
-    fill()
-    assert conversation.idle(Watched(["SAME", "Ready."], monkeypatch, look), later(30))
-    assert stops == [False, True, False]
+    client = Watched(["SAME", "Ready."], monkeypatch, look)
+    assert conversation.idle(client, later(30))  # both, without letting go in between
+    assert stops == [False, False] and conversation.current().warm

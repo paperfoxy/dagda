@@ -35,7 +35,7 @@ from django.utils import timezone
 
 from agent import prompts, whole
 from agent.contract import ToolContext
-from agent.llm import Cancelled, LLMClient, LLMError, LLMUnavailable, ShuttingDown, stop_when
+from agent.llm import Cancelled, LLMClient, LLMError, LLMUnavailable, ShuttingDown
 from agent.registry import registry
 from dagda import days
 from journal.models import Clarification, Conversation, Entry, Job, Memory, Upkeep
@@ -441,7 +441,7 @@ def _shown(kind: str, conv: Conversation) -> Iterator[Upkeep]:
     try:
         yield work
     except Cancelled:
-        state, note = Upkeep.State.STOPPED, "Stopped to get on with what you logged."
+        state, note = Upkeep.State.STOPPED, "Stopped because you cancelled the entry it was for."
         raise
     except ShuttingDown:
         state, note = Upkeep.State.STOPPED, "Stopped because Dagda restarted."
@@ -573,13 +573,6 @@ def due(conv: Conversation, now) -> bool:
     return days.day_of(conv.last_at) != days.day_of(now) and left < average_day(now)
 
 
-def _waiting() -> bool:
-    """Something typed or answered is waiting for brigit."""
-    from journal import queue
-
-    return queue.ready_jobs().exists()
-
-
 def catch_up(conv: Conversation, client: LLMClient) -> None:
     """Have brigit read a running conversation again. Nothing of this joins it, so if brigit
     still remembered it, it only costs a few seconds."""
@@ -592,8 +585,7 @@ def idle(client: LLMClient, now=None) -> bool:
     """The worker has nothing to do: condense a conversation that is due, and have brigit
     read whatever the next message would otherwise wait for (Ben, 26 Dec): the first
     conversation, a new one, or all of it when Dagda or llama-server has restarted.
-    Condensing stops as soon as something is typed, and is tried again later. A read goes
-    on: what was typed needs the same read first."""
+    Anything typed meanwhile waits for all of it (Ben, 26 Dec): it needs the same read."""
     now = now or timezone.now()
     if not on():
         return False
@@ -604,15 +596,14 @@ def idle(client: LLMClient, now=None) -> bool:
         return False
     conv = current()
     try:
-        with stop_when(_waiting):
-            # rules only change when Dagda restarts, so there is no need to keep looking
-            if conv is None or (not _brigit.has_read and _changed_rules(conv)):
-                conv = move_on(conv, client, now) if conv and conv.turns else start(now)
-            elif due(conv, now):
-                condense(conv, client)
-                conv = start(now)
-            elif _brigit.has_read and (conv.warm or conv.turns):
-                return False
+        # rules only change when Dagda restarts, so there is no need to keep looking
+        if conv is None or (not _brigit.has_read and _changed_rules(conv)):
+            conv = move_on(conv, client, now) if conv and conv.turns else start(now)
+        elif due(conv, now):
+            condense(conv, client)
+            conv = start(now)
+        elif _brigit.has_read and (conv.warm or conv.turns):
+            return False
         if conv.turns:
             catch_up(conv, client)
         else:

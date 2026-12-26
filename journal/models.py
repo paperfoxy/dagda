@@ -171,7 +171,7 @@ class Upkeep(models.Model):
     class State(models.TextChoices):
         RUNNING = "running", "Running"
         DONE = "done", "Done"
-        STOPPED = "stopped", "Stopped"  # something was logged, or brigit or Dagda restarted
+        STOPPED = "stopped", "Stopped"  # cancelled, or brigit or Dagda restarted
         FAILED = "failed", "Failed"
 
     TITLES = {
