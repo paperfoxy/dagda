@@ -18,6 +18,7 @@ from agent.runner import run_job
 from alerts import core as alerts_core
 from alerts import service as alerts
 from journal import queue
+from journal.models import Upkeep
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +96,12 @@ def run_forever(
     orphans = queue.release_orphans(name)
     if orphans:
         logger.warning("Put back %d job(s) left running by an earlier worker.", orphans)
+    # nothing brigit was doing on its own outlives the worker
+    Upkeep.objects.filter(state=Upkeep.State.RUNNING).update(
+        state=Upkeep.State.STOPPED,
+        finished_at=timezone.now(),
+        note="Stopped because Dagda restarted.",
+    )
     queue.release_stale()
     alert_thread = threading.Thread(
         target=_alerts_loop, args=(stop, stale_check_seconds), name="alerts", daemon=True

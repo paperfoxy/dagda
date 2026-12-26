@@ -19,7 +19,7 @@ from agent.llm import (
     ScriptedLLM,
 )
 from journal import queue, replay
-from journal.models import Clarification, Conversation, Entry, Job, LLMCallLog, Memory
+from journal.models import Clarification, Conversation, Entry, Job, LLMCallLog, Memory, Upkeep
 from tests.test_runner import drain
 from tests.test_whole import meal, tool_names, use
 from trackers.meals.models import MealItem
@@ -474,42 +474,82 @@ def test_an_event_is_not_left_uncategorised_without_asking(enqueue):
     assert "Ask which" not in last(client, 1)
 
 
-def test_history_shows_when_it_condensed_and_while_it_does(client, django_user_model, enqueue):
+class Watched(ScriptedLLM):
+    """Runs `look` during each call, which takes `minutes`."""
+
+    def __init__(self, replies, monkeypatch, look, minutes=0):
+        super().__init__(replies)
+        self.patch, self.look, self.minutes = monkeypatch, look, minutes
+
+    def chat(self, *args, **kwargs):
+        self.look()
+        after = timezone.now() + timedelta(minutes=self.minutes)
+        self.patch.setattr(timezone, "now", lambda: after)
+        return super().chat(*args, **kwargs)
+
+
+@pytest.fixture
+def page(client, django_user_model):
     client.force_login(django_user_model.objects.create_user("ben", password="x"))
-    page = lambda url="/history/": client.get(url).content.decode()  # noqa: E731
+    return lambda url="/history/": client.get(url)
+
+
+def test_brigit_condensing_and_reading_can_always_be_seen(page, enqueue, monkeypatch):
     water(enqueue)
     fill()
-    assert "condens" not in page()
-    during = []
+    seen = []
 
-    class Watched(ScriptedLLM):
-        def chat(self, *args, **kwargs):
-            during.append(page())
-            return super().chat(*args, **kwargs)
+    def look():
+        bell = page("/bell/").json()
+        assert bell["running"] and bell["busy"]
+        seen.append((page().content.decode(), bell["entries_html"], bell["entries"]))
 
-    assert conversation.idle(Watched(["ADD: Drinks water (#1)", "Ready."]), later(30))
-    assert "brigit is condensing your conversation" in during[0]
-    after = page()
-    assert "brigit condensed your conversation" in after and "is condensing" not in after
-    assert "1 message since" in after and "1 note written." in after
-    assert "condensed your" not in page("/history/?s=failed")
+    assert not page("/bell/").json()["running"]
+    replies = ["ADD: Drinks water (#1)", "Ready."]
+    assert conversation.idle(Watched(replies, monkeypatch, look, minutes=5), later(30))
+    assert all("brigit is condensing your conversation" in text for text in seen[0][:2])
+    assert all("brigit is reading up" in text for text in seen[1][:2])
+    assert seen[0][2] != seen[1][2]  # so the open drawer swaps it in
+    bell = page("/bell/").json()
+    assert not bell["running"] and "brigit is" not in bell["entries_html"]
+    after = page().content.decode()
+    assert "brigit condensed your conversation" in after and "1 note written." in after
+    assert (
+        "1 message since" in after
+        and "brigit read up" in after
+        and "brigit is reading" not in after
+    )
+    assert "condensed your" not in page("/history/?s=failed").content.decode()
 
 
-def test_history_is_honest_when_condensing_stops_or_fails(enqueue):
+def test_a_read_brigit_still_remembered_is_not_kept(enqueue):
+    assert conversation.idle(ScriptedLLM(["Ready."]))
+    assert not Upkeep.objects.exists()
+
+
+def test_history_is_honest_when_it_stops_or_fails(enqueue, monkeypatch):
     water(enqueue)
     fill()
-    conv = conversation.current()
 
-    class LetsGo(ScriptedLLM):
-        def chat(self, *args, **kwargs):
-            raise Cancelled("something was typed")
+    def typed():
+        raise Cancelled("something was typed")
 
-    assert conversation.idle(LetsGo([]), later(30))
-    conv.refresh_from_db()
-    assert conv.condensing_at is None
-    assert not conversation.idle(ScriptedLLM(["Lovely chat!", "Bye!"]), later(30))
-    conv.refresh_from_db()
-    assert conv.condense_state == "failed" and conv.condensed == Conversation.NO_NOTES
+    assert conversation.idle(Watched([], monkeypatch, typed), later(30))
+    assert not Upkeep.objects.exists()  # it had barely begun
+
+    def later_typed():
+        soon = timezone.now() + timedelta(minutes=3)
+        monkeypatch.setattr(timezone, "now", lambda: soon)
+        typed()
+
+    assert conversation.idle(Watched([], monkeypatch, later_typed), later(30))
+    stopped = Upkeep.objects.get()
+    assert stopped.state == "stopped" and "what you logged" in stopped.note
+    for _go in range(2):  # another go replaces a failed one
+        cache.clear()
+        assert not conversation.idle(ScriptedLLM(["Lovely chat!", "Bye!"]), later(30))
+        assert Upkeep.objects.count() == 2
+    assert Upkeep.objects.first().state == "failed"
 
 
 # --- read before the first message (Ben, 26 Dec) ------------------------------

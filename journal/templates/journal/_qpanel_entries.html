@@ -3,19 +3,27 @@ The bell's Entries tab (Ben, 8 Dec, look A): what's in the works, oldest first, 
 ticket with a stamp (in line, reading, working, asks you) and a lamp per brigit step; then
 what finished in the last day, newest first, one lamp row each with the trackers it added
 to. Every row opens its entry; All history goes to the full History page (Undo, Re-run).
+What brigit does on its own (reading up, condensing) sits on top while it lasts.
 Replaces the dashboard's Queue strip. Kept current by the bell's poll (bell_state).
 {% endcomment %}{% load humanize %}
 <div class="qp-list qe" id="qe-list" data-sig="{{ entries_sig }}">
   <div class="lcd qp-count"><b>{{ entries_working|length }}</b><span>{% if entries_working|length == 1 %}entry in the works{% else %}entries in the works{% endif %}</span><i class="qp-lamp{% if entries_busy %} is-busy{% endif %}" aria-hidden="true"></i></div>
+  {% if upkeep %}
+  <a class="qc qe-ticket tone-processing" href="{% url 'history' %}">
+    <span class="qc-head"><span class="qc-tag">{{ upkeep.get_kind_display|upper }}</span><span class="qc-dots" aria-hidden="true"></span><span class="qc-age">since {{ upkeep.started_at|time:"H:i" }}</span></span>
+    <span>{{ upkeep.title }}</span>
+    <span class="qe-jobs"><span class="qe-job is-running"><i class="qe-dot" aria-hidden="true"></i><i class="ph ph-{{ upkeep.icon }}" aria-hidden="true"></i> brigit <em>working</em></span></span>
+  </a>
+  {% endif %}
   {% for e in entries_working %}
   <a class="qc qe-ticket tone-{{ e.st }}" href="{{ e.get_absolute_url }}">
     <span class="qc-head"><span class="qc-tag">{{ e.word|upper }}</span><span class="qc-dots" aria-hidden="true"></span><span class="qc-age">{{ e.created_at|naturaltime }}</span></span>
     <span class="qe-quote">“{{ e.text|truncatechars:110 }}”</span>
     <span class="qe-jobs">{% for job in e.lamps %}<span class="qe-job is-{{ job.status }}{% if job.cancelled_at %} is-stopping{% endif %}"><i class="qe-dot" aria-hidden="true"></i><i class="ph ph-{{ job.icon }}" aria-hidden="true"></i> {{ job.name }} <em>{% if job.cancelled_at and not job.is_finished %}stopping{% else %}{{ job.word }}{% endif %}</em></span>{% endfor %}</span>
   </a>
-  {% empty %}
+  {% empty %}{% if not upkeep %}
   <div class="qp-empty"><i class="ph ph-check-circle" aria-hidden="true"></i><p>Nothing in the works. New entries show up here.</p></div>
-  {% endfor %}
+  {% endif %}{% endfor %}
   {% if entries_finished %}<h3 class="qe-h"><span>Done, last 24 hours</span></h3>{% endif %}
   {% for e in entries_finished %}
   <a class="qe-done tone-{{ e.st }}" href="{{ e.get_absolute_url }}">

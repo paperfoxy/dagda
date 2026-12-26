@@ -24,6 +24,8 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import timedelta
 
 from django.conf import settings
@@ -36,7 +38,7 @@ from agent.contract import ToolContext
 from agent.llm import Cancelled, LLMClient, LLMError, LLMUnavailable, ShuttingDown, stop_when
 from agent.registry import registry
 from dagda import days
-from journal.models import Clarification, Conversation, Entry, Job, Memory
+from journal.models import Clarification, Conversation, Entry, Job, Memory, Upkeep
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +48,7 @@ OPENING = 3  # messages in a new conversation: the rules, what brigit knows, its
 RECENT = timedelta(days=28)  # how far back an average day is worked out from
 USUAL_LOG = 1300  # tokens one message adds, measured over 23 real ones, until there are 5
 MAX_MEMORY = 6000  # characters; brigit is asked for much less
+WORTH_SHOWING = timedelta(minutes=1)  # a read shorter than this isn't kept for History
 RETRY_KEY = "conversation:retry-later"
 RETRY_S = 600
 
@@ -428,19 +431,42 @@ def edited(text: str, reply: str) -> str | None:
     return "\n".join(lines)
 
 
-def condense(conv: Conversation, client: LLMClient) -> None:
-    """Have brigit write its notes, keeping track of it for History."""
-    row = Conversation.objects.filter(pk=conv.pk)
-    row.update(condensing_at=timezone.now(), condensed_at=None, condensed="")
+@contextmanager
+def _shown(kind: str, conv: Conversation) -> Iterator[Upkeep]:
+    """Keep track of what brigit is doing on its own while inside, so it can be seen."""
+    rows = Upkeep.objects.filter(conversation=conv, kind=kind)
+    rows.filter(state=Upkeep.State.FAILED).delete()  # this is another go at it
+    work = Upkeep.objects.create(kind=kind, conversation=conv, started_at=timezone.now())
+    state, note = Upkeep.State.DONE, ""
     try:
-        what = _write_notes(conv, client)
-    except (LLMUnavailable, Cancelled, ShuttingDown):
-        row.update(condensing_at=None)  # it let go, and starts again later
+        yield work
+    except Cancelled:
+        state, note = Upkeep.State.STOPPED, "Stopped to get on with what you logged."
         raise
-    except LLMError:
-        row.update(condensed_at=timezone.now(), condensed=Conversation.NO_NOTES)
+    except ShuttingDown:
+        state, note = Upkeep.State.STOPPED, "Stopped because Dagda restarted."
         raise
-    row.update(condensed_at=timezone.now(), condensed=what)
+    except LLMUnavailable:
+        state, note = Upkeep.State.STOPPED, "Stopped because brigit went away."
+        raise
+    except BaseException:
+        state, note = Upkeep.State.FAILED, "It will try again."
+        if kind == Upkeep.Kind.CONDENSE:
+            note = "It couldn't update its notes, so they stay as they were."
+        raise
+    finally:
+        now = timezone.now()
+        quick = now - work.started_at < WORTH_SHOWING
+        if quick and (state == Upkeep.State.STOPPED or (kind, state) == ("read", "done")):
+            work.delete()  # brigit still remembered it, or had barely begun
+        else:
+            work.state, work.finished_at, work.note = state, now, work.note or note
+            work.save()
+
+
+def condense(conv: Conversation, client: LLMClient) -> None:
+    with _shown(Upkeep.Kind.CONDENSE, conv) as work:
+        work.note = _write_notes(conv, client)
 
 
 def _notes_changed(before: str, after: str) -> str:
@@ -490,7 +516,8 @@ def move_on(conv: Conversation, client: LLMClient, now=None) -> Conversation:
 
 def warm_up(conv: Conversation, client: LLMClient) -> None:
     """Have brigit read a new conversation now, so the next message doesn't wait for it."""
-    reply = _chat(client, conv.messages[:-1], conv, 0, False)
+    with _shown(Upkeep.Kind.READ, conv):
+        reply = _chat(client, conv.messages[:-1], conv, 0, False)
     conv.warm = True
     said = reply.content.strip()
     if said and not reply.tool_calls:
@@ -557,7 +584,8 @@ def catch_up(conv: Conversation, client: LLMClient) -> None:
     """Have brigit read a running conversation again. Nothing of this joins it, so if brigit
     still remembered it, it only costs a few seconds."""
     ask = {"role": "user", "content": prompts.TALK_CATCH_UP}
-    _chat(client, [*conv.messages, ask], conv, len(conv.messages), False)
+    with _shown(Upkeep.Kind.READ, conv):
+        _chat(client, [*conv.messages, ask], conv, len(conv.messages), False)
 
 
 def idle(client: LLMClient, now=None) -> bool:

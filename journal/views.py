@@ -26,11 +26,11 @@ from journal.forms import EntryForm, ProfileForm
 from journal.models import (
     Alert,
     Clarification,
-    Conversation,
     Entry,
     Job,
     Note,
     Profile,
+    Upkeep,
 )
 from trackers.calendar import views as calendar_views
 
@@ -262,15 +262,15 @@ def _action_hints(n: int) -> dict:
     }
 
 
-def _condensed():
-    """The conversations brigit has condensed, or is condensing now (agent.conversation)."""
-    found = Conversation.objects.filter(condensing_at__isnull=False)
-    found = found.defer("messages", "trackers", "tools", "facts", "told")
-    return found.annotate(logs=Count("jobs__entry", distinct=True))
+def _upkeep():
+    """What brigit did on its own, with how many messages the conversation had."""
+    found = Upkeep.objects.select_related("conversation")
+    found = found.defer(*(f"conversation__{f}" for f in ("messages", "tools", "facts", "told")))
+    return found.annotate(logs=Count("conversation__jobs__entry", distinct=True))
 
 
 def _happened_at(item):
-    return item.condensing_at if isinstance(item, Conversation) else item.created_at
+    return item.started_at if isinstance(item, Upkeep) else item.created_at
 
 
 @require_GET
@@ -293,13 +293,13 @@ def history(request: HttpRequest) -> HttpResponse:
             chart[day]["bad" if entry.bucket else "ok"] += 1
     if wanted in counts and wanted:
         entries = [e for e in entries if e.bucket == wanted]
-    else:  # when brigit condensed the conversation has its place among them
-        entries = sorted([*entries, *_condensed()], key=_happened_at, reverse=True)
+    else:  # what brigit did on its own has its place among them
+        entries = sorted([*entries, *_upkeep()], key=_happened_at, reverse=True)
     page = Paginator(entries, 25).get_page(request.GET.get("page"))
     rows = []
     for entry in page.object_list:
-        if isinstance(entry, Conversation):
-            rows.append({"condensed": entry, "day": days.day_of(entry.condensing_at)})
+        if isinstance(entry, Upkeep):
+            rows.append({"upkeep": entry, "day": days.day_of(entry.started_at)})
             continue
         records = queue.entry_records(entry)
         n = sum(len(items) for _, items in records)

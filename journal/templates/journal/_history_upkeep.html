@@ -1,0 +1,9 @@
+{% comment %}What brigit did on its own: reading the conversation before it's needed, or condensing it (Ben, 26 Dec: "brigit being busy should always be visible"). Not something typed, so no quotes, chips or keys.{% endcomment %}
+<article class="hx-tl{% if w.state == 'failed' %} tone-failed{% endif %}">
+  <span class="hx-ttime">{{ w.started_at|time:"H:i" }}</span>
+  <span class="hx-node" aria-hidden="true"></span>
+  <div class="hx-bubble has-stretch">
+    <div class="hx-bubble-top"><a class="stretch hx-text" href="{% url 'memory_edit' %}"><i class="ph ph-{{ w.icon }}" aria-hidden="true"></i> {{ w.title }}</a><span class="hx-lamp lamp-{% if w.state == 'running' %}processing{% elif w.state == 'stopped' %}cancelled{% else %}{{ w.state }}{% endif %}"><i aria-hidden="true"></i>{% if w.state == "running" %}{{ w.get_kind_display }}{% else %}{{ w.get_state_display }}{% endif %}</span></div>
+    <p class="muted small hx-none">{% if w.logs %}{{ w.logs }} message{{ w.logs|pluralize }} since {{ w.conversation.started_at|date:"D j M" }}{% else %}A new conversation{% endif %}{% if w.finished_at %}, took {{ w.started_at|timesince:w.finished_at }}{% endif %}.{% if w.note %} {{ w.note }}{% endif %}</p>
+  </div>
+</article>

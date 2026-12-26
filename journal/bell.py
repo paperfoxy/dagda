@@ -10,7 +10,7 @@ from django.utils import timezone
 from agent import whole
 from agent.registry import registry
 from journal import queue
-from journal.models import Entry, Job
+from journal.models import Entry, Job, Upkeep
 
 DONE_SHOWN = 12
 DONE_WINDOW = timedelta(hours=24)
@@ -79,6 +79,7 @@ def entries_tab(now=None) -> dict:
         _dress(entry)
         entry.records = queue.entry_records(entry)
         entry.n = sum(len(items) for _, items in entry.records)
+    upkeep = Upkeep.objects.filter(state=Upkeep.State.RUNNING).first()
     # Changes whenever an entry joins, a step moves on or one finishes: the bell's poll
     # swaps the tab in only then.
     sig = ";".join(
@@ -86,11 +87,16 @@ def entries_tab(now=None) -> dict:
         + ",".join(f"{j.pk}{j.status[0]}{'c' if j.cancelled_at else ''}" for j in e.lamps)
         for e in working + finished
     )
+    if upkeep:
+        sig = f"u{upkeep.pk};{sig}"
     return {
         "entries_sig": sig,
         "entries_working": working,
+        "upkeep": upkeep,  # what brigit is doing on its own, if anything
         "entries_finished": finished,
-        "entries_busy": any(j.status in queue.WORKING for e in working for j in e.lamps),
-        # The header's processing screen runs only while brigit is actually on a job.
-        "entries_running": any(j.status == Job.Status.RUNNING for e in working for j in e.lamps),
+        "entries_busy": bool(upkeep)
+        or any(j.status in queue.WORKING for e in working for j in e.lamps),
+        # The header's processing screen runs only while brigit is actually at work.
+        "entries_running": bool(upkeep)
+        or any(j.status == Job.Status.RUNNING for e in working for j in e.lamps),
     }
