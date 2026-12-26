@@ -1,9 +1,10 @@
-"""One running conversation with brigit, condensed past a set size (agent.conversation)."""
+"""One running conversation with brigit, condensed when nearly full (agent.conversation)."""
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
+from django.core.cache import cache
 from django.utils import timezone
 
 from agent import conversation, prompts
@@ -241,15 +242,39 @@ def test_an_undone_entry_read_again_says_so(enqueue):
     assert "the same message read again" in last(client, 0) and Drink.objects.count() == 1
 
 
-def test_it_condenses_past_the_set_size_but_not_after_every_message(settings):
-    settings.LLM_CONTEXT_TOKENS, settings.LLM_CONDENSE_AT = 65536, 75
+def test_it_condenses_in_the_morning_when_an_average_day_might_not_fit(settings, monkeypatch):
+    settings.LLM_CONTEXT_TOKENS = 65536  # 57536 of it usable
+    monkeypatch.setattr(conversation, "average_day", lambda now: 4000)
+    zone = timezone.get_current_timezone()
+    at = lambda day, hour: datetime(2026, 12, day, hour, tzinfo=zone)  # noqa: E731
+    conv = Conversation(started_at=at(14, 9), last_at=at(20, 23), tokens=53000, turns=20)
+    assert not conversation.due(conv, at(21, 6))  # a day more fits
+    conv.tokens = 54000
+    assert not conversation.due(conv, at(21, 4))  # the Dagda day isn't over
+    assert conversation.due(conv, at(21, 6))
+    conv.tokens = 58000  # full already
+    assert conversation.due(conv, at(21, 4))
+    conv.turns = 2  # a small window: a new conversation is nearly full at once
+    assert not conversation.due(conv, at(21, 6))
+
+
+def test_an_average_day_is_worked_out_from_what_they_log(enqueue):
     now = timezone.now()
-    conv = Conversation(started_at=now, last_at=now - timedelta(days=3), tokens=49000, turns=20)
-    assert not conversation.due(conv, now)
-    conv.tokens = 49500
-    assert conversation.due(conv, now)
-    conv.turns = 2  # a small window: a new conversation is past it at once
-    assert not conversation.due(conv, now)
+    ago = lambda n: now - timedelta(days=n)  # noqa: E731
+    # 6 messages over 2 days, none on the others
+    typed = [enqueue(f"message {n}") for n in range(6)]
+    for n, entry in enumerate(typed):
+        Entry.objects.filter(pk=entry.pk).update(created_at=ago(2 if n < 2 else 5))
+    assert conversation.average_day(now) == 3 * conversation.USUAL_LOG  # nothing measured yet
+    cache.clear()
+    said = [{"role": "user", "content": "x" * 1000}] * 6
+    conv = Conversation.objects.create(
+        started_at=ago(5), last_at=ago(2), turns=8, tokens=9000, messages=[*said[:3], *said]
+    )
+    for entry in typed:
+        Job.objects.create(entry=entry, kind="task", status="done", conversation=conv)
+    # two thirds of the 9000 came after the opening: 1000 each, 3 a day
+    assert conversation.average_day(now) == pytest.approx(3000, abs=10)
 
 
 def test_the_tools_are_kept_as_json(enqueue):

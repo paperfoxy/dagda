@@ -266,8 +266,6 @@ LLM_WHOLE_MESSAGE = env_bool("LLM_WHOLE_MESSAGE", default=False)
 # Ben, 24 Dec). Means LLM_WHOLE_MESSAGE too. Needs a llama-server context of 48k or more.
 LLM_CONVERSATION = env_bool("LLM_CONVERSATION", default=False)
 LLM_CONTEXT_TOKENS = env_int("LLM_CONTEXT_TOKENS", 32768)  # llama-server's --ctx-size
-# How full it gets, in percent, before brigit condenses it at the next quiet moment.
-LLM_CONDENSE_AT = env_int("LLM_CONDENSE_AT", 75)
 LLM_LOG_CALLS = env_bool("LLM_LOG_CALLS", default=True)
 LLM_LOG_DAYS = env_int("LLM_LOG_DAYS", 30)
 # Dotted path to a factory returning an LLM client; empty means llama.cpp. Used by tests.

@@ -10,10 +10,10 @@ tools and rules are there from the start.
 What happens outside the conversation is told to it before the next message: an answer to a
 question, a record edited or undone by hand, new numbers from a tracker.
 
-Once it passes a set size (LLM_CONDENSE_AT) and nothing is waiting, brigit condenses it: it
-brings its notes about the person up to date (Memory), and a new conversation starts from
-those and the last few messages. With a few messages a day that is every week or so (Ben, 26
-Dec: daily was too often). If the window fills up before a quiet moment, it happens then.
+Each morning, when the Dagda day changes, it works out whether an average day's messages
+would still fit (Ben, 26 Dec: "AVG log * AVG logs"). If not, brigit condenses it before the
+day starts: it brings its notes about the person up to date (Memory), and a new conversation
+starts from those and the last few messages. If a busy day fills it anyway, it condenses then.
 
 Switched on by LLM_CONVERSATION. Everything about one message (its Job, undo, stop,
 questions) works as in agent.whole.
@@ -35,12 +35,16 @@ from agent import prompts, whole
 from agent.contract import ToolContext
 from agent.llm import Cancelled, LLMClient, LLMError, LLMUnavailable, ShuttingDown, stop_when
 from agent.registry import registry
+from dagda import days
 from journal.models import Clarification, Conversation, Entry, Job, Memory
 
 logger = logging.getLogger(__name__)
 
 QUIET = timedelta(minutes=10)  # nothing said for this long counts as idle
 CHARS_PER_TOKEN = 3.3  # measured on brigit's rules and tools, for when it gives no count
+OPENING = 3  # messages in a new conversation: the rules, what brigit knows, its "Ready."
+RECENT = timedelta(days=28)  # how far back an average day is worked out from
+USUAL_LOG = 1300  # tokens one message adds, measured over 23 real ones, until there are 5
 MAX_MEMORY = 6000  # characters; brigit is asked for much less
 RETRY_KEY = "conversation:retry-later"
 RETRY_S = 600
@@ -451,13 +455,48 @@ def warm_up(conv: Conversation, client: LLMClient) -> None:
     )
 
 
+def _joined(conv: Conversation) -> tuple[int, int]:
+    """How many messages of theirs joined it, and the tokens those added. Its size at the
+    start isn't kept, so that is worked out from how much of the text came after."""
+    logs = Job.objects.filter(conversation=conv).values("entry").distinct().count()
+    length = [len(json.dumps(m, ensure_ascii=False)) for m in conv.messages]
+    total = sum(length) + len(json.dumps(conv.tools, ensure_ascii=False))
+    return logs, round(size(conv) * sum(length[OPENING:]) / total)
+
+
+def average_day(now) -> int:
+    """The tokens an average day adds: what one message adds, times how many are typed on a
+    day with any, both over the last four weeks."""
+    today = days.day_of(now)
+    key = f"conversation:average-day:{today}"
+    if (known := cache.get(key)) is not None:
+        return known
+    since, until = days.day_start(today - RECENT), days.day_start(today)
+    joined = [_joined(c) for c in Conversation.objects.filter(last_at__gte=since, turns__gt=0)]
+    logs, tokens = (sum(n) for n in zip(*joined, strict=True)) if joined else (0, 0)
+    each = tokens / logs if logs >= 5 else USUAL_LOG
+    typed = Entry.objects.filter(
+        created_at__gte=since,
+        created_at__lt=until,
+        source__in=(Entry.Source.WEB, Entry.Source.API),
+        cancelled_at__isnull=True,
+    ).values_list("created_at", flat=True)
+    dates = [days.day_of(at) for at in typed]
+    average = round(each * len(dates) / max(1, len(set(dates))))
+    cache.set(key, average, 86400)
+    return average
+
+
 def due(conv: Conversation, now) -> bool:
-    """Whether to condense it now: it is past the set size, and quiet."""
-    # a few turns at least: with a small window even a new conversation is past it
+    """Whether to condense it now: it is quiet, and full or, on a new day, without room for
+    an average day's messages."""
+    # a few turns at least: with a small window even a new conversation is nearly full
     if conv.turns < 5 or now - conv.last_at < QUIET:
         return False
-    past = settings.LLM_CONTEXT_TOKENS * settings.LLM_CONDENSE_AT / 100
-    return size(conv) > min(past, _room())
+    left = _room() - size(conv)
+    if left < 0:
+        return True
+    return days.day_of(conv.last_at) != days.day_of(now) and left < average_day(now)
 
 
 def _waiting() -> bool:
@@ -468,8 +507,8 @@ def _waiting() -> bool:
 
 
 def idle(client: LLMClient, now=None) -> bool:
-    """The worker has nothing to do: condense a conversation past
-    the set size, then read the new start. It
+    """The worker has nothing to do: condense a conversation that
+    is due, then read the new start. It
     lets go of brigit as soon as something is typed, and tries again later."""
     now = now or timezone.now()
     if not on() or cache.get(RETRY_KEY):

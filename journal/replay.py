@@ -25,6 +25,7 @@ from django.utils import timezone
 from agent import conversation, whole
 from agent.llm import LLMClient, LLMUnavailable
 from agent.prompts import ESTIMATE
+from dagda import days
 from journal import queue
 from journal.models import Clarification, Conversation, Entry, Job, LLMCallLog, Memory, Note
 from journal.worker import process_one
@@ -226,8 +227,10 @@ def typed_between(first: int, last: int) -> list[Entry]:
 
 def _pause(clock: Clock, until, client: LLMClient) -> list[str]:
     """What the worker does before the next message, typed at `until`: condense the
-    conversation if it is past the set size."""
-    wake = clock.now() + timedelta(minutes=15)
+    conversation if it is full, or the next morning if a day more might not fit."""
+    now = clock.now()
+    morning = days.bounds(days.day_of(now))[1] + timedelta(minutes=30)
+    wake = morning if morning < until else now + timedelta(minutes=15)
     if wake >= until:
         return []
     clock.set(wake)
@@ -278,7 +281,11 @@ def talk(entries: list[Entry], client: LLMClient, write, progress=lambda text: N
             rows.append([("At the time", before), ("One conversation", result)])
             write(entry_lines(entry, rows[-1]))
             if conv := conversation.current():
-                write(f"The conversation is at about {conversation.size(conv)} tokens.\n")
+                day = conversation.average_day(clock.now())
+                write(
+                    f"The conversation is at about {conversation.size(conv)} tokens. An average "
+                    f"day adds about {day}.\n"
+                )
     return rows
 
 
