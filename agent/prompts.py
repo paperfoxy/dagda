@@ -349,12 +349,12 @@ records hold can be looked up when you need it: leave it out, and look nothing u
 
 {notes}
 
-A note is worth having if it would change how you handle a message of theirs next month: \
-what they corrected or explained, put as the general point ("four digits after a meal are the \
-time, not calories"), what their own words and names mean, a usual amount they told you, how they like \
-things done, and anything unfinished. Not worth having: what they ate, did or weighed, foods \
-and recipes you saved, goals and events (the records hold those), how your tools work, and \
-anything seen only once that they didn't explain.
+A note is worth having if it would change how you handle a message of theirs next month: what \
+they corrected or explained, put as the general point ("four digits after a meal are the time, \
+not calories"), what their own words and names mean, a usual amount they told you, how they \
+like things done, and anything unfinished. Not worth having: what they ate, did or weighed, \
+foods and recipes you saved, goals and events (the records hold those), how your tools work, \
+and anything seen only once that they didn't explain.
 
 The notes are for you alone, so write them in whatever way you will understand best: lines, \
 paragraphs, headings, grouped or joined up, in your own words. Put (#<message>) after \
