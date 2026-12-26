@@ -342,38 +342,29 @@ saved, reply with just: ALREADY. If there is something to save, call the \
 tool now. If you need a detail from them, call ask_user: they can't see a question written \
 here. If it can't be done with your tools, reply with one short sentence saying why."""
 
-CONDENSE = """This stretch of the conversation is finished. Bring your notes about them up to \
-date: the next one starts from your notes and their last few messages. The notes only carry \
-over what was said and understood here. There you have all your tools again, so anything the \
-records hold can be looked up when you need it: leave it out, and look nothing up now.
+CONDENSE = """This conversation is getting long, so it ends here and you carry on in a new one. \
+There you will have the same rules and tools, their last few messages and all their records, but \
+no memory of this conversation except the notes you write now. You are the only one who relies \
+on them.
 
 {notes}
 
-A note is worth having if it would change how you handle a message of theirs next month: what \
-they corrected or explained, put as the general point ("four digits after a meal are the time, \
-not calories"), what their own words and names mean, a usual amount they told you, how they \
-like things done, and anything unfinished. Not worth having: what they ate, did or weighed, \
-foods and recipes you saved, goals and events (the records hold those), how your tools work, \
-and anything seen only once that they didn't explain.
+Think back over the conversation. What do you understand now that you would be sorry to lose? \
+Where did you get them wrong, and what would have put you right? What do they mean by the words \
+and names they use, how do they like things done, and what is still open between you?
 
-The notes are for you alone, so write them in whatever way you will understand best: lines, \
-paragraphs, headings, grouped or joined up, in your own words. Put (#<message>) after \
-something to show where it came from. Only write what they said or the records show, with \
-"probably" if you worked it out yourself. All of them together can take up to {limit} characters.
+Write down the understanding, not the events. "Four digits after a meal are the time" will help \
+you again; that they had soup on Tuesday is in the records, where you can look it up. Keep to \
+what they said or what you saw, and say when something is only your guess.
 
-You can reply in any of these ways:
-- SAME, if nothing changes, which is common.
-- Only the changes, one to a line. Everything else stays as it is:
-ADD: <a new note>
-CHANGE <number>: <that line as it should read now>
-DROP <number>
-- NOTES: and then all of them written again your own way, old ones included, when that would \
-serve you better. This takes the place of what you have now."""
-NOTES_NOW = "Your notes now:\n{notes}"
-NO_NOTES = "You have no notes yet."
+Reply with NOTES: and then the notes in full, in whatever form you will understand best. They \
+replace the ones above, so carry over what still holds, and correct or leave out what doesn't. \
+There is room for {limit} characters, but shorter is fine. A number like (#12) after something \
+shows which message it came from."""
+NOTES_NOW = "The notes you have been working from:\n{notes}"
+NO_NOTES = "You have no notes yet: these are the first."
 JUST_NOTES = (
-    "Reply with SAME, with ADD, CHANGE and DROP lines, or with NOTES: and all your notes (up to "
-    "{limit} characters), as text, and no tool calls."
+    "Reply in text, with no tool calls: NOTES: and all your notes, in up to {limit} characters."
 )
 LEFT_OUT = """These old notes don't seem to be in what you just wrote:
 {notes}

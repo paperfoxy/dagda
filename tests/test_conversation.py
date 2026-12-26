@@ -155,7 +155,7 @@ def test_a_long_conversation_is_condensed_when_idle_and_read_at_once(enqueue):
     old = Conversation.objects.get()
     assert not conversation.idle(ScriptedLLM([]), timezone.now())  # they only just typed
     notes = f"- Their glass is 400 ml (#{entry.pk})"
-    client = ScriptedLLM([notes, "Ready."])
+    client = ScriptedLLM([f"NOTES:\n{notes}", "Ready."])
     assert conversation.idle(client, later(30))
     assert last(client, 0) == prompts.CONDENSE.format(notes=prompts.NO_NOTES, limit="5,000")
     assert client.calls[0]["messages"][:-1] == old.messages  # nothing to read again
@@ -172,7 +172,7 @@ def test_a_full_conversation_moves_on_before_the_next_message(enqueue):
     water(enqueue)
     Conversation.objects.update(tokens=60000)
     entry = enqueue("another glass of water")
-    client = ScriptedLLM(["- Drinks water (#1)", use("log_drink", **GLASS), "Logged."])
+    client = ScriptedLLM(["NOTES:\n- Drinks water (#1)", use("log_drink", **GLASS), "Logged."])
     drain(client)
     assert Entry.objects.get(pk=entry.pk).status == "done"
     assert Conversation.objects.count() == 2 and "- Drinks water" in str(client.calls[1])
@@ -184,7 +184,7 @@ def test_filling_up_part_way_through_carries_on_in_a_new_one(enqueue):
     water(enqueue)
     full = LLMError("the request exceeds the available context size")
     entry, client = say(
-        enqueue, "300g soup", meal(), full, "- Likes soup (#2)", "Logged soup.", "OK"
+        enqueue, "300g soup", meal(), full, "NOTES: Likes soup (#2)", "Logged soup.", "OK"
     )
     assert entry.status == "done" and MealItem.objects.count() == 1
     assert Conversation.objects.count() == 2
@@ -214,7 +214,9 @@ def test_an_edited_memory_is_told_at_the_next_message(enqueue):
 def test_switching_a_tracker_off_starts_a_new_conversation(enqueue, settings):
     water(enqueue)
     settings.DAGDA_TRACKERS = ["water", "meals"]
-    _, client = say(enqueue, "glass of water", "- Nothing yet", use("log_drink", **GLASS), "Done.")
+    _, client = say(
+        enqueue, "glass of water", "NOTES: Nothing yet", use("log_drink", **GLASS), "Done."
+    )
     assert Conversation.objects.count() == 2
     assert "log_workout" not in tool_names(client.calls[1])
 
@@ -321,11 +323,11 @@ def test_a_stretch_of_days_is_replayed_as_one_conversation(enqueue, settings, mo
     Clarification.objects.create(job=job, question="How much?", answer="300 g", status="answered")
     glass = use("log_drink", **GLASS)
     llm = ScriptedLLM(
-        [ask, meal(), "Logged.", "OK", "- Had soup (#1)", "Ready."]
+        [ask, meal(), "Logged.", "OK", "NOTES:\n- Had soup (#1)", "Ready."]
         + [
             glass,
             "Logged.",
-            "ADD: A glass is 400 ml (#2)",
+            "NOTES:\n- Had soup (#1)\n- A glass is 400 ml (#2)",
             "Ready.",
             glass,
             "Logged.",
@@ -359,7 +361,7 @@ def test_what_they_explained_is_put_in_front_of_brigit_when_it_condenses(enqueue
     queue.answer(Clarification.objects.get(), "2000 was the time")
     drain(ScriptedLLM([meal(), "Logged.", "OK"]))
     fill()
-    client = ScriptedLLM(["- Four digits are a time (#1)", "Ready."])
+    client = ScriptedLLM(["NOTES: Four digits are a time (#1)", "Ready."])
     assert conversation.idle(client, later(30))
     assert f"#{entry.pk}, you asked “Was that 2000 kcal?”: “2000 was the time”" in last(client, 0)
 
@@ -416,26 +418,20 @@ def test_nutrition_from_a_refused_call_is_kept_and_a_dated_dish_is_not_a_dish(en
 NOTES = "- Four digits are a time (#1)\n- Two bikes (#2)\nAbout food:\n- Likes soup (#3)"
 
 
-def test_notes_stay_unless_brigit_says_otherwise():
-    # asked to write them all out again, it once left out every old one
-    edited = conversation.edited
-    assert edited(NOTES, "ADD: New shoes (#9)") == f"{NOTES}\n- New shoes (#9)"
-    assert edited(NOTES, "- New shoes (#9)\n- Two bikes (#2)") == f"{NOTES}\n- New shoes (#9)"
-    # numbered without the heading: 3 is the soup
-    assert edited(NOTES, "CHANGE 3: Likes hot soup (#3, #9)\nDROP 2") == (
-        "- Four digits are a time (#1)\nAbout food:\n- Likes hot soup (#3, #9)"
-    )
-    assert edited(NOTES, "SAME") == NOTES == edited(NOTES, "Same.")
-    assert edited(NOTES, "DROP 40") is None and edited(NOTES, "All done!") is None
+def test_only_notes_are_taken_as_notes():
+    found = conversation._notes_in
+    assert found("**NOTES:**\n\n- Two bikes") == found("Notes: - Two bikes") == "- Two bikes"
+    assert found("All done!") is None and found("NOTES:") is None
+    assert found("NOTES: " + "x" * 7000) is None  # far too long, so it is asked again
 
 
 def test_condensing_with_nothing_new_keeps_the_same_version(enqueue):
     Memory.objects.create(text=NOTES, source="you")
     water(enqueue)
     fill()
-    client = ScriptedLLM(["Here you go!", "SAME", "Ready."])
+    client = ScriptedLLM(["Here you go!", f"NOTES:\n{NOTES}", "Ready."])
     assert conversation.idle(client, later(30))
-    assert "3. Likes soup (#3)" in last(client, 0)
+    assert NOTES in last(client, 0)
     assert last(client, 1).endswith(prompts.JUST_NOTES.format(limit="5,000"))
     assert Memory.objects.get().text == NOTES
     assert "Two bikes" in conversation.current().messages[1]["content"]
@@ -498,7 +494,7 @@ def test_brigit_condensing_and_reading_can_always_be_seen(page, enqueue, monkeyp
         seen.append((page().content.decode(), bell["entries_html"], bell["entries"]))
 
     assert not page("/bell/").json()["running"]
-    replies = ["ADD: Drinks water (#1)", "Ready."]
+    replies = ["NOTES: Drinks water (#1)", "Ready."]
     assert conversation.idle(Watched(replies, monkeypatch, look, minutes=5), later(30))
     assert all("brigit is condensing your conversation" in text for text in seen[0][:2])
     assert all("brigit is priming" in text for text in seen[1][:2])
@@ -506,7 +502,7 @@ def test_brigit_condensing_and_reading_can_always_be_seen(page, enqueue, monkeyp
     bell = page("/bell/").json()
     assert not bell["running"] and "brigit is" not in bell["entries_html"]
     after = page().content.decode()
-    assert "brigit condensed your conversation" in after and "1 note written." in after
+    assert "brigit condensed your conversation" in after and "It wrote its first notes." in after
     assert (
         "1 message since" in after
         and "brigit finished priming" in after
@@ -585,7 +581,7 @@ def test_after_an_update_it_condenses_and_reads_the_new_rules_before_a_message(e
     conv.messages[0]["content"] += " An older rule."
     conv.save()
     conversation._brigit.has_read = False
-    client = ScriptedLLM(["SAME", "Ready."])
+    client = ScriptedLLM(["NOTES: Drinks water.", "Ready."])
     assert conversation.idle(client)
     new = conversation.current()
     assert new.pk != conv.pk and new.warm and not conversation._changed_rules(new)
@@ -625,7 +621,7 @@ def test_a_log_waits_for_condensing_and_priming(enqueue, monkeypatch):
         check = getattr(llm._watch, "check", None)
         stops.append(bool(check and check()))
 
-    client = Watched(["SAME", "Ready."], monkeypatch, look)
+    client = Watched(["NOTES: Drinks water.", "Ready."], monkeypatch, look)
     assert conversation.idle(client, later(30))  # both, without letting go in between
     assert stops == [False, False] and conversation.current().warm
 

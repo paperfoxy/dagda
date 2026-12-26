@@ -382,9 +382,6 @@ def _their_answers(conv: Conversation) -> str:
     return "\n".join(["What they told you when you asked:", *lines]) if lines else ""
 
 
-_EDIT = re.compile(r"(add|change|drop)\b\s*#?(\d+)?\s*[:.)-]*\s*(.*)", re.IGNORECASE)
-
-
 def _is_note(line: str) -> bool:
     """A line of the notes, not a heading the person typed ("About food:")."""
     return bool(line.strip()) and not line.rstrip().endswith(":")
@@ -394,14 +391,16 @@ def _bare(line: str) -> str:
     return line.strip().removeprefix("- ").removeprefix("* ").strip()
 
 
-def _rewritten(reply: str) -> str | None:
-    """All of its notes written again in its own way ("NOTES: ..."), as it laid them out."""
+def _notes_in(reply: str) -> str | None:
+    """The notes in brigit's reply, as it laid them out, or None if it wrote none (or far
+    too much)."""
     match = re.match(r"\W*notes\W*?:\W*?(?:\n|\s)(.*)", reply.strip(), re.IGNORECASE | re.DOTALL)
-    return match[1].strip() if match else None
+    text = match[1].strip() if match else ""
+    return text if 0 < len(text) <= MAX_MEMORY else None
 
 
 def _left_out(before: str, after: str) -> list[str]:
-    """The old notes that new ones written from scratch don't seem to hold: most of a
+    """The old notes that the new ones don't seem to hold: most of a
     note's words, or a number in it, are gone. The first notes brigit wrote again lost every
     old one without a word (the replay of 26 Dec)."""
     there = whole.content(after)
@@ -414,44 +413,6 @@ def _left_out(before: str, after: str) -> list[str]:
         if gone or (words and len(words & there) < len(words) / 2):
             out.append(_bare(line))
     return out
-
-
-def edited(text: str, reply: str) -> str | None:
-    """The notes with brigit's changes made, or None if the reply holds none. A note it
-    doesn't mention stays; when it writes them all again, `_left_out` finds what went."""
-    if (whole_text := _rewritten(reply)) is not None:
-        return whole_text if 0 < len(whole_text) <= MAX_MEMORY else None
-    lines = [line for line in text.splitlines() if line.strip()]
-    numbered = [n for n, line in enumerate(lines) if _is_note(line)]
-    have = {_bare(line).casefold() for line in lines}
-    added, understood = [], False
-    for raw in reply.splitlines():
-        raw = raw.strip()
-        match = _EDIT.match(_bare(raw))
-        if match:
-            what, number, words = match[1].lower(), match[2], _bare(match[3])
-        elif raw.startswith(("- ", "* ")):  # a note with no word in front is a new one
-            what, number, words = "add", None, _bare(raw)
-        else:
-            understood = understood or raw.strip(".").upper() == "SAME"
-            continue
-        if what == "add":
-            understood = True
-            if words and words.casefold() not in have:
-                have.add(words.casefold())
-                added.append(f"- {words}")
-            continue
-        at = int(number) - 1 if number else -1
-        if not 0 <= at < len(numbered) or (what == "change" and not words):
-            continue
-        understood = True
-        lines[numbered[at]] = f"- {words}" if what == "change" else ""
-    if not understood:
-        return None
-    lines = [*filter(None, lines), *added]
-    while len("\n".join(lines)) > MAX_MEMORY:  # the oldest go first
-        lines.pop(0)
-    return "\n".join(lines)
 
 
 @contextmanager
@@ -493,28 +454,13 @@ def condense(conv: Conversation, client: LLMClient) -> None:
 
 
 def _notes_changed(before: str, after: str) -> str:
-    old, new = ({_bare(line) for line in t.splitlines() if _is_note(line)} for t in (before, after))
-    written, out = len(new - old), len(old - new)
-    if not written and not out:
+    if after == before.strip():
         return "Nothing new to note."
-    parts = [f"{written} note{'s' if written != 1 else ''} written" if written else ""]
-    parts.append(f"{out} taken out" if out else "")
-    return ", ".join(filter(None, parts)) + "."
-
-
-def _numbered(text: str) -> str:
-    """The notes as they are laid out, with a number on each line `edited` can change."""
-    lines, n = [], 0
-    for line in filter(str.strip, text.splitlines()):
-        if _is_note(line):
-            n += 1
-            line = f"{n}. {_bare(line)}"
-        lines.append(line)
-    return "\n".join(lines)
+    return "It updated its notes." if before.strip() else "It wrote its first notes."
 
 
 def _kept(before: str, text: str, messages: list[dict], conv, client) -> str:
-    """Notes written from scratch, plus any old ones brigit left out without meaning to: it
+    """The new notes, plus any old ones brigit left out without meaning to: it
     is shown those and decides."""
     gone = _left_out(before, text)
     if not gone:
@@ -538,17 +484,16 @@ def _write_notes(conv: Conversation, client: LLMClient) -> str:
     known = memory()
     before = known.text if known else ""
     limit = f"{MAX_MEMORY - 1000:,}"  # leaves room for a few it wants to keep after all
-    now = prompts.NOTES_NOW.format(notes=_numbered(before)) if before.strip() else prompts.NO_NOTES
+    now = prompts.NOTES_NOW.format(notes=before.strip()) if before.strip() else prompts.NO_NOTES
     parts = [prompts.CONDENSE.format(notes=now, limit=limit), _their_answers(conv)]
     ask = {"role": "user", "content": "\n\n".join(p for p in parts if p)}
     messages = [*conv.messages, ask]
     for _attempt in range(2):
         reply = _chat(client, messages, conv, len(conv.messages), False)
-        text = None if reply.tool_calls else edited(before, reply.content)
+        text = None if reply.tool_calls else _notes_in(reply.content)
         if text is not None:
-            if _rewritten(reply.content) is not None:
-                said = {"role": "assistant", "content": reply.content}
-                text = _kept(before, text, [*messages, said], conv, client)
+            said = {"role": "assistant", "content": reply.content}
+            text = _kept(before, text, [*messages, said], conv, client)
             if text != before.strip():
                 Memory.objects.create(text=text, source=Memory.Source.BRIGIT)
             return _notes_changed(before, text)
