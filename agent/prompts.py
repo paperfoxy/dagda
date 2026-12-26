@@ -345,17 +345,18 @@ here. If it can't be done with your tools, reply with one short sentence saying 
 CONDENSE = """This conversation is getting long, so it ends here and you carry on in a new one. \
 There you will have the same rules and tools, their last few messages and all their records, but \
 no memory of this conversation except the notes you write now. You are the only one who relies \
-on them.
+on them. What they are for: they should never have to tell you the same thing twice.
 
 {notes}
 
-Think back over the conversation. What do you understand now that you would be sorry to lose? \
-Where did you get them wrong, and what would have put you right? What do they mean by the words \
-and names they use, how do they like things done, and what is still open between you?
+Think back over the conversation. What did they correct, or explain when you asked? What do they \
+mean by the words and names they use? How do they like things done? What is still open between \
+you?
 
-Write down the understanding, not the events. "Four digits after a meal are the time" will help \
-you again; that they had soup on Tuesday is in the records, where you can look it up. Keep to \
-what they said or what you saw, and say when something is only your guess.
+A note earns its place if it would change how you handle a message of theirs next month. "Four \
+digits after a meal are the time" does. That they had soup on Tuesday doesn't, as you can look \
+it up in the records, and nor does anything your rules and tools tell you anyway. Once is not a \
+habit: keep to what they told you or what you saw more than once, and say when it is your guess.
 
 Reply with NOTES: and then the notes in full, in whatever form you will understand best. They \
 replace the ones above, so carry over what still holds, and correct or leave out what doesn't. \

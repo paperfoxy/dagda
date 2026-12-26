@@ -485,8 +485,8 @@ def _write_notes(conv: Conversation, client: LLMClient) -> str:
     before = known.text if known else ""
     limit = f"{MAX_MEMORY - 1000:,}"  # leaves room for a few it wants to keep after all
     now = prompts.NOTES_NOW.format(notes=before.strip()) if before.strip() else prompts.NO_NOTES
-    parts = [prompts.CONDENSE.format(notes=now, limit=limit), _their_answers(conv)]
-    ask = {"role": "user", "content": "\n\n".join(p for p in parts if p)}
+    known_now = "\n\n".join(filter(None, [now, _their_answers(conv)]))
+    ask = {"role": "user", "content": prompts.CONDENSE.format(notes=known_now, limit=limit)}
     messages = [*conv.messages, ask]
     for _attempt in range(2):
         reply = _chat(client, messages, conv, len(conv.messages), False)
