@@ -335,6 +335,34 @@ def worth_checking(text: str) -> bool:
     return bool(re.search(r"\d|[,;+\n]|\band\b", spoken.digits(text), re.IGNORECASE))
 
 
+_WEIGHT = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(kg|g|grams?|ml|l|litres?)\b", re.IGNORECASE)
+
+
+def _weights(text: str) -> list[tuple[str, float]]:
+    """Every weight and volume in a text: as written, and in g or ml."""
+    return [
+        (m[0], float(m[1]) * (1000 if m[2].lower() in ("kg", "l", "litre", "litres") else 1))
+        for m in _WEIGHT.finditer(text)
+    ]
+
+
+def _unmatched(text: str, lines: list[str]) -> list[str]:
+    """Weights they typed that no record has: one was once saved 50 g short and
+    checked as fine (entry 117). Several of something count: 2 x 500 ml is 1000 g."""
+    saved = [value for _, value in _weights(" ".join(lines))]
+    return [
+        said
+        for said, value in _weights(spoken.digits(text))
+        if value and not any(abs(s - value * n) <= 0.5 for s in saved for n in range(1, 13))
+    ]
+
+
 def check(job, text: str) -> str:
-    saved = "\n".join(f"- {line}" for line in saved_lines(job.entry)) or "- nothing"
+    lines = saved_lines(job.entry)
+    look = [t.overlooked(text, job.entry) for t in registry.enabled()]
+    if lines and (off := _unmatched(text, lines)):
+        look.insert(0, f"They typed {' and '.join(off)}, which no record shows.")
+    saved = "\n".join(f"- {line}" for line in lines) or "- nothing"
+    if look := " ".join(filter(None, look)):
+        saved = f"{saved}\n\n{look}"
     return prompts.CHECK_SAVED.format(message=text, saved=saved)

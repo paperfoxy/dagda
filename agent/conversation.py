@@ -335,10 +335,28 @@ def _tokens(client) -> int:
 # --- condensing ---------------------------------------------------------------
 
 
+def _their_answers(conv: Conversation) -> str:
+    """What they told brigit when it asked, in their words: where most corrections are
+    ("2000 was referring to the time", which the first real notes left out)."""
+    given = Clarification.objects.filter(
+        job__conversation=conv,
+        status=Clarification.Status.ANSWERED,
+        answered_at__gte=conv.started_at,
+    ).order_by("id")
+    usual = {f.casefold() for f in prompts.FALLBACKS}
+    lines = [
+        f"- #{q.job.entry_id}, you asked “{q.question}”: “{q.answer}”"
+        for q in given.select_related("job")
+        if q.answer.casefold() not in usual
+    ]
+    return "\n".join(["What they told you when you asked:", *lines]) if lines else ""
+
+
 def condense(conv: Conversation, client: LLMClient) -> Memory:
     """brigit's notes from this conversation. It has just read all of it, so asking at the
     end costs little more than the writing."""
-    ask = {"role": "user", "content": f"{_memory_change(conv)}\n\n{prompts.CONDENSE}".strip()}
+    parts = [_memory_change(conv), prompts.CONDENSE, _their_answers(conv)]
+    ask = {"role": "user", "content": "\n\n".join(p for p in parts if p)}
     messages = [*conv.messages, ask]
     for _attempt in range(2):
         reply = _chat(client, messages, conv, len(conv.messages), False)
@@ -381,7 +399,7 @@ def due(conv: Conversation, now) -> bool:
     """Whether to condense it now: its day is over, or it is getting full."""
     if not conv.turns or now - conv.last_at < QUIET:
         return False
-    if days.day_of(conv.started_at) != days.day_of(now):
+    if days.day_of(conv.last_at) != days.day_of(now):
         return True
     # a few turns at least: with a small window even a new conversation is nearly full
     return conv.turns >= 5 and size(conv) > _room() * 0.9

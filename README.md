@@ -819,6 +819,7 @@ How the current versions were reached:
 | | Phase 9 | Goal metrics: kcal, protein, carbs, fat a day, for the goals app | 0.35.0 |
 | | Phase 9 | Numbers in words and standard measures count; a meal can't be in the future | 0.36.0 |
 | | Phase 9 | A dish from a local takeaway, cafe or restaurant is estimated, not asked about; a portion's label can't be saved as if per 100 g | 0.37.0 |
+| | Phase 9 | A typed count goes to the right food and "1400" is a time; nutrition from a refused call is kept; a typed weight is never converted unless they said raw | 0.38.1 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
@@ -844,6 +845,7 @@ How the current versions were reached:
 | | Phase 6 | Hydration from Health Connect | 0.2.0 |
 | | Notes | A container's size brigit learns from an answer is saved to Settings; "my water bottle" is the bottle | 0.4.0 |
 | | Phase 9 | Goal metrics: ml a day, for the goals app | 0.6.0 |
+| | Phase 9 | Says so when a message mentions tea and none was logged here | 0.6.3 |
 | Sleep | Phase 6 | Added: nights (asleep to woke, counted to the wake day), quality word, sleep goal | 0.1.0 |
 | | Phase 6 | Nights with their stages from Health Connect; the phone's night wins | 0.2.0 |
 | | Notes | Naps: evening sleep joins the night after it, afternoon naps sit apart on their day; the Body timeline runs 18:00 to 18:00; "2030" is a typed 20:30 | 0.4.0 |

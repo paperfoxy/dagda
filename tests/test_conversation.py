@@ -308,3 +308,77 @@ def test_a_stretch_of_days_is_replayed_as_one_conversation(enqueue, settings):
     text = "\n".join(out)
     assert text.count("## Condensed") == 2 and "A glass is 400 ml" in text
     assert list(Entry.objects.order_by("id").values_list("pk", flat=True)) == typed
+
+
+# --- faults from the first run on the real brigit (Ben, 26 Dec) ---------------
+
+
+def test_something_already_logged_ends_as_done_with_nothing_new(enqueue):
+    say(enqueue, "300g soup for dinner", meal(), "Logged soup.", "OK")
+    entry, _ = say(enqueue, "ate 300g soup for dinner", "That's already logged.", "ALREADY")
+    assert entry.status == "done" and MealItem.objects.count() == 1
+    assert entry.jobs.get(kind="task").result == "That's already logged. (Nothing new was saved.)"
+
+
+def test_a_conversation_that_began_on_a_quiet_day_is_not_condensed_mid_afternoon():
+    zone = timezone.get_current_timezone()
+    at = lambda day, hour: datetime(2026, 12, day, hour, tzinfo=zone)  # noqa: E731
+    conv = Conversation(started_at=at(19, 6), last_at=at(20, 15), turns=5, messages=[], tokens=9)
+    assert not conversation.due(conv, at(20, 16)) and conversation.due(conv, at(21, 6))
+
+
+def test_what_they_explained_is_put_in_front_of_brigit_when_it_condenses(enqueue):
+    ask = use("ask_user", question="Was that 2000 kcal?", tracker="meals")
+    entry, _ = say(enqueue, "dinner 2000 soup", ask)
+    queue.answer(Clarification.objects.get(), "2000 was the time")
+    drain(ScriptedLLM([meal(), "Logged.", "OK"]))
+    client = ScriptedLLM(["- Four digits are a time (#1)", "Ready."])
+    assert conversation.idle(client, later(30))
+    assert f"#{entry.pk}, you asked “Was that 2000 kcal?”: “2000 was the time”" in last(client, 0)
+
+
+def test_the_check_points_out_a_changed_weight_and_missing_tea(enqueue):
+    # a typed weight was saved as another and checked as fine
+    text = "300g soup, chicken 200g and a tea"
+    fix = use("log_drink", kind="tea", container="mug")
+    _, client = say(enqueue, text, meal(), "Logged.", fix, "Added the tea.")
+    check = last(client, 2)
+    assert "They typed 200g, which no record shows." in check
+    assert "They mention tea, and there is none in Water" in check
+    _, client = say(enqueue, "two 500ml ciders", meal("Cider", grams=1000), "Logged.", "OK")
+    assert "no record shows" not in last(client)
+    _, client = say(enqueue, "300g pasta for tea", meal("Pasta"), "Logged.", "OK")
+    assert "mention tea" not in last(client)
+
+
+def test_a_count_goes_to_the_food_it_belongs_to(enqueue):
+    from agent.contract import ToolContext
+    from trackers.meals.tracker import _typed_counts
+
+    def counts(text, *foods):
+        entry = Entry(text=text)
+        entry.save()
+        return _typed_counts(ToolContext(now=timezone.now(), entry=entry), list(foods))
+
+    drum, thigh = "smoked pork belly rib", "smoked pork belly slice (boneless)"
+    text = "3 smoked pork belly ribs, portion of boneless smoked pork belly slice"
+    assert counts(text, thigh, drum) == {drum: 3}
+    assert counts("lunch 1400 cheese scone", "cheese scone") == {}
+    assert counts("2 sausages with some rice", "rice", "pork sausage") == {"pork sausage": 2}
+
+
+def test_nutrition_from_a_refused_call_is_kept_and_a_dated_dish_is_not_a_dish(enqueue):
+    new = {"basis": "serving", "kcal": 150, "protein_g": 4, "carbs_g": 22, "fat_g": 5}
+    dish = "Fish dinner 3 May 2026"
+    first = {"food": "dumpling", "new_food": new, "dish": dish}
+    entry, client = say(
+        enqueue,
+        "dinner 3 dumplings",
+        use("log_meal", meal="dinner", items=[first]),
+        use("log_meal", meal="dinner", items=[{"food": "dumpling", "servings": 3, "dish": dish}]),
+        "Logged.",
+        "OK",
+    )
+    item = MealItem.objects.get()
+    assert entry.status == "done" and item.servings == 3 and item.dish is None
+    assert '\\"servings\\": 3' in last(client, 1)

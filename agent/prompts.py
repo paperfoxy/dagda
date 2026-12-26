@@ -121,7 +121,8 @@ what it names, or do it another way: save the parts that work on their own first
 # asking, just not dumb questions"). Calling ask_user again sends the question.
 SECOND_LOOK = """Not sent yet, so you can look it over. Would a friend who knows this \
 person need to ask it? Their message, an earlier answer, the records or common knowledge (how \
-big a pint is) may already say: then use that and carry on. If only they can know it, such as \
+big a pint is) may already say: then use that and carry on. What a food is, once they have \
+named it, is already said. If only they can know it, such as \
 how much they ate, call ask_user again, as it is or put better, and it will be sent. Never \
 make up a number to avoid asking."""
 
@@ -332,7 +333,8 @@ TALK_ASKED = "Sent. Their answer will come as its own message."
 
 # In a conversation nothing says beforehand whether a message is a question.
 TALK_NOTHING_SAVED = """Nothing has been saved for this message. If it only asked something \
-and you have answered it, reply with just: ANSWERED. If there is something to save, call the \
+and you have answered it, reply with just: ANSWERED. If it repeats something that is already \
+saved, reply with just: ALREADY. If there is something to save, call the \
 tool now. If you need a detail from them, call ask_user: they can't see a question written \
 here. If it can't be done with your tools, reply with one short sentence saying why."""
 
@@ -341,17 +343,22 @@ next one from. You won't see any of this again, only your notes, their last few 
 the records, which you can always look up.
 
 Two parts:
-About them: what will still help in a month. What their own words and names mean, what they \
-usually have and how much, their routines, how they like things done, and what they \
-corrected you on. Start from the notes you had: keep what still holds, put right what turned \
-out wrong, and drop what no longer matters.
+About them: what would change how you handle one of their messages next month. What they \
+corrected or explained comes first, put as the general point ("four digits after a meal are \
+the time, not calories"). Then what their own words and names mean, their usual amounts, and \
+how they like things done.
+Go through the notes you had one by one. Keep a note only if it would still change what you \
+do, put right any that turned out wrong, and join up ones that say the same thing.
 Still open: anything unfinished, or that they said they would come back to.
 
 - One short line for each thing, starting with "- ", ending with the message it came from, \
 like (#134). Keep the numbers your old notes had.
 - Only what they said or the records show. If you worked it out yourself, say "probably". \
 Something seen once is not a habit.
-- Leave out what was logged today: it is in the records.
+- The records already hold what they ate, did and weighed, the foods you saved, their goals \
+and their events. Leave all of that out, old notes about it too ("eats toast", "saved three \
+new foods").
+- Few and useful beats many. No notes is fine: then write just "- Nothing yet".
 - Under 400 words. Reply with just the notes."""
 JUST_NOTES = "Reply with the notes themselves as text, and no tool calls."
 

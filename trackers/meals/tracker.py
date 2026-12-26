@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from datetime import date, time, timedelta
 from typing import Literal
@@ -100,8 +101,9 @@ class MealItemArgs(ItemArgs):
     )
     dish: str | None = Field(
         default=None,
-        description='The dish it is part of, e.g. "Rice bowl"; items with the same dish are '
-        "grouped. Leave out for food eaten on its own",
+        description='The mixed dish it is an ingredient of, e.g. "Rice bowl"; items with the '
+        "same dish are grouped. Never the meal, the place or the date. Leave out for foods "
+        "eaten side by side",
     )
 
 
@@ -283,31 +285,79 @@ def _recipe_line(recipe: Food) -> str:
     return f"{recipe.name} (makes {makes:g} serving{'s' if makes != 1 else ''}): {', '.join(parts)}"
 
 
-def _typed_count(ctx: ToolContext, food: str) -> float | None:
-    """How many of a food they typed: 2 for sausage in "80g broccoli, 2 sausages"."""
+def _is_clock(number: str) -> bool:
+    """Four digits that read as a time: "lunch 1400 cheese scone" (entry 123)."""
+    return len(number) == 4 and int(number[:2]) < 24 and int(number[2:]) < 60
+
+
+def _typed_counts(ctx: ToolContext, foods: list[str]) -> dict[str, float]:
+    """How many of each food they typed: 2 for sausage in "80g broccoli, 2 sausages". A
+    number goes to the food it fits best: in "3 smoked pork ribs, a portion of smoked
+    pork belly" the 3 is the ribs' (entry 134)."""
     if ctx.entry is None:
-        return None
+        return {}
     said = spoken.digits(" ".join([_entry_text(ctx), *_answers(ctx)]))
-    words = [w.removesuffix("s") for w in re.findall(r"[^\W\d_]{3,}", food)]
-    for word in reversed(words):  # the last word is usually the thing itself
-        # up to two words between: "2 cloves of garlic", "2 pork sausages"
-        near = rf"(?<![\d.])(\d+(?:\.\d+)?)\s+(?:x\s+)?(?:[^\W\d_]+\s+){{0,2}}{re.escape(word)}"
-        if found := re.search(near, said, re.IGNORECASE):
-            return float(found[1])
-    return None
+    best: dict[int, tuple] = {}  # where a number is: (how well it fits, food, count)
+    for food in foods:
+        words = [w.removesuffix("s") for w in re.findall(r"[^\W\d_]{3,}", food)]
+        for rank, word in enumerate(reversed(words)):  # the last is usually the thing itself
+            # up to three words between: "2 cloves of garlic", "3 smoked pork belly wings"
+            near = (
+                rf"(?<![\d.])(\d+(?:\.\d+)?)\s+(?:x\s+)?((?:[^\W\d_]+\s+){{0,3}}?)"
+                rf"{re.escape(word)}"
+            )
+            found = [m for m in re.finditer(near, said, re.IGNORECASE) if not _is_clock(m[1])]
+            if found:
+                match = found[0]
+                fit = (rank, len(match[2].split()))
+                if match.start() not in best or fit < best[match.start()][0]:
+                    best[match.start()] = (fit, food, float(match[1]))
+                break
+    return {food: count for _, food, count in best.values()}
+
+
+_DATED = re.compile(
+    r"\b20\d\d\b|\b\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
+    re.IGNORECASE,
+)
+
+
+def _tidy_items(ctx: ToolContext, args: LogMealArgs) -> None:
+    """Put right two slips that cost brigit a round each time: leaving out the nutrition it
+    gave in a call that was refused, and naming the whole meal ("Fish dinner 3 May 2026")
+    as if it were a dish, which would become a recipe."""
+    refused = ctx.job.tool_calls.filter(tool="log_meal", ok=False) if ctx.job else []
+    sent = {}
+    for call in refused:  # oldest first, so the latest wins
+        items = call.arguments.get("items") if isinstance(call.arguments, dict) else None
+        for old in items if isinstance(items, list) else []:
+            if isinstance(old, dict) and old.get("new_food"):
+                sent[str(old.get("food")).casefold()] = old["new_food"]
+    for item in args.items:
+        if item.dish and _DATED.search(item.dish):
+            item.dish = None
+        given = sent.get(item.food.casefold())
+        if item.new_food is None and given and services.find_food(item.food) is None:
+            try:
+                item.new_food = NutritionArgs.model_validate(given)
+            except ValueError:
+                continue
 
 
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
+    _tidy_items(ctx, args)
+    counts = _typed_counts(ctx, [item.food for item in args.items])
     for item in args.items:
         # With no amount an item counts as one, so "2 sausages" was saved as 1 (entry 6).
-        if item.grams is None and item.servings is None:
-            count = _typed_count(ctx, item.food)
-            if count and count != 1:
-                return ToolResult(
-                    False,
-                    f"{item.food} came with no amount, which counts as one, but they typed "
-                    f"{count:g}. Give every item its grams or servings.",
-                )
+        count = counts.get(item.food)
+        if item.grams is None and item.servings is None and count and count != 1:
+            example = json.dumps({"food": item.food, "servings": count}, ensure_ascii=False)
+            return ToolResult(
+                False,
+                f"{item.food} came with no amount, which counts as one, but they typed "
+                f"{count:g}. Say how many in that item, like {example}, and send the rest as "
+                "it was.",
+            )
     guessed = [item.food for item in args.items if item.grams is not None]
     if guessed and not gave_numbers(ctx) and not asked_enough(ctx):
         return ToolResult(
@@ -586,7 +636,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.38.0"
+    version = "0.38.1"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"

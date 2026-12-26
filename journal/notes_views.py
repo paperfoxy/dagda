@@ -71,7 +71,10 @@ def _memory_lines(text: str) -> list[dict]:
         found = _FROM.search(raw)
         words = raw[: found.start()] if found else raw
         point = words.startswith(("- ", "* "))
-        if words.strip("#*: ").casefold() == "about them":  # the card's own heading says it
+        if words.strip("#*: ").casefold() in (
+            "about them",
+            "notes",
+        ):  # the card's own heading says it
             continue
         lines.append(
             {

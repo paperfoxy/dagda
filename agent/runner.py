@@ -991,6 +991,11 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
                 talk = bool(job.conversation_id)
                 ask = prompts.TALK_NOTHING_SAVED if talk else prompts.NOTHING_SAVED
                 nudge = {"role": "user", "content": ask}
+                if talk and nudge in messages and said.upper().startswith("ALREADY"):
+                    job.mode = Job.Mode.ASK  # nothing to change
+                    job.save(update_fields=["mode", "updated_at"])
+                    before = (messages[messages.index(nudge) - 1].get("content") or "").strip()
+                    return f"{before} (Nothing new was saved.)".strip()
                 if talk and nudge in messages and said.upper().startswith("ANSWERED"):
                     job.mode = Job.Mode.ASK  # it was a question, and this is its answer
                     job.save(update_fields=["mode", "updated_at"])
