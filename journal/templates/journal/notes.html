@@ -10,8 +10,21 @@ LCD table like the Foods list. A row opens the note to edit or forget it. The si
 {% endcomment %}
 <div class="split-layout mv fl nt">
   <div class="split-main">
+  {% if show_memory %}
+  <section class="card mealcard-full" id="memory"><div class="panel">
+    <h1 class="day-title">About you{% if memory %} <span class="muted small">{% if memory.source == "you" %}you edited it{% else %}brigit wrote it{% endif %} {{ memory.created_at|date:"D j M, H:i" }}</span>{% endif %}</h1>
+    {% if memory_lines %}
+      <div class="lcd nt-memory">
+        {% for line in memory_lines %}<p class="{% if line.point %}is-point{% else %}is-head{% endif %}">{{ line.text }}{% for n in line.entries %} <a class="nt-from" href="{% url 'entry_detail' n %}">#{{ n }}</a>{% endfor %}</p>{% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Nothing yet. brigit adds what is worth keeping when your conversation gets long and nothing is waiting.</p>
+    {% endif %}
+    <div class="fl-sort nt-memory-keys"><a class="key fl-key" href="{% url 'memory_edit' %}">Edit or go back</a></div>
+  </div></section>
+  {% endif %}
   <section class="card mealcard-full"><div class="panel">
-    <h1 class="day-title">What brigit knows <span class="muted small">{{ count }} note{{ count|pluralize }}</span></h1>
+    <h1 class="day-title">{% if show_memory %}Your words{% else %}What brigit knows{% endif %} <span class="muted small">{{ count }} note{{ count|pluralize }}</span></h1>
     <div class="fl-tools">
       <label class="fl-search lcd"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Find a note" data-filter-input aria-label="Find a note"></label>
       <div class="fl-sort" role="group" aria-label="Sort">

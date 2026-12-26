@@ -486,6 +486,8 @@ def _add_event(ctx: ToolContext, args: AddEventArgs) -> ToolResult:
             return problem
     # saved straight away; with no settled category brigit then asks and sets it
     cats, ask = _category(ctx, args.category, title)
+    if not cats and not ask and ctx.job and ctx.job.is_whole and not _said_none(ctx):
+        ask = _ask_category(title)  # leaving it out is theirs to choose, not brigit's
     event = Event.objects.create(
         calendar=Calendar.default(),
         user=ctx.entry.user if ctx.entry else None,
@@ -673,7 +675,7 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.12.3"
+    version = "0.12.4"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 5  # the leftmost card (Ben, 8 Dec)

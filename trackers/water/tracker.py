@@ -184,7 +184,7 @@ def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
 class WaterTracker(Tracker):
     slug = "water"
     name = "Water"
-    version = "0.6.2"
+    version = "0.6.3"
     note_amounts = True
     icon = "drop"
     dashboard_order = 45
@@ -258,6 +258,14 @@ delete_drink, then log_drink with the right one. That is how drinks are correcte
                 kind="read",
             ),
         ]
+
+    def overlooked(self, text, entry) -> str:
+        # tea with a meal belongs here too, and is easily left out (entries 95 and 119);
+        # "had pasta for tea" is a meal
+        tea = re.search(r"(?<!\bfor )(?<!\bmy )(?<!\bat )\btea\b(?! ?time)", text, re.IGNORECASE)
+        if not tea or Drink.objects.filter(source_entry=entry, kind=Drink.Kind.TEA).exists():
+            return ""
+        return "They mention tea, and there is none in Water for this message."
 
     def context(self, ctx: ToolContext) -> str:
         lines = []

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import F, Q
 from django.db.models.functions import Greatest
@@ -41,16 +42,28 @@ def enqueue_entry(text: str, *, source: str = Entry.Source.WEB, user=None, devic
     return entry
 
 
-def claim_next(worker: str, now=None) -> Job | None:
+def ready_jobs(now=None):
     now = now or timezone.now()
-    ready = Job.objects.filter(status=Job.Status.QUEUED, entry__cancelled_at__isnull=True).filter(
+    return Job.objects.filter(status=Job.Status.QUEUED, entry__cancelled_at__isnull=True).filter(
         Q(available_at__isnull=True) | Q(available_at__lte=now)
     )
-    for job_id in ready.order_by("id").values_list("id", flat=True)[:10]:
+
+
+def lease() -> timedelta:
+    from agent.llm import CONVERSATION_TIMEOUT_S
+
+    if settings.LLM_CONVERSATION:
+        return timedelta(seconds=CONVERSATION_TIMEOUT_S) + LEASE
+    return LEASE
+
+
+def claim_next(worker: str, now=None) -> Job | None:
+    now = now or timezone.now()
+    for job_id in ready_jobs(now).order_by("id").values_list("id", flat=True)[:10]:
         claimed = Job.objects.filter(id=job_id, status=Job.Status.QUEUED).update(
             status=Job.Status.RUNNING,
             worker=worker,
-            locked_until=now + LEASE,
+            locked_until=now + lease(),
             attempts=F("attempts") + 1,
             started_at=now,
             updated_at=now,
@@ -62,7 +75,7 @@ def claim_next(worker: str, now=None) -> Job | None:
 
 def heartbeat(job: Job, now=None) -> None:
     now = now or timezone.now()
-    job.locked_until = now + LEASE
+    job.locked_until = now + lease()
     Job.objects.filter(id=job.id, status=Job.Status.RUNNING).update(locked_until=job.locked_until)
 
 
@@ -178,7 +191,7 @@ def _take_answers(job: Job, clarification: Clarification) -> None:
     import json
 
     questions = list(_asked_with(clarification))
-    if len(questions) == 1:
+    if len(questions) == 1 and not job.conversation_id:
         message = f"The person answered: {questions[0].answer}"
     else:
         message = "The person answered:" + "".join(
@@ -189,6 +202,14 @@ def _take_answers(job: Job, clarification: Clarification) -> None:
     fallbacks = {"", *(f.casefold() for f in FALLBACKS)}
     if job.mode == Job.Mode.CHANGE and any(q.answer.casefold() not in fallbacks for q in questions):
         reply["note"] = REMEMBER_HINT
+    if job.conversation_id:
+        from agent.conversation import answer_turn
+
+        job.messages = [
+            answer_turn(job, "\n\n".join(str(v) for k, v in reply.items() if k != "ok"))
+        ]
+        _carry_on(job)
+        return
     job.messages = [
         *job.messages,
         {
@@ -330,14 +351,16 @@ def prune_llm_logs(now=None) -> int:
     """Delete LLM call logs older than LLM_LOG_DAYS (0 keeps them forever)."""
     from datetime import timedelta
 
-    from django.conf import settings
-
-    from journal.models import LLMCallLog
+    from journal.models import Conversation, LLMCallLog
 
     days = settings.LLM_LOG_DAYS
     if days <= 0:
         return 0
     cutoff = (now or timezone.now()) - timedelta(days=days)
+    # a question still open in an old conversation needs it when the answer comes
+    open_jobs = Job.objects.filter(status=Job.Status.NEEDS_INPUT, conversation__isnull=False)
+    old = Conversation.objects.filter(ended_at__lt=cutoff)
+    old.exclude(pk__in=open_jobs.values("conversation_id")).delete()
     deleted, _ = LLMCallLog.objects.filter(created_at__lt=cutoff).delete()
     return deleted
 

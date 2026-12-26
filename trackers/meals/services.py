@@ -336,8 +336,9 @@ def log_meal(
             if saved is None or not saved.is_raw:
                 problem = "is not saved" if saved is None else "is not saved as a raw or dry food"
                 raise ValueError(
-                    f"{item.food} {problem}, so log the cooked food instead: a cooked one "
-                    f"at {item.cooked_grams:g} g, with no cooked_grams."
+                    f"{item.food} {problem}, so log the cooked food instead, with grams and "
+                    "no cooked_grams. A weight they typed is the cooked weight, unchanged, "
+                    "unless they said raw or dry: only then work out what it weighs cooked."
                 )
     resolved = _resolve_items(items)
     meal = find_open_meal(day, meal_type, user, at=at, source_entry=source_entry)

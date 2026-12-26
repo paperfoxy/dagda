@@ -17,6 +17,7 @@
 {% for day in days %}
   <h2 class="hx-tday"><span>{{ day.grouper|date:"D j M" }}</span></h2>
   {% for row in day.list %}
+    {% if row.upkeep %}{% include "journal/_history_upkeep.html" with w=row.upkeep %}{% else %}
     <article class="hx-tl tone-{{ row.entry.bucket|default:'ok' }}">
       <span class="hx-ttime">{{ row.entry.created_at|time:"H:i" }}</span>
       <span class="hx-node" aria-hidden="true"></span>
@@ -26,6 +27,7 @@
         {% include "journal/_history_keys.html" %}
       </div>
     </article>
+    {% endif %}
   {% endfor %}
 {% endfor %}
 </section>

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}About you · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'notes' as u %}{% include "includes/back.html" with url=u label="What brigit knows" %}{% endblock %}
+{% block content %}
+{% comment %}
+What brigit wrote about you when it condensed the conversation (agent.conversation). Saving
+adds a version, so an earlier one from the side third can always be brought back.
+{% endcomment %}
+<div class="split-layout mv fe nt">
+  <div class="split-main">
+  <form method="post" class="card mealcard-full" id="mem-form"><div class="panel">
+    {% csrf_token %}
+    <h1 class="day-title">About you{% if shown and shown.pk != now.pk %} <span class="muted small">as it was {{ shown.created_at|date:"D j M, H:i" }}</span>{% endif %}</h1>
+    <p class="muted small">One thing per line. The number at the end is the entry it came from; you can leave it off.</p>
+    <textarea name="text" rows="14" data-grow aria-label="What brigit knows about you">{{ shown.text }}</textarea>
+    <div class="mv-bigkeys fe-keys is-narrow">
+      <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> {% if shown and shown.pk != now.pk %}Use this one{% else %}Save{% endif %}</button>
+      <a class="btn mv-key" href="{% url 'notes' %}">Cancel</a>
+    </div>
+  </div></form>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="mem-side" aria-expanded="false" aria-label="Earlier versions"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="mem-side" aria-label="Earlier versions">
+    <section class="card sidepanel">
+      <h2>Versions</h2>
+      {% if versions %}<div class="lcd fl-side-lcd">{% for v in versions %}<a class="fl-side-row" href="?v={{ v.pk }}"{% if v.pk == shown.pk %} aria-current="true"{% endif %}><span>{% if v.pk == shown.pk %}<b>{{ v.created_at|date:"D j M, H:i" }}</b>{% else %}{{ v.created_at|date:"D j M, H:i" }}{% endif %}</span><span>{% if v.pk == now.pk %}now{% else %}{{ v.get_source_display }}{% endif %}</span></a>{% endfor %}</div>
+      {% else %}<p class="muted small">None yet.</p>{% endif %}
+    </section>
+    <section class="card sidepanel">
+      <h2>How it works</h2>
+      <p class="muted small">brigit keeps one conversation with you. When it gets long and nothing is waiting, it notes down what is worth keeping and starts the next one from that and your last few messages.</p>
+      <p class="muted small">It is only background: what you type comes first, and your records are never changed by it.</p>
+    </section>
+    {% url 'notes' as cancel %}{% if shown and shown.pk != now.pk %}{% include "includes/save_card.html" with form_id="mem-form" save_label="Use this one" cancel_url=cancel %}{% else %}{% include "includes/save_card.html" with form_id="mem-form" save_label="Save" cancel_url=cancel %}{% endif %}
+  </aside>
+</div>
+{% endblock %}

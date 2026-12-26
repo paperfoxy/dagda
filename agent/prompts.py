@@ -121,7 +121,8 @@ what it names, or do it another way: save the parts that work on their own first
 # asking, just not dumb questions"). Calling ask_user again sends the question.
 SECOND_LOOK = """Not sent yet, so you can look it over. Would a friend who knows this \
 person need to ask it? Their message, an earlier answer, the records or common knowledge (how \
-big a pint is) may already say: then use that and carry on. If only they can know it, such as \
+big a pint is) may already say: then use that and carry on. What a food is, once they have \
+named it, is already said. If only they can know it, such as \
 how much they ate, call ask_user again, as it is or put better, and it will be sent. Never \
 make up a number to avoid asking."""
 
@@ -311,6 +312,58 @@ def whole_system(*, mode: str, rules: str, others: str) -> str:
     )
     return text.strip()
 
+
+TALK_RULES = """This is one running conversation with them:
+- Each message starts with its number and when it was typed. What was said and saved before is \
+above it, so "the same again" or "not that one" usually points there.
+- A question of yours goes out and the conversation moves on. Their answer comes later as its \
+own message, with the number of the message it is about.
+- What changed outside the conversation is told to you before their next message. The newest \
+word on something is the right one.
+- When this gets long you write notes for yourself, and carry on from those."""
+
+TALK_KNOWN = """What you know about them, from your own notes. It is background: what they \
+type now comes first, and a number in it is not an amount they gave today.
+
+{memory}"""
+TALK_KNOWS_NOTHING = "You have no notes about them yet."
+TALK_READY = "Their next message follows. Reply with just: Ready."
+TALK_CATCH_UP = (
+    "Nothing new yet: you are only being given time to read this. Reply with just: Ready."
+)
+TALK_MEMORY_EDITED = "They edited your notes about them, which now read:\n\n{memory}"
+TALK_ASKED = "Sent. Their answer will come as its own message."
+
+# In a conversation nothing says beforehand whether a message is a question.
+TALK_NOTHING_SAVED = """Nothing has been saved for this message. If it only asked something \
+and you have answered it, reply with just: ANSWERED. If it repeats something that is already \
+saved, reply with just: ALREADY. If there is something to save, call the \
+tool now. If you need a detail from them, call ask_user: they can't see a question written \
+here. If it can't be done with your tools, reply with one short sentence saying why."""
+
+CONDENSE = """This stretch of the conversation is finished. Bring your notes about them up to \
+date: the next one starts from your notes and their last few messages, and the records can \
+always be looked up.
+
+{notes}
+
+A note is worth having if it would change how you handle a message of theirs next month: \
+what they corrected or explained, put as the general point ("four digits after a meal are the \
+time, not calories"), what their own words and names mean, a usual amount, how they like \
+things done, and anything unfinished. Not worth having: what they ate, did or weighed, foods \
+and recipes you saved, goals and events (the records hold those), how your tools work, and \
+anything seen only once that they didn't explain.
+
+Your notes stay as they are unless you say otherwise. Reply with only the changes, one to a line:
+ADD: <a new note, one short line> (#<the message it came from>)
+CHANGE <number>: <the note as it should read now> (#<message>)
+DROP <number>
+A note goes only if it turned out wrong, says the same as another, or isn't worth having. Only \
+write what they said or the records show, with "probably" if you worked it out yourself. If \
+nothing changes, which is common, reply with just: SAME"""
+NOTES_NOW = "Your notes now:\n{notes}"
+NO_NOTES = "You have no notes yet."
+JUST_NOTES = "Reply with ADD, CHANGE and DROP lines, or SAME, as text, and no tool calls."
 
 CHECKING = "Check before you finish."  # how the check starts (agent.runner looks for it)
 

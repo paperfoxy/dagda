@@ -12,19 +12,25 @@ brigit asks something, it gets the answer the person gave the first time.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from dataclasses import dataclass, field
+from datetime import timedelta
+from unittest import mock
 
 from django.db.models import ProtectedError
 from django.utils import timezone
 
-from agent import whole
+from agent import conversation, whole
 from agent.llm import LLMClient, LLMUnavailable
 from agent.prompts import ESTIMATE
+from dagda import days
 from journal import queue
-from journal.models import Clarification, Entry, Job, LLMCallLog, Note
+from journal.models import Clarification, Conversation, Entry, Job, LLMCallLog, Memory, Note
 from journal.worker import process_one
+
+logger = logging.getLogger(__name__)
 
 MAX_JOBS = 40  # per entry, so a confused model can't run for ever
 
@@ -157,13 +163,23 @@ def _topic(question: str) -> set[str]:
 def run(entry: Entry, client: LLMClient) -> Outcome:
     """Read one entry again from the start, answering its questions as they were
     answered the first time (then with "Use your best estimate")."""
+    real = answers_given(entry)
+    wind_back(entry)
+    return work(entry, real, client)
+
+
+def answers_given(entry: Entry) -> list[tuple[str, str]]:
+    """What the person answered to each question the first time, estimates aside."""
     given = list(
         Clarification.objects.filter(job__entry=entry, status=Clarification.Status.ANSWERED)
         .order_by("id")
         .values_list("question", "answer")
     )
-    real = [(q, a) for q, a in given if a.casefold() != ESTIMATE.casefold()]
-    wind_back(entry)
+    return [(q, a) for q, a in given if a.casefold() != ESTIMATE.casefold()]
+
+
+def work(entry: Entry, real: list[tuple[str, str]], client: LLMClient) -> Outcome:
+    """Everything brigit does for one queued entry, its questions answered on the way."""
     started = time.monotonic()
     asked = 0
     for _job in range(MAX_JOBS):
@@ -181,6 +197,96 @@ def run(entry: Entry, client: LLMClient) -> Outcome:
     done = outcome(entry)
     done.seconds = done.seconds or time.monotonic() - started
     return done
+
+
+class Clock:
+    """Dagda's idea of now, set back to when each message was typed and running on from
+    there, so "today" and what brigit is told about it are that day's."""
+
+    def __init__(self) -> None:
+        self.real = timezone.now
+        self.shift = timedelta(0)
+
+    def now(self):
+        return self.real() + self.shift
+
+    def set(self, moment) -> None:
+        self.shift = moment - self.real()
+
+
+def typed_between(first: int, last: int) -> list[Entry]:
+    """The messages typed in a stretch, oldest first."""
+    typed = Entry.objects.filter(
+        pk__gte=first,
+        pk__lte=last,
+        source__in=(Entry.Source.WEB, Entry.Source.API),
+        cancelled_at__isnull=True,
+    )
+    return list(typed.order_by("created_at", "id"))
+
+
+def _pause(clock: Clock, until, client: LLMClient) -> list[str]:
+    """What the worker does before the next message, typed at `until`: condense the
+    conversation if it is full, or the next morning if a day more might not fit."""
+    now = clock.now()
+    morning = days.bounds(days.day_of(now))[1] + timedelta(minutes=30)
+    wake = morning if morning < until else now + timedelta(minutes=15)
+    if wake >= until:
+        return []
+    clock.set(wake)
+    before = conversation.current()
+    started = time.monotonic()
+    conversation.idle(client)
+    if conversation.current() == before:
+        return []
+    known = conversation.memory()
+    took = (time.monotonic() - started) / 60
+    return [
+        f"## Condensed {timezone.localtime(wake):%a %d %b %H:%M}, {took:.0f} min",
+        "",
+        f"The new conversation starts at about {conversation.size(conversation.current())} tokens.",
+        "",
+        *(f"> {line}" for line in (known.text if known else "No notes.").splitlines()),
+        "",
+    ]
+
+
+def talk(entries: list[Entry], client: LLMClient, write, progress=lambda text: None) -> list:
+    """Read a stretch of messages again, in order, as one running conversation (agent.
+    conversation). Unlike `run`, each one builds on what brigit made of those before it.
+    Returns the outcomes for `totals`."""
+    first = entries[0]
+    old = [(entry, outcome(entry), answers_given(entry)) for entry in entries]
+    clock, rows = Clock(), []
+    wind_back(first)
+    Entry.objects.filter(pk=first.pk).delete()
+    Conversation.objects.all().delete()
+    Memory.objects.filter(created_at__gte=first.created_at).delete()
+    with mock.patch("django.utils.timezone.now", clock.now):
+        for n, (entry, before, real) in enumerate(old, 1):
+            if rows:
+                for line in _pause(clock, entry.created_at, client):
+                    write(line)
+            clock.set(entry.created_at)
+            progress(f"{n} of {len(old)}: entry {entry.pk}...")
+            again = Entry.objects.create(
+                pk=entry.pk, text=entry.text, source=entry.source, user_id=entry.user_id
+            )
+            Job.objects.create(entry=again, kind=Job.Kind.ANALYSE, status=Job.Status.QUEUED)
+            try:
+                result = work(again, real, client)
+            except Exception as exc:  # written down, so it can't end an overnight run
+                logger.exception("Entry %s crashed", entry.pk)
+                result = Outcome(status="the test itself crashed", result=f"{exc}")
+            rows.append([("At the time", before), ("One conversation", result)])
+            write(entry_lines(entry, rows[-1]))
+            if conv := conversation.current():
+                day = conversation.average_day(clock.now())
+                write(
+                    f"The conversation is at about {conversation.size(conv)} tokens. An average "
+                    f"day adds about {day}.\n"
+                )
+    return rows
 
 
 def check_brigit(client: LLMClient) -> str:

@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.paginator import Paginator
 from django.db import connection
+from django.db.models import Count
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
@@ -29,6 +30,7 @@ from journal.models import (
     Job,
     Note,
     Profile,
+    Upkeep,
 )
 from trackers.calendar import views as calendar_views
 
@@ -260,6 +262,17 @@ def _action_hints(n: int) -> dict:
     }
 
 
+def _upkeep():
+    """What brigit did on its own, with how many messages the conversation had."""
+    found = Upkeep.objects.select_related("conversation")
+    found = found.defer(*(f"conversation__{f}" for f in ("messages", "tools", "facts", "told")))
+    return found.annotate(logs=Count("conversation__jobs__entry", distinct=True))
+
+
+def _happened_at(item):
+    return item.started_at if isinstance(item, Upkeep) else item.created_at
+
+
 @require_GET
 def history(request: HttpRequest) -> HttpResponse:
     """Everything logged, newest first, a day at a time, with what each entry added and
@@ -280,9 +293,14 @@ def history(request: HttpRequest) -> HttpResponse:
             chart[day]["bad" if entry.bucket else "ok"] += 1
     if wanted in counts and wanted:
         entries = [e for e in entries if e.bucket == wanted]
+    else:  # what brigit did on its own has its place among them
+        entries = sorted([*entries, *_upkeep()], key=_happened_at, reverse=True)
     page = Paginator(entries, 25).get_page(request.GET.get("page"))
     rows = []
     for entry in page.object_list:
+        if isinstance(entry, Upkeep):
+            rows.append({"upkeep": entry, "day": days.day_of(entry.started_at)})
+            continue
         records = queue.entry_records(entry)
         n = sum(len(items) for _, items in records)
         rows.append(
