@@ -25,7 +25,6 @@ from django.utils import timezone
 from agent import conversation, whole
 from agent.llm import LLMClient, LLMUnavailable
 from agent.prompts import ESTIMATE
-from dagda import days
 from journal import queue
 from journal.models import Clarification, Conversation, Entry, Job, LLMCallLog, Memory, Note
 from journal.worker import process_one
@@ -226,27 +225,25 @@ def typed_between(first: int, last: int) -> list[Entry]:
 
 
 def _pause(clock: Clock, until, client: LLMClient) -> list[str]:
-    """What the worker does before the next message, typed at `until`: condense the day if
-    it is over, or the conversation if it is getting full."""
-    now = clock.now()
-    morning = days.bounds(days.day_of(now))[1] + timedelta(minutes=30)
-    wake = morning if morning < until else now + timedelta(minutes=15)
+    """What the worker does before the next message, typed at `until`: condense the
+    conversation if it is past the set size."""
+    wake = clock.now() + timedelta(minutes=15)
     if wake >= until:
         return []
     clock.set(wake)
-    before = conversation.memory()
+    before = conversation.current()
     started = time.monotonic()
     conversation.idle(client)
-    after = conversation.memory()
-    if after is None or after == before:
+    if conversation.current() == before:
         return []
+    known = conversation.memory()
     took = (time.monotonic() - started) / 60
     return [
         f"## Condensed {timezone.localtime(wake):%a %d %b %H:%M}, {took:.0f} min",
         "",
         f"The new conversation starts at about {conversation.size(conversation.current())} tokens.",
         "",
-        *(f"> {line}" for line in after.text.splitlines()),
+        *(f"> {line}" for line in (known.text if known else "No notes.").splitlines()),
         "",
     ]
 

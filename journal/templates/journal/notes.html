@@ -18,7 +18,7 @@ LCD table like the Foods list. A row opens the note to edit or forget it. The si
         {% for line in memory_lines %}<p class="{% if line.point %}is-point{% else %}is-head{% endif %}">{{ line.text }}{% for n in line.entries %} <a class="nt-from" href="{% url 'entry_detail' n %}">#{{ n }}</a>{% endfor %}</p>{% endfor %}
       </div>
     {% else %}
-      <p class="muted">Nothing yet. brigit sums up each day's conversation here after 5am, when nothing is waiting.</p>
+      <p class="muted">Nothing yet. brigit adds what is worth keeping when your conversation gets long and nothing is waiting.</p>
     {% endif %}
     <div class="fl-sort nt-memory-keys"><a class="key fl-key" href="{% url 'memory_edit' %}">Edit or go back</a></div>
   </div></section>

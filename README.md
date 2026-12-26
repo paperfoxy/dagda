@@ -138,8 +138,9 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_SECOND_LOOK` | `true` | brigit checks each question before it reaches you, and drops it if your message, records or common sense already answer it (one extra call per question). |
 | `LLM_WHOLE_MESSAGE` | `false` | One brigit handles each whole message, with your exact words, your recent entries and every tracker's tools it needs (`agent/whole.py`), instead of splitting it into reworded tasks. `false` goes back to splitting. Restart the web app and worker after changing it. Try it first with `manage.py replay`, which runs old entries again on a throwaway copy (`--data` reads them from another server's `dumpdata` file). |
-| `LLM_CONVERSATION` | `false` | Every message joins one running conversation with brigit (`agent/conversation.py`), so it remembers what was said and corrected. After 5am, once nothing is waiting, brigit condenses the day into notes (Settings → What brigit knows, where they can be edited) and starts the next conversation from them. Includes `LLM_WHOLE_MESSAGE`. Each call may take up to 90 minutes, as brigit reads the whole conversation again after a restart. Restart the web app and worker after changing it. Try it with `manage.py replay <first> <last> --talk`. |
+| `LLM_CONVERSATION` | `false` | Every message joins one running conversation with brigit (`agent/conversation.py`), so it remembers what was said and corrected. Once it passes `LLM_CONDENSE_AT` and nothing has been typed for 10 minutes, brigit brings its notes up to date (Settings → What brigit knows, where they can be edited) and starts the next conversation from them. Includes `LLM_WHOLE_MESSAGE`. Each call may take up to 90 minutes, as brigit reads the whole conversation again after a restart. Restart the web app and worker after changing it. Try it with `manage.py replay <first> <last> --talk`. |
 | `LLM_CONTEXT_TOKENS` | `32768` | How much brigit can hold: the same number as llama-server's `--ctx-size`. brigit's rules and tools take about 21,000 of it with every tracker on, so with `LLM_CONVERSATION` use 65536 or more for both, or it has to condense every few messages. |
+| `LLM_CONDENSE_AT` | `75` | How full the conversation gets, in percent of `LLM_CONTEXT_TOKENS`, before brigit condenses it. At 65536 that leaves room for roughly 20 messages, about a week at a few a day. Lower means more frequent notes and a shorter read after llama-server restarts. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. Settings → What brigit knows → Download (or `manage.py export_log`) puts entries and logs in one readable file. |
 | `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps,calendar,stock` | Which trackers are switched on. |
@@ -820,6 +821,7 @@ How the current versions were reached:
 | | Phase 9 | Numbers in words and standard measures count; a meal can't be in the future | 0.36.0 |
 | | Phase 9 | A dish from a local takeaway, cafe or restaurant is estimated, not asked about; a portion's label can't be saved as if per 100 g | 0.37.0 |
 | | Phase 9 | A typed count goes to the right food and "1400" is a time; nutrition from a refused call is kept; a typed weight is never converted unless they said raw | 0.38.1 |
+| | Phase 9 | Points out the usual amount when a food goes in as one but was always more before | 0.38.2 |
 | Out and about | #62 | Added: activities away from the gym (kind, start, length, distance, effort, estimated kcal) | 0.1.0 |
 | | #63 | Fix: activities after midnight count to the evening before (day starts at 5am) | 0.1.1 |
 | | #62 | The Out and about page: week drum, heatmap and week chart by kind, minutes / vs last week / streak, activity labels, steps, bests and 30 days by kind; the old list moves to Every activity | 0.2.0 |
@@ -869,6 +871,7 @@ How the current versions were reached:
 | | Phase 7 | brigit is sent every uncategorised event (old ones and ones made here too), not only pulled ones; a failed task is tried again (3 tries); "Leave uncategorised" or unticking every key is never asked again | 0.8.2 |
 | | Phase 7 | The calendar's name comes from .env: `CALDAV_CALENDAR_NAME`, else the end of `CALDAV_URL` (`-` as a space); the server copy is renamed to match | 0.11.2 |
 | | Phase 9 | Fix: brigit can't leave an event without a category unless you said so; it asks | 0.12.3 |
+| | Phase 9 | The same when brigit says "Uncategorised" while adding the event | 0.12.4 |
 | Stock | Phase 8 | Added: food and household things bought, used, thrown away and counted from typed text, as a ledger of moves; keep-at-least levels; shop sections; a plain list page; running low on the Needs doing list | 0.1.0 |
 | | Phase 8 | Meals and batch cooking move stock; cooked portions are stock items for their recipe | 0.2.0 |
 | | Phase 8 | Pasted receipts: Python reads the lines and logs the ones it knows, brigit does the rest and Dagda learns them; price per pack kept for a price trend | 0.3.0 |

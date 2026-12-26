@@ -16,7 +16,7 @@ from agent.prompts import DATE_WORDS, TIME_WORDS
 from dagda import days
 from journal.revisions import keep
 from trackers.meals import services
-from trackers.meals.models import Food, Meal
+from trackers.meals.models import Food, Meal, MealItem
 
 MealType = Literal["breakfast", "lunch", "dinner", "snack"]
 
@@ -344,6 +344,39 @@ def _tidy_items(ctx: ToolContext, args: LogMealArgs) -> None:
                 continue
 
 
+def _usual_amounts(ctx: ToolContext, args: LogMealArgs, counts: dict[str, float]) -> str:
+    """What to say when a food went in as one with no amount typed, but was always more
+    before: "bacon on a roll" is their usual two rashers (entry 103)."""
+    if ctx.entry is None:
+        return ""
+    text = _entry_text(ctx)
+    found = []
+    for item in args.items:
+        if item.grams is not None or item.servings not in (None, 1) or item.food in counts:
+            continue
+        food = services.find_food(item.food)
+        last_word = re.findall(r"[^\W\d_]+", item.food)[-1:]
+        if food is None or (
+            last_word
+            and re.search(rf"\ban? (?:\w+ ){{0,2}}{last_word[0].removesuffix('s')}", text, re.I)
+        ):
+            continue
+        before = list(
+            MealItem.objects.filter(food=food, meal__date__gte=ctx.today - timedelta(days=90))
+            .exclude(source_entry=ctx.entry)
+            .select_related("food", "meal")
+            .order_by("-meal__date", "-id")[:5]
+        )
+        if before and all(b.servings and b.servings != 1 for b in before):
+            found.append(f"{before[0]} ({before[0].meal.date:%a %d %b})")
+    if not found:
+        return ""
+    return (
+        f". They gave no amount for these, and last time it was {'; '.join(found)}. If this "
+        "was most likely the same, change it to that with change_item."
+    )
+
+
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
     _tidy_items(ctx, args)
     counts = _typed_counts(ctx, [item.food for item in args.items])
@@ -396,7 +429,8 @@ def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
         away=args.away,
     )
     verb = "Logged" if created else "Added to"
-    return ToolResult(True, f"{verb} {services.describe_meal(meal)}", {"meal_id": meal.pk})
+    usual = _usual_amounts(ctx, args, counts)
+    return ToolResult(True, f"{verb} {services.describe_meal(meal)}{usual}", {"meal_id": meal.pk})
 
 
 _PER_100 = re.compile(r"100\s*(?:g|ml|grams?|mls?)\b", re.IGNORECASE)
@@ -636,7 +670,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.38.1"
+    version = "0.38.2"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"

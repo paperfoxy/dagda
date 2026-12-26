@@ -361,7 +361,12 @@ def check(job, text: str) -> str:
     lines = saved_lines(job.entry)
     look = [t.overlooked(text, job.entry) for t in registry.enabled()]
     if lines and (off := _unmatched(text, lines)):
-        look.insert(0, f"They typed {' and '.join(off)}, which no record shows.")
+        look.insert(
+            0,
+            f"They typed {' and '.join(off)}, which no record shows. "
+            "A weight only becomes another one if they called it raw or dry: if they didn't, "
+            "put theirs back.",
+        )
     saved = "\n".join(f"- {line}" for line in lines) or "- nothing"
     if look := " ".join(filter(None, look)):
         saved = f"{saved}\n\n{look}"

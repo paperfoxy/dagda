@@ -31,7 +31,7 @@ adds a version, so an earlier one from the side third can always be brought back
     </section>
     <section class="card sidepanel">
       <h2>How it works</h2>
-      <p class="muted small">brigit keeps one conversation with you through the day. After 5am it writes down what is worth keeping, and starts the next one from that and your last few messages.</p>
+      <p class="muted small">brigit keeps one conversation with you. When it gets long and nothing is waiting, it notes down what is worth keeping and starts the next one from that and your last few messages.</p>
       <p class="muted small">It is only background: what you type comes first, and your records are never changed by it.</p>
     </section>
     {% url 'notes' as cancel %}{% if shown and shown.pk != now.pk %}{% include "includes/save_card.html" with form_id="mem-form" save_label="Use this one" cancel_url=cancel %}{% else %}{% include "includes/save_card.html" with form_id="mem-form" save_label="Save" cancel_url=cancel %}{% endif %}

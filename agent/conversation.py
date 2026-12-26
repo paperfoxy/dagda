@@ -10,9 +10,10 @@ tools and rules are there from the start.
 What happens outside the conversation is told to it before the next message: an answer to a
 question, a record edited or undone by hand, new numbers from a tracker.
 
-Once a day, when the day is over and nothing is waiting, brigit condenses it: it writes what
-it knows about the person (Memory), and a new conversation starts from that and the last few
-messages. If the window fills up sooner, that happens sooner.
+Once it passes a set size (LLM_CONDENSE_AT) and nothing is waiting, brigit condenses it: it
+brings its notes about the person up to date (Memory), and a new conversation starts from
+those and the last few messages. With a few messages a day that is every week or so (Ben, 26
+Dec: daily was too often). If the window fills up before a quiet moment, it happens then.
 
 Switched on by LLM_CONVERSATION. Everything about one message (its Job, undo, stop,
 questions) works as in agent.whole.
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import timedelta
 
 from django.conf import settings
@@ -33,7 +35,6 @@ from agent import prompts, whole
 from agent.contract import ToolContext
 from agent.llm import Cancelled, LLMClient, LLMError, LLMUnavailable, ShuttingDown, stop_when
 from agent.registry import registry
-from dagda import days
 from journal.models import Clarification, Conversation, Entry, Job, Memory
 
 logger = logging.getLogger(__name__)
@@ -352,19 +353,74 @@ def _their_answers(conv: Conversation) -> str:
     return "\n".join(["What they told you when you asked:", *lines]) if lines else ""
 
 
-def condense(conv: Conversation, client: LLMClient) -> Memory:
-    """brigit's notes from this conversation. It has just read all of it, so asking at the
-    end costs little more than the writing."""
-    parts = [_memory_change(conv), prompts.CONDENSE, _their_answers(conv)]
+_EDIT = re.compile(r"(add|change|drop)\b\s*#?(\d+)?\s*[:.)-]*\s*(.*)", re.IGNORECASE)
+
+
+def _is_note(line: str) -> bool:
+    """A line of the notes, not a heading the person typed ("About food:")."""
+    return bool(line.strip()) and not line.rstrip().endswith(":")
+
+
+def _bare(line: str) -> str:
+    return line.strip().removeprefix("- ").removeprefix("* ").strip()
+
+
+def edited(text: str, reply: str) -> str | None:
+    """The notes with brigit's changes made, or None if the reply holds none. brigit only
+    says what changes: asked to write them all out again, it once left out every old one
+    (the replay of 26 Dec)."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    numbered = [n for n, line in enumerate(lines) if _is_note(line)]
+    have = {_bare(line).casefold() for line in lines}
+    added, understood = [], False
+    for raw in reply.splitlines():
+        raw = raw.strip()
+        match = _EDIT.match(_bare(raw))
+        if match:
+            what, number, words = match[1].lower(), match[2], _bare(match[3])
+        elif raw.startswith(("- ", "* ")):  # a note with no word in front is a new one
+            what, number, words = "add", None, _bare(raw)
+        else:
+            understood = understood or raw.strip(".").upper() == "SAME"
+            continue
+        if what == "add":
+            understood = True
+            if words and words.casefold() not in have:
+                have.add(words.casefold())
+                added.append(f"- {words}")
+            continue
+        at = int(number) - 1 if number else -1
+        if not 0 <= at < len(numbered) or (what == "change" and not words):
+            continue
+        understood = True
+        lines[numbered[at]] = f"- {words}" if what == "change" else ""
+    if not understood:
+        return None
+    lines = [*filter(None, lines), *added]
+    while len("\n".join(lines)) > MAX_MEMORY:  # the oldest go first
+        lines.pop(0)
+    return "\n".join(lines)
+
+
+def condense(conv: Conversation, client: LLMClient) -> None:
+    """Bring brigit's notes up to date from this conversation, as a new version if anything
+    changed. It has just read all of it, so asking at the end costs little more than the
+    writing."""
+    known = memory()
+    before = known.text if known else ""
+    notes = [_bare(line) for line in before.splitlines() if _is_note(line)]
+    numbered = "\n".join(f"{n}. {note}" for n, note in enumerate(notes, 1))
+    now = prompts.NOTES_NOW.format(notes=numbered) if notes else prompts.NO_NOTES
+    parts = [prompts.CONDENSE.format(notes=now), _their_answers(conv)]
     ask = {"role": "user", "content": "\n\n".join(p for p in parts if p)}
     messages = [*conv.messages, ask]
     for _attempt in range(2):
         reply = _chat(client, messages, conv, len(conv.messages), False)
-        text = reply.content.strip()
-        if text and not reply.tool_calls:
-            if len(text) > MAX_MEMORY:
-                text = text[:MAX_MEMORY].rsplit("\n", 1)[0]
-            return Memory.objects.create(text=text, source=Memory.Source.BRIGIT)
+        text = None if reply.tool_calls else edited(before, reply.content)
+        if text is not None:
+            if text != before.strip():
+                Memory.objects.create(text=text, source=Memory.Source.BRIGIT)
+            return
         messages = [*conv.messages, {**ask, "content": f"{ask['content']}\n\n{prompts.JUST_NOTES}"}]
     raise LLMError("brigit wrote no notes.")
 
@@ -396,13 +452,12 @@ def warm_up(conv: Conversation, client: LLMClient) -> None:
 
 
 def due(conv: Conversation, now) -> bool:
-    """Whether to condense it now: its day is over, or it is getting full."""
-    if not conv.turns or now - conv.last_at < QUIET:
+    """Whether to condense it now: it is past the set size, and quiet."""
+    # a few turns at least: with a small window even a new conversation is past it
+    if conv.turns < 5 or now - conv.last_at < QUIET:
         return False
-    if days.day_of(conv.last_at) != days.day_of(now):
-        return True
-    # a few turns at least: with a small window even a new conversation is nearly full
-    return conv.turns >= 5 and size(conv) > _room() * 0.9
+    past = settings.LLM_CONTEXT_TOKENS * settings.LLM_CONDENSE_AT / 100
+    return size(conv) > min(past, _room())
 
 
 def _waiting() -> bool:
@@ -413,7 +468,8 @@ def _waiting() -> bool:
 
 
 def idle(client: LLMClient, now=None) -> bool:
-    """The worker has nothing to do: condense a finished day, then read the new start. It
+    """The worker has nothing to do: condense a conversation past
+    the set size, then read the new start. It
     lets go of brigit as soon as something is typed, and tries again later."""
     now = now or timezone.now()
     if not on() or cache.get(RETRY_KEY):

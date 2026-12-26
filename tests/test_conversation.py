@@ -1,7 +1,7 @@
-"""One running conversation with brigit, condensed daily (agent.conversation; Ben, 24 Dec)."""
+"""One running conversation with brigit, condensed past a set size (agent.conversation)."""
 
 import json
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import pytest
 from django.utils import timezone
@@ -128,18 +128,25 @@ def test_nothing_is_left_behind_when_brigit_is_down(enqueue):
     assert sum(m["content"].endswith("Exactly as typed:\n300g soup") for m in asked) == 1
 
 
+def fill(tokens=60000, turns=9):
+    """Make the conversation long enough to condense."""
+    Conversation.objects.filter(ended_at=None).update(tokens=tokens, turns=turns)
+
+
 def later(hours):
     return timezone.now() + timedelta(hours=hours)
 
 
-def test_a_finished_day_is_condensed_when_idle_and_read_at_once(enqueue):
+def test_a_long_conversation_is_condensed_when_idle_and_read_at_once(enqueue):
     entry, _ = water(enqueue)
+    assert not conversation.idle(ScriptedLLM([]), later(60))  # days later, but still short
+    fill()
     old = Conversation.objects.get()
-    assert not conversation.idle(ScriptedLLM([]), timezone.now())  # the day isn't over
+    assert not conversation.idle(ScriptedLLM([]), timezone.now())  # they only just typed
     notes = f"- Their glass is 400 ml (#{entry.pk})"
     client = ScriptedLLM([notes, "Ready."])
     assert conversation.idle(client, later(30))
-    assert last(client, 0) == prompts.CONDENSE
+    assert last(client, 0) == prompts.CONDENSE.format(notes=prompts.NO_NOTES)
     assert client.calls[0]["messages"][:-1] == old.messages  # nothing to read again
     old.refresh_from_db()
     new = conversation.current()
@@ -152,6 +159,7 @@ def test_a_finished_day_is_condensed_when_idle_and_read_at_once(enqueue):
 
 def test_condensing_waits_for_anything_typed(enqueue, monkeypatch):
     water(enqueue)
+    fill()
     enqueue("300g soup")
     assert conversation._waiting()
 
@@ -233,19 +241,15 @@ def test_an_undone_entry_read_again_says_so(enqueue):
     assert "the same message read again" in last(client, 0) and Drink.objects.count() == 1
 
 
-def test_a_day_ends_at_five(settings):
-    zone = timezone.get_current_timezone()
-    at = lambda day, hour: datetime(2026, 12, day, hour, tzinfo=zone)  # noqa: E731
-    conv = Conversation(started_at=at(20, 9), last_at=at(21, 1), turns=3, messages=[], tokens=9)
-    assert not conversation.due(conv, at(21, 4)) and conversation.due(conv, at(21, 6))
-
-
-def test_it_condenses_early_when_nearly_full_but_not_after_every_message(settings):
+def test_it_condenses_past_the_set_size_but_not_after_every_message(settings):
+    settings.LLM_CONTEXT_TOKENS, settings.LLM_CONDENSE_AT = 65536, 75
     now = timezone.now()
-    conv = Conversation(started_at=now, last_at=now - timedelta(hours=1), tokens=60000, turns=2)
+    conv = Conversation(started_at=now, last_at=now - timedelta(days=3), tokens=49000, turns=20)
     assert not conversation.due(conv, now)
-    conv.turns = 9
+    conv.tokens = 49500
     assert conversation.due(conv, now)
+    conv.turns = 2  # a small window: a new conversation is past it at once
+    assert not conversation.due(conv, now)
 
 
 def test_the_tools_are_kept_as_json(enqueue):
@@ -275,7 +279,7 @@ def test_what_brigit_knows_can_be_read_edited_and_put_back(client, django_user_m
     assert "Use this one" in old and "400 ml glass" in old
 
 
-def test_a_stretch_of_days_is_replayed_as_one_conversation(enqueue, settings):
+def test_a_stretch_of_days_is_replayed_as_one_conversation(enqueue, settings, monkeypatch):
     settings.LLM_CONVERSATION = False
     start = timezone.now() - timedelta(days=3)
     ask = use("ask_user", question="How much soup?", tracker="meals")
@@ -293,12 +297,13 @@ def test_a_stretch_of_days_is_replayed_as_one_conversation(enqueue, settings):
         + [
             glass,
             "Logged.",
-            "- Had soup (#1)\n- A glass is 400 ml (#2)",
+            "ADD: A glass is 400 ml (#2)",
             "Ready.",
             glass,
             "Logged.",
         ]
     )
+    monkeypatch.setattr(conversation, "due", lambda conv, now: conv.turns > 0)
     out = []
     rows = replay.talk(replay.typed_between(typed[0], typed[-1]), llm, out.append)
     assert not llm.replies and [r[1][1].status for r in rows] == ["done"] * 3
@@ -306,7 +311,7 @@ def test_a_stretch_of_days_is_replayed_as_one_conversation(enqueue, settings):
     days_of = [timezone.localtime(d.drunk_at).date() for d in Drink.objects.order_by("drunk_at")]
     assert (days_of[1] - days_of[0]).days == 1 and days_of[1] < timezone.localdate()
     text = "\n".join(out)
-    assert text.count("## Condensed") == 2 and "A glass is 400 ml" in text
+    assert text.count("## Condensed") == 2 and "> - Had soup (#1)\n> - A glass is 400 ml" in text
     assert list(Entry.objects.order_by("id").values_list("pk", flat=True)) == typed
 
 
@@ -320,18 +325,12 @@ def test_something_already_logged_ends_as_done_with_nothing_new(enqueue):
     assert entry.jobs.get(kind="task").result == "That's already logged. (Nothing new was saved.)"
 
 
-def test_a_conversation_that_began_on_a_quiet_day_is_not_condensed_mid_afternoon():
-    zone = timezone.get_current_timezone()
-    at = lambda day, hour: datetime(2026, 12, day, hour, tzinfo=zone)  # noqa: E731
-    conv = Conversation(started_at=at(19, 6), last_at=at(20, 15), turns=5, messages=[], tokens=9)
-    assert not conversation.due(conv, at(20, 16)) and conversation.due(conv, at(21, 6))
-
-
 def test_what_they_explained_is_put_in_front_of_brigit_when_it_condenses(enqueue):
     ask = use("ask_user", question="Was that 2000 kcal?", tracker="meals")
     entry, _ = say(enqueue, "dinner 2000 soup", ask)
     queue.answer(Clarification.objects.get(), "2000 was the time")
     drain(ScriptedLLM([meal(), "Logged.", "OK"]))
+    fill()
     client = ScriptedLLM(["- Four digits are a time (#1)", "Ready."])
     assert conversation.idle(client, later(30))
     assert f"#{entry.pk}, you asked “Was that 2000 kcal?”: “2000 was the time”" in last(client, 0)
@@ -382,3 +381,59 @@ def test_nutrition_from_a_refused_call_is_kept_and_a_dated_dish_is_not_a_dish(en
     item = MealItem.objects.get()
     assert entry.status == "done" and item.servings == 3 and item.dish is None
     assert '\\"servings\\": 3' in last(client, 1)
+
+
+# --- faults from the second run (Ben, 26 Dec) ---------------------------------
+
+NOTES = "- Four digits are a time (#1)\n- Two bikes (#2)\nAbout food:\n- Likes soup (#3)"
+
+
+def test_notes_stay_unless_brigit_says_otherwise():
+    # asked to write them all out again, it once left out every old one
+    edited = conversation.edited
+    assert edited(NOTES, "ADD: New shoes (#9)") == f"{NOTES}\n- New shoes (#9)"
+    assert edited(NOTES, "- New shoes (#9)\n- Two bikes (#2)") == f"{NOTES}\n- New shoes (#9)"
+    # numbered without the heading: 3 is the soup
+    assert edited(NOTES, "CHANGE 3: Likes hot soup (#3, #9)\nDROP 2") == (
+        "- Four digits are a time (#1)\nAbout food:\n- Likes hot soup (#3, #9)"
+    )
+    assert edited(NOTES, "SAME") == NOTES == edited(NOTES, "Same.")
+    assert edited(NOTES, "DROP 40") is None and edited(NOTES, "All done!") is None
+
+
+def test_condensing_with_nothing_new_keeps_the_same_version(enqueue):
+    Memory.objects.create(text=NOTES, source="you")
+    water(enqueue)
+    fill()
+    client = ScriptedLLM(["Here you go!", "SAME", "Ready."])
+    assert conversation.idle(client, later(30))
+    assert "3. Likes soup (#3)" in last(client, 0)
+    assert last(client, 1).endswith(prompts.JUST_NOTES)
+    assert Memory.objects.get().text == NOTES
+    assert "Two bikes" in conversation.current().messages[1]["content"]
+
+
+def test_a_food_logged_as_one_that_was_always_more_is_pointed_out(enqueue):
+    new = {"basis": "serving", "kcal": 45, "protein_g": 4, "carbs_g": 0, "fat_g": 3}
+    two = use("log_meal", meal="lunch", items=[{"food": "bacon", "servings": 2, "new_food": new}])
+    say(enqueue, "2 bacon", two, "Logged.", "OK")
+    one = use("log_meal", meal="snack", items=[{"food": "bacon"}])
+    _, client = say(enqueue, "bacon on toast", one, "Logged.", "OK")
+    assert "last time it was 2" in last(client, 1)
+    _, client = say(enqueue, "just a bacon this time", one, "Logged.", "OK")
+    assert "last time it was" not in last(client, 1)
+
+
+def test_an_event_is_not_left_uncategorised_without_asking(enqueue):
+    from trackers.calendar.models import Event
+
+    add = use(
+        "add_event", title="Drinks", date="tomorrow", start_time="20:00", category="Uncategorised"
+    )
+    ask = use("ask_user", question="Which category is Drinks?", tracker="calendar")
+    entry, client = say(enqueue, "add drinks tomorrow at 2000", add, ask)
+    assert entry.status == "needs_input" and Event.objects.count() == 1
+    assert "Ask which category it is" in last(client, 1)
+    # unless that's what they said
+    _, client = say(enqueue, "add gig tomorrow at 2100, uncategorised", add, "Added.", "OK")
+    assert "Ask which" not in last(client, 1)

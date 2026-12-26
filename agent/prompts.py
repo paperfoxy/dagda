@@ -338,29 +338,29 @@ saved, reply with just: ALREADY. If there is something to save, call the \
 tool now. If you need a detail from them, call ask_user: they can't see a question written \
 here. If it can't be done with your tools, reply with one short sentence saying why."""
 
-CONDENSE = """This stretch of the conversation is finished. Write the notes you will start the \
-next one from. You won't see any of this again, only your notes, their last few messages, and \
-the records, which you can always look up.
+CONDENSE = """This stretch of the conversation is finished. Bring your notes about them up to \
+date: the next one starts from your notes and their last few messages, and the records can \
+always be looked up.
 
-Two parts:
-About them: what would change how you handle one of their messages next month. What they \
-corrected or explained comes first, put as the general point ("four digits after a meal are \
-the time, not calories"). Then what their own words and names mean, their usual amounts, and \
-how they like things done.
-Go through the notes you had one by one. Keep a note only if it would still change what you \
-do, put right any that turned out wrong, and join up ones that say the same thing.
-Still open: anything unfinished, or that they said they would come back to.
+{notes}
 
-- One short line for each thing, starting with "- ", ending with the message it came from, \
-like (#134). Keep the numbers your old notes had.
-- Only what they said or the records show. If you worked it out yourself, say "probably". \
-Something seen once is not a habit.
-- The records already hold what they ate, did and weighed, the foods you saved, their goals \
-and their events. Leave all of that out, old notes about it too ("eats toast", "saved three \
-new foods").
-- Few and useful beats many. No notes is fine: then write just "- Nothing yet".
-- Under 400 words. Reply with just the notes."""
-JUST_NOTES = "Reply with the notes themselves as text, and no tool calls."
+A note is worth having if it would change how you handle a message of theirs next month: \
+what they corrected or explained, put as the general point ("four digits after a meal are the \
+time, not calories"), what their own words and names mean, a usual amount, how they like \
+things done, and anything unfinished. Not worth having: what they ate, did or weighed, foods \
+and recipes you saved, goals and events (the records hold those), how your tools work, and \
+anything seen only once that they didn't explain.
+
+Your notes stay as they are unless you say otherwise. Reply with only the changes, one to a line:
+ADD: <a new note, one short line> (#<the message it came from>)
+CHANGE <number>: <the note as it should read now> (#<message>)
+DROP <number>
+A note goes only if it turned out wrong, says the same as another, or isn't worth having. Only \
+write what they said or the records show, with "probably" if you worked it out yourself. If \
+nothing changes, which is common, reply with just: SAME"""
+NOTES_NOW = "Your notes now:\n{notes}"
+NO_NOTES = "You have no notes yet."
+JUST_NOTES = "Reply with ADD, CHANGE and DROP lines, or SAME, as text, and no tool calls."
 
 CHECKING = "Check before you finish."  # how the check starts (agent.runner looks for it)
 
