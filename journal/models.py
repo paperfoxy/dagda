@@ -159,12 +159,12 @@ class Conversation(models.Model):
 
 
 class Upkeep(models.Model):
-    """What brigit does without being asked (agent.conversation): reading the conversation
-    before it is needed, and condensing it. Kept so the header, the bell's Entries tab and
+    """What brigit does without being asked (agent.conversation): priming (reading the
+    conversation before it is needed) and condensing it. Kept so the header, the bell's Entries tab and
     History can show it (Ben, 26 Dec: "brigit being busy should always be visible")."""
 
     class Kind(models.TextChoices):
-        READ = "read", "Reading"
+        PRIME = "prime", "Priming"
         CONDENSE = "condense", "Condensing"
 
     class State(models.TextChoices):
@@ -174,10 +174,10 @@ class Upkeep(models.Model):
         FAILED = "failed", "Failed"
 
     TITLES = {
-        ("read", "running"): "brigit is reading up",
-        ("read", "done"): "brigit read up",
-        ("read", "stopped"): "brigit started reading up",
-        ("read", "failed"): "brigit tried to read up",
+        ("prime", "running"): "brigit is priming",
+        ("prime", "done"): "brigit finished priming",
+        ("prime", "stopped"): "brigit started priming",
+        ("prime", "failed"): "brigit tried to prime",
         ("condense", "running"): "brigit is condensing your conversation",
         ("condense", "done"): "brigit condensed your conversation",
         ("condense", "stopped"): "brigit started condensing your conversation",
@@ -208,7 +208,7 @@ class Upkeep(models.Model):
 
     @property
     def icon(self) -> str:
-        return "book-open-text" if self.kind == self.Kind.READ else "notebook"
+        return "book-open-text" if self.kind == self.Kind.PRIME else "notebook"
 
 
 class Job(models.Model):

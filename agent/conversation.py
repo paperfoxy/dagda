@@ -457,7 +457,7 @@ def _shown(kind: str, conv: Conversation) -> Iterator[Upkeep]:
     finally:
         now = timezone.now()
         quick = now - work.started_at < WORTH_SHOWING
-        if quick and (state == Upkeep.State.STOPPED or (kind, state) == ("read", "done")):
+        if quick and (state == Upkeep.State.STOPPED or (kind, state) == ("prime", "done")):
             work.delete()  # brigit still remembered it, or had barely begun
         else:
             work.state, work.finished_at, work.note = state, now, work.note or note
@@ -516,7 +516,7 @@ def move_on(conv: Conversation, client: LLMClient, now=None) -> Conversation:
 
 def warm_up(conv: Conversation, client: LLMClient) -> None:
     """Have brigit read a new conversation now, so the next message doesn't wait for it."""
-    with _shown(Upkeep.Kind.READ, conv):
+    with _shown(Upkeep.Kind.PRIME, conv):
         reply = _chat(client, conv.messages[:-1], conv, 0, False)
     conv.warm = True
     said = reply.content.strip()
@@ -584,15 +584,16 @@ def catch_up(conv: Conversation, client: LLMClient) -> None:
     """Have brigit read a running conversation again. Nothing of this joins it, so if brigit
     still remembered it, it only costs a few seconds."""
     ask = {"role": "user", "content": prompts.TALK_CATCH_UP}
-    with _shown(Upkeep.Kind.READ, conv):
+    with _shown(Upkeep.Kind.PRIME, conv):
         _chat(client, [*conv.messages, ask], conv, len(conv.messages), False)
 
 
 def idle(client: LLMClient, now=None) -> bool:
     """The worker has nothing to do: condense a conversation that is due, and have brigit
     read whatever the next message would otherwise wait for (Ben, 26 Dec): the first
-    conversation, a new one, or all of it when Dagda or llama-server has restarted. It lets
-    go of brigit as soon as something is typed, and tries again later."""
+    conversation, a new one, or all of it when Dagda or llama-server has restarted.
+    Condensing stops as soon as something is typed, and is tried again later. A read goes
+    on: what was typed needs the same read first."""
     now = now or timezone.now()
     if not on():
         return False
@@ -612,10 +613,10 @@ def idle(client: LLMClient, now=None) -> bool:
                 conv = start(now)
             elif _brigit.has_read and (conv.warm or conv.turns):
                 return False
-            if conv.turns:
-                catch_up(conv, client)
-            else:
-                warm_up(conv, client)
+        if conv.turns:
+            catch_up(conv, client)
+        else:
+            warm_up(conv, client)
     except (Cancelled, ShuttingDown):
         return True
     except LLMError as exc:

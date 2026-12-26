@@ -508,7 +508,7 @@ def test_brigit_condensing_and_reading_can_always_be_seen(page, enqueue, monkeyp
     replies = ["ADD: Drinks water (#1)", "Ready."]
     assert conversation.idle(Watched(replies, monkeypatch, look, minutes=5), later(30))
     assert all("brigit is condensing your conversation" in text for text in seen[0][:2])
-    assert all("brigit is reading up" in text for text in seen[1][:2])
+    assert all("brigit is priming" in text for text in seen[1][:2])
     assert seen[0][2] != seen[1][2]  # so the open drawer swaps it in
     bell = page("/bell/").json()
     assert not bell["running"] and "brigit is" not in bell["entries_html"]
@@ -516,8 +516,8 @@ def test_brigit_condensing_and_reading_can_always_be_seen(page, enqueue, monkeyp
     assert "brigit condensed your conversation" in after and "1 note written." in after
     assert (
         "1 message since" in after
-        and "brigit read up" in after
-        and "brigit is reading" not in after
+        and "brigit finished priming" in after
+        and "brigit is priming" not in after
     )
     assert "condensed your" not in page("/history/?s=failed").content.decode()
 
@@ -618,3 +618,22 @@ def test_brigit_is_up_once_its_model_is_loaded(status, up):
     server.shutdown()
     server.server_close()
     assert not client.up()
+
+
+def test_a_read_goes_on_when_something_is_logged_but_condensing_stops(enqueue, monkeypatch):
+    from agent import llm
+
+    stops = []
+
+    def look():
+        enqueue("300g soup")
+        check = getattr(llm._watch, "check", None)
+        stops.append(bool(check and check()))
+
+    assert conversation.idle(Watched(["Ready."], monkeypatch, look))
+    assert stops == [False]  # the soup needs the same read first
+    Entry.objects.all().delete()
+    water(enqueue)
+    fill()
+    assert conversation.idle(Watched(["SAME", "Ready."], monkeypatch, look), later(30))
+    assert stops == [False, True, False]
