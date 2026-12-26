@@ -157,7 +157,7 @@ def test_a_long_conversation_is_condensed_when_idle_and_read_at_once(enqueue):
     notes = f"- Their glass is 400 ml (#{entry.pk})"
     client = ScriptedLLM([notes, "Ready."])
     assert conversation.idle(client, later(30))
-    assert last(client, 0) == prompts.CONDENSE.format(notes=prompts.NO_NOTES)
+    assert last(client, 0) == prompts.CONDENSE.format(notes=prompts.NO_NOTES, limit="5,000")
     assert client.calls[0]["messages"][:-1] == old.messages  # nothing to read again
     old.refresh_from_db()
     new = conversation.current()
@@ -436,7 +436,7 @@ def test_condensing_with_nothing_new_keeps_the_same_version(enqueue):
     client = ScriptedLLM(["Here you go!", "SAME", "Ready."])
     assert conversation.idle(client, later(30))
     assert "3. Likes soup (#3)" in last(client, 0)
-    assert last(client, 1).endswith(prompts.JUST_NOTES)
+    assert last(client, 1).endswith(prompts.JUST_NOTES.format(limit="5,000"))
     assert Memory.objects.get().text == NOTES
     assert "Two bikes" in conversation.current().messages[1]["content"]
 
@@ -628,3 +628,46 @@ def test_a_log_waits_for_condensing_and_priming(enqueue, monkeypatch):
     client = Watched(["SAME", "Ready."], monkeypatch, look)
     assert conversation.idle(client, later(30))  # both, without letting go in between
     assert stops == [False, False] and conversation.current().warm
+
+
+# --- notes in its own way (Ben, 26 Dec) ---------------------------------------
+
+
+def _condense(enqueue, *replies):
+    Memory.objects.create(text=NOTES)
+    water(enqueue)
+    fill()
+    client = ScriptedLLM([*replies, "Ready."])
+    assert conversation.idle(client, later(30)) and not client.replies
+    return client, Memory.objects.first().text
+
+
+def test_brigit_can_write_its_notes_again_its_own_way(enqueue):
+    new = "# How they write\n\nFour digits are a time.\n\nThey have two bikes, and like soup (#3)."
+    client, text = _condense(enqueue, f"NOTES:\n{new}")
+    assert text == new and len(client.calls) == 2  # nothing left out, so nothing to ask
+    assert new in conversation.current().messages[1]["content"]
+
+
+@pytest.mark.parametrize(
+    ("answer", "kept"),
+    [("OK", []), ("KEEP 2", ["Likes soup"]), ("Hmm.", ["Two bikes", "Likes soup"])],
+)
+def test_brigit_is_shown_what_it_left_out(enqueue, answer, kept):
+    client, text = _condense(enqueue, "NOTES: Four digits are a time (#1).", answer)
+    assert "1. Two bikes (#2)\n2. Likes soup (#3)" in last(client, 1)
+    assert [n for n in ("Two bikes", "Likes soup") if n in text] == kept
+
+
+def test_a_lost_number_counts_as_left_out():
+    left = conversation._left_out
+    assert left("- Their glass is 400 ml (#7)", "Drinks from their usual glass, in ml") == [
+        "Their glass is 400 ml (#7)"
+    ]
+    assert not left("- Their glass is 400 ml (#7)", "glass = 400 ml")
+
+
+def test_notes_in_paragraphs_read_as_paragraphs(page):
+    Memory.objects.create(text="## Food\nLikes soup, not stew.\n- Two bikes")
+    text = page("/brigit/notes/").content.decode()
+    assert '<p class="is-head">Food' in text and '<p class="">Likes soup, not stew.' in text

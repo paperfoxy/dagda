@@ -354,16 +354,30 @@ things done, and anything unfinished. Not worth having: what they ate, did or we
 and recipes you saved, goals and events (the records hold those), how your tools work, and \
 anything seen only once that they didn't explain.
 
-Your notes stay as they are unless you say otherwise. Reply with only the changes, one to a line:
-ADD: <a new note, one short line> (#<the message it came from>)
-CHANGE <number>: <the note as it should read now> (#<message>)
+The notes are for you alone, so write them in whatever way you will understand best: lines, \
+paragraphs, headings, grouped or joined up, in your own words. Put (#<message>) after \
+something to show where it came from. Only write what they said or the records show, with \
+"probably" if you worked it out yourself. All of them together can take up to {limit} characters.
+
+You can reply in any of these ways:
+- SAME, if nothing changes, which is common.
+- Only the changes, one to a line. Everything else stays as it is:
+ADD: <a new note>
+CHANGE <number>: <that line as it should read now>
 DROP <number>
-A note goes only if it turned out wrong, says the same as another, or isn't worth having. Only \
-write what they said or the records show, with "probably" if you worked it out yourself. If \
-nothing changes, which is common, reply with just: SAME"""
+- NOTES: and then all of them written again your own way, old ones included, when that would \
+serve you better. This takes the place of what you have now."""
 NOTES_NOW = "Your notes now:\n{notes}"
 NO_NOTES = "You have no notes yet."
-JUST_NOTES = "Reply with ADD, CHANGE and DROP lines, or SAME, as text, and no tool calls."
+JUST_NOTES = (
+    "Reply with SAME, with ADD, CHANGE and DROP lines, or with NOTES: and all your notes (up to "
+    "{limit} characters), as text, and no tool calls."
+)
+LEFT_OUT = """These old notes don't seem to be in what you just wrote:
+{notes}
+
+If you meant to leave them out, reply OK. To keep any just as they were, reply KEEP and their \
+numbers."""
 
 CHECKING = "Check before you finish."  # how the check starts (agent.runner looks for it)
 

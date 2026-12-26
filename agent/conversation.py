@@ -394,10 +394,33 @@ def _bare(line: str) -> str:
     return line.strip().removeprefix("- ").removeprefix("* ").strip()
 
 
+def _rewritten(reply: str) -> str | None:
+    """All of its notes written again in its own way ("NOTES: ..."), as it laid them out."""
+    match = re.match(r"\W*notes\W*?:\W*?(?:\n|\s)(.*)", reply.strip(), re.IGNORECASE | re.DOTALL)
+    return match[1].strip() if match else None
+
+
+def _left_out(before: str, after: str) -> list[str]:
+    """The old notes that new ones written from scratch don't seem to hold: most of a
+    note's words, or a number in it, are gone. The first notes brigit wrote again lost every
+    old one without a word (the replay of 26 Dec)."""
+    there = whole.content(after)
+    numbers = set(re.findall(r"\d+", after))
+    out = []
+    for line in filter(_is_note, before.splitlines()):
+        note = re.sub(r"\(#[^)]*\)", "", _bare(line))
+        words = whole.content(note)
+        gone = set(re.findall(r"\d+", note)) - numbers
+        if gone or (words and len(words & there) < len(words) / 2):
+            out.append(_bare(line))
+    return out
+
+
 def edited(text: str, reply: str) -> str | None:
-    """The notes with brigit's changes made, or None if the reply holds none. brigit only
-    says what changes: asked to write them all out again, it once left out every old one
-    (the replay of 26 Dec)."""
+    """The notes with brigit's changes made, or None if the reply holds none. A note it
+    doesn't mention stays; when it writes them all again, `_left_out` finds what went."""
+    if (whole_text := _rewritten(reply)) is not None:
+        return whole_text if 0 < len(whole_text) <= MAX_MEMORY else None
     lines = [line for line in text.splitlines() if line.strip()]
     numbered = [n for n, line in enumerate(lines) if _is_note(line)]
     have = {_bare(line).casefold() for line in lines}
@@ -479,26 +502,58 @@ def _notes_changed(before: str, after: str) -> str:
     return ", ".join(filter(None, parts)) + "."
 
 
+def _numbered(text: str) -> str:
+    """The notes as they are laid out, with a number on each line `edited` can change."""
+    lines, n = [], 0
+    for line in filter(str.strip, text.splitlines()):
+        if _is_note(line):
+            n += 1
+            line = f"{n}. {_bare(line)}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def _kept(before: str, text: str, messages: list[dict], conv, client) -> str:
+    """Notes written from scratch, plus any old ones brigit left out without meaning to: it
+    is shown those and decides."""
+    gone = _left_out(before, text)
+    if not gone:
+        return text
+    listed = "\n".join(f"{n}. {note}" for n, note in enumerate(gone, 1))
+    ask = {"role": "user", "content": prompts.LEFT_OUT.format(notes=listed)}
+    reply = _chat(client, [*messages, ask], conv, len(conv.messages), False).content.strip()
+    if re.match(r"\W*ok\b", reply, re.IGNORECASE):
+        return text
+    named = {int(n) for n in re.findall(r"\d+", reply)}
+    # no clear answer keeps them all: a note too many does less harm than one lost
+    keep = [note for n, note in enumerate(gone, 1) if n in named] or gone
+    return "\n".join([text, *(f"- {note}" for note in keep)])
+
+
 def _write_notes(conv: Conversation, client: LLMClient) -> str:
     """Bring brigit's notes up to date from this conversation, as a new version if anything
-    changed, and say what did. It has just read all of it, so asking at the end costs little
-    more than the writing."""
+    changed, and say what did. How they are written is up to brigit (Ben, 26 Dec: "in a way
+    that lets it understand best"). It has just read all of it, so asking at the end costs
+    little more than the writing."""
     known = memory()
     before = known.text if known else ""
-    notes = [_bare(line) for line in before.splitlines() if _is_note(line)]
-    numbered = "\n".join(f"{n}. {note}" for n, note in enumerate(notes, 1))
-    now = prompts.NOTES_NOW.format(notes=numbered) if notes else prompts.NO_NOTES
-    parts = [prompts.CONDENSE.format(notes=now), _their_answers(conv)]
+    limit = f"{MAX_MEMORY - 1000:,}"  # leaves room for a few it wants to keep after all
+    now = prompts.NOTES_NOW.format(notes=_numbered(before)) if before.strip() else prompts.NO_NOTES
+    parts = [prompts.CONDENSE.format(notes=now, limit=limit), _their_answers(conv)]
     ask = {"role": "user", "content": "\n\n".join(p for p in parts if p)}
     messages = [*conv.messages, ask]
     for _attempt in range(2):
         reply = _chat(client, messages, conv, len(conv.messages), False)
         text = None if reply.tool_calls else edited(before, reply.content)
         if text is not None:
+            if _rewritten(reply.content) is not None:
+                said = {"role": "assistant", "content": reply.content}
+                text = _kept(before, text, [*messages, said], conv, client)
             if text != before.strip():
                 Memory.objects.create(text=text, source=Memory.Source.BRIGIT)
             return _notes_changed(before, text)
-        messages = [*conv.messages, {**ask, "content": f"{ask['content']}\n\n{prompts.JUST_NOTES}"}]
+        again = f"{ask['content']}\n\n{prompts.JUST_NOTES.format(limit=limit)}"
+        messages = [*conv.messages, {**ask, "content": again}]
     raise LLMError("brigit wrote no notes.")
 
 

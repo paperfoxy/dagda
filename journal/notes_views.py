@@ -80,6 +80,7 @@ def _memory_lines(text: str) -> list[dict]:
             {
                 "text": words[2:] if point else words.strip("#*: "),
                 "point": point,
+                "head": not point and (words.startswith("#") or words.rstrip("* ").endswith(":")),
                 "entries": [int(n) for n in re.findall(r"\d+", found.group(1))] if found else [],
             }
         )
