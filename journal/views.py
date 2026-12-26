@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.paginator import Paginator
 from django.db import connection
+from django.db.models import Count
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
@@ -25,6 +26,7 @@ from journal.forms import EntryForm, ProfileForm
 from journal.models import (
     Alert,
     Clarification,
+    Conversation,
     Entry,
     Job,
     Note,
@@ -260,6 +262,17 @@ def _action_hints(n: int) -> dict:
     }
 
 
+def _condensed():
+    """The conversations brigit has condensed, or is condensing now (agent.conversation)."""
+    found = Conversation.objects.filter(condensing_at__isnull=False)
+    found = found.defer("messages", "trackers", "tools", "facts", "told")
+    return found.annotate(logs=Count("jobs__entry", distinct=True))
+
+
+def _happened_at(item):
+    return item.condensing_at if isinstance(item, Conversation) else item.created_at
+
+
 @require_GET
 def history(request: HttpRequest) -> HttpResponse:
     """Everything logged, newest first, a day at a time, with what each entry added and
@@ -280,9 +293,14 @@ def history(request: HttpRequest) -> HttpResponse:
             chart[day]["bad" if entry.bucket else "ok"] += 1
     if wanted in counts and wanted:
         entries = [e for e in entries if e.bucket == wanted]
+    else:  # when brigit condensed the conversation has its place among them
+        entries = sorted([*entries, *_condensed()], key=_happened_at, reverse=True)
     page = Paginator(entries, 25).get_page(request.GET.get("page"))
     rows = []
     for entry in page.object_list:
+        if isinstance(entry, Conversation):
+            rows.append({"condensed": entry, "day": days.day_of(entry.condensing_at)})
+            continue
         records = queue.entry_records(entry)
         n = sum(len(items) for _, items in records)
         rows.append(

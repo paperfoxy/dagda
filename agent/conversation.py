@@ -407,9 +407,34 @@ def edited(text: str, reply: str) -> str | None:
 
 
 def condense(conv: Conversation, client: LLMClient) -> None:
+    """Have brigit write its notes, keeping track of it for History."""
+    row = Conversation.objects.filter(pk=conv.pk)
+    row.update(condensing_at=timezone.now(), condensed_at=None, condensed="")
+    try:
+        what = _write_notes(conv, client)
+    except (LLMUnavailable, Cancelled, ShuttingDown):
+        row.update(condensing_at=None)  # it let go, and starts again later
+        raise
+    except LLMError:
+        row.update(condensed_at=timezone.now(), condensed=Conversation.NO_NOTES)
+        raise
+    row.update(condensed_at=timezone.now(), condensed=what)
+
+
+def _notes_changed(before: str, after: str) -> str:
+    old, new = ({_bare(line) for line in t.splitlines() if _is_note(line)} for t in (before, after))
+    written, out = len(new - old), len(old - new)
+    if not written and not out:
+        return "Nothing new to note."
+    parts = [f"{written} note{'s' if written != 1 else ''} written" if written else ""]
+    parts.append(f"{out} taken out" if out else "")
+    return ", ".join(filter(None, parts)) + "."
+
+
+def _write_notes(conv: Conversation, client: LLMClient) -> str:
     """Bring brigit's notes up to date from this conversation, as a new version if anything
-    changed. It has just read all of it, so asking at the end costs little more than the
-    writing."""
+    changed, and say what did. It has just read all of it, so asking at the end costs little
+    more than the writing."""
     known = memory()
     before = known.text if known else ""
     notes = [_bare(line) for line in before.splitlines() if _is_note(line)]
@@ -424,7 +449,7 @@ def condense(conv: Conversation, client: LLMClient) -> None:
         if text is not None:
             if text != before.strip():
                 Memory.objects.create(text=text, source=Memory.Source.BRIGIT)
-            return
+            return _notes_changed(before, text)
         messages = [*conv.messages, {**ask, "content": f"{ask['content']}\n\n{prompts.JUST_NOTES}"}]
     raise LLMError("brigit wrote no notes.")
 

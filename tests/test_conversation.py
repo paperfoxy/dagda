@@ -8,7 +8,7 @@ from django.core.cache import cache
 from django.utils import timezone
 
 from agent import conversation, prompts
-from agent.llm import AssistantMessage, LLMError, LLMUnavailable, ScriptedLLM
+from agent.llm import AssistantMessage, Cancelled, LLMError, LLMUnavailable, ScriptedLLM
 from journal import queue, replay
 from journal.models import Clarification, Conversation, Entry, Job, LLMCallLog, Memory
 from tests.test_runner import drain
@@ -462,3 +462,41 @@ def test_an_event_is_not_left_uncategorised_without_asking(enqueue):
     # unless that's what they said
     _, client = say(enqueue, "add gig tomorrow at 2100, uncategorised", add, "Added.", "OK")
     assert "Ask which" not in last(client, 1)
+
+
+def test_history_shows_when_it_condensed_and_while_it_does(client, django_user_model, enqueue):
+    client.force_login(django_user_model.objects.create_user("ben", password="x"))
+    page = lambda url="/history/": client.get(url).content.decode()  # noqa: E731
+    water(enqueue)
+    fill()
+    assert "condens" not in page()
+    during = []
+
+    class Watched(ScriptedLLM):
+        def chat(self, *args, **kwargs):
+            during.append(page())
+            return super().chat(*args, **kwargs)
+
+    assert conversation.idle(Watched(["ADD: Drinks water (#1)", "Ready."]), later(30))
+    assert "brigit is condensing your conversation" in during[0]
+    after = page()
+    assert "brigit condensed your conversation" in after and "is condensing" not in after
+    assert "1 message since" in after and "1 note written." in after
+    assert "condensed your" not in page("/history/?s=failed")
+
+
+def test_history_is_honest_when_condensing_stops_or_fails(enqueue):
+    water(enqueue)
+    fill()
+    conv = conversation.current()
+
+    class LetsGo(ScriptedLLM):
+        def chat(self, *args, **kwargs):
+            raise Cancelled("something was typed")
+
+    assert conversation.idle(LetsGo([]), later(30))
+    conv.refresh_from_db()
+    assert conv.condensing_at is None
+    assert not conversation.idle(ScriptedLLM(["Lovely chat!", "Bye!"]), later(30))
+    conv.refresh_from_db()
+    assert conv.condense_state == "failed" and conv.condensed == Conversation.NO_NOTES

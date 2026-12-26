@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 
 class Entry(models.Model):
@@ -136,6 +139,8 @@ class Conversation(models.Model):
     """A running conversation with brigit (agent.conversation). Messages are only ever added
     at the end: brigit remembers what it has read as long as nothing in it changes."""
 
+    NO_NOTES = "brigit couldn't update its notes, so they stay as they were."
+
     started_at = models.DateTimeField()
     last_at = models.DateTimeField(help_text="When the last message joined it.")
     ended_at = models.DateTimeField(null=True, blank=True, db_index=True)
@@ -150,12 +155,25 @@ class Conversation(models.Model):
     tokens = models.PositiveIntegerField(default=0)
     turns = models.PositiveIntegerField(default=0)
     warm = models.BooleanField(default=False, help_text="brigit has read its start.")
+    # When brigit last began and finished condensing it, and what came of it, for History.
+    condensing_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    condensed_at = models.DateTimeField(null=True, blank=True)
+    condensed = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering = ["-id"]
 
     def __str__(self) -> str:
         return f"Conversation from {self.started_at:%d %b %H:%M} ({self.turns} turns)"
+
+    @property
+    def condense_state(self) -> str:
+        """As an entry's status, so History can light it the same way."""
+        if self.condensed_at is None:
+            # one the worker never came back to (it crashed) isn't running any more
+            old = timezone.now() - self.condensing_at > timedelta(hours=3)
+            return "failed" if old else "processing"
+        return "failed" if self.condensed == self.NO_NOTES else "done"
 
 
 class Job(models.Model):

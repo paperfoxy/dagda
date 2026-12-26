@@ -1,0 +1,9 @@
+{% comment %}brigit condensing the conversation (Ben, 26 Dec: "so I know condensing has/is happening"). Not something typed, so no quotes, chips or keys.{% endcomment %}
+<article class="hx-tl hx-cond{% if c.condense_state == 'failed' %} tone-failed{% endif %}">
+  <span class="hx-ttime">{{ c.condensing_at|time:"H:i" }}</span>
+  <span class="hx-node" aria-hidden="true"></span>
+  <div class="hx-bubble has-stretch">
+    <div class="hx-bubble-top"><a class="stretch hx-text" href="{% url 'memory_edit' %}"><i class="ph ph-notebook" aria-hidden="true"></i> {% if c.condense_state == "processing" %}brigit is condensing your conversation{% elif c.condense_state == "failed" %}brigit tried to condense your conversation{% else %}brigit condensed your conversation{% endif %}</a><span class="hx-lamp lamp-{{ c.condense_state }}"><i aria-hidden="true"></i>{% if c.condense_state == "processing" %}Condensing{% elif c.condense_state == "failed" %}Failed{% else %}Done{% endif %}</span></div>
+    <p class="muted small hx-none">{{ c.logs }} message{{ c.logs|pluralize }} since {{ c.started_at|date:"D j M" }}{% if c.condensed_at %}, took {{ c.condensing_at|timesince:c.condensed_at }}. {{ c.condensed }}{% else %}.{% endif %}</p>
+  </div>
+</article>
