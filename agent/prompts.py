@@ -323,7 +323,8 @@ word on something is the right one.
 - When this gets long you write notes for yourself, and carry on from those."""
 
 TALK_KNOWN = """What you know about them, from your own notes. It is background: what they \
-type now comes first, and a number in it is not an amount they gave today.
+type now comes first, and a number in it is not an amount they gave today. When you are unsure \
+of something, look it up with your tools: the records are not in these notes.
 
 {memory}"""
 TALK_KNOWS_NOTHING = "You have no notes about them yet."
@@ -342,14 +343,15 @@ tool now. If you need a detail from them, call ask_user: they can't see a questi
 here. If it can't be done with your tools, reply with one short sentence saying why."""
 
 CONDENSE = """This stretch of the conversation is finished. Bring your notes about them up to \
-date: the next one starts from your notes and their last few messages, and the records can \
-always be looked up.
+date: the next one starts from your notes and their last few messages. The notes only carry \
+over what was said and understood here. There you have all your tools again, so anything the \
+records hold can be looked up when you need it: leave it out, and look nothing up now.
 
 {notes}
 
 A note is worth having if it would change how you handle a message of theirs next month: \
 what they corrected or explained, put as the general point ("four digits after a meal are the \
-time, not calories"), what their own words and names mean, a usual amount, how they like \
+time, not calories"), what their own words and names mean, a usual amount they told you, how they like \
 things done, and anything unfinished. Not worth having: what they ate, did or weighed, foods \
 and recipes you saved, goals and events (the records hold those), how your tools work, and \
 anything seen only once that they didn't explain.
