@@ -160,8 +160,9 @@ class Conversation(models.Model):
 
 class Upkeep(models.Model):
     """What brigit does without being asked (agent.conversation): priming (reading the
-    conversation before it is needed) and condensing it. Kept so the header, the bell's Entries tab and
-    History can show it (Ben, 26 Dec: "brigit being busy should always be visible")."""
+    conversation before it is needed) and condensing it. Kept so the header, the bell's
+    Entries tab and History can show it (Ben, 26 Dec: "brigit being busy should always be
+    visible")."""
 
     class Kind(models.TextChoices):
         PRIME = "prime", "Priming"
