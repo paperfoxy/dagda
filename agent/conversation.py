@@ -51,6 +51,8 @@ MAX_MEMORY = 6000  # characters; brigit is asked for much less
 WORTH_SHOWING = timedelta(minutes=1)  # a read shorter than this isn't kept for History
 RETRY_KEY = "conversation:retry-later"
 RETRY_S = 600
+CONDENSE_KEY = "conversation:condense-later"
+CONDENSE_S = 6 * 3600
 
 
 def on() -> bool:
@@ -236,7 +238,7 @@ def _rule_changes(conv: Conversation) -> str:
 def _skipped(conv: Conversation) -> str:
     """Questions they closed without an answer since the last message."""
     closed = Clarification.objects.filter(
-        job__conversation=conv,
+        job__conversation__isnull=False,
         status=Clarification.Status.DISMISSED,
         answered_at__gt=conv.last_at,
     )
@@ -278,6 +280,16 @@ def answer_turn(job: Job, answers: str) -> dict:
     return {"role": "user", "content": "\n\n".join(parts)}
 
 
+def with_news(conv: Conversation, job: Job, ctx: ToolContext) -> list[dict]:
+    """The task's own messages so far. When that is an answer that just came (answer_turn),
+    what changed since the last message goes before it."""
+    first, *rest = job.messages
+    if rest or not first["content"].startswith(f"Message #{job.entry_id} (“"):
+        return [first, *rest]
+    news = _news(conv, ctx, but=job.entry_id)
+    return [{**first, "content": "\n\n".join([*news, first["content"]])}]
+
+
 class InConversation:
     """The client a message's task talks through: it sends the conversation so far and then
     the task's own messages, which join the conversation when the task pauses or ends."""
@@ -285,6 +297,7 @@ class InConversation:
     def __init__(self, client: LLMClient, conv: Conversation, job: Job, now=None) -> None:
         self.client, self.conv, self.job, self.now = client, conv, job, now
         self.moved = False
+        self.by_hand: dict[str, list[str]] = {}  # changed while brigit was busy, as it was
 
     def chat(self, messages, tools, *, thinking):
         try:
@@ -303,7 +316,12 @@ class InConversation:
 
     def _send(self, messages, thinking):
         earlier = self.conv.messages
+        before = {key: _saved(int(key)) for key in self.conv.told}
         reply = _chat(self.client, [*earlier, *messages], self.conv, len(earlier), thinking)
+        # brigit changes records between its replies, so what changed during one is theirs
+        for key, saved in before.items():
+            if _saved(int(key)) != saved:
+                self.by_hand.setdefault(key, saved)
         self.conv.tokens = _tokens(self.client)
         return reply
 
@@ -312,17 +330,21 @@ class InConversation:
         messages = list(self.job.messages)
         if not any(m.get("role") == "assistant" for m in messages):
             return  # brigit never got to answer it
-        last = messages[-1]
-        if last.get("tool_calls"):
+        said = max(n for n, m in enumerate(messages) if m.get("role") == "assistant")
+        made = messages[said].get("tool_calls") or []
+        if len(messages) - said - 1 < len(made):
             # Its question is out. The answer comes later as a message (answer_turn).
             sent = json.dumps({"ok": True, "message": prompts.TALK_ASKED})
-            messages.append({"role": "tool", "tool_call_id": last["tool_calls"][-1]["id"]})
+            messages.append({"role": "tool", "tool_call_id": made[-1]["id"]})
             messages[-1]["content"] = sent
         with transaction.atomic():
             conv = Conversation.objects.select_for_update().get(pk=self.conv.pk)
             conv.messages = [*conv.messages, *messages]
             conv.told = {**self.conv.told, str(self.job.entry_id): []}
-            conv.told = {key: _saved(int(key)) for key in conv.told}
+            conv.told = {
+                key: self.by_hand[key] if key in self.by_hand else _saved(int(key))
+                for key in conv.told
+            }
             conv.facts, conv.memory = self.conv.facts, self.conv.memory
             conv.rules = self.conv.rules
             conv.tokens = self.conv.tokens
@@ -464,6 +486,8 @@ def _write_notes(conv: Conversation, client: LLMClient) -> str:
         summary, suggested = _split_off_rules(reply.content)
         text = None if reply.tool_calls else _notes_in(summary)
         if text is not None:
+            if memory() != known:  # they edited it meanwhile: sum up from theirs
+                return _write_notes(conv, client)
             if text != before:
                 Memory.objects.create(text=text, source=Memory.Source.BRIGIT)
             note = "It summed it up." if text != before else "Its summary stayed the same."
@@ -572,8 +596,15 @@ def idle(client: LLMClient, now=None) -> bool:
         # rules only change when Dagda restarts, so there is no need to keep looking
         if conv is None or (not _brigit.has_read and _changed_rules(conv)):
             conv = move_on(conv, client, now) if conv and conv.turns else start(now)
-        elif due(conv, now):
-            condense(conv, client)
+        elif due(conv, now) and not cache.get(CONDENSE_KEY):
+            try:
+                condense(conv, client)
+            except LLMUnavailable:
+                raise
+            except LLMError:
+                # it answered, but with no summary: asking again at once would keep it busy
+                cache.set(CONDENSE_KEY, True, CONDENSE_S)
+                raise
             conv = start(now)
         elif _brigit.has_read and (conv.warm or conv.turns):
             return False

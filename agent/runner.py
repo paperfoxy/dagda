@@ -847,6 +847,8 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
     if tracker is None and not job.is_whole:
         raise JobFailed(f"Tracker {job.tracker!r} is not enabled.")
     ctx = ToolContext(now=timezone.localtime(now), entry=job.entry, job=job)
+    if job.conversation_id and not conversation.on():
+        _leave_conversation(job, ctx, now)
     if job.conversation_id or (job.is_whole and conversation.on() and not job.messages):
         return _run_in_conversation(job, client, ctx, now)
     if job.messages:
@@ -895,6 +897,18 @@ def run_task(job: Job, client: LLMClient, now=None) -> str:
     return _task_loop(job, client, ctx, messages, [], 0)
 
 
+def _leave_conversation(job: Job, ctx: ToolContext, now) -> None:
+    """LLM_CONVERSATION was switched off while this waited for an answer or for brigit:
+    carry on with it as a message of its own (agent.whole)."""
+    job.conversation = None
+    if job.messages:
+        system, start = _whole_messages(job, ctx, now)
+        first, *rest = job.messages
+        start["content"] += f"\n\n{first['content']}"
+        job.messages = [system, start, *rest]
+    job.save(update_fields=["conversation", "messages", "updated_at"])
+
+
 def _run_in_conversation(job: Job, client: LLMClient, ctx: ToolContext, now) -> str:
     """A whole message as the next part of the running conversation (agent.conversation).
     What brigit said joins it when the task pauses for a question or ends. A task that
@@ -902,7 +916,7 @@ def _run_in_conversation(job: Job, client: LLMClient, ctx: ToolContext, now) -> 
     conv = conversation.ready(client, now)
     job.conversation = conv
     if job.messages:  # an answer came, or brigit was away
-        messages = list(job.messages)
+        messages = conversation.with_news(conv, job, ctx)
     else:
         text = entry_text(job.entry)
         notes = notebook.find(text)
@@ -1033,6 +1047,9 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
     tools = _task_tools(job)
     for _round in range(rounds_done, max_rounds):
         queue.heartbeat(job)
+        # kept with the check or reminder just added, so a retry asks the same thing
+        job.messages = messages
+        job.save(update_fields=["messages", "updated_at"])
         reply = client.chat(messages, tools, thinking=settings.LLM_THINKING_TASKS)
         messages.append(reply.as_message())
         if not reply.tool_calls:
@@ -1081,6 +1098,7 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
             if not summary:
                 raise JobFailed("The model finished without doing anything.")
             return summary
+        made = messages[-1]
         asked = None
         stuck = False
         for n, tool_call in enumerate(reply.tool_calls):
@@ -1088,7 +1106,7 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
                 # Calls after a question are dropped unrun: the answer must be the last
                 # result, because Qwen's chat template pairs results with calls by order,
                 # not id. The model makes them again once it has the answer.
-                messages[-1]["tool_calls"] = messages[-1]["tool_calls"][:n]
+                made["tool_calls"] = made["tool_calls"][:n]
                 break
             if tool_call.name == REMEMBER:
                 result = _remember(job, ctx, tool_call)
