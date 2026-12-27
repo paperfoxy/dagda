@@ -206,8 +206,8 @@ def test_a_server_that_cant_be_reached(settings):
 
 def test_calendar_check_and_sync_now(server, logged_in):
     call_command("calendar_check", "--sync")
-    page = logged_in.get(reverse("settings")).content.decode()
-    assert "Calendar sync" in page and "Sync now" in page
+    page = logged_in.get(reverse("settings_section", args=["calendar"])).content.decode()
+    assert "Last sync" in page and "Sync now" in page
     response = logged_in.post(reverse("calendar:sync_now"))
     assert response.status_code == 302
     assert Calendar.default().last_synced_at is not None

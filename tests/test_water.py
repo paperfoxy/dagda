@@ -104,13 +104,15 @@ def test_button_quick_action(measured, client):
 
 def test_settings_saves_goal_and_sizes(logged_in, user):
     glass = Container.objects.get(name="glass")
-    response = logged_in.post(reverse("settings"), {f"container_{glass.pk}": "310"})
+    response = logged_in.post(
+        reverse("settings_section", args=["you"]), {f"container_{glass.pk}": "310"}
+    )
     assert response.status_code == 302
     logged_in.post(reverse("goals:set"), {"metric": "water", "target": "3000"})
     assert water_goal_ml(user) == 3000
     glass.refresh_from_db()
     assert glass.ml == 310
-    bad = logged_in.post(reverse("settings"), {f"container_{glass.pk}": "9"})
+    bad = logged_in.post(reverse("settings_section", args=["you"]), {f"container_{glass.pk}": "9"})
     assert bad.status_code == 200 and "between 20 and 5000 ml" in bad.content.decode()
 
 

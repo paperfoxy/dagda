@@ -2,7 +2,7 @@
 why one was logged wrong: what was typed, how it was split, every tool call, question
 and answer, and what was saved. Entries that look wrong are flagged and counted first.
 
-Settings → What brigit knows → Download, or `manage.py export_log`.
+Settings → brigit → Download, or `manage.py export_log`.
 """
 
 from __future__ import annotations

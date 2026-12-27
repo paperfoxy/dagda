@@ -125,10 +125,10 @@ def test_no_weigh_in_means_no_weight():
 
 def test_settings_shows_latest_weigh_in_and_bmi(logged_in, user):
     WeighIn.objects.create(user=user, measured_at=timezone.now(), weight_kg=130.2)
-    response = logged_in.post(reverse("settings"), {"height_cm": "175.2"})
+    response = logged_in.post(reverse("settings_section", args=["you"]), {"height_cm": "175.2"})
     assert response.status_code == 302
     assert Profile.objects.get(user=user).height_cm == 175.2
-    page = logged_in.get(reverse("settings")).content.decode()
+    page = logged_in.get(reverse("settings_section", args=["you"])).content.decode()
     assert "130.2" in page and "BMI 42.4" in page
     assert 'name="body_weight_kg"' not in page
 

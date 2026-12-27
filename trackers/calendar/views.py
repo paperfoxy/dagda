@@ -280,7 +280,7 @@ def holiday_toggle(request, day: str):
 
 
 def _back():
-    return redirect(reverse("settings") + "#st-calendar")
+    return redirect("settings_section", "calendar")
 
 
 @require_POST
@@ -349,7 +349,7 @@ def sync_now(request):
 
 
 def settings_context() -> dict:
-    """Settings > Calendar sync."""
+    """Settings > Calendars."""
     home = Calendar.objects.filter(is_default=True).first()
     return {
         "enabled": sync.enabled(),
@@ -370,7 +370,7 @@ def settings_context() -> dict:
 
 
 def category_list(request):
-    """Settings > Calendar > Category colours (Ben, 8 Dec): every category with its
+    """Settings > Calendars > Category colours (Ben, 8 Dec): every category with its
     colour on a slider, a live sticker, and whether it counts as gym. Names can be
     changed here too; brigit only ever makes new ones from the person's words."""
     cats = list(categories.with_uses().order_by("name"))

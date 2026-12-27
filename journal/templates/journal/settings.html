@@ -1,41 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Settings · Dagda{% endblock %}
+{% block title %}{% if is_index %}Settings{% else %}{{ name }} · Settings{% endif %} · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
-{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
+{% block back %}{% if is_index %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% else %}{% url 'settings' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endif %}{% endblock %}
 {% block content %}
-{% comment %}One long page of sections; the side third holds Jump to keys, Strong import and Versions (a drawer on narrow screens). New sections (alerts, device tokens) go in the main column and the jump list.{% endcomment %}
-<div class="split-layout st">
-  <div class="split-main">
-    <section class="card st-top"><div class="panel">
-      <h1 class="day-title">Settings</h1>
-    </div></section>
-    <form method="post" id="settings-form" class="st-form">
-      {% csrf_token %}
-      <div class="st-grid">
-        {% include "journal/settings/_you.html" %}
-        {% include "journal/settings/_goals.html" %}
-        {% include "journal/settings/_water.html" %}
-        {% include "journal/settings/_look.html" %}
-        {% include "journal/settings/_alerts.html" %}
-      </div>
-      <div class="st-save"><button type="submit" class="btn primary mv-key big"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Save settings</button></div>
-    </form>
-    <div class="st-grid st-after">
-      {% include "journal/settings/_brigit.html" %}
-      {% include "journal/settings/_devices.html" %}
-      {% include "journal/settings/_access.html" %}
-      {% include "calendar/_settings.html" %}
+{% comment %}
+A list of sections and one section at a time. Desktop: the section in the main two thirds with
+the list beside it. Fold and phone: the list is its own page and a section opens from it.
+{% endcomment %}
+<div class="sx{% if is_index %} is-index{% endif %}">
+  <section class="card sx-main" id="st-{{ slug }}"><div class="panel">
+    <header class="sx-head"><h1 class="day-title"><i class="ph ph-{{ icon }}" aria-hidden="true"></i> {{ name }}</h1>{% if autosaved %}<span class="sx-saved" data-save-state role="status">Saves as you go</span>{% endif %}</header>
+    {% if autosaved %}
+      <form method="post" action="{% url 'settings_section' slug %}" data-autosave{% if slug == "look" %}="reload"{% endif %}>
+        {% csrf_token %}
+        <div data-save-errors>{% for e in errors %}<p class="message error">{{ e }}</p>{% endfor %}</div>
+        {% include partial %}
+        <noscript><div class="sr-keys"><button type="submit" class="btn primary mv-key">Save</button></div></noscript>
+      </form>
+      {% if slug == "alerts" %}<form method="post" action="{% url 'alerts_test' %}" id="st-test">{% csrf_token %}</form>{% endif %}
+    {% else %}
+      {% include partial %}
+    {% endif %}
+  </div></section>
+  <nav class="card sidepanel sx-nav" aria-label="Settings sections">
+    <h2>Settings</h2>
+    <div class="sx-list">
+      {% for s in sections %}<a class="sx-item{% if s.slug == slug %} is-here{% endif %}" href="{{ s.url }}"{% if s.slug == slug and not is_index %} aria-current="page"{% endif %}><span class="sr-icon"><i class="ph ph-{{ s.icon }}" aria-hidden="true"></i></span><span class="sr-what"><b>{{ s.name }}</b><span>{{ s.state }}</span></span>{% if s.lamp %}<i class="sx-lamp" title="Wants a look"></i>{% endif %}<i class="ph ph-caret-right" aria-hidden="true"></i></a>{% endfor %}
     </div>
-  </div>
-  <button type="button" class="fab side-fab" data-side-toggle aria-controls="st-side" aria-expanded="false" aria-label="Sections, import and versions"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
-  <div class="side-backdrop" aria-hidden="true"></div>
-  <aside class="split-side mv-side" id="st-side" aria-label="Sections, import and versions">
-    <section class="card sidepanel">
-      <h2>Jump to</h2>
-      <div class="st-jump">{% for key, label, icon in sections %}{% if key != "import" and key != "about" %}<a class="key fl-key" href="#st-{{ key }}"><i class="ph ph-{{ icon }}" aria-hidden="true"></i> {{ label }}</a>{% endif %}{% endfor %}</div>
-    </section>
-    {% include "journal/settings/_import.html" %}
-    {% include "journal/settings/_about.html" %}
-  </aside>
+    <div class="sx-account"><span>Logged in as <b>{{ user.get_username }}</b></span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn mv-key"><i class="ph ph-sign-out" aria-hidden="true"></i> Log out</button></form></div>
+  </nav>
 </div>
 {% endblock %}

@@ -32,10 +32,10 @@ def test_pages_load_the_default_theme(logged_in):
 
 
 def test_choosing_a_theme_in_settings(logged_in, user, client):
-    page = logged_in.get(reverse("settings")).content.decode()
+    page = logged_in.get(reverse("settings_section", args=["look"])).content.decode()
     for theme in themes.THEMES:
         assert theme.name in page
-    response = logged_in.post(reverse("settings"), {"theme": "terminal"})
+    response = logged_in.post(reverse("settings_section", args=["look"]), {"theme": "terminal"})
     assert response.status_code == 302
     assert Profile.objects.get(user=user).theme == "terminal"
     assert response.cookies[themes.COOKIE].value == "terminal"
@@ -44,13 +44,13 @@ def test_choosing_a_theme_in_settings(logged_in, user, client):
 
 
 def test_plain_loads_no_extra_stylesheet(logged_in):
-    logged_in.post(reverse("settings"), {"theme": "plain"})
+    logged_in.post(reverse("settings_section", args=["look"]), {"theme": "plain"})
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert "css/themes/" not in page and 'data-theme="plain"' in page
 
 
 def test_unknown_theme_is_refused(logged_in, user):
-    response = logged_in.post(reverse("settings"), {"theme": "comic-sans"})
+    response = logged_in.post(reverse("settings_section", args=["look"]), {"theme": "comic-sans"})
     assert response.status_code == 200
     assert Profile.objects.filter(user=user, theme="comic-sans").count() == 0
 
@@ -192,16 +192,6 @@ def test_links_are_never_underlined(theme):
     path = STATIC / "css" / "themes" / f"{theme}.css"
     if path.exists():
         assert "text-decoration: underline" not in path.read_text()
-
-
-def test_settings_page_has_jump_keys_import_and_versions(logged_in):
-    from django.urls import reverse
-
-    page = logged_in.get(reverse("settings")).content.decode()
-    for anchor in ('href="#st-you"', 'href="#st-goals"', 'href="#st-look"'):
-        assert anchor in page
-    assert reverse("exercise:strong_import") in page
-    assert 'id="st-about"' in page
 
 
 def test_login_page_uses_lcd_inputs(client):

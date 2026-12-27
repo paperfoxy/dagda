@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Import weigh-ins · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
-{% block back %}{% url 'settings' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
+{% block back %}{% url 'settings_section' 'import' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
 {% block content %}
 {% comment %}
 Weigh-in import, same two-step deck as the Strong import: drop a CSV in, check every row on

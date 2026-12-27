@@ -175,12 +175,14 @@ def test_brigit_is_told_it_is_still_the_day_before():
 
 
 def test_settings_toggle(logged_in, user):
-    page_html = logged_in.get(reverse("settings")).content.decode()
+    page_html = logged_in.get(reverse("settings_section", args=["you"])).content.decode()
     assert 'name="day_starts_late" checked' in page_html
-    logged_in.post(reverse("settings"), {"theme": "cassette"})  # unticked
+    logged_in.post(reverse("settings_section", args=["you"]), {"theme": "cassette"})  # unticked
     assert Profile.objects.get(user=user).day_starts_late is False
     assert days.start_hour() == 0
-    logged_in.post(reverse("settings"), {"theme": "cassette", "day_starts_late": "on"})
+    logged_in.post(
+        reverse("settings_section", args=["you"]), {"theme": "cassette", "day_starts_late": "on"}
+    )
     assert days.start_hour() == 5
 
 

@@ -39,7 +39,7 @@ def create(request: HttpRequest) -> HttpResponse:
     name = request.POST.get("name", "").strip()[:60]
     if not name:
         messages.error(request, "Give the device a name, like “Phone” or “Water button”.")
-        return redirect("/settings/#st-devices")
+        return redirect("settings_section", "devices")
     known = quick_actions()
     actions = [a for a in request.POST.getlist("actions") if a in known]
     allow_entries = request.POST.get("allow_entries") == "on"
@@ -48,13 +48,13 @@ def create(request: HttpRequest) -> HttpResponse:
         messages.error(
             request, "Let the device send entries, health data or at least one quick action."
         )
-        return redirect("/settings/#st-devices")
+        return redirect("settings_section", "devices")
     device, token = Device.create_with_token(
         name, allow_entries=allow_entries, allow_health=allow_health, actions=actions
     )
     request.session[NEW_TOKEN] = {"id": device.pk, "name": device.name, "token": token}
     messages.success(request, f"Added {device.name}. Copy its token now; it won't show again.")
-    return redirect("/settings/#st-devices")
+    return redirect("settings_section", "devices")
 
 
 @require_POST
@@ -62,4 +62,4 @@ def revoke(request: HttpRequest, pk: int) -> HttpResponse:
     device = get_object_or_404(Device.objects.active(), pk=pk)
     device.revoke()
     messages.success(request, f"Revoked {device.name}'s token.")
-    return redirect("/settings/#st-devices")
+    return redirect("settings_section", "devices")

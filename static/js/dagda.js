@@ -1225,3 +1225,35 @@ document.addEventListener("click", (e) => {
   document.addEventListener("htmx:afterSettle", scan);
   setInterval(scan, 5000); // the bell's own swaps aren't htmx
 })();
+
+// Settings sections that save as you go ([data-autosave] on the form): every change posts the
+// section, one post at a time so the last change wins. Problems show above the rows and
+// nothing is saved until they're put right. data-autosave="reload" loads the page again after
+// (the theme). A change left in a box is saved when you leave the page.
+(() => {
+  const form = document.querySelector("form[data-autosave]");
+  if (!form) return;
+  const lamp = document.querySelector("[data-save-state]");
+  const box = form.querySelector("[data-save-errors]");
+  const say = (state, text) => { lamp.className = `sx-saved${state ? ` is-${state}` : ""}`; lamp.textContent = text; };
+  let busy = false, again = false;
+  const save = async () => {
+    if (busy) { again = true; return; }
+    busy = true;
+    say("saving", "Saving");
+    try {
+      const res = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { "X-Autosave": "1" }, keepalive: true });
+      if (res.redirected || !(res.headers.get("Content-Type") || "").includes("json")) throw new Error("not saved");
+      const { errors } = await res.json();
+      box.replaceChildren(...errors.map((e) => Object.assign(document.createElement("p"), { className: "message error", textContent: e })));
+      if (errors.length) say("bad", "Not saved");
+      else if (form.dataset.autosave === "reload" && !again) return location.reload();
+      else say("saved", "Saved");
+    } catch { say("bad", "Not saved. Is Dagda reachable?"); }
+    busy = false;
+    if (again) { again = false; save(); }
+  };
+  form.addEventListener("change", save);
+  form.addEventListener("submit", (e) => { e.preventDefault(); save(); });
+  addEventListener("pagehide", () => { if (form.contains(document.activeElement)) document.activeElement.blur(); });
+})();

@@ -18,7 +18,18 @@ class EntryForm(forms.Form):
     )
 
 
-class ProfileForm(forms.Form):
-    height_cm = forms.FloatField(label="Height (cm)", min_value=50, max_value=260, required=False)
+class BodyForm(forms.Form):
+    height_cm = forms.FloatField(
+        label="Height",
+        min_value=50,
+        max_value=260,
+        required=False,
+        error_messages=dict.fromkeys(
+            ("invalid", "min_value", "max_value"), "between 50 and 260 cm."
+        ),
+    )
     day_starts_late = forms.BooleanField(label="Day starts at 5am", required=False)
-    theme = forms.ChoiceField(choices=themes.choices, widget=forms.RadioSelect, required=False)
+
+
+class ThemeForm(forms.Form):
+    theme = forms.ChoiceField(choices=themes.choices, widget=forms.RadioSelect)

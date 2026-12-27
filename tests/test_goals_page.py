@@ -76,7 +76,7 @@ def test_use_the_kcal_suggestion(logged_in):
 
 
 def test_settings_no_longer_holds_goals(logged_in):
-    page = logged_in.get(reverse("settings")).content.decode()
-    assert 'id="st-goals"' in page and reverse("goals:page") in page
+    page = logged_in.get(reverse("settings_section", args=["you"])).content.decode()
+    assert reverse("goals:page") in page
     for name in ("kcal_target", "steps_goal", "water_goal_ml", "sleep_goal_h"):
         assert f'name="{name}"' not in page

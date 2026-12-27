@@ -115,7 +115,7 @@ def test_without_ntfy_alerts_stay_in_app(db, settings):
 
 def test_settings_save_alerts(logged_in, db):
     response = logged_in.post(
-        reverse("settings"),
+        reverse("settings_section", args=["alerts"]),
         {
             "theme": "cassette",
             "al_present": "1",
@@ -136,7 +136,7 @@ def test_settings_save_alerts(logged_in, db):
 
 def test_settings_bad_cap_is_refused(logged_in, db):
     response = logged_in.post(
-        reverse("settings"),
+        reverse("settings_section", args=["alerts"]),
         {
             "al_present": "1",
             "al_quiet_start": "22:00",
