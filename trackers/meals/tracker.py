@@ -691,7 +691,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.38.4"
+    version = "0.38.5"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"
@@ -705,132 +705,99 @@ class MealsTracker(Tracker):
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
         "a food's nutrition or a recipe is its own task."
     )
-    guidance = """Meals rules:
-- Meals are found by id: find_meals shows each one as [id N]. Foods are found by name.
-- A dish is shown as its name with its foods in brackets: "Rice bowl [200 g rice, \
-150 g chicken breast]". Other foods in a meal were eaten on their own.
-- Nutrition is shown as "520 kcal, P 30 g, C 60 g, F 15 g" (protein, carbs, fat). \
-A leading ~ means part of it is an estimate."""
-    change_guidance = """
-Order of work for food eaten:
-1. A dish, or anything that could be one ("rice bowl", "stir fry", "my overnight \
-oats"): call find_recipes with its name first.
-2. No saved recipe: call find_meals with the dish name and days 90 for earlier versions.
-3. Single foods: use a known food (find_foods finds others).
-4. Call ask_user for anything missing (see Amounts and asking).
-5. Then log_meal.
+    guidance = """What they ate and drank, except plain water. Tea counts here and in Water.
+- A dish is shown as its name with its foods in brackets: "Rice bowl [200 g rice, 150 g chicken \
+breast]". Other foods in a meal were eaten on their own.
+- Nutrition is shown as "520 kcal, P 30 g, C 60 g, F 15 g" (protein, carbs, fat). A leading ~ \
+means part of it is an estimate."""
+    change_guidance = """What has to hold:
+- The amounts are theirs. Ask for the ones they left out; "Amounts" below says what counts as \
+given.
+- Packaged and branded food, and food from a chain that publishes its nutrition (a ready meal, a \
+chocolate bar, a protein powder, KFC, Greggs), has a label or an app that they can read and you \
+can't. If it isn't a known food yet, ask them: "What does the label say per pack: kcal, protein, \
+carbs, fat?". Estimate it only if they choose "Use your best estimate".
+- A mixed dish goes in as its ingredients, never as one new food with guessed nutrition. (One \
+from a takeaway, cafe or restaurant is different: see "Nutrition".)
 
 Dishes and recipes:
-- "Saved recipes" in the tracker context lists every saved recipe.
-- If a saved recipe matches and the person does not say it was the usual or give \
-amounts ("had a rice bowl"), still ask: call ask_user whether it was the recipe or \
-different, e.g. "Was the rice bowl your usual (200 g rice, 150 g chicken), or \
-different?". Choices: the recipe as written (its ingredients and amounts from \
-find_recipes), then up to 2 of its earlier_versions. If they pick the recipe, said it \
-was the usual, or answer "Use your best estimate", log the recipe by name with \
-servings 1 (or the portion they said). If they pick an earlier version or describe \
-what was in it, log each ingredient with dish set to the recipe's name.
-- A saved recipe is logged like any food, by its name: servings for a portion of it, \
-or grams if you know the weight. It becomes a dish with its ingredients copied in, so \
-a change for this time ("extra berries") is made to that dish, never to the recipe.
-- Only when find_recipes finds no recipe: a mixed dish that is not a known food \
-("rice bowl", "stir fry", "salad", "sandwich", "curry", "wrap") is not one food: never \
-save it as a new food with guessed nutrition. Call ask_user for what was in it and \
-roughly how much, e.g. "What was in the rice bowl, and roughly how much of each?". For \
-choices, offer up to 3 of the earlier_dishes from find_meals, written like "200 g \
-rice, 150 g chicken, 80 g broccoli". Then log each \
-ingredient as its own item, following the rules here, with dish set to the dish name \
-("Rice bowl"). If the answer is "Use your best estimate", log a typical version as \
-separate ingredients (e.g. rice, a protein, vegetables) with estimated amounts and the \
-dish name, never one food named after the dish.
-- Cooking a batch to eat over several meals ("made a pot of chilli, 4 portions", \
-"batch cooked curry for the week"): call cook_batch with the dish name, portions and \
-what went in (leave ingredients out if it was a saved recipe as written). If they ate \
-some then, also log_meal with the dish (servings eaten). Eating it later is an ordinary \
-log_meal of the recipe.
-- Meals eaten out, takeaways and meals at someone else's house: away true.
-- To save a homemade dish for reuse, call save_recipe with its ingredients as weighed. \
-To save a dish already logged ("save tonight's rice bowl as a recipe"), call find_meals \
-for its id and give save_recipe that as from_meal: it copies the foods and amounts.
+- Anything that could be a dish ("rice bowl", "stir fry", "salad", "sandwich", "curry", "my \
+overnight oats") may have a saved recipe. "Saved recipes" lists their names, and find_recipes \
+shows what is in one.
+- There is a recipe and they didn't say it was the usual or give amounts: they often change it, \
+so ask. "Was the rice bowl your usual (200 g rice, 150 g chicken), or different?" Good choices \
+are the recipe as written, then up to 2 of its earlier_versions.
+- The usual, the recipe picked, or "Use your best estimate": log the recipe by its name, servings \
+1 or the portion they said. It becomes a dish with the ingredients copied in, so a change for \
+this time ("extra berries") is made to that dish and not to the recipe.
+- An earlier version, or their own list of what was in it: each ingredient is its own item, with \
+dish set to the recipe's name.
+- No recipe: ask what was in it and roughly how much of each. find_meals with the dish name and \
+days 90 gives earlier_dishes, and up to 3 make good choices, written like "200 g rice, 150 g \
+chicken, 80 g broccoli". Each ingredient is its own item, with dish set to the dish's name. "Use \
+your best estimate" means a typical version, still as separate ingredients.
+- A batch to eat over several meals ("made a pot of chilli, 4 portions") is cook_batch, with what \
+went in, or no ingredients if it was a saved recipe as written. If they ate some then, that part \
+is a log_meal too. Eating it later is an ordinary log_meal of the recipe.
+- save_recipe keeps a homemade dish from its ingredients as weighed. For one already logged \
+("save tonight's rice bowl as a recipe"), from_meal with the id from find_meals copies its foods \
+and amounts.
 
-Names and nutrition:
-- Use a known food's exact name when it is the same food. Otherwise give a clear, \
-plain name ("semi-skimmed milk", not "milk 2.272L").
-- For a single plain food or drink that is not known yet (banana, pasta, chicken \
-breast, honey, yogurt, beer, cider, whiskey, tea), fill \
-new_food with its nutrition. Your best estimate is fine; it is marked as an estimate \
-for the person to check.
-- For packaged or branded food, or food from a chain that publishes its nutrition \
-(a ready meal, a chocolate bar, a can of cola, a protein powder, KFC, Greggs, Dominos), \
-that is not known yet, do not estimate its nutrition: call ask_user for the values from \
-the label or app, e.g. "What does the \
-label say per pack: kcal, protein, carbs, fat?". Save them with save_food and \
-from_person true (and raw true if the label is for the dry or raw food). If the \
-answer is "Use your best estimate", save your estimate with from_person false. Once \
-saved, it is logged like any known food.
-- Nobody has a label for a dish from a local takeaway, a cafe or a restaurant ("Chinese \
-for dinner"): don't ask for its nutrition. Save your estimate with from_person false, \
-per portion or per item as they counted it. Still ask for amounts they left out.
-- When the person gives exact nutrition (from a label or an app), call save_food with \
-from_person true.
-- Use basis "100g" for food usually weighed (rice, chicken, milk in ml), with \
-serving_grams if a typical portion is clear. Use basis "serving" for countable things \
-("1 egg", "1 slice of toast") with serving_label.
-- Nutrition in new_food is for 100 g or one serving (as basis says), never for the \
-amount eaten; the amount goes in grams or servings. Give each item grams or servings, \
-not both.
+Nutrition:
+- A known food keeps its exact name, and find_foods finds the ones not listed. A new one gets a \
+clear, plain name ("semi-skimmed milk", not "milk 2.272L").
+- A plain food or drink that isn't known yet (banana, pasta, chicken breast, honey, beer, cider, \
+tea) goes in with new_food and your best estimate. It is marked as an estimate for them to check.
+- Nobody has a label for a dish from a local takeaway, a cafe or a restaurant ("Chinese for \
+dinner"), so estimate its nutrition, per portion or per item as they counted it, and save it as \
+one food. The amounts are still theirs.
+- Values they gave from a label or an app are save_food with from_person true, and raw true if \
+the label is for the dry or raw food. Once saved, it is logged like any known food.
+- basis is "100g" for food that is usually weighed (rice, chicken, milk in ml) and "serving" for \
+countable things ("1 egg", "1 slice of toast"), with a serving_label. The values are for that 100 \
+g or one serving, never for the amount eaten.
+- How much they ate goes in grams or in servings, not both.
 
-Amounts and asking:
-- When no amount is given for a plain whole item that comes in a usual size ("a \
-banana", "an apple", "an egg", "a slice of toast", "a cup of tea"), log one medium one \
-without asking: do not ask its size. Use servings 1, and save a new one with basis \
-"serving" and serving_label like "1 medium banana". A known packaged item ("a can of \
-cola" once saved) is also servings 1.
-- Standard measures are amounts, so never ask their size: a pint is 568 ml, a litre \
-1000 ml, a tablespoon 15 ml, a teaspoon 5 ml, a can of drink 330 ml. "Three pints of \
-cider" is 1704 g of cider.
-- For anything else with no amount, or a vague amount ("a bowl", "a plate", "some"), \
-call ask_user for the portion first, e.g. "How much pasta was in the bowl?". For its \
-choices, call find_meals with that food and days 90 and offer up to 3 of its \
-earlier_amounts (e.g. "250 g"). Ask about all the \
-unclear portions of a meal in one question.
-- Small extras with no amount (oil, butter, sauce, dressing, cheese) are vague \
-amounts too: ask about them in the same question as the rest of the meal.
+Amounts:
+- One plain whole thing of a usual size ("a banana", "an egg", "a slice of toast", "a cup of \
+tea") is an amount: servings 1, a medium one, with no need to ask. A new one gets basis "serving" \
+and a serving_label like "1 medium banana". A known packaged thing ("a can of cola") is servings \
+1 too.
+- Standard measures are amounts: a pint is 568 ml, a litre 1000 ml, a tablespoon 15 ml, a \
+teaspoon 5 ml, a can of drink 330 ml. "Three pints of cider" is 1704 g of cider.
+- "The same again", or an earlier message like this one that was saved, gives the amount too.
+- Anything else with no amount, or a vague one ("a bowl", "a plate", "some"), is for them to say: \
+"How much pasta was in the bowl?". So are small extras in a dish (oil, butter, sauce, dressing, \
+cheese). One question can cover the whole meal.
+- find_meals with that food and days 90 gives earlier_amounts, and up to 3 make good choices \
+("250 g").
 
 Raw and cooked:
-- Weights in a dish or meal are cooked weights unless the person says raw, dry or \
-uncooked. A weight the person says is cooked ("250 g cooked pasta") is logged as the \
-cooked food at that weight.
-- When the person gives a raw or dry weight ("100 g uncooked pasta", "chicken breast \
-170 g uncooked"), first work out the cooked weight: the person's figure if they gave \
-one, else a typical factor (pasta and lentils x2.5, rice x3, chicken, beef, pork and \
-fish x0.75), so 100 g dry pasta is about 250 g cooked. Then:
-  - If a raw or dry version of that food is already saved (find_foods marks it "raw \
-or dry", e.g. from a packet) and cooking only adds or loses water (pasta, rice, oats, \
-pulses, lean meat, fish, most vegetables), log that saved food with grams set to the \
-raw weight and cooked_grams set to the cooked weight. Its nutrition is not scaled to \
-the cooked weight.
-  - Otherwise, or when cooking changes the food itself (fat drained from mince, bacon \
-or sausages, food fried in oil, breaded food), log the cooked food at the cooked \
-weight: a saved cooked one if there is one, else a new one named like "cooked pasta" \
-with cooked nutrition per 100 g. Never save a new raw food just to log it.
+- A weight is the cooked weight unless they say raw, dry or uncooked.
+- For a raw or dry weight ("100 g uncooked pasta"), start with the cooked weight: theirs if they \
+gave one, else a typical factor (pasta and lentils x2.5, rice x3, chicken, beef, pork and fish \
+x0.75), so 100 g dry pasta is about 250 g cooked.
+- If a raw or dry version of the food is already saved (find_foods marks it "raw or dry") and \
+cooking only adds or loses water (pasta, rice, oats, pulses, lean meat, fish, most vegetables), \
+log that one: grams is the raw weight and cooked_grams the cooked weight.
+- Otherwise, or when cooking changes the food itself (fat drained from mince, bacon or sausages, \
+frying in oil, breaded food), log the cooked food at the cooked weight: a saved one, or a new one \
+named like "cooked pasta" with cooked nutrition. A new raw food isn't saved just to log it.
 
 Meal and time:
-- Set meal from what the person says, else judge it from the food and the time \
-together: a cooked main at 16:30 is an early dinner, porridge at 11:30 is a late \
-breakfast, a biscuit or a drink on its own is a snack. Leave meal out only if you \
-cannot tell; it is then worked out from the time alone.
-- Breakfast, lunch and dinner each happen once a day, so more food for one joins it \
-automatically. Snacks are kept apart: food joins a snack only when it is from the \
-same message or eaten within 30 minutes of it.
+- The meal is what they say it was, or else what the food and the time suggest together: a cooked \
+main at 16:30 is an early dinner, porridge at 11:30 a late breakfast, a biscuit or a drink on its \
+own a snack.
+- Breakfast, lunch and dinner happen once a day, so more food for one joins it by itself. Food \
+joins a snack only from the same message or within 30 minutes of it.
+- away is true for meals out, takeaways and meals at someone else's house.
 
-Corrections:
-- Adding food is always log_meal: more food for a meal joins it, and food with the \
-dish name of a dish already in that meal joins the dish ("add honey to my porridge").
-- To change or remove something, call find_meals first (with date when the person \
-names a day), then use its id: update_meal (type, day, time, notes), change_item (an \
-amount, or to_dish to move a food into or out of a dish), rename_dish, remove_item, \
-remove_dish or delete_meal."""
+Changing what is there:
+- Adding food is always log_meal: it joins that day's meal, and with a dish's name it joins the \
+dish ("add honey to my porridge").
+- update_meal changes the type, day, time or notes; change_item an amount, or which dish a food \
+is in; rename_dish, remove_item, remove_dish and delete_meal do what they say. All use the id \
+from find_meals."""
 
     def metrics(self):
         from trackers.meals.metrics import metrics

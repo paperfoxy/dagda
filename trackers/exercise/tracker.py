@@ -260,7 +260,7 @@ def _remove_exercise(ctx: ToolContext, args: RemoveExerciseArgs) -> ToolResult:
 class ExerciseTracker(Tracker):
     slug = "exercise"
     name = "Gym"
-    version = "0.38.1"
+    version = "0.38.2"
     menu_url = "exercise:workout_list"
     icon = "barbell"
     dashboard_inside = "activity"  # Gym sits inside the Activity card
@@ -276,39 +276,32 @@ class ExerciseTracker(Tracker):
     # Ben, 5 Dec: Gym never guesses a number. It asks, or leaves it blank.
     fallback_choice = LEAVE_BLANK
     fallback_rule = LEAVE_BLANK_RULE
-    guidance = """Gym rules:
-- Workouts are found by id: find_workouts shows each one as [id N].
-- Sets are shown as "3 × 8 reps @ 60 kg" (three sets of 8 reps at 60 kg)."""
-    change_guidance = """- Reuse a known exercise name when it is the same exercise ("bench" is \
-"Bench Press (Barbell)" if that is known). Otherwise use a clear name.
-- Weights are in kg. Convert pounds (1 lb = 0.4536 kg).
-- Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
-- "3x8 at 60" means three sets of 8 reps at 60 kg: three items in sets.
-- Strength sets are logged here wherever they happened (dumbbells at home too). A \
-walk, run, ride or sport away from the gym is not logged here.
-- Set at_home only when the person says they trained at home. Otherwise it was at the \
-gym: never ask where.
-- For gym cardio (treadmill, exercise bike, rower) use one set with the distance_km \
-and duration_minutes the person gave. If either is missing, call ask_user first, e.g. \
-"How far and how long was the treadmill run?". If they answer only one, log only that \
-one and leave the other blank.
-- For a strength exercise, ask for any missing sets, reps or weight (for a weighted \
-lift) before logging it.
-- For a gym session (strength exercises) with no length given, ask how long the \
-whole session took, and put it in duration_minutes.
-- Ask about all the missing numbers of a workout in one question, e.g. "How many \
-sets and reps of bench, at what weight, and how long was the session?".
-- For a question's choices, call find_workouts with that exercise and days 90 and \
-offer up to 3 of the person's earlier results for it, written like "5 km in 27:00" or \
-"3 × 8 reps @ 60 kg" (with the session length, e.g. "3 × 8 reps @ 60 kg, 50 min", \
-when you also ask that). Never log numbers from an earlier workout unless the person \
-picks them or says "same as last time".
-- log_workout refuses when neither the message nor an answer has any number: ask \
-first.
-- To correct or delete a workout, call find_workouts first (with date when the person \
-names a day), then delete_workout, update_workout, replace_sets or remove_exercise.
-- Exercises recorded within a few hours on the same day join one session \
-automatically. Set new_session only when the person says it was a separate workout."""
+    guidance = """What happens at the gym, cardio included, and strength sets wherever they were \
+done (dumbbells at home too). A walk, run, ride or sport anywhere else is Out and about.
+- Weights go in as kg and distances as km: 1 lb is 0.4536 kg, 1 mile is 1.609 km, "5k" is 5 km."""
+    change_guidance = """What has to hold:
+- Every set, rep, weight, length and distance is one they gave. Nothing here is estimated.
+- Numbers from an earlier workout count only if they pick them or say "same as last time".
+- at_home is only for when they say they trained at home. Otherwise it was the gym, so there is \
+no need to ask where.
+How it works:
+- "3x8 at 60" is three sets of 8 reps at 60 kg: three items in sets.
+- An exercise they have done before keeps its name: "bench" is "Bench Press (Barbell)" if that is \
+known. A new one gets a clear name.
+- Gym cardio (treadmill, exercise bike, rower) is one set with distance_km and duration_minutes. \
+Ask for what is missing: "How far and how long was the treadmill run?". If they answer only one, \
+leave the other blank.
+- A strength exercise needs its sets, its reps and, for a weighted lift, its weight. A strength \
+session also has a length, how long the whole of it took, in duration_minutes. Ask for all that \
+is missing in one question: "How many sets and reps of bench, at what weight, and how long was \
+the session?".
+- Their own last results make good choices to offer: find_workouts with that exercise and days 90 \
+shows them. Up to 3, written like "5 km in 27:00", "3 × 8 reps @ 60 kg", or "3 × 8 reps @ 60 kg, \
+50 min" when you also ask the length.
+- Exercises within a few hours on the same day join one session by themselves. new_session is for \
+when they say it was a separate workout.
+- replace_sets and remove_exercise correct one exercise; update_workout and delete_workout are \
+for the whole workout."""
 
     def metrics(self):
         from trackers.exercise.metrics import metrics

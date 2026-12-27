@@ -494,7 +494,7 @@ def _delete_move(ctx: ToolContext, args: MoveIdArgs) -> ToolResult:
 class StockTracker(Tracker):
     slug = "stock"
     name = "Stock"
-    version = "0.6.1"
+    version = "0.6.2"
     icon = "package"
     menu_url = "stock:list"
     dashboard_order = 20  # after Meals, ending the top row (Ben, 11 Dec)
@@ -508,34 +508,33 @@ class StockTracker(Tracker):
         'is one stock task. "Had toast" is meals only; "finished the milk in my tea" is '
         "stock (and water for the tea)."
     )
-    guidance = """Stock rules:
-- Items are generic and singular, with no brand or pack size in the name: \
-"semi-skimmed milk", "egg", "washing-up liquid". A brand goes in brand.
-- Use the names in "Kept in stock" when one fits, so items aren't doubled."""
-    change_guidance = """- Bought things: log_purchase, one line per thing. No amount given means \
-one pack: leave amount out ("bought milk", "got some eggs"). Put a number in amount only \
-when the person gave one ("2 pints of milk": amount 2, unit pint; "a dozen eggs": 12 item; \
-"3 tins of beans": 3 tin).
-- A NEW item (not in "Kept in stock") needs kind, kept_in, section and shelf_days. Pick \
-the section and estimate shelf_days yourself; never ask about them. A use-by date the \
-person gives goes in use_by.
-- Food they ate comes out of stock by itself when log_meal or cook_batch saves it, so it \
-needs no log_use as well. log_use is for the rest: "finished the milk", things binned, \
-household things.
-- Used up or finished something: log_use. "Finished the rice" = all. "Used a tin of \
-tomatoes" = leave amount out (one pack). Thrown away, gone off or spilt: thrown_away.
-- Counting what's there ("about half a bag of pasta left", "3 eggs left", "out of \
-bin bags"): set_stock. A number goes in amount; a rough word goes in rough.
-- "Always keep 2 milk", "keep a spare pack of batteries": set_item keep_at_least.
-- "Need to get batteries", "add a birthday card to the shopping list": add_to_list. It \
-buys nothing; Finish shop on the list logs what was bought.
-- A pack size the person gave ("the big 2 l bottles") goes in pack_size and pack_unit.
-- When a tool says an item has no pack size, call ask_user how much one pack holds.
-- A receipt: each line's name is as printed ("TESCO SS MILK 2.272L"). Log it as the \
-generic item ("semi-skimmed milk") with receipt_line, its brand and pack size if the \
-line shows them. The line's quantity, weight and price are used for you: leave \
-amount and price out unless the line needs more (a 4-pack: amount 4, unit item).
-- To correct something, call find_moves, then delete_move, then log it again."""
+    guidance = """What is in the house: food and household things bought, used up, thrown away or \
+counted, and the shopping list. What they ate is Meals.
+- Items are generic and singular, with no brand or pack size in the name: "semi-skimmed milk", \
+"egg", "washing-up liquid". A brand goes in brand.
+- An item in "Kept in stock" keeps its name, so nothing is there twice."""
+    change_guidance = """How it works:
+- Bought: log_purchase, one line for each thing. With no amount said ("bought milk", "got some \
+eggs") leave amount out, which means one pack. "2 pints of milk" is amount 2, unit pint; "a dozen \
+eggs" is 12 item; "3 tins of beans" is 3 tin.
+- An item that isn't in "Kept in stock" yet needs kind, kept_in, section and shelf_days. Those \
+are yours to judge, with no need to ask. A use-by date they gave goes in use_by.
+- A pack size they gave ("the big 2 l bottles") goes in pack_size and pack_unit. If a tool says \
+an item has no pack size, ask how much one pack holds.
+- Food they ate comes out of stock by itself when log_meal or cook_batch saves it, so it needs no \
+log_use. log_use is for the rest: "finished the milk", household things, and food binned, gone \
+off or spilt (thrown_away). "Finished the rice" is all of it. "Used a tin of tomatoes" is one \
+pack: leave amount out.
+- What is left ("3 eggs left", "about half a bag of pasta left", "out of bin bags") is set_stock: \
+a number in amount, a rough word in rough.
+- "Always keep 2 milk" is set_item with keep_at_least.
+- "Need to get batteries" is add_to_list. It buys nothing: they finish the shop on the list page.
+- A receipt has names as printed ("TESCO SS MILK 2.272L"). Log each line as the plain item \
+("semi-skimmed milk") with receipt_line, and its brand and pack size if the line shows them. The \
+line's quantity, weight and price are used for you, so amount and price are only for when the \
+line needs more (a 4-pack is amount 4, unit item).
+- There is no tool to change what was logged: delete_move with the id from find_moves, then log \
+it again."""
 
     def tools(self) -> list[Tool]:
         return [

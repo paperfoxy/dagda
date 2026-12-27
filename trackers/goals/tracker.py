@@ -178,7 +178,7 @@ def _find_goals(ctx: ToolContext, args: NoArgs) -> ToolResult:
 class GoalsTracker(Tracker):
     slug = "goals"
     name = "Goals"
-    version = "0.1.3"
+    version = "0.1.4"
     icon = "target"
     always_on = True  # every page reads goals, so DAGDA_TRACKERS can't switch it off
     description = (
@@ -189,18 +189,22 @@ class GoalsTracker(Tracker):
     analyse_hint = "one task per entry, with every goal in it."
     fallback_choice = LEAVE_BLANK
     fallback_rule = LOG_NOTHING_RULE
-    guidance = """Goals rules:
-- Goals hold from a day on; earlier days keep the goal they had."""
-    change_guidance = """- set_goal takes only a number the person gave, in the goal's unit. \
-"Aim for 160g protein": goal protein, target 160. "10k steps": target 10000. "3 litres \
-of water": target 3000. "12 stone": target 76.2. Never pick a target yourself.
-- kcal, carbs and fat are "at most"; the rest "at least". Weight is a target by a date: \
-"get to 80kg by April" needs by_date; ask the day if they gave only a month.
-- "Lose 4 kg by June" doesn't say the weight to reach, so ask for it. Their last weigh-in \
-less the 4 kg makes a good choice to offer.
-- "Today's a rest day", "I'm ill, skip today": rest_day. Rest days aren't \
-judged (sleep and water still are).
-- "Stop the weight goal", "drop the protein goal": stop_goal."""
+    guidance = """Targets they set for themselves, and rest days. Food, drink and exercise go to \
+their own trackers.
+- A goal holds from a day on. Earlier days keep the goal they had."""
+    change_guidance = """What has to hold:
+- The target is a number they gave. Never pick one for them.
+How it works:
+- The target goes in as the goal's own unit: "160g protein" is goal protein, target 160; "10k \
+steps" is 10000; "3 litres of water" is 3000; "12 stone" is 76.2.
+- kcal, carbs and fat are "at most", the rest "at least".
+- A weight goal has a date: "get to 80kg by April" needs by_date, so ask for the day if they gave \
+only a month.
+- "Lose 4 kg by June" doesn't say the weight to reach, so ask for it. Their last weigh-in less \
+the 4 kg makes a good choice to offer.
+- "Today's a rest day" or "I'm ill, skip today" is rest_day. Sleep and water still count that \
+day; the other goals skip it.
+- "Drop the protein goal" is stop_goal."""
 
     def tools(self) -> list[Tool]:
         return [

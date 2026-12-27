@@ -232,7 +232,7 @@ def _delete_night(ctx: ToolContext, args: NightIdArgs) -> ToolResult:
 class SleepTracker(Tracker):
     slug = "sleep"
     name = "Sleep"
-    version = "0.6.3"
+    version = "0.6.4"
     icon = "moon-stars"
     dashboard_order = 50
     description = (
@@ -242,20 +242,19 @@ class SleepTracker(Tracker):
     analyse_hint = "one task per night."
     fallback_choice = LEAVE_BLANK
     fallback_rule = LOG_NOTHING_RULE
-    guidance = """Sleep rules:
-- Nights are found by id: find_nights shows each one as [id N]."""
-    change_guidance = """- A night belongs to the real date they woke, also when that is \
-before 5am: waking at 3am on the 20th is date the 20th. "Slept 11 till 7" typed today: \
-asleep_time 23:00, woke_time 07:00, date today.
-- A nap is logged the same way, with date the day they woke from it: "napped 2030 to \
-2330 yesterday" is asleep_time 20:30, woke_time 23:30, date yesterday. Dagda adds an \
-evening nap to the night after it by itself.
-- "Just woke up" means woke_time is the current time.
-- Never guess a time or a length. A night needs the wake time plus either when they \
-fell asleep or how long they slept. If either is missing, call ask_user ("When did you \
-wake up?", "When did you fall asleep?"). If they answer "Leave it blank", log nothing.
-- Put how it felt in quality, in their words ("rough", "great").
-- To correct or delete a night, call find_nights first, then update_night or delete_night."""
+    guidance = """Nights and naps."""
+    change_guidance = """What has to hold:
+- The times and the length are theirs. A night needs when they woke, and either when they fell \
+asleep or how long they slept. Ask for what is missing: "When did you wake up?", "When did you \
+fall asleep?".
+- A night belongs to the real date they woke, also before 5am: waking at 3am on the 20th is the \
+20th.
+How it works:
+- "Slept 11 till 7" typed today is asleep_time 23:00, woke_time 07:00, date today.
+- "Just woke up" makes woke_time the current time.
+- A nap goes in the same way: "napped 2030 to 2330 yesterday" is asleep_time 20:30, woke_time \
+23:30, date yesterday. Dagda adds an evening nap to the night after it by itself.
+- quality is how it felt, in their words ("rough", "great")."""
 
     def metrics(self):
         from trackers.sleep.metrics import metrics

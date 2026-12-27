@@ -183,7 +183,7 @@ def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
 class WaterTracker(Tracker):
     slug = "water"
     name = "Water"
-    version = "0.6.4"
+    version = "0.6.5"
     note_amounts = True
     icon = "drop"
     dashboard_order = 45
@@ -201,19 +201,18 @@ class WaterTracker(Tracker):
     fallback_rule = (
         'If the answer is "Leave it blank", log nothing. Never make up an amount yourself.'
     )
-    guidance = """Water rules:
-- Drinks are found by id: find_drinks shows each one as [id N]."""
-    change_guidance = """- Only water and tea count. Ignore coffee, squash, juice and other drinks.
-- Use a saved container when the person names one ("a glass", "my bottle", "2 big mugs": \
-container big mug, count 2). Its measured size is used.
-- Tea with no container named, or "a cup of tea": container mug. A cup is the mug.
-- An amount the person typed ("500ml", "1.5 litres", "a pint") goes in amount + unit \
-(ml, l or pint). Never make up an amount.
-- A container with no measured size, or a drink with neither container nor amount: call \
-ask_user for how much they drank, in ml.
-- To remove a drink, call find_drinks first, then delete_drink.
-- To correct a drink ("that was the bottle, not a glass"), call find_drinks, then \
-delete_drink, then log_drink with the right one. That is how drinks are corrected."""
+    guidance = """Water and tea they drank. Coffee, squash, juice and other drinks don't count \
+here."""
+    change_guidance = """What has to hold:
+- How much is theirs: an amount they typed, or a container of theirs with a measured size. If \
+there is neither, ask how much they drank, in ml.
+How it works:
+- An amount goes in with its unit, as they said it ("500ml", "1.5 litres", "a pint"): ml, l or \
+pint.
+- A saved container goes in by name: "2 big mugs" is container big mug, count 2. A cup is the \
+mug, and tea with no container named is a mug too.
+- There is no tool to change a drink. "That was the bottle, not a glass" is delete_drink with the \
+id from find_drinks, then log_drink with the right one."""
 
     def learn(self, phrase: str, meaning: str) -> str | None:
         """'My water bottle' = 750 ml fills in the bottle's size in Settings, rather than

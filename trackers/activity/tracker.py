@@ -266,7 +266,7 @@ def _update_activity(ctx: ToolContext, args: UpdateActivityArgs) -> ToolResult:
 class ActivityTracker(Tracker):
     slug = "activity"
     name = "Out and about"
-    version = "0.16.0"
+    version = "0.16.1"
     menu_url = "activity:activity_list"
     icon = "person-simple-hike"
     dashboard_order = 30
@@ -276,26 +276,21 @@ class ActivityTracker(Tracker):
         "and reps or weights, even at home."
     )
     analyse_hint = "one task per activity."
-    guidance = """Out and about rules:
-- Activities are found by id: find_activities shows each one as [id N]."""
-    change_guidance = """- Only activities away from the gym. Anything at the gym, or sets with \
-weights, is not for this tracker.
-- Distances are in km. Convert miles (1 mile = 1.609 km); "5k" is 5 km.
-- Walks, hikes, runs and rides: if the person gave either how long or how far, log it \
-with just that one and leave the other out. Dagda works out the other from their \
-usual pace and marks it as an estimate. Never make up the missing one yourself. If \
-they gave neither, call ask_user first, e.g. "How long was the walk, or how far?". If \
-they answer "Use your best estimate", give a typical length from their earlier ones \
-of that kind (Dagda marks it as an estimate).
-- Any other activity needs its length. If the person did not say how long it took, \
-call ask_user first, e.g. "How long was the football?".
-- For a question's choices, call find_activities with that kind and days 90 and \
-offer up to 3 of the person's earlier ones, written like "45 min" or "3.2 km".
-- A vague answer such as "a couple of hours" or "most of the afternoon" is fine: turn \
-it into minutes (120, 180).
-- Set effort only when the person says how hard it felt ("easy", "tough", "knackered").
-- To correct or delete an activity, call find_activities first (with date when the \
-person names a day), then update_activity or delete_activity."""
+    guidance = """Walks, runs, rides, hikes, sport and other things done away from the gym. \
+Anything at the gym, and any sets with weights, is Gym.
+- Distances go in as km: 1 mile is 1.609 km, "5k" is 5 km."""
+    change_guidance = """What has to hold:
+- How long and how far come from them. "A couple of hours" or "most of the afternoon" is an \
+answer: put it in minutes (120, 180).
+- effort is only for when they say how hard it felt ("easy", "tough", "knackered").
+How it works:
+- A walk, hike, run or ride needs one of the two, how long or how far. Leave the other out: Dagda \
+works it out from their usual pace and marks it as an estimate. If they gave neither, ask: "How \
+long was the walk, or how far?".
+- Anything else needs how long it took: "How long was the football?".
+- Their earlier ones make good choices to offer: find_activities with that kind and days 90 shows \
+them. Up to 3, written like "45 min" or "3.2 km".
+- "Use your best estimate" means a typical length from their earlier ones of that kind."""
 
     def metrics(self):
         from trackers.activity.metrics import metrics

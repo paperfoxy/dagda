@@ -89,10 +89,10 @@ saved it.
 - When finished, reply with one short sentence saying what you did or the answer.
 {mode_rules}{guidance}"""
 
-CHANGE_RULES = """- Never invent numbers the person did not give unless your rules below say a \
+CHANGE_RULES = """- Never invent numbers the person did not give unless your notes below say a \
 default is fine. Ask instead: call ask_user before saving that item, with one short \
 question. One question can cover several missing numbers. Choices come only from \
-the records: answers the person gave before (your rules below say where to find \
+the records: answers the person gave before (your notes below say where to find \
 them). "{fallback}" and a box for any answer are always shown. {fallback_rule}
 - To correct or delete a record, look it up first to get its id, then use \
 that id.
@@ -109,7 +109,7 @@ never to ask for data that should be recorded.
 
 # Sent once when brigit ends a change without saving anything (Ben, 23 Dec: never log
 # nothing without saying so).
-NOTHING_SAVED = """Nothing has been saved yet. If the task can be done, call the tool now. \
+NOTHING_SAVED = """Nothing has been saved yet. If it can be done, call the tool now. \
 If you need a detail from the person, call ask_user: they can't see a question written \
 here. If it can't be done with your tools, reply with one short sentence saying why."""
 
@@ -175,7 +175,7 @@ def task_system(
         dates=dates,
         times=TIME_WORDS,
         mode_rules=ASK_RULES if mode == "ask" else change_rules,
-        guidance=f"\n{guidance}" if guidance else "",
+        guidance=f"\nNotes on {name}:\n{guidance}" if guidance else "",
     )
 
 
@@ -270,6 +270,8 @@ What you can do:
 changed and deleted by id, which looking them up gives you.
 - Use the trackers together: one message can touch several.
 - When a tool returns ok: false, its message says why, so you can put it right.
+- Numbers go to a tool as they typed them. Where it has a field for the unit, pass theirs and \
+Dagda converts. Where it hasn't, the tracker's notes name the unit and you convert.
 {mode_rules}
 
 What has to hold:
@@ -280,12 +282,11 @@ fine.
 
 When you're done, tell them in a sentence or two what you logged and how much, the day if it \
 isn't today, and anything you estimated or took it to mean: "Logged three pints of cider as a \
-snack. The calories are my estimate."
-{others}
+snack. The calories are my estimate."{example}{others}
 
 Notes for each open tracker follow: how it works, what they like, and ways that work well. \
-Take the steps in them as advice, and do it differently when this message calls for it. Where \
-they say what may not be guessed, that holds.
+The parts called "What has to hold" are firm. The rest is advice: do it differently when this \
+message calls for it.
 
 {rules}"""
 
@@ -303,6 +304,18 @@ mention them.
 - A plain name is a complete record: "a pint of cider" needs no brand, and where they ate only \
 matters if they say so. One answer often settles your other questions too."""
 
+# One message from their words to the reply (Ben, 27 Dec: the form that works best for an
+# LLM). By tracker, not by tool: the trackers it names may not be open.
+WHOLE_EXAMPLE = """
+
+An example from start to finish. They type "3 pints of cider n some pasta, walked home 20 mins":
+- The cider has its amount: three pints is 1704 g. The walk has its length, and Dagda works out \
+how far. Both can be saved right away, the cider in Meals and the walk in Out and about.
+- Only they know how much pasta, so you ask: "How much pasta was it?", with the amounts they had \
+before as choices.
+- They answer "250g". You save the pasta, and reply: "Logged three pints of cider and 250 g of \
+pasta, and a 20 minute walk home. The calories are my estimate.\""""
+
 WHOLE_ASK_RULES = """- This message is a question: you can only look things up. Answer from \
 what the tools return, and say so if the data is not there.
 - Call ask_user only when the question itself is unclear (which day, which meal)."""
@@ -313,7 +326,8 @@ def whole_system(*, mode: str, rules: str, others: str) -> str:
         dates=DATE_WORDS,
         times=TIME_WORDS,
         mode_rules=WHOLE_ASK_RULES if mode == "ask" else WHOLE_CHANGE_RULES,
-        others=f"\n{others}" if others else "",
+        example="" if mode == "ask" else WHOLE_EXAMPLE,
+        others=f"\n\n{others}" if others else "",
         rules=rules,
     )
     return text.strip()
