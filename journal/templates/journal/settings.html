@@ -5,33 +5,19 @@
 {% block content %}
 {% comment %}
 One page of sections that fold open in place (Ben, 27 Dec), any number at once. Each key shows
-where its section stands. static/js/dagda.js scrolls to the one the address names.
+where its section stands. static/js/dagda.js scrolls to the one the address names. Desktop: the
+sections in the main two thirds, System and the account in the side third (System starts open
+there). Fold and phone: one column, System last.
 {% endcomment %}
-<section class="card sidepanel sx" data-settings="{{ named }}">
-  <h1 class="day-title">Settings</h1>
-  {% for s in sections %}
-    <details class="sx-sec" id="st-{{ s.slug }}"{% if s.open %} open{% endif %}>
-      <summary class="sx-key"><span class="sr-icon"><i class="ph ph-{{ s.icon }}" aria-hidden="true"></i></span>
-        <span class="sr-what"><b>{{ s.name }}</b><span data-section-state>{{ s.state }}</span></span>
-        {% if s.lamp %}<i class="sx-lamp" title="Wants a look"></i>{% endif %}
-        {% if s.autosave %}<span class="sx-saved" data-save-state role="status">Saves as you go</span>{% endif %}
-        <i class="ph ph-caret-down" aria-hidden="true"></i></summary>
-      <div class="sx-body">
-        {% if s.autosave %}
-          <form method="post" action="{% url 'settings_section' s.slug %}" data-autosave="{{ s.autosave }}">
-            {% csrf_token %}
-            <div data-save-errors>{% for e in s.errors %}<p class="message error">{{ e }}</p>{% endfor %}</div>
-            {% include s.partial %}
-            <noscript><div class="sr-keys"><button type="submit" class="btn primary mv-key">Save</button></div></noscript>
-          </form>
-          {% if s.slug == "alerts" %}<form method="post" action="{% url 'alerts_test' %}" id="st-test">{% csrf_token %}</form>{% endif %}
-        {% else %}
-          {% include s.partial %}
-        {% endif %}
-      </div>
-    </details>
-  {% endfor %}
-  <div class="sx-account"><span>Logged in as <b>{{ user.get_username }}</b></span>
-    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn mv-key"><i class="ph ph-sign-out" aria-hidden="true"></i> Log out</button></form></div>
-</section>
+<div class="sx" data-settings="{{ named }}">
+  <section class="card sidepanel sx-col">
+    <h1 class="day-title">Settings</h1>
+    {% for s in sections %}{% if s.slug != "system" %}{% include "journal/settings/_section.html" %}{% endif %}{% endfor %}
+  </section>
+  <aside class="card sidepanel sx-col" aria-label="System and account">
+    {% for s in sections %}{% if s.slug == "system" %}{% include "journal/settings/_section.html" %}{% endif %}{% endfor %}
+    <div class="sx-account"><span>Logged in as <b>{{ user.get_username }}</b></span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn mv-key"><i class="ph ph-sign-out" aria-hidden="true"></i> Log out</button></form></div>
+  </aside>
+</div>
 {% endblock %}

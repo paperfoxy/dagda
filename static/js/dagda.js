@@ -1238,6 +1238,8 @@ document.addEventListener("click", (e) => {
       all.forEach((d) => { d.open = d === named; });
       named.scrollIntoView();
     }
+    // System has the side third to itself on a wide screen, so it starts open there.
+    if (matchMedia("(min-width: 1200px)").matches) page.querySelector("#st-system").open = true;
   }
   const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(all.filter((d) => d.open).map((d) => d.id))); } catch { /* storage off */ } };
   keep();

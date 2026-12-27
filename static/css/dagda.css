@@ -1190,8 +1190,9 @@ a.hx-chip:hover { color: var(--accent); }
 /* Settings: one page of sections that fold open (journal/templates/journal/settings.html).
    Every setting is one .sr row: what it is on the left, its control on the right, any
    numbers that go with it underneath (.sr-more, hidden while the row's switch is off). */
-.sx { display: flex; flex-direction: column; gap: 10px; margin: 0; }
-.sx > .day-title { margin: 0 0 4px; }
+.sx { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sx > .card.sx-col { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.sx-col > .day-title { margin: 0 0 4px; }
 .sx-sec { scroll-margin-top: 12px; } [data-theme=frosted] .sx-sec { scroll-margin-top: calc(var(--topbar-h, 62px) + 12px); } /* its header stays on screen */
 .sx-key { display: flex; gap: 12px; align-items: center; padding: 8px 14px 8px 8px; color: var(--text); cursor: pointer; list-style: none; user-select: none;
   border: 1px solid var(--border); border-radius: calc(var(--radius) * .6); background: var(--card); box-shadow: 0 3px 0 var(--border); transition: transform .08s, box-shadow .08s; }
@@ -1243,7 +1244,7 @@ a.hx-chip:hover { color: var(--accent); }
 .sr-keys { margin: 12px 0; }
 .sx .st-themes { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 6px 0; }
 .sx .ac-list, .sx .st-versions { margin: 6px 0 10px; }
-@media (max-width: 1199px) { .sx { margin-bottom: 90px; } }
+@media (max-width: 1199px) { .sx { grid-template-columns: minmax(0, 1fr); margin-bottom: 90px; } }
 @media (max-width: 640px) {
   .sr { gap: 6px 12px; }
   .sx-body { padding: 8px 4px 10px; }
