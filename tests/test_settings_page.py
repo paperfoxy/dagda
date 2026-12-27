@@ -1,5 +1,6 @@
-"""Settings: the list of sections, and the sections that save as you go."""
+"""Settings: the folding sections, and the ones that save as you go."""
 
+import re
 from datetime import UTC, datetime
 
 import pytest
@@ -15,17 +16,21 @@ def _url(slug):
     return reverse("settings_section", args=[slug])
 
 
+def _open(page):
+    return re.findall(r'<details class="sx-sec" id="st-(\w+)" open>', page)
+
+
 @pytest.mark.parametrize("slug", SECTIONS)
-def test_every_section_opens_and_lists_the_others(logged_in, slug):
+def test_a_named_section_is_the_one_open(logged_in, slug):
     page = logged_in.get(_url(slug)).content.decode()
-    assert f'id="st-{slug}"' in page
+    assert _open(page) == [slug] and f'data-settings="{slug}"' in page
     for other in SECTIONS:
-        assert f'href="{_url(other)}"' in page
+        assert f'id="st-{other}"' in page
 
 
-def test_the_list_opens_with_the_first_section_beside_it(logged_in):
+def test_settings_opens_on_you(logged_in):
     page = logged_in.get(reverse("settings")).content.decode()
-    assert "sx is-index" in page and 'id="st-you"' in page
+    assert _open(page) == ["you"] and 'data-settings=""' in page
 
 
 def test_unknown_section_is_a_404(logged_in):
@@ -34,8 +39,10 @@ def test_unknown_section_is_a_404(logged_in):
 
 
 def test_a_change_saves_itself(logged_in, user):
-    response = logged_in.post(_url("you"), {"height_cm": "180"}, headers={"X-Autosave": "1"})
-    assert response.status_code == 200 and response.json() == {"errors": []}
+    data = {"height_cm": "180", "day_starts_late": "on"}
+    response = logged_in.post(_url("you"), data, headers={"X-Autosave": "1"})
+    assert response.status_code == 200
+    assert response.json() == {"errors": [], "state": "180 cm, 5am days"}
     assert Profile.objects.get(user=user).height_cm == 180
 
 

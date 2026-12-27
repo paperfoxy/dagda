@@ -1,5 +1,6 @@
-"""Settings: a list of sections, and one page per section. The sections you change
-(You, Look, Alerts) save each change as it is made (static/js/dagda.js, [data-autosave]);
+"""Settings: one page of sections that fold open. /settings/<section>/ is the same page with
+that section open, which is where links to a section and the keys inside it lead back to.
+You, Look and Alerts save each change as it is made (static/js/dagda.js, [data-autosave]);
 a post covers its own section only and saves nothing if any part of it is wrong."""
 
 from __future__ import annotations
@@ -7,7 +8,6 @@ from __future__ import annotations
 from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
-from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -16,7 +16,6 @@ from alerts import settings as alert_settings
 from dagda import __version__, themes
 from dagda.security import access_status
 from devices import views as device_views
-from devices.models import Device
 from journal.forms import BodyForm, ThemeForm
 from journal.models import Memory, Note, Profile, Rule
 from trackers.calendar import views as calendar_views
@@ -32,7 +31,7 @@ SECTIONS = {
     "system": ("System", "cpu"),
 }
 AUTOSAVED = ("you", "look", "alerts")
-FIRST = "you"  # what a wide screen shows beside the list
+FIRST = "you"  # open when you come to Settings without naming a section
 
 
 def _count(n: int, noun: str) -> str:
@@ -99,99 +98,81 @@ def _knows() -> str:
     return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
 
 
-def _index(request: HttpRequest, profile: Profile) -> list[dict]:
-    """The list of sections, each with where it stands now. `lamp` is "bad" or "warn" when
-    something in it wants a look."""
-    alerts = alert_settings.context()
-    on = sum(t["on"] for _, types in alerts["alert_groups"] for t in types)
-    if not alerts["ntfy_ready"]:
-        alert_state = "Phone pushes not set up"
-    elif not alerts["alert_prefs"].push_on:
-        alert_state = "Phone pushes off"
-    else:
-        alert_state = f"{on} on" + (", quiet hours" if alerts["alert_prefs"].quiet_on else "")
-    cal = calendar_views.settings_context()
+def _states(profile: Profile, ctx: dict) -> dict[str, str]:
+    """Where each section stands now, shown on its key."""
+    you = []
+    if weigh_in := ctx["weigh_in"]:
+        you.append(f"{weigh_in['kg']} kg")
+    if profile.height_cm:
+        you.append(f"{profile.height_cm:g} cm")
+    you.append("5am days" if profile.day_starts_late else "midnight days")
+    cal = ctx["cal"]
     broken = sum(bool(f.last_error) for f in cal["feeds"])
     if cal["error"]:
         cal_state = "Sync failing"
     elif broken:
         cal_state = f"Can't read {_count(broken, 'calendar')}"
-    elif cal["enabled"]:
-        cal_state = (
-            f"Synced {timezone.localtime(cal['synced']):%H:%M}"
-            if cal["synced"]
-            else "Not synced yet"
-        )
-    else:
+    elif not cal["enabled"]:
         cal_state = "Sync not set up"
-    access_bad = any(row["ok"] is False for row in access_status(request))
-    you = []
-    if weigh_in := _latest_weigh_in(request.user, profile):
-        you.append(f"{weigh_in['kg']} kg")
-    if profile.height_cm:
-        you.append(f"{profile.height_cm:g} cm")
-    you.append("5am days" if profile.day_starts_late else "midnight days")
-    states = {
+    elif cal["synced"]:
+        cal_state = f"Synced {timezone.localtime(cal['synced']):%H:%M}"
+    else:
+        cal_state = "Not synced yet"
+    return {
         "you": ", ".join(you),
         "look": themes.get(profile.theme).name,
-        "alerts": alert_state,
-        "brigit": _knows(),
+        "alerts": _alert_state(ctx),
+        "brigit": ctx["knows"],
         "calendar": cal_state,
-        "devices": _count(Device.objects.active().count(), "device"),
+        "devices": _count(len(ctx["devices"]), "device"),
         "import": "Strong, weigh-ins",
-        "system": f"v{__version__}" + (", needs a fix" if access_bad else ""),
+        "system": f"v{__version__}" + (", needs a fix" if _access_bad(ctx) else ""),
     }
-    lamps = {
-        "calendar": "bad" if cal["error"] or broken else "",
-        "system": "bad" if access_bad else "",
-    }
-    return [
-        {
-            "slug": slug,
-            "name": name,
-            "icon": icon,
-            "state": states[slug],
-            "lamp": lamps.get(slug, ""),
-            "url": reverse("settings_section", args=[slug]),
-        }
-        for slug, (name, icon) in SECTIONS.items()
-    ]
 
 
-def _context(request: HttpRequest, slug: str, profile: Profile, form=None) -> dict:
-    """What one section's template needs."""
-    if slug == "you":
-        return {
-            "form": form
-            or BodyForm(
-                initial={
-                    "height_cm": profile.height_cm,
-                    "day_starts_late": profile.day_starts_late,
-                }
-            ),
-            "weigh_in": _latest_weigh_in(request.user, profile),
-            "containers": _containers(),
-        }
-    if slug == "look":
-        return {
-            "form": form or ThemeForm(initial={"theme": themes.get(profile.theme).slug}),
-            "themes": themes.THEMES,
-        }
-    if slug == "alerts":
-        return alert_settings.context()
-    if slug == "brigit":
-        return {"knows": _knows()}
-    if slug == "calendar":
-        return {"cal": calendar_views.settings_context()}
-    if slug == "devices":
-        return device_views.context(request)
-    if slug == "system":
-        return {
-            "access": access_status(request),
-            "trackers": registry.all(),
-            "enabled": registry.enabled(),
-        }
-    return {}
+def _alert_state(ctx: dict) -> str:
+    if not ctx["ntfy_ready"]:
+        return "Phone pushes not set up"
+    if not ctx["alert_prefs"].push_on:
+        return "Phone pushes off"
+    on = sum(t["on"] for _, types in ctx["alert_groups"] for t in types)
+    return f"{on} on" + (", quiet hours" if ctx["alert_prefs"].quiet_on else "")
+
+
+def _access_bad(ctx: dict) -> bool:
+    return any(row["ok"] is False for row in ctx["access"])
+
+
+def _lamps(ctx: dict) -> dict[str, bool]:
+    """Sections with something failing, which light a red lamp."""
+    cal = ctx["cal"]
+    return {
+        "calendar": bool(cal["error"]) or any(f.last_error for f in cal["feeds"]),
+        "system": _access_bad(ctx),
+    }
+
+
+def _context(request: HttpRequest, profile: Profile) -> dict:
+    """What the sections' templates need, all together."""
+    return {
+        "body_form": BodyForm(
+            initial={
+                "height_cm": profile.height_cm,
+                "day_starts_late": profile.day_starts_late,
+            }
+        ),
+        "weigh_in": _latest_weigh_in(request.user, profile),
+        "containers": _containers(),
+        "theme_form": ThemeForm(initial={"theme": themes.get(profile.theme).slug}),
+        "themes": themes.THEMES,
+        **alert_settings.context(),
+        "knows": _knows(),
+        "cal": calendar_views.settings_context(),
+        **device_views.context(request),
+        "access": access_status(request),
+        "trackers": registry.all(),
+        "enabled": registry.enabled(),
+    }
 
 
 def _save(request: HttpRequest, slug: str, profile: Profile) -> tuple[list[str], object]:
@@ -218,32 +199,42 @@ def _save(request: HttpRequest, slug: str, profile: Profile) -> tuple[list[str],
     return [e for es in form.errors.values() for e in es], form
 
 
-def _page(request, slug: str, profile: Profile, *, is_index=False, form=None, errors=()):
-    name, icon = SECTIONS[slug]
-    return render(
-        request,
-        "journal/settings.html",
+def _state(request: HttpRequest, slug: str, profile: Profile) -> str:
+    """The key's line for a section that was just saved."""
+    if slug == "alerts":
+        return _alert_state(alert_settings.context())
+    return _states(profile, _context(request, profile))[slug]
+
+
+def _page(request, slug: str, profile: Profile, *, named=True, form=None, errors=()):
+    ctx = _context(request, profile)
+    if form is not None:
+        ctx["theme_form" if slug == "look" else "body_form"] = form
+    states, lamps = _states(profile, ctx), _lamps(ctx)
+    ctx["sections"] = [
         {
-            "sections": _index(request, profile),
-            "slug": slug,
+            "slug": key,
             "name": name,
             "icon": icon,
-            "is_index": is_index,
-            "autosaved": slug in AUTOSAVED,
-            "errors": errors,
+            "state": states[key],
+            "lamp": lamps.get(key, False),
+            "open": key == slug,
+            "autosave": {"look": "reload"}.get(key, "stay") if key in AUTOSAVED else "",
+            "errors": errors if key == slug else (),
             "partial": "calendar/_settings.html"
-            if slug == "calendar"
-            else f"journal/settings/_{slug}.html",
-            **_context(request, slug, profile, form),
-        },
-    )
+            if key == "calendar"
+            else f"journal/settings/_{key}.html",
+        }
+        for key, (name, icon) in SECTIONS.items()
+    ]
+    ctx["named"] = slug if named else ""
+    return render(request, "journal/settings.html", ctx)
 
 
 @require_GET
 def index(request: HttpRequest) -> HttpResponse:
-    """The list. A wide screen shows the first section beside it."""
     profile, _ = Profile.objects.get_or_create(user=request.user)
-    return _page(request, FIRST, profile, is_index=True)
+    return _page(request, FIRST, profile, named=False)
 
 
 @require_http_methods(["GET", "POST"])
@@ -257,7 +248,11 @@ def section(request: HttpRequest, slug: str) -> HttpResponse:
         raise Http404("This section saves nothing itself")
     errors, form = _save(request, slug, profile)
     if request.headers.get("X-Autosave"):
-        response = JsonResponse({"errors": errors}, status=422 if errors else 200)
+        if errors:
+            response = JsonResponse({"errors": errors}, status=422)
+        else:
+            state = _state(request, slug, profile)
+            response = JsonResponse({"errors": [], "state": state})
     elif errors:
         response = _page(request, slug, profile, form=form, errors=errors)
     else:

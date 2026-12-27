@@ -1220,16 +1220,39 @@ document.addEventListener("click", (e) => {
   setInterval(scan, 5000); // the bell's own swaps aren't htmx
 })();
 
+// Settings: sections fold open in place. An address that names one (/settings/alerts/, or an
+// older #st-alerts) opens it and scrolls to it. A reload or coming back keeps what was open.
+(() => {
+  const page = document.querySelector("[data-settings]");
+  if (!page) return;
+  const KEY = "dagda:settings-open";
+  const all = [...page.querySelectorAll(".sx-sec")];
+  const kind = performance.getEntriesByType("navigation")[0]?.type;
+  let kept = null;
+  try { kept = JSON.parse(sessionStorage.getItem(KEY)); } catch { /* storage off */ }
+  if (Array.isArray(kept) && (kind === "reload" || kind === "back_forward")) all.forEach((d) => { d.open = kept.includes(d.id); });
+  else {
+    const hash = location.hash.slice(1);
+    const named = all.find((d) => d.id === hash) || all.find((d) => d.id === `st-${page.dataset.settings}`);
+    if (named) {
+      all.forEach((d) => { d.open = d === named; });
+      named.scrollIntoView();
+    }
+  }
+  const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(all.filter((d) => d.open).map((d) => d.id))); } catch { /* storage off */ } };
+  keep();
+  all.forEach((d) => d.addEventListener("toggle", keep));
+})();
+
 // Settings sections that save as you go ([data-autosave] on the form): every change posts the
 // section, one post at a time so the last change wins. Problems show above the rows and
 // nothing is saved until they're put right. data-autosave="reload" loads the page again after
 // (the theme). A change left in a box is saved when you leave the page.
-(() => {
-  const form = document.querySelector("form[data-autosave]");
-  if (!form) return;
-  const lamp = document.querySelector("[data-save-state]");
+document.querySelectorAll("form[data-autosave]").forEach((form) => {
+  const section = form.closest(".sx-sec");
+  const lamp = section.querySelector("[data-save-state]");
   const box = form.querySelector("[data-save-errors]");
-  const say = (state, text) => { lamp.className = `sx-saved${state ? ` is-${state}` : ""}`; lamp.textContent = text; };
+  const say = (state, text) => { lamp.className = `sx-saved is-${state}`; lamp.textContent = text; };
   let busy = false, again = false;
   const save = async () => {
     if (busy) { again = true; return; }
@@ -1238,16 +1261,16 @@ document.addEventListener("click", (e) => {
     try {
       const res = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { "X-Autosave": "1" }, keepalive: true });
       if (res.redirected || !(res.headers.get("Content-Type") || "").includes("json")) throw new Error("not saved");
-      const { errors } = await res.json();
+      const { errors, state } = await res.json();
       box.replaceChildren(...errors.map((e) => Object.assign(document.createElement("p"), { className: "message error", textContent: e })));
       if (errors.length) say("bad", "Not saved");
       else if (form.dataset.autosave === "reload" && !again) return location.reload();
-      else say("saved", "Saved");
-    } catch { say("bad", "Not saved. Is Dagda reachable?"); }
+      else { say("saved", "Saved"); section.querySelector("[data-section-state]").textContent = state; }
+    } catch { say("bad", "Not saved"); }
     busy = false;
     if (again) { again = false; save(); }
   };
   form.addEventListener("change", save);
   form.addEventListener("submit", (e) => { e.preventDefault(); save(); });
   addEventListener("pagehide", () => { if (form.contains(document.activeElement)) document.activeElement.blur(); });
-})();
+});

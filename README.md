@@ -871,7 +871,7 @@ How the current versions were reached:
 | | Phase 7 | The calendar's name comes from .env: `CALDAV_CALENDAR_NAME`, else the end of `CALDAV_URL` (`-` as a space); the server copy is renamed to match | 0.11.2 |
 | | Phase 9 | Fix: brigit can't leave an event without a category unless you said so; it asks | 0.12.3 |
 | | Phase 9 | The same when brigit says "Uncategorised" while adding the event | 0.12.4 |
-| | Phase 9 | Calendar sync has its own Settings page | 0.12.5 |
+| | Phase 9 | Calendar sync settings redrawn as rows | 0.12.5 |
 | Stock | Phase 8 | Added: food and household things bought, used, thrown away and counted from typed text, as a ledger of moves; keep-at-least levels; shop sections; a plain list page; running low on the Needs doing list | 0.1.0 |
 | | Phase 8 | Meals and batch cooking move stock; cooked portions are stock items for their recipe | 0.2.0 |
 | | Phase 8 | Pasted receipts: Python reads the lines and logs the ones it knows, brigit does the rest and Dagda learns them; price per pack kept for a price trend | 0.3.0 |
