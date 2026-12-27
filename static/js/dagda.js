@@ -22,7 +22,8 @@ document.addEventListener("keydown", (event) => {
 
 // Text boxes that grow as you type ([data-grow]: the log bar, question answers, notes),
 // so everything written stays in view. A box stops at its CSS max-height (if any) and
-// scrolls from there. Enter sends where [data-enter-sends]; Shift+Enter starts a new line.
+// scrolls from there. Enter only ever starts a
+// new line; sending takes the send key, so nothing goes half-written (Ben, 27 Dec).
 function grow(box) {
   if (!box || !box.clientWidth) return; // hidden (a closed drawer): sized when it shows
   const frame = box.offsetHeight - box.clientHeight; // borders, as box-sizing is border-box
@@ -47,13 +48,6 @@ const growWatch = window.ResizeObserver && new ResizeObserver((seen) => seen.for
 }));
 const growAll = (root = document) => root.querySelectorAll?.("textarea[data-grow]").forEach((box) => { grow(box); growWatch?.observe(box); });
 document.addEventListener("htmx:load", (event) => growAll(event.target));
-document.addEventListener("keydown", (event) => {
-  const box = event.target;
-  if (!box.matches("textarea[data-enter-sends]")) return;
-  if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
-  event.preventDefault();
-  if (box.value.trim()) box.form.requestSubmit(box.form.querySelector(".qc-send") || undefined);
-});
 document.addEventListener("DOMContentLoaded", () => growAll());
 
 // Logging from the dashboard stays on the dashboard: once the entry is saved the

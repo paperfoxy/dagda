@@ -111,7 +111,7 @@ def test_css_variables_are_not_defined_in_terms_of_themselves():
 def test_log_bar_is_one_line_with_a_pen_nib_send_button(logged_in):
     page = logged_in.get(reverse("dashboard")).content.decode()
     bar = page[page.index('class="logbar"') : page.index("</form>", page.index('class="logbar"'))]
-    assert 'rows="1"' in bar and "data-enter-sends" in bar and "data-grow" in bar
+    assert 'rows="1"' in bar and "data-grow" in bar
     assert "ph-pen-nib" in bar and 'aria-label="What happened?"' in bar
     assert "placeholder" not in bar and ">Log<" not in bar
     assert "<h1>What happened?</h1>" not in page
