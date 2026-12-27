@@ -2,7 +2,7 @@
 {% load calendar_tags %}
 {% block title %}Category colours · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
-{% block back %}{% url 'settings' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
+{% block back %}{% url 'settings_section' 'calendar' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
 {% block content %}
 {% comment %}
 Category colours (Ben, 8 Dec). Categories are the person's own: brigit asks at first, a
@@ -41,7 +41,7 @@ as gym (lamps and missed-gym days).
   </div>
   <aside class="split-side mv-side" aria-label="How categories work">
     <section class="card sidepanel"><div class="panel">
-      <h2 class="al-group">How they work</h2>
+      <h2 class="sr-group">How they work</h2>
       <p class="muted small">Every category is one you named. brigit asks which one a new event is, offering the ones you use most, until a category has been used three times; after that it can pick it by itself.</p>
       <p class="muted small">Events from your phone or other calendars with no category sit grey as Uncategorised until brigit sorts them or you answer its question.</p>
       <p class="muted small">A category marked Gym counts towards the gym lamps.</p>

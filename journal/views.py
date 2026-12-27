@@ -15,24 +15,19 @@ from agent import whole
 from agent.contract import Tracker, Widget
 from agent.registry import registry
 from agent.runner import ASK_USER
-from alerts import settings as alert_settings
-from dagda import days, themes
+from dagda import days
 from dagda.context_processors import ALERTS_SHOWN, back_from
-from dagda.security import access_status, safe_next
-from devices import views as device_views
+from dagda.security import safe_next
 from journal import export, queue
 from journal.bell import entries_tab, questions
-from journal.forms import EntryForm, ProfileForm
+from journal.forms import EntryForm
 from journal.models import (
     Alert,
     Clarification,
     Entry,
     Job,
-    Note,
-    Profile,
     Upkeep,
 )
-from trackers.calendar import views as calendar_views
 
 logger = logging.getLogger(__name__)
 
@@ -423,57 +418,6 @@ def restart_task(request: HttpRequest, pk: int) -> HttpResponse:
     return redirect(job.entry.get_absolute_url())
 
 
-def _containers():
-    from trackers.water.models import Container
-
-    return list(Container.objects.all())
-
-
-def _save_containers(post) -> list[str]:
-    """Settings > Water: each container's measured size, posted as container_<id> (blank
-    = not measured yet). Returns error lines, and saves nothing if there are any."""
-    from trackers.water.models import Container
-
-    changes, errors = [], []
-    for container in Container.objects.all():
-        key = f"container_{container.pk}"
-        if key not in post:
-            continue
-        raw = post[key].strip()
-        if not raw:
-            changes.append((container, None))
-            continue
-        try:
-            ml = int(float(raw))
-        except ValueError:
-            errors.append(f"{container.name.capitalize()}: enter a size in ml.")
-            continue
-        if not 20 <= ml <= 5000:
-            errors.append(f"{container.name.capitalize()}: between 20 and 5000 ml.")
-            continue
-        changes.append((container, ml))
-    if not errors:
-        for container, ml in changes:
-            if container.ml != ml:
-                container.ml = ml
-                container.save(update_fields=["ml"])
-    return errors
-
-
-def _latest_weigh_in(user, profile: Profile) -> dict | None:
-    """The newest weigh-in for Settings > You: weight, when, and BMI from the height."""
-    from trackers.weight.services import latest
-
-    weigh_in = latest(user)
-    if weigh_in is None:
-        return None
-    return {
-        "kg": f"{weigh_in.weight_kg:.1f}",
-        "day": weigh_in.day,
-        "bmi": weigh_in.bmi(profile.height_cm),
-    }
-
-
 @require_GET
 def export_log(request: HttpRequest) -> HttpResponse:
     """brigit's log as a file to download (Settings), to look through real entries."""
@@ -486,68 +430,6 @@ def export_log(request: HttpRequest) -> HttpResponse:
         headers={
             "Content-Disposition": f'attachment; filename="{name}"',
             "Cache-Control": "no-store",
-        },
-    )
-
-
-@require_http_methods(["GET", "POST"])
-def profile_settings(request: HttpRequest) -> HttpResponse:
-    profile, _ = Profile.objects.get_or_create(user=request.user)
-    form = ProfileForm(
-        request.POST or None,
-        initial={
-            "height_cm": profile.height_cm,
-            "theme": themes.get(profile.theme).slug,
-            "day_starts_late": profile.day_starts_late,
-        },
-    )
-    # Both parts are checked before either is saved, so an error saves nothing.
-    alert_errors = (
-        alert_settings.save(request.POST, commit=False) if request.method == "POST" else []
-    )
-    container_errors = _save_containers(request.POST) if request.method == "POST" else []
-    if request.method == "POST" and form.is_valid() and not alert_errors and not container_errors:
-        alert_settings.save(request.POST)
-        profile.height_cm = form.cleaned_data["height_cm"]
-        profile.theme = form.cleaned_data["theme"] or profile.theme
-        profile.day_starts_late = form.cleaned_data["day_starts_late"]
-        profile.save()
-        messages.success(request, "Settings saved.")
-        response = redirect("settings")
-        response.set_cookie(
-            themes.COOKIE, themes.get(profile.theme).slug, max_age=365 * 24 * 3600, samesite="Lax"
-        )
-        return response
-    return render(
-        request,
-        "journal/settings.html",
-        {
-            "form": form,
-            "themes": themes.THEMES,
-            "sections": [
-                ("you", "You", "user"),
-                ("goals", "Goals", "target"),
-                ("water", "Water", "drop"),
-                ("look", "Look", "palette"),
-                ("alerts", "Alerts", "bell-ringing"),
-                ("brigit", "What brigit knows", "brain"),
-                ("devices", "Devices", "plugs-connected"),
-                ("access", "Outside access", "globe-hemisphere-west"),
-                ("calendar", "Calendar sync", "calendar-dots"),
-                ("import", "Import", "upload-simple"),
-                ("about", "About", "cpu"),
-            ],
-            "trackers": registry.all(),
-            "enabled": registry.enabled(),
-            "weigh_in": _latest_weigh_in(request.user, profile),
-            "containers": _containers(),
-            "notes_count": Note.objects.count(),
-            "container_errors": container_errors,
-            "alert_errors": alert_errors,
-            **alert_settings.context(),
-            **device_views.context(request),
-            "access": access_status(request),
-            "cal": calendar_views.settings_context(),
         },
     )
 

@@ -206,7 +206,10 @@ def test_notes_page_add_edit_forget(logged_in):
     note.refresh_from_db()
     assert note.meaning == "the stationary bike at the gym"
     assert logged_in.get(reverse("note_edit", args=[note.pk])).status_code == 200
-    assert "What brigit knows" in logged_in.get(reverse("settings")).content.decode()
+    assert (
+        "What brigit knows"
+        in logged_in.get(reverse("settings_section", args=["brigit"])).content.decode()
+    )
     logged_in.post(reverse("note_forget", args=[note.pk]))
     assert not Note.objects.exists()
 

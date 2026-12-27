@@ -1,0 +1,21 @@
+{% comment %}One folding section: its key, then its rows. Pass s.{% endcomment %}
+<details class="sx-sec" id="st-{{ s.slug }}"{% if s.open %} open{% endif %}>
+  <summary class="sx-key"><span class="sr-icon"><i class="ph ph-{{ s.icon }}" aria-hidden="true"></i></span>
+    <span class="sr-what"><b>{{ s.name }}</b><span data-section-state>{{ s.state }}</span></span>
+    {% if s.lamp %}<i class="sx-lamp" title="Wants a look"></i>{% endif %}
+    {% if s.autosave %}<span class="sx-saved" data-save-state role="status">Saves as you go</span>{% endif %}
+    <i class="ph ph-caret-down" aria-hidden="true"></i></summary>
+  <div class="sx-body">
+    {% if s.autosave %}
+      <form method="post" action="{% url 'settings_section' s.slug %}" data-autosave="{{ s.autosave }}">
+        {% csrf_token %}
+        <div data-save-errors>{% for e in s.errors %}<p class="message error">{{ e }}</p>{% endfor %}</div>
+        {% include s.partial %}
+        <noscript><div class="sr-keys"><button type="submit" class="btn primary mv-key">Save</button></div></noscript>
+      </form>
+      {% if s.slug == "alerts" %}<form method="post" action="{% url 'alerts_test' %}" id="st-test">{% csrf_token %}</form>{% endif %}
+    {% else %}
+      {% include s.partial %}
+    {% endif %}
+  </div>
+</details>

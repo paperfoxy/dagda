@@ -16,7 +16,7 @@ def test_version_matches_pyproject_and_scheme():
 def test_versions_show_only_in_settings(logged_in):
     from agent.registry import registry
 
-    settings_page = logged_in.get(reverse("settings")).content.decode()
+    settings_page = logged_in.get(reverse("settings_section", args=["system"])).content.decode()
     assert f"v{__version__}" in settings_page
     for tracker in registry.all():
         assert f"v{tracker.version}" in settings_page
@@ -36,5 +36,5 @@ def test_every_tracker_has_a_version():
 
 
 def test_settings_lists_versions(logged_in):
-    page = logged_in.get(reverse("settings")).content.decode()
+    page = logged_in.get(reverse("settings_section", args=["system"])).content.decode()
     assert "Versions" in page and "Gym" in page and "Meals" in page

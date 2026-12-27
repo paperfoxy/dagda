@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}What brigit knows · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
-{% block back %}{% url 'settings' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
+{% block back %}{% url 'settings_section' 'brigit' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
 {% block content %}
 {% comment %}
 Notes brigit learned from your answers (Ben, 7 Dec: never ask the same thing twice), as one

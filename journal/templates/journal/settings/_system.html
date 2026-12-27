@@ -1,0 +1,13 @@
+{% comment %}Read-only: the safeguards for outside access, then what version everything is.{% endcomment %}
+<h3 class="sr-group">Outside access</h3>
+<div class="lcd st-versions ac-list">
+  {% for row in access %}
+    <div class="st-ver ac-row{% if row.ok is None %} is-amber{% elif not row.ok %} is-bad{% endif %}" title="{{ row.note }}"><span><i class="st-led" aria-hidden="true"></i>{{ row.label }}</span><b>{{ row.value }}</b></div>
+  {% endfor %}
+</div>
+<p class="sr-note">Set in .env on the server. The README's “Outside access” section has the Pangolin setup.</p>
+<h3 class="sr-group">Versions</h3>
+<div class="lcd st-versions">
+  <div class="st-ver st-main"><span>Dagda</span><b>v{{ dagda_version }}</b></div>
+  {% for tracker in trackers %}<div class="st-ver{% if tracker not in enabled %} is-off{% endif %}"><span><i class="st-led" aria-hidden="true"></i>{{ tracker.name }}{% if tracker not in enabled %} <small>off</small>{% endif %}</span><b>v{{ tracker.version }}</b></div>{% endfor %}
+</div>

@@ -45,7 +45,7 @@ network.
    and filler words forgiven) and adds just those to brigit's prompts. A note's number
    counts as one you gave, so the guards above accept it. A note in Water that gives a
    container's size fills in the size in Settings instead. Each new note shows in the
-   bell's Alerts tab with a Forget key. Settings → **What brigit knows** (`/brigit/notes/`)
+   bell's Alerts tab with a Forget key. Settings → brigit → **What brigit knows** (`/brigit/notes/`)
    lists them all to edit, forget or add by hand, and an entry's page lists the notes
    it used.
 6. The entry page shows each task, its result and the tool calls it made, and updates
@@ -138,10 +138,10 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_SECOND_LOOK` | `true` | brigit checks each question before it reaches you, and drops it if your message, records or common sense already answer it (one extra call per question). |
 | `LLM_WHOLE_MESSAGE` | `false` | One brigit handles each whole message, with your exact words, your recent entries and every tracker's tools it needs (`agent/whole.py`), instead of splitting it into reworded tasks. `false` goes back to splitting. Restart the web app and worker after changing it. Try it first with `manage.py replay`, which runs old entries again on a throwaway copy (`--data` reads them from another server's `dumpdata` file). |
-| `LLM_CONVERSATION` | `false` | Every message joins one running conversation with brigit (`agent/conversation.py`), so it remembers what was said and corrected. Each morning at 5am Dagda works out whether an average day (tokens per message times messages per day, over the last four weeks) still fits in `LLM_CONTEXT_TOKENS`. When it doesn't, brigit sums the conversation up (Settings → What brigit knows, where it can be edited) and starts the next conversation from that. brigit can suggest a rule for itself: it waits in the bell and counts once you say yes (Settings → What brigit knows lists them). Includes `LLM_WHOLE_MESSAGE`. The worker primes brigit (has it read everything) as soon as it starts, after condensing, and when llama-server comes back, so the next message doesn't wait for it. Each call may take up to 90 minutes, as brigit reads the whole conversation again after a restart. Restart the web app and worker after changing it. Try it with `manage.py replay <first> <last> --talk`. |
+| `LLM_CONVERSATION` | `false` | Every message joins one running conversation with brigit (`agent/conversation.py`), so it remembers what was said and corrected. Each morning at 5am Dagda works out whether an average day (tokens per message times messages per day, over the last four weeks) still fits in `LLM_CONTEXT_TOKENS`. When it doesn't, brigit sums the conversation up (Settings → brigit → What brigit knows, where it can be edited) and starts the next conversation from that. brigit can suggest a rule for itself: it waits in the bell and counts once you say yes (Settings → brigit → What brigit knows lists them). Includes `LLM_WHOLE_MESSAGE`. The worker primes brigit (has it read everything) as soon as it starts, after condensing, and when llama-server comes back, so the next message doesn't wait for it. Each call may take up to 90 minutes, as brigit reads the whole conversation again after a restart. Restart the web app and worker after changing it. Try it with `manage.py replay <first> <last> --talk`. |
 | `LLM_CONTEXT_TOKENS` | `32768` | How much brigit can hold: the same number as llama-server's `--ctx-size`. brigit's rules and tools take about 21,000 of it with every tracker on, so with `LLM_CONVERSATION` use 65536 or more for both, or it has to condense every few messages. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
-| `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. Settings → What brigit knows → Download (or `manage.py export_log`) puts entries and logs in one readable file. |
+| `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. Settings → brigit → Download (or `manage.py export_log`) puts entries and logs in one readable file. |
 | `DAGDA_TRACKERS` | `exercise,activity,meals,weight,water,sleep,steps,calendar,stock` | Which trackers are switched on. |
 
 SQLite runs in WAL mode with a 5 second busy timeout, so the web app and the background
@@ -183,7 +183,7 @@ without a device token. DEBUG must be off, cookies are Secure on HTTPS visits, a
 address is locked out for 15 minutes after 5 wrong passwords (the admin's login page sends
 you to Dagda's, so it shares the lockout). Set `DAGDA_PROXY_IPS` to the proxy's address so
 nothing else can claim HTTPS or another client address, and firewall port 8000 to that
-address too. **Settings → Outside access** shows each safeguard as a lamp.
+address too. **Settings → System** shows each safeguard as a lamp.
 
 ## Device API
 
@@ -259,7 +259,7 @@ systemd timer, every 5 minutes) runs the checks instead, so "Entries stuck" can 
 
 ## Importing from Strong
 
-In Strong, export your data as CSV, then either upload it at **Settings → Import from
+In Strong, export your data as CSV, then either upload it at **Settings → Import →
 Strong** (it shows a preview first) or run:
 
 ```bash
@@ -380,7 +380,7 @@ The side panel shows your most-used foods until meal prep and the cupboard arriv
 
 ## Themes
 
-Pick how Dagda looks under Settings → Theme: **Cassette futurism** (the default),
+Pick how Dagda looks under Settings → Look: **Cassette futurism** (the default),
 **Plain**, **Retro terminal** or **Frosted glass**. The choice is saved on your profile,
 and your browser remembers it for the login page.
 
@@ -465,7 +465,7 @@ Phase 6.
 
 ## Water
 
-Water and tea count (not coffee or squash). Settings > Water holds the
+Water and tea count (not coffee or squash). Settings > You holds the
 measured size of each container (glass, bottle, mug, big mug), so "2 glasses of water"
 or a mug of tea mentioned with a meal logs the right amount. A container with no size,
 or a drink with no amount, makes brigit ask. A typed amount ("500ml", "a pint") is used
@@ -549,12 +549,12 @@ category a new event is, offering the ones you use most, until a category has be
 times; after that it can pick it by itself. A name you type that Dagda hasn't seen makes a
 new category with a colour of its own, as far from the others as it can be. In an event's edit form, type one and press + (or Enter) to make it and latch its key, as many as you like before Save. An event can be in
 several ("Work, Friends"): the first is the main one, shown on top, with the others stuck
-down behind it. Settings → Calendar sync → Category colours changes each colour, renames
+down behind it. Settings → Calendars → Categories changes each colour, renames
 one, or marks it as counting as gym (for the gym lamps). Events from the phone or another
 calendar with no category show grey as Uncategorised and go to brigit to sort out, ten at a
 time; when it can't tell, it asks, with "Leave uncategorised" as the last button.
 
-**Other calendars.** Settings → Calendar sync → Other calendars takes a calendar's .ics
+**Other calendars.** Settings → Calendars → Other calendars takes a calendar's .ics
 link (a Google calendar's "secret address in iCal format", or another Radicale calendar's
 address, which uses the Radicale login). Dagda reads it every half hour, shows its events
 with the calendar's name, counts them for clashes, and never changes them. Hide or remove
@@ -567,7 +567,7 @@ puts that calendar in your phone's calendar app. Dagda keeps its own copy: a cha
 is sent straight away (or on the next round if the server is down), and every 5 minutes
 the worker takes in what changed on the phone. If an event was changed on both sides in
 between, the phone's version is kept and the bell says what was lost. Alarms and anything
-else the phone adds to an event are kept when Dagda edits it. Settings → Calendar sync
+else the phone adds to an event are kept when Dagda edits it. Settings → Calendars
 shows the last round and has a Sync now key; an alert fires if syncing fails for 30
 minutes.
 
@@ -858,7 +858,7 @@ How the current versions were reached:
 | | Phase 6 | Fix: a day's total spread evenly over the hours keeps its calendar date instead of losing 00:00-05:00 to the day before | 0.3.1 |
 | | Phase 9 | Goal metrics: steps a day, for the goals app | 0.8.0 |
 | Calendar | Phase 7 | Added: events typed in plain words ("dentist Tuesday 3pm"), moved, cancelled and asked about; a plain agenda page | 0.1.0 |
-| | Phase 7 | Two-way CalDAV sync with Radicale (phone via DAVx⁵): push on save, 5-minute pull, phone wins clashes; Settings → Calendar sync, `calendar_check`, sync-failing alert | 0.2.0 |
+| | Phase 7 | Two-way CalDAV sync with Radicale (phone via DAVx⁵): push on save, 5-minute pull, phone wins clashes; Settings → Calendars, `calendar_check`, sync-failing alert | 0.2.0 |
 | | Phase 7 | Repeating events (the phone's, with skipped and moved dates; brigit makes weekly, every N weeks, monthly); read-only calendars from .ics links | 0.3.0 |
 | | Phase 7 | The Calendar page: week grid with a logged-workout overlay, event drawer to view, edit and delete, holidays (weekends plus marked days, kept in Dagda) | 0.4.0 |
 | | Phase 7 | brigit marks and unmarks days off (set_holiday), undone with the entry | 0.5.0 |
@@ -871,6 +871,7 @@ How the current versions were reached:
 | | Phase 7 | The calendar's name comes from .env: `CALDAV_CALENDAR_NAME`, else the end of `CALDAV_URL` (`-` as a space); the server copy is renamed to match | 0.11.2 |
 | | Phase 9 | Fix: brigit can't leave an event without a category unless you said so; it asks | 0.12.3 |
 | | Phase 9 | The same when brigit says "Uncategorised" while adding the event | 0.12.4 |
+| | Phase 9 | Calendar sync settings redrawn as rows | 0.12.5 |
 | Stock | Phase 8 | Added: food and household things bought, used, thrown away and counted from typed text, as a ledger of moves; keep-at-least levels; shop sections; a plain list page; running low on the Needs doing list | 0.1.0 |
 | | Phase 8 | Meals and batch cooking move stock; cooked portions are stock items for their recipe | 0.2.0 |
 | | Phase 8 | Pasted receipts: Python reads the lines and logs the ones it knows, brigit does the rest and Dagda learns them; price per pack kept for a price trend | 0.3.0 |

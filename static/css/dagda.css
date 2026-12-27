@@ -1187,20 +1187,74 @@ a.hx-chip:hover { color: var(--accent); }
 .et-stamp small { font-size: .7rem; letter-spacing: .1em; font-weight: 700; }
 .et-instr { color: var(--text); font-size: 1rem; font-weight: 600; }
 
-/* Settings (UI to-do item 7). Sections as panels with LCD boxes; theme tiles are little
-   screens in each theme's colours; versions in an LCD with a lamp per tracker.
-   MOCK ?v=a long page + jump side | b selector keys | c tile grid. */
-.st-h { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
-.st-h .ph { color: var(--accent); }
-.st-form { display: flex; flex-direction: column; gap: 16px; }
-.st-grid { display: flex; flex-direction: column; gap: 16px; }
-.st-grid > .card { margin: 0; }
-.st-you { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: center; }
-.st-you + .st-you { margin-top: 14px; }
-.st-weight input, .st-weight .st-read { font-size: 2rem; font-weight: 700; }
-.st-weight .st-read { font-family: var(--mono); color: var(--lcd-fg); }
-.st-bmi { font-family: var(--mono); color: var(--lcd-dim); }
-@media (max-width: 640px) { .st-you { grid-template-columns: minmax(0, 1fr); } }
+/* Settings: one page of sections that fold open (journal/templates/journal/settings.html).
+   Every setting is one .sr row: what it is on the left, its control on the right, any
+   numbers that go with it underneath (.sr-more, hidden while the row's switch is off). */
+.sx { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sx > .card.sx-col { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.sx-col > .day-title { margin: 0 0 4px; }
+.sx-sec { scroll-margin-top: 12px; } [data-theme=frosted] .sx-sec { scroll-margin-top: calc(var(--topbar-h, 62px) + 12px); } /* its header stays on screen */
+.sx-key { display: flex; gap: 12px; align-items: center; padding: 8px 14px 8px 8px; color: var(--text); cursor: pointer; list-style: none; user-select: none;
+  border: 1px solid var(--border); border-radius: calc(var(--radius) * .6); background: var(--card); box-shadow: 0 3px 0 var(--border); transition: transform .08s, box-shadow .08s; }
+.sx-key::-webkit-details-marker { display: none; }
+.sx-key:hover { border-color: var(--accent); } .sx-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sx-key:active, .sx-sec[open] > .sx-key { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.25); background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+.sx-key .sr-what { flex: 1; }
+.sx-key .sr-what > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-key > .ph { color: var(--muted); transition: transform .15s; } .sx-sec[open] > .sx-key > .ph { transform: rotate(180deg); }
+.sx-sec:not([open]) .sx-saved { display: none; }
+.sx-body { padding: 10px 14px 12px; }
+.sx-body > .sr-group:first-child { margin-top: 6px; }
+.sx-saved { display: inline-flex; align-items: center; gap: 7px; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.sx-saved::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; }
+.sx-saved.is-saving::before { background: var(--warn, #e9a23b); border-color: transparent; }
+.sx-saved.is-saved::before { background: var(--ok); border-color: transparent; box-shadow: 0 0 6px var(--ok); }
+.sx-saved.is-bad { color: var(--error); } .sx-saved.is-bad::before { background: var(--error); }
+.sx-lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--error); box-shadow: 0 0 6px var(--error); }
+.sx-account { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; font-size: .85rem; color: var(--muted); }
+.sx-account form { margin: 0; }
+.sr-icon { width: 40px; height: 40px; flex: none; border-radius: 8px; display: grid; place-items: center; background: var(--lcd-bg); color: var(--amber, #e9a23b); font-size: 1.25rem; }
+.sr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 12px 0; border-top: 1px dashed var(--border); }
+.sx-body > .sr:first-child, :is(.sr-group, .sr-note, [data-save-errors], [name=al_present], [name=csrfmiddlewaretoken], .sr-wide) + .sr { border-top: 0; }
+.sr-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sr-what > span { font-size: .85rem; line-height: 1.4; color: var(--muted); overflow-wrap: break-word; max-width: 62ch; }
+.sr-what > span.is-bad { color: var(--error); }
+.sr-what > .sr-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.sr-ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; } .sr-ctl form { margin: 0; }
+.sr-ctl:has(.confirm-key) { max-width: 320px; }
+.sr-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.sr:has(.sr-ctl .sr-switch input:not(:checked)) .sr-more { display: none; }
+.sr-switch { min-width: 74px; justify-content: center; }
+.lcd.sr-lcd { display: inline-flex; align-items: baseline; gap: 6px; margin: 0; padding: 6px 10px; cursor: text; font-family: var(--mono); }
+.sr-lcd b { font-weight: 400; font-size: 1.15rem; } .sr-lcd small { color: var(--lcd-dim); font-size: .85rem; white-space: nowrap; }
+.sr-lcd input { width: 4.2ch; } .sr-lcd input.is-time { width: auto; } .sr-lcd input[name=height_cm] { width: 5.5ch; }
+:is(.sr-lcd, .sr-cup, .sr-wide) input { background: transparent; border: 0; padding: 0; margin: 0; min-width: 0; color: var(--lcd-fg); font-family: var(--mono); font-size: 1.15rem; box-shadow: none; appearance: textfield; }
+.sr-lcd input[type=number] { text-align: right; } .sr-lcd input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.sr-lcd input.is-time::-webkit-calendar-picker-indicator { display: none; }
+:is(.sr-lcd, .sr-cup, .sr-wide):focus-within { outline: 2px solid var(--accent); outline-offset: 1px; } :is(.sr-lcd, .sr-cup, .sr-wide) input:focus { outline: 0; }
+.sr-group { margin: 22px 0 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.sr-note { margin: 4px 0 10px; font-size: .85rem; line-height: 1.45; color: var(--muted); max-width: 70ch; } .sr-foot { margin-top: 12px; }
+.sr-cups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.sr-cup, .sr-wide { display: block; margin: 0; padding: 7px 10px; cursor: text; } .sr-cup input, .sr-wide input { width: 100%; }
+.sr-wide { margin: 8px 0; }
+.sr-inline { align-items: center; } .sr-inline .sr-wide { flex: 1; margin: 0; }
+.sr-addcal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 10px; align-items: center; }
+.sr-link { color: var(--text); } .sr-link:has(.sr-icon) { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.sr-link:hover b, .sr-link:hover > .ph { color: var(--accent); }
+.sr-keys { margin: 12px 0; }
+.sx .st-themes { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 6px 0; }
+.sx .ac-list, .sx .st-versions { margin: 6px 0 10px; }
+@media (max-width: 1199px) { .sx { grid-template-columns: minmax(0, 1fr); margin-bottom: 90px; } }
+@media (max-width: 640px) {
+  .sr { gap: 6px 12px; }
+  .sx-body { padding: 8px 4px 10px; }
+  .sx-saved:not([class*=is-]) { display: none; }
+  .sr-cups { grid-template-columns: 1fr 1fr; }
+  .sr-addcal { grid-template-columns: minmax(0, 1fr); gap: 8px; } .sr-addcal .sr-wide { margin: 0; }
+  .sx .st-ver { gap: 12px; font-size: .85rem; } .sx .st-ver b { text-align: right; }
+  .sx .st-themes { grid-template-columns: 1fr 1fr; } .sx .st-theme .muted, .sx .st-theme .st-tname::after { display: none; }
+  .sr:has(.confirm-key), .sr-feed { grid-template-columns: minmax(0, 1fr); } .sr:has(.confirm-key) .sr-ctl { justify-content: flex-start; max-width: none; }
+}
 .st-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .st-theme { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--text) 15%, transparent); background: var(--card); position: relative; }
 .st-theme:has(input:checked) { border-color: var(--accent); }
@@ -1212,11 +1266,6 @@ a.hx-chip:hover { color: var(--accent); }
 .st-screen .card2 { background: color-mix(in srgb, var(--s0) 70%, #fff); border: 1px solid var(--s3); }
 .st-screen .key { grid-column: 2; background: var(--s2); }
 .st-tname { font-weight: 700; }
-.st-import { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 14px; align-items: center; text-decoration: none; color: var(--text); padding: 12px; border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--text) 15%, transparent); background: var(--card); }
-.st-import:hover { border-color: var(--accent); }
-.st-import + .st-import { margin-top: 10px; }
-.st-import > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; }
 .st-import-icon { width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center; background: var(--lcd-bg); color: var(--amber, #e9a23b); font-size: 1.6rem; }
 .st-versions { display: flex; flex-direction: column; padding: 10px 14px; font-family: var(--mono); }
 .st-ver { display: flex; justify-content: space-between; padding: 5px 0; color: var(--lcd-fg); border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 18%, transparent); }
@@ -1227,24 +1276,9 @@ a.hx-chip:hover { color: var(--accent); }
 .st-led { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
 .st-ver.is-off { color: var(--lcd-dim, #6b7a6a); } .st-ver.is-off .st-led { background: transparent; box-shadow: none; border: 1px solid currentColor; }
 .st-ver small { font-size: .7rem; text-transform: uppercase; }
-.st-account { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-.st-account form { margin: 0; }
-/* Save floats at the foot of the screen while any part of the settings form is in view
-   (sticky inside the form, so it parks under Alerts once you scroll past into Devices,
-   which saves on its own). A drop-shadow filter lifts it without replacing each theme's
-   own key shadow. Below 1200px it stops short of the round side key and sits level with it. */
-.st-save { position: sticky; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30; display: flex; margin-top: 18px; pointer-events: none; }
-.st-save .btn { pointer-events: auto; flex: 1; justify-content: center; border: 0; cursor: pointer; padding: 14px; font-size: 1.05rem;
-  filter: drop-shadow(0 6px 12px rgba(0,0,0,.35)); }
-@media (max-width: 1199px) { .st-save { bottom: calc(24px + env(safe-area-inset-bottom)); margin-right: 76px; } }
-.st-jump { display: grid; grid-template-columns: 1fr; gap: 8px; }
-.st-jump .fl-key { justify-content: flex-start; }
-.st-top .day-title { margin: 0; }
-@media (max-width: 1199px) { .st .split-main { padding-bottom: 80px; } }
-.st-targets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.st-targets .fe-kcal { grid-column: auto; }
-@media (max-width: 760px) { .st-targets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.st-targets .fe-num input { font-size: 1.7rem; }
+
+.st-h { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.st-h .ph { color: var(--accent); }
 
 /* Strong import: steps, a drop box, then the preview on an LCD with problems as sub-cards. */
 .si { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
@@ -1485,49 +1519,11 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .sw-key:has(input:checked) { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0,0,0,.3); background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
 .sw-key:has(input:checked) .sw-led { background: var(--ok); border-color: var(--ok); box-shadow: 0 0 6px var(--ok); }
 .sw-state::after { content: "Off"; } .sw-key:has(input:checked) .sw-state::after { content: "On"; }
-.al-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: stretch; margin-bottom: 14px; }
-.al-ntfy { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 10px 14px; font-family: var(--mono); color: var(--lcd-fg); min-width: 0; }
-.al-where { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; color: var(--amber, #e9a23b); overflow-wrap: anywhere; }
-.al-where.is-off { color: var(--lcd-dim); } .al-where.is-off .st-led { background: transparent; box-shadow: none; border: 1px solid currentColor; }
-.al-sub { font-size: .78rem; color: var(--lcd-dim); } .al-sub b { color: var(--lcd-fg); font-weight: 400; }
-.al-topkeys { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
-.al-topkeys .btn { border: 0; cursor: pointer; } .al-topkeys .btn[disabled] { opacity: .5; cursor: not-allowed; }
-.al-rules { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border); }
-.al-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; align-content: flex-start; }
-.al-rule p { flex-basis: 100%; margin: 0; }
-.al-times { display: flex; gap: 10px; max-width: 100%; }
-.al-rule:has([data-al-quiet]:not(:checked)) .al-times { opacity: .45; }
-.al-box { padding: 6px 10px; } .al-box input { font-size: 1.25rem; width: 100%; }
-.al-times .al-box { flex: 0 1 190px; min-width: 0; } .al-cap { width: 190px; } .al-param { width: 110px; }
-.al-cap .fe-in small { white-space: nowrap; }
-.al-types { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 4px; }
-.al-group { font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 6px 0 2px; }
-.al-type { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
-.al-type .sw-key { justify-content: center; }
-.al-what { display: flex; flex-direction: column; gap: 2px; }
-.al-params { display: flex; gap: 8px; }
-.st-after { margin-top: 16px; }
 .dv-new { padding: 12px 14px; margin-bottom: 14px; border: 2px solid var(--accent); border-radius: calc(var(--radius) * .75); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
 .dv-new p { margin: 0 0 10px; }
 .dv-token { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
 .dv-token code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: var(--mono); color: var(--amber, #e9a23b); font-size: .95rem; user-select: all; }
 .dv-token .btn { border: 0; cursor: pointer; flex: none; }
-.dv-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
-.dv-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.dv-lcd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 14px; font-family: var(--mono); color: var(--lcd-fg); }
-.dv-name { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; color: var(--amber, #e9a23b); }
-.dv-name .st-led.is-idle { background: transparent; box-shadow: none; border: 1px solid var(--lcd-dim); }
-.dv-hint { text-align: right; color: var(--lcd-dim); }
-.dv-used { font-size: .78rem; color: var(--lcd-dim); }
-.dv-scope { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
-.dv-scope .fl-tag { color: var(--lcd-fg); }
-.dv-add { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px dashed var(--border); }
-.dv-add .al-group { flex-basis: 100%; margin: 0; }
-.dv-add > p { flex-basis: 100%; margin: 0; }
-.st-notes { margin-bottom: 16px; }
-.dv-namebox { flex: 1 1 200px; padding: 6px 10px; } .dv-namebox input { width: 100%; font-size: 1.1rem; }
-.dv-allow { display: flex; flex-wrap: wrap; gap: 8px; }
-.dv-add > .btn { border: 0; cursor: pointer; }
 .dv-help { margin-top: 14px; }
 .dv-help summary { cursor: pointer; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; }
 .dv-help code { font-family: var(--mono); }
@@ -1536,19 +1532,8 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .dv-api span { color: var(--lcd-dim); margin-left: 6px; } .dv-api small { display: block; color: var(--lcd-dim); }
 .ac-row.is-amber .st-led { background: var(--warn, #e9a23b); box-shadow: 0 0 6px var(--warn, #e9a23b); }
 .ac-row.is-bad .st-led { background: var(--error); box-shadow: 0 0 6px var(--error); }
-@media (max-width: 760px) {
-  .al-top, .al-rules { grid-template-columns: minmax(0, 1fr); }
-  .al-topkeys { flex-direction: row; flex-wrap: wrap; }
-  .al-type { grid-template-columns: 74px minmax(0, 1fr); }
-  .al-params { grid-column: 2; }
-  .dv-row { grid-template-columns: minmax(0, 1fr); }
-}
 .hx-dev { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-right: 8px; color: var(--muted); font-size: .66rem; }
 .en-meta .hx-dev { margin: 0; align-self: center; }
-.dv-row .confirm-key { justify-self: end; }
-.dv-cat { display: flex; gap: 8px; align-items: center; grid-column: 1 / -1; }
-.dv-cat .fe-box { flex: 1 1 auto; padding: 6px 10px; }
-.dv-row .confirm-key .btn { padding: 8px 12px; font-size: .78rem; }
 
 /* Out and about (Ben, 5 Dec): kinds grouped into families, each with a colour, used by the
    heatmap, week chart, cards, bests and the 30-day bar. Top card right side: minutes per day
@@ -1735,17 +1720,7 @@ button.rt-star::before, button.rt-star::after, label.rt-star::before, label.rt-s
 .acd-nums .lc-v { font-size: 1.05rem; line-height: 1.1; } .acd-nums .lc-l { font-size: .5rem; }
 
 /* Settings: Activity goals, each box in its ring's colour (steps sky, active amber, kcal red, gym orange). */
-.st-goals .ag-steps .lcd-label, .st-goals .ag-steps input { color: #8fd0ff; }
-.st-goals .ag-active .lcd-label, .st-goals .ag-active input { color: #ffb340; }
-.st-goals .ag-kcal .lcd-label, .st-goals .ag-kcal input { color: #ff3b2f; }
-.st-goals .ag-gym .lcd-label, .st-goals .ag-gym input { color: #ff8a3d; }
-.st-goals .ag-sleep .lcd-label, .st-goals .ag-sleep input { color: #b79bff; }
-.st-goals .st-check { grid-column: 1 / -1; }
 /* Settings > Water (Phase 6): goal plus one box per container, water blue. */
-.st-water { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-@media (max-width: 760px) { .st-water { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.st-water .wt-goal .lcd-label, .st-water .wt-goal input { color: var(--water, #3fb8ff); }
-.st-water .st-check { grid-column: 1 / -1; }
 
 /* Activity page "This week" panel (Ben picked B, 6 Dec): each gym split and out-and-about kind in its own colour. */
 .tw [class*="cat-"] { --tw: var(--cat); } .tw [class*="fam-"] { --tw: var(--fam); }
@@ -2497,7 +2472,6 @@ a.cld-note { display: block; padding: 5px 10px 6px; font-size: .95rem; white-spa
 .cld-row[hidden] { display: none; }
 
 /* Category colours (Settings > Calendar, Ben 8 Dec): sticker, name, hue slider, gym key */
-.st-catlink { margin: 4px 0 10px; }
 .cc-list { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 16px; }
 .cc-row { display: grid; grid-template-columns: 150px minmax(120px, 1fr) minmax(160px, 1.4fr) auto minmax(150px, 1fr); gap: 12px; align-items: center; }
 .cc-fate select { background: transparent; border: 0; padding: 0; color: var(--lcd-fg); font-family: var(--mono); font-size: .95rem; width: 100%; min-width: 0; }

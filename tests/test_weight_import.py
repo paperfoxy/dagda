@@ -81,4 +81,7 @@ def test_import_page_preview_then_confirm(logged_in):
 
 
 def test_settings_links_the_weigh_in_import(logged_in):
-    assert reverse("weight:import") in logged_in.get(reverse("settings")).content.decode()
+    assert (
+        reverse("weight:import")
+        in logged_in.get(reverse("settings_section", args=["import"])).content.decode()
+    )

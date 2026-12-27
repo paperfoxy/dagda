@@ -1,49 +1,33 @@
-{% comment %}Devices (Phase 5): API tokens for the phone and home-made hardware. Outside the settings form: each key posts on its own. A new token shows once, right after it is made.{% endcomment %}
-<section class="card st-sec" id="st-devices"><div class="panel">
-  <h2 class="st-h"><i class="ph ph-plugs-connected" aria-hidden="true"></i> Devices</h2>
-  {% if new_device %}
-    <div class="dv-new" data-copy-wrap>
-      <p><b>{{ new_device.name }}</b>'s token. Copy it now: Dagda only keeps a fingerprint, so it can't show it again.</p>
-      <div class="lcd dv-token"><code data-copy-text>{{ new_device.token }}</code><button type="button" class="btn mv-key" data-copy><i class="ph ph-copy" aria-hidden="true"></i> <span>Copy</span></button></div>
-    </div>
-  {% endif %}
-  {% if devices %}
-    <div class="dv-list">
-      {% for d in devices %}
-        <div class="dv-row">
-          <div class="lcd dv-lcd">
-            <span class="dv-name"><i class="st-led{% if not d.last_used_at %} is-idle{% endif %}" aria-hidden="true"></i>{{ d.name }}</span>
-            <span class="dv-hint">…{{ d.token_hint }}</span>
-            <span class="dv-used">{% if d.last_used_at %}{% with ago=d.last_used_at|timesince %}{% if ago|slice:":2" == "0 " or ago|slice:":2" == "0 " %}used just now{% else %}used {{ ago }} ago{% endif %}{% endwith %}{% else %}never used{% endif %}</span>
-            <span class="dv-scope">{% if d.allow_entries %}<span class="fl-tag">entries</span>{% endif %}{% if d.allow_health %}<span class="fl-tag">health</span>{% endif %}{% for a in d.actions %}<span class="fl-tag">{{ a }}</span>{% endfor %}</span>
-          </div>
-          {% url 'device_revoke' d.pk as revoke_url %}{% include "includes/confirm_key.html" with url=revoke_url label="Revoke" icon="prohibit" danger=True hint="Its token stops working at once." %}
-        </div>
-      {% endfor %}
-    </div>
-  {% else %}
-    <p class="muted">No devices yet. Add one for your phone's automation or a button you've built.</p>
-  {% endif %}
-  <form method="post" action="{% url 'device_create' %}" class="dv-add">
-    {% csrf_token %}
-    <h3 class="al-group">Add a device</h3>
-    <label class="lcd fe-box dv-namebox"><span class="lcd-label">name</span><input type="text" name="name" maxlength="60" placeholder="Phone" required></label>
-    <div class="dv-allow" role="group" aria-label="What it may do">
-      <label class="sw-key"><input type="checkbox" name="allow_entries" checked><i class="sw-led" aria-hidden="true"></i> Send entries</label>
-      <label class="sw-key" title="Steps, sleep, weigh-ins and water from the HC Webhook app"><input type="checkbox" name="allow_health"><i class="sw-led" aria-hidden="true"></i> Health Connect</label>
-      {% for q in quick_actions %}<label class="sw-key" title="{{ q.action.description }}"><input type="checkbox" name="actions" value="{{ q.name }}"><i class="sw-led" aria-hidden="true"></i> {{ q.name }}</label>{% endfor %}
-    </div>
-    <button type="submit" class="btn primary mv-key"><i class="ph ph-key" aria-hidden="true"></i> Make a token</button>
-  </form>
-  <details class="dv-help">
-    <summary><i class="ph ph-code" aria-hidden="true"></i> How devices use it</summary>
-    <p class="muted small">Send the token as <code>Authorization: Bearer dgd_…</code>. Replies are JSON.</p>
-    <div class="lcd dv-api">
-      <div><b>POST</b> {{ api_base }}entries <span>{"text": "250 ml water"}</span><small>read by brigit, like the log box</small></div>
-      <div><b>GET</b> {{ api_base }}entries/&lt;id&gt; <small>its status, what it added, open questions</small></div>
-      <div><b>POST</b> {{ api_base }}health <span>HC Webhook JSON</span><small>steps, sleep, weight, body fat and water from Health Connect; set the token as an Authorization header in the app</small></div>
-      {% for q in quick_actions %}<div><b>POST</b> {{ api_base }}quick/{{ q.name }} <span>{{ q.example_json }}</span><small>{{ q.action.description }}</small></div>{% endfor %}
-      <div><b>GET</b> {{ api_base }} <small>which device this token is, and what it may do</small></div>
-    </div>
-  </details>
-</div></section>
+{% comment %}API tokens for the phone and home-made hardware. A new token shows once, right after it is made.{% endcomment %}
+{% if new_device %}
+  <div class="dv-new" data-copy-wrap>
+    <p><b>{{ new_device.name }}</b>'s token. Copy it now: Dagda only keeps a fingerprint, so it can't show it again.</p>
+    <div class="lcd dv-token"><code data-copy-text>{{ new_device.token }}</code><button type="button" class="btn mv-key" data-copy><i class="ph ph-copy" aria-hidden="true"></i> <span>Copy</span></button></div>
+  </div>
+{% endif %}
+{% for d in devices %}
+  <div class="sr"><div class="sr-what"><b>{{ d.name }}</b><span>{% if d.last_used_at %}{% with ago=d.last_used_at|timesince %}{% if ago|slice:":2" == "0 " or ago|slice:":2" == "0 " %}Used just now{% else %}Used {{ ago }} ago{% endif %}{% endwith %}{% else %}Never used{% endif %} · token ends {{ d.token_hint }}</span><span class="sr-tags">{% if d.allow_entries %}<span class="fl-tag">entries</span>{% endif %}{% if d.allow_health %}<span class="fl-tag">health</span>{% endif %}{% for a in d.actions %}<span class="fl-tag">{{ a }}</span>{% endfor %}</span></div>
+    <div class="sr-ctl">{% url 'device_revoke' d.pk as revoke_url %}{% include "includes/confirm_key.html" with url=revoke_url label="Revoke" icon="prohibit" danger=True hint="Its token stops working at once." %}</div></div>
+{% empty %}
+  <p class="sr-note">None yet. Add one for your phone's automation or a button you've built.</p>
+{% endfor %}
+<h3 class="sr-group">Add a device</h3>
+<form method="post" action="{% url 'device_create' %}">
+  {% csrf_token %}
+  <label class="lcd sr-wide"><span class="lcd-label">name</span><input type="text" name="name" maxlength="60" placeholder="Phone" required></label>
+  <div class="sr"><div class="sr-what"><b>Send entries</b><span>Text brigit reads, like the log box.</span></div><div class="sr-ctl">{% include "journal/settings/_switch.html" with name="allow_entries" on=True label="Send entries" %}</div></div>
+  <div class="sr"><div class="sr-what"><b>Health Connect</b><span>Steps, sleep, weigh-ins and water from the HC Webhook app.</span></div><div class="sr-ctl">{% include "journal/settings/_switch.html" with name="allow_health" on=False label="Health Connect" %}</div></div>
+  {% for q in quick_actions %}<div class="sr"><div class="sr-what"><b>{{ q.name }}</b><span>{{ q.action.description }}</span></div><div class="sr-ctl"><label class="sw-key sr-switch"><input type="checkbox" name="actions" value="{{ q.name }}"><i class="sw-led" aria-hidden="true"></i><span class="sr-only">{{ q.name }}</span><span class="sw-state" aria-hidden="true"></span></label></div></div>{% endfor %}
+  <div class="sr-keys"><button type="submit" class="btn primary mv-key"><i class="ph ph-key" aria-hidden="true"></i> Make a token</button></div>
+</form>
+<details class="dv-help">
+  <summary><i class="ph ph-code" aria-hidden="true"></i> How devices use it</summary>
+  <p class="sr-note">Send the token as <code>Authorization: Bearer dgd_…</code>. Replies are JSON.</p>
+  <div class="lcd dv-api">
+    <div><b>POST</b> {{ api_base }}entries <span>{"text": "250 ml water"}</span><small>read by brigit, like the log box</small></div>
+    <div><b>GET</b> {{ api_base }}entries/&lt;id&gt; <small>its status, what it added, open questions</small></div>
+    <div><b>POST</b> {{ api_base }}health <span>HC Webhook JSON</span><small>steps, sleep, weight, body fat and water from Health Connect; set the token as an Authorization header in the app</small></div>
+    {% for q in quick_actions %}<div><b>POST</b> {{ api_base }}quick/{{ q.name }} <span>{{ q.example_json }}</span><small>{{ q.action.description }}</small></div>{% endfor %}
+    <div><b>GET</b> {{ api_base }} <small>which device this token is, and what it may do</small></div>
+  </div>
+</details>

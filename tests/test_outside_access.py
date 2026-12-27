@@ -48,6 +48,5 @@ def test_right_password_clears_failures(client, user, settings):
 
 
 def test_settings_show_outside_access(logged_in):
-    page = logged_in.get(reverse("settings")).content.decode()
-    assert 'id="st-access"' in page and 'id="st-alerts"' in page and 'id="st-devices"' in page
-    assert 'href="#st-access"' in page
+    page = logged_in.get(reverse("settings_section", args=["system"])).content.decode()
+    assert "Outside access" in page and "Login lockout" in page

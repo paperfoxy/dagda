@@ -19,4 +19,4 @@ def send_test(request: HttpRequest) -> HttpResponse:
             messages.success(request, "Test alert sent to ntfy.")
         else:
             messages.error(request, f"The test alert failed: {log.error}")
-    return redirect("/settings/#st-alerts")
+    return redirect("settings_section", "alerts")

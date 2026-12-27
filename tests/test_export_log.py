@@ -88,7 +88,7 @@ def test_old_entries_are_left_out(enqueue, now):
 def test_download(logged_in, enqueue):
     good(enqueue)
     lost(enqueue)
-    page = logged_in.get(reverse("settings")).content.decode()
+    page = logged_in.get(reverse("settings_section", args=["brigit"])).content.decode()
     assert reverse("export_log") in page
     response = logged_in.get(reverse("export_log"), {"days": "7", "flagged": "on"})
     assert "attachment" in response["Content-Disposition"]
