@@ -5,8 +5,8 @@
   <section class="card logcard logdock-card">
     <form method="post" class="logbar" action="{% url 'dashboard' %}" hx-post="{% url 'dashboard' %}" hx-swap="none" hx-disabled-elt="find button">
       {% csrf_token %}
-      <textarea name="text" rows="1" maxlength="4000" aria-label="What happened?" data-grow data-enter-sends></textarea>
-      <button type="submit" class="send" title="Log it (Enter)" aria-label="Log it"><i class="ph ph-pen-nib" aria-hidden="true"></i></button>
+      <textarea name="text" rows="1" maxlength="4000" aria-label="What happened?" data-grow></textarea>
+      <button type="submit" class="send" title="Log it" aria-label="Log it"><i class="ph ph-pen-nib" aria-hidden="true"></i></button>
     </form>
   </section>
 </div>

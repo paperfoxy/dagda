@@ -12,8 +12,8 @@ network.
 
 ## How it works
 
-1. You type into the log bar at the top of the dashboard (Enter sends it, Shift+Enter
-   starts a new line). Dagda saves an **Entry** and queues an **analyse** job. You stay
+1. You type into the log bar at the top of the dashboard (the pen key sends it,
+   Enter starts a new line). Dagda saves an **Entry** and queues an **analyse** job. You stay
    where you are: the bar clears and the entry appears in the bell's **Entries** tab.
 2. The worker (`manage.py run_worker`) asks the LLM to split the entry into small **tasks**,
    one tracker each, marked *change* or *ask*, with any dependencies between them.
