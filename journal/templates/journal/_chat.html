@@ -5,13 +5,13 @@
   {% if l.kind == "upkeep" %}
   <p class="ch-note"><i class="ph ph-{% if l.upkeep %}{{ l.upkeep.icon }}{% else %}arrow-counter-clockwise{% endif %}" aria-hidden="true"></i> {{ l.text }}{% if l.about %}: “{{ l.about|truncatechars:40 }}”{% endif %} <span>{{ l.at|time:"H:i" }}</span></p>
   {% elif l.mine %}
-  <div class="ch-row is-mine">
+  <div class="ch-row is-mine" data-who="you">
     <span class="ch-when">{{ l.at|time:"H:i" }}</span>
     <div class="ch-b ch-you">{% if l.about and l.kind == "answer" %}<span class="ch-about">“{{ l.about|truncatechars:60 }}”</span>{% endif %}<a href="{{ l.entry.get_absolute_url }}">{{ l.text }}</a></div>
   </div>
   {% else %}
-  <div class="ch-row is-{{ l.kind }}">
-    <div class="ch-b ch-brigit lcd">
+  <div class="ch-row is-{{ l.kind }}" data-who="brigit">
+    <div class="ch-b ch-brigit{% if not request.GET.chat %} lcd{% endif %}">
       {% if l.about %}<span class="ch-about">“{{ l.about|truncatechars:60 }}”</span>{% endif %}
       {% if l.kind == "busy" %}<span class="ch-dots" aria-label="brigit is working"><i></i><i></i><i></i></span>
       {% else %}<p class="ch-text">{{ l.text|linebreaksbr }}</p>{% endif %}

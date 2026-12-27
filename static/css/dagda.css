@@ -3103,3 +3103,43 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .ch-pull { top: -24px; z-index: 22; }
 .ch-drawer .ch-list { max-width: 980px; margin: 0 auto; }
 .ch-row.is-busy .ch-when { display: none; }
+/* MOCK: the drawer as one screen. 1 transcript, 2 two sides, 3 one terminal with the log bar in it */
+.has-chat .ch-tube { padding: 6px 12px; margin-bottom: 12px; }
+.logdock .has-chat .ch-tube .ch-scroll { margin: 0; scrollbar-width: thin; scrollbar-color: var(--lcd-dim) transparent; }
+.has-chat .ch-drawer .ch-list { max-width: none; }
+.has-chat .ch-b { max-width: 100%; }
+.has-chat .ch-text { font-size: 1rem; }
+.has-chat .ch-you { background: none; border: 0; padding: 0; } .has-chat .ch-you a { color: #f4ecd6; }
+.has-chat .ch-day, .has-chat .ch-note { color: var(--lcd-dim); } .has-chat .ch-day::before, .has-chat .ch-day::after { border-color: var(--lcd-dim); }
+.has-chat .is-question .ch-text { color: #8fc0ff; }
+.has-chat .ch-when { color: var(--lcd-dim); font-family: var(--mono); font-size: .85rem; }
+.has-chat .ch-type textarea { color: var(--lcd-fg); }
+.ch-m1 .ch-row, .ch-m3 .ch-row { align-items: baseline; justify-content: flex-start; gap: 14px; }
+.ch-m1 .ch-when, .ch-m3 .ch-when { order: -1; width: 44px; }
+.ch-m1 .ch-b { flex: 1; }
+.ch-m1 .ch-you a::before { content: "> "; color: var(--accent); }
+.ch-m1 .ch-row.is-busy .ch-when, .ch-m3 .ch-row.is-busy .ch-when { display: block; visibility: hidden; }
+/* 2: yours on the right in inverse video, brigit's on the left */
+.ch-m2 .ch-drawer .ch-list { max-width: 1040px; }
+.ch-m2 .ch-b { max-width: min(76%, 640px); }
+.ch-m2 .ch-you { background: var(--lcd-fg); padding: 5px 12px; border-radius: 2px; box-shadow: 0 0 12px color-mix(in srgb, var(--lcd-fg) 45%, transparent); }
+.ch-m2 .ch-you a { color: #14170f; }
+.ch-m2 .ch-you .ch-about { color: #14170f; }
+.ch-m2 .ch-brigit { border-left: 2px solid var(--lcd-fg); padding: 2px 0 2px 12px; }
+.ch-m2 .is-question .ch-brigit { border-color: #8fc0ff; } .ch-m2 .is-busy .ch-brigit { border-color: transparent; }
+/* 3: names in dot matrix, and the log bar is the prompt at the bottom of the same tube */
+.ch-m3 .ch-list { gap: 16px; }
+.ch-m3 .ch-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 14px; align-items: baseline; }
+.ch-m3 .ch-row::before { content: attr(data-who); grid-column: 1; grid-row: 1; font-family: var(--mono); font-weight: 800; text-transform: uppercase; font-size: 1rem; color: var(--lcd-fg); letter-spacing: .04em; }
+.ch-m3 .ch-row.is-mine::before { color: #f4ecd6; } .ch-m3 .is-question::before { color: #8fc0ff; }
+.ch-m3 .ch-when { display: none; }
+.ch-m3 .ch-b { grid-column: 2; grid-row: 1; }
+.ch-m3 .ch-tube { margin-bottom: 0; border-bottom: 0 !important; border-radius: 6px 6px 0 0; }
+.ch-m3 .logbar textarea { border-top: 0 !important; border-radius: 0 0 6px 6px; box-shadow: none; padding-left: 34px; background-image: linear-gradient(var(--lcd-dim), var(--lcd-dim)), var(--crt-mask, none); background-size: calc(100% - 24px) 1px, 3px 3px; background-position: 12px 0, 0 0; background-repeat: no-repeat, repeat; }
+.ch-m3 .logbar::before { content: ">"; position: absolute; left: 18px; top: 13px; z-index: 2; color: var(--accent); font-weight: 800; }
+@media (max-width: 640px) {
+  .ch-m3 .ch-row { grid-template-columns: minmax(0, 1fr); } .ch-m3 .ch-row::before { font-size: .85rem; }
+  .ch-m3 .ch-b { grid-column: 1; grid-row: 2; }
+  .ch-m1 .ch-row { gap: 10px; } .has-chat .ch-tube { padding: 6px 8px; }
+  .ch-m2 .ch-b { max-width: 80%; } .ch-m2 .ch-when { font-size: .72rem; }
+}
