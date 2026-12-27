@@ -377,6 +377,36 @@ class CancelWatch:
         return reply
 
 
+class ReplyWatch:
+    """Wraps a client to say when brigit answered, with anything at all: a job can end
+    without asking it, so that alone doesn't mean it is back."""
+
+    def __init__(self, client: LLMClient, answered: Callable[[], None]) -> None:
+        self.client = client
+        self.answered = answered
+
+    @property
+    def last_response(self) -> dict[str, Any] | None:
+        return getattr(self.client, "last_response", None)  # the call log keeps it
+
+    def chat(self, messages, tools, *, thinking):
+        return self._heard(lambda: self.client.chat(messages, tools, thinking=thinking))
+
+    def structured(self, messages, schema, *, thinking):
+        return self._heard(lambda: self.client.structured(messages, schema, thinking=thinking))
+
+    def _heard(self, send: Callable[[], Any]) -> Any:
+        try:
+            reply = send()
+        except LLMUnavailable:
+            raise
+        except LLMError:  # it answered, with something unusable
+            self.answered()
+            raise
+        self.answered()
+        return reply
+
+
 def call(tool_name: str, /, **arguments: Any) -> ToolCall:
     """Test helper: a tool call with JSON-encoded arguments."""
     return ToolCall(

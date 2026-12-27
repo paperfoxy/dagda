@@ -371,18 +371,37 @@ def test_the_check_points_out_a_changed_weight_and_missing_tea(enqueue):
 
 def test_a_count_goes_to_the_food_it_belongs_to(enqueue):
     from agent.contract import ToolContext
-    from trackers.meals.tracker import _typed_counts
+    from trackers.meals.tracker import _typed_amounts
 
     def counts(text, *foods):
         entry = Entry(text=text)
         entry.save()
-        return _typed_counts(ToolContext(now=timezone.now(), entry=entry), list(foods))
+        found = _typed_amounts(ToolContext(now=timezone.now(), entry=entry), list(foods))
+        return {food: n if unit == "servings" else f"{n:g} g" for food, (unit, n) in found.items()}
 
     drum, thigh = "smoked pork belly rib", "smoked pork belly slice (boneless)"
     text = "3 smoked pork belly ribs, portion of boneless smoked pork belly slice"
     assert counts(text, thigh, drum) == {drum: 3}
     assert counts("lunch 1400 cheese scone", "cheese scone") == {}
     assert counts("2 sausages with some rice", "rice", "pork sausage") == {"pork sausage": 2}
+    # a time, a date, a length of time or energy is not how many there were
+    for text in (
+        "at 8 had a banana",
+        "7 pm banana",
+        "lunch 12:30 banana",
+        "half six banana",
+        "30 mins ago a banana",
+        "25 dec banana",
+        "105 kcal banana",
+    ):
+        assert counts(text, "banana") == {}, text
+    assert counts("at 8 had 2 bananas", "banana") == {"banana": 2}
+    assert counts("7 pm banana, 3 bananas later", "banana") == {"banana": 3}
+    # a weight is grams, not 300 of them
+    assert counts("300 g rice and 1.5 kg of chicken", "rice", "chicken") == {
+        "rice": "300 g",
+        "chicken": "1500 g",
+    }
 
 
 def test_nutrition_from_a_refused_call_is_kept_and_a_dated_dish_is_not_a_dish(enqueue):

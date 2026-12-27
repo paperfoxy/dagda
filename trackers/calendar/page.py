@@ -477,10 +477,7 @@ def context(request) -> dict:
     }
     month = request.GET.get("month", "")
     if month:
-        try:
-            first = date.fromisoformat(f"{month}-01")
-        except ValueError:
-            first = today.replace(day=1)
+        first = days.parse_day(f"{month}-01") or today.replace(day=1)
         ctx.update(
             view="month",
             month=_month(first, today),

@@ -120,6 +120,14 @@ def questions_changed() -> HttpResponse:
     return response
 
 
+def answer_refused(reason: str) -> HttpResponse:
+    """An answer given in place that can't be taken: dagda.js says why under it, where a
+    message would wait for the next whole page (and be used up by a poll before that)."""
+    response = HttpResponse(status=204)
+    response["HX-Trigger"] = json.dumps({"answer-refused": {"text": reason}})
+    return response
+
+
 def _back(request: HttpRequest, clarification: Clarification):
     if request.headers.get("HX-Request"):
         return questions_changed()
@@ -129,6 +137,17 @@ def _back(request: HttpRequest, clarification: Clarification):
     return redirect(clarification.job.entry)
 
 
+def _refused_in_place(request: HttpRequest, clarification: Clarification, exc: ValueError):
+    """The reply to an answer given in place that was refused. One already answered (in
+    another tab, say) is simply shown again as it stands now."""
+    if not request.headers.get("HX-Request"):
+        return None
+    clarification.refresh_from_db()
+    if clarification.status == Clarification.Status.OPEN:
+        return answer_refused(str(exc))
+    return questions_changed()
+
+
 @require_http_methods(["POST"])
 def answer_question(request: HttpRequest, pk: int) -> HttpResponse:
     clarification = get_object_or_404(Clarification, pk=pk)
@@ -136,6 +155,8 @@ def answer_question(request: HttpRequest, pk: int) -> HttpResponse:
     try:
         queue.answer(clarification, text)
     except ValueError as exc:
+        if refused := _refused_in_place(request, clarification, exc):
+            return refused
         messages.error(request, str(exc))
     else:
         if not request.headers.get("HX-Request"):
@@ -151,6 +172,8 @@ def dismiss_question(request: HttpRequest, pk: int) -> HttpResponse:
     try:
         queue.dismiss(clarification)
     except ValueError as exc:
+        if refused := _refused_in_place(request, clarification, exc):
+            return refused
         messages.error(request, str(exc))
     else:
         if not request.headers.get("HX-Request"):
@@ -292,11 +315,12 @@ def history(request: HttpRequest) -> HttpResponse:
         entries = sorted([*entries, *_upkeep()], key=_happened_at, reverse=True)
     page = Paginator(entries, 25).get_page(request.GET.get("page"))
     rows = []
+    saved = queue.saved_in([e for e in page.object_list if isinstance(e, Entry)])
     for entry in page.object_list:
         if isinstance(entry, Upkeep):
             rows.append({"upkeep": entry, "day": days.day_of(entry.started_at)})
             continue
-        records = queue.entry_records(entry)
+        records = queue.entry_records(entry, saved)
         n = sum(len(items) for _, items in records)
         rows.append(
             {

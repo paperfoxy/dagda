@@ -369,16 +369,46 @@ UNFINISHED = (Job.Status.QUEUED, Job.Status.BLOCKED, Job.Status.NEEDS_INPUT)
 BUSY = "Dagda is working on this entry right now. Try again when it has finished."
 
 
-def entry_records(entry: Entry):
-    """What the entry added, per tracker: [(tracker, [EntryRecord, ...]), ...]."""
+def saved_in(entries: list[Entry]) -> dict[int, set[str]]:
+    """Which apps hold something pointing at each entry, in one query per kind of record.
+    Give it to entry_records when showing many entries, so only those trackers are asked."""
+    from django.apps import apps
+
+    from journal.models import Revision
+
+    ids = [e.pk for e in entries]
+    found: dict[int, set[str]] = {pk: set() for pk in ids}
+    for model in apps.get_models():
+        if model._meta.app_label == "journal" and model is not Revision:
+            continue  # its jobs and questions are not records
+        for field in model._meta.concrete_fields:
+            if field.related_model is Entry:
+                rows = model._base_manager.filter(**{f"{field.name}__in": ids})
+                for pk in rows.order_by().values_list(field.attname, flat=True).distinct():
+                    found[pk].add(model._meta.app_label)
+    return found
+
+
+def _app_of(tracker) -> str | None:
+    from django.apps import apps
+
+    app = apps.get_containing_app_config(type(tracker).__module__)
+    return app.label if app else None
+
+
+def entry_records(entry: Entry, saved: dict[int, set[str]] | None = None):
+    """What the entry added, per tracker: [(tracker, [EntryRecord, ...]), ...]. `saved` is
+    saved_in() of the entries being shown."""
     from agent.contract import EntryRecord
     from agent.registry import registry
     from journal import revisions
 
-    changed = revisions.records(entry)
+    holds = None if saved is None else saved.get(entry.pk, set())
+    changed = revisions.records(entry) if holds is None or "journal" in holds else {}
     found = []
     for tracker in registry.all():
-        records = tracker.entry_records(entry)
+        asked = holds is None or (_app_of(tracker) or tracker.slug) in holds
+        records = tracker.entry_records(entry) if asked else []
         records += [EntryRecord(label) for label in changed.get(tracker.slug, [])]
         if records:
             found.append((tracker, records))

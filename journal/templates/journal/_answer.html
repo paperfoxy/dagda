@@ -1,7 +1,8 @@
 {% comment %}
 The answer to an open question `q`, or to a rule brigit suggests (`rule`): its choices, a line
 to type on, and Skip. The same in the chat and on the entry page. Nothing is swapped in:
-the answer's questions-changed event makes dagda.js fetch both again.
+the answer's questions-changed event makes dagda.js fetch both again, and answer-refused has
+it say why under the form.
 {% endcomment %}
 {% if rule %}{% url 'rule_decide' rule.pk as to %}{% else %}{% url 'answer_question' q.pk as to %}{% endif %}
 <form method="post" action="{{ to }}" class="ch-answer" data-answer hx-post="{{ to }}" hx-swap="none" hx-disabled-elt="find button">
@@ -13,6 +14,7 @@ the answer's questions-changed event makes dagda.js fetch both again.
   {% else %}
   {% for choice in q.choices %}<button type="submit" name="answer" value="{{ choice }}" class="key fl-key qc-choice">{{ choice }}</button>{% endfor %}
   <span class="qc-type"><textarea name="text" rows="1" autocomplete="off" aria-label="Answer" placeholder="{% if q.choices %}or type an answer{% else %}your answer{% endif %}" data-grow></textarea><button type="submit" class="qc-send" aria-label="Send answer"><i class="ph ph-pen-nib" aria-hidden="true"></i></button></span>
-  {% url 'dismiss_question' q.pk as skip %}<button type="submit" class="ch-skip" formaction="{{ skip }}" hx-post="{{ skip }}">{% if q.job.kind == "analyse" %}Skip, log nothing{% else %}Skip, keep what's recorded{% endif %}</button>
+  {% url 'dismiss_question' q.pk as skip %}<button type="submit" class="ch-skip" formaction="{{ skip }}" hx-post="{{ skip }}" hx-disabled-elt="this">{% if q.job.kind == "analyse" %}Skip, log nothing{% else %}Skip, keep what's recorded{% endif %}</button>
   {% endif %}
+  <p class="ch-refused" role="alert" hidden></p>
 </form>

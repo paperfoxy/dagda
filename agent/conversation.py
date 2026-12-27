@@ -421,7 +421,8 @@ def _suggest(conv: Conversation, lines: str) -> int:
     """Put the rules suggested while condensing in the chat. Returns how many got there."""
     made = 0
     for line in lines.splitlines():
-        rule, bar, why = line.strip(" \t-*•").partition("|")
+        # brigit may start every line with SUGGEST:, not only the first
+        rule, bar, why = _SUGGEST.sub("", line.strip(" \t-*•")).partition("|")
         numbers = [int(n) for n in _FROM.findall(line) if n in conv.told]
         rule, why = (" ".join(_FROM.sub("", part).split()) for part in (rule, why))
         if not (bar and rule and why) or max(len(rule), len(why)) > rules.MAX_LENGTH:

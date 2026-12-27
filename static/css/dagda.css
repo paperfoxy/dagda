@@ -1066,7 +1066,7 @@ button.roundkey { margin: 0; padding: 0; font: inherit; font-size: 1.2rem; lette
 .hx-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .hx-filters .fl-key { justify-content: flex-start; }
 .hx-filters .fl-key b { margin-left: auto; }
-.hx-text { color: var(--text); text-decoration: none; font-weight: 700; line-height: 1.35; }
+.hx-text { color: var(--text); text-decoration: none; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .hx-chips { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .hx-chip { display: inline-flex; align-items: baseline; gap: 6px; font-size: .8rem; color: var(--muted); text-decoration: none; padding: 3px 8px; border-radius: 4px;
   background: color-mix(in srgb, var(--text) 6%, transparent); }
@@ -2449,7 +2449,7 @@ a.cld-note { display: block; padding: 5px 10px 6px; font-size: .95rem; white-spa
   background: linear-gradient(90deg, hsl(0 100% 62%), hsl(60 100% 62%), hsl(120 100% 62%), hsl(180 100% 62%), hsl(240 100% 62%), hsl(300 100% 62%), hsl(359 100% 62%)); }
 .cc-hue input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 22px; border-radius: 4px; background: var(--kc); border: 2px solid #111; box-shadow: 0 0 6px var(--kc); }
 .cc-hue input[type=range]::-moz-range-thumb { width: 16px; height: 20px; border-radius: 4px; background: var(--kc); border: 2px solid #111; box-shadow: 0 0 6px var(--kc); }
-.cc-gym { cursor: pointer; white-space: nowrap; }
+.cc-gym { position: relative; cursor: pointer; white-space: nowrap; }
 .cc-gym input { position: absolute; opacity: 0; pointer-events: none; }
 .cc-gym.is-down { color: var(--k-gym); }
 @media (max-width: 640px) {
@@ -3011,6 +3011,7 @@ body.chat-open .ch-drawer { height: var(--chat-h); visibility: visible; transiti
 .ch-answer { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
 .ch-answer .qc-type { flex: 1 1 100%; border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 35%, transparent); padding-top: 6px; }
 .ch-answer button, .ch-earlier { position: relative; z-index: 21; } /* keys sit on the glass, above the raster */
+.ch-refused { flex: 1 1 100%; margin: 0; font-size: .88rem; color: var(--accent); }
 .ch-earlier { align-self: center; }
 .ch-why { margin: 4px 0 0; font-size: .88rem; color: color-mix(in srgb, var(--lcd-fg) 75%, transparent); }
 .ch-skip { margin: 0; padding: 4px 0; border: 0; background: none; box-shadow: none; font: inherit; font-size: .8rem; letter-spacing: 0; text-transform: none; color: color-mix(in srgb, var(--lcd-fg) 65%, transparent); cursor: pointer; }
