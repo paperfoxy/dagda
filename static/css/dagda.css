@@ -3051,3 +3051,55 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .nt-declined ul { margin: 8px 0 0; padding-left: 1.2em; }
 .nt .fe-namebox textarea { width: 100%; border: 0; box-shadow: none; background: transparent; background-image: none; resize: none; padding: 4px 0; color: var(--lcd-fg); font-family: var(--mono); font-size: 1.05rem; line-height: 1.4; }
 .nt .fe-namebox textarea:focus { outline: none; }
+
+/* The chat (journal/_chat.html): yours on the right as printed labels, brigit's on the left
+   on a screen. */
+.ch-scroll { overflow-y: auto; overscroll-behavior: contain; }
+.ch-list { display: flex; flex-direction: column; gap: 10px; padding: 4px 6px; }
+.ch-day { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.ch-day::before, .ch-day::after { content: ""; flex: 1; border-top: 2px dashed color-mix(in srgb, var(--text) 22%, transparent); }
+.ch-row { display: flex; align-items: flex-end; gap: 8px; }
+.ch-row.is-mine { justify-content: flex-end; }
+.ch-b { max-width: min(78%, 620px); min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.ch-you { padding: 9px 14px; border-radius: 12px 12px 3px 12px; font-weight: 700; background: color-mix(in srgb, var(--accent) 16%, var(--card)); border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.ch-you a { color: var(--text); text-decoration: none; white-space: pre-line; }
+.ch-brigit.lcd { padding: 10px 14px; border-radius: 12px 12px 12px 3px; }
+.ch-text { margin: 0; font-family: var(--font, inherit); color: var(--lcd-fg); }
+.ch-about { display: block; font-size: .78rem; font-style: italic; opacity: .72; margin-bottom: 4px; padding-left: 8px; border-left: 2px solid currentColor; font-weight: 400; }
+.ch-when { flex: none; font-size: .7rem; color: var(--muted); padding-bottom: 4px; }
+.ch-recs { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 35%, transparent); display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
+.ch-recs a, .ch-recs span { color: var(--lcd-fg); text-decoration: none; display: inline-flex; gap: 7px; align-items: baseline; }
+.ch-recs .ph { color: var(--accent); }
+.ch-row.is-question .ch-brigit { border-color: var(--ask); }
+.ch-row.is-failed .ch-brigit { border-color: var(--error); }
+.ch-answer { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.ch-type { flex: 1 1 100%; border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 35%, transparent); padding-top: 6px; }
+.ch-note { margin: 4px 0; text-align: center; font-size: .78rem; color: var(--muted); }
+.ch-dots { display: inline-flex; gap: 6px; padding: 4px 2px; }
+.ch-dots i { width: 9px; height: 9px; background: var(--lcd-fg); box-shadow: 0 0 6px var(--lcd-fg); animation: ch-dot 1.2s steps(2) infinite; }
+.ch-dots i:nth-child(2) { animation-delay: .2s; } .ch-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes ch-dot { 50% { opacity: .2; } }
+/* a page of its own */
+.ch-page .ch-scroll { height: calc(100dvh - var(--topbar-h, 70px) - 40px - 150px); }
+.ch-sum { font-size: .85rem; line-height: 1.45; } .ch-sum p { margin: 0; white-space: pre-line; }
+/* C: one tube, everything on it as a transcript */
+.ch-tube { padding: 6px 10px; }
+.ch-vc .ch-brigit.lcd { background: none; border: 0; box-shadow: none; padding: 2px 0; max-width: 100%; }
+.ch-vc .ch-brigit.lcd::before { content: none; }
+.ch-vc .ch-row { align-items: baseline; justify-content: flex-start; gap: 14px; }
+.ch-vc .ch-row .ch-when { order: -1; width: 44px; color: var(--lcd-dim); font-family: var(--mono); font-size: .85rem; }
+.ch-vc .ch-b { max-width: calc(100% - 60px); }
+.ch-vc .ch-you { background: none; border: 0; padding: 0; } .ch-vc .ch-you a { color: #f4ecd6; }
+.ch-vc .ch-you a::before { content: "> "; color: var(--accent); }
+.ch-vc .ch-day, .ch-vc .ch-note { color: var(--lcd-dim); } .ch-vc .ch-day::before, .ch-vc .ch-day::after { border-color: var(--lcd-dim); }
+.ch-vc .ch-row.is-question .ch-text { color: #8fc0ff; }
+/* B: above the log bar, in its drawer */
+.logdock .has-chat .ch-scroll { height: min(62dvh, 640px); margin-bottom: 12px; }
+.ch-pull { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); }
+@media (max-width: 640px) { .ch-b { max-width: 84%; } .ch-when { font-size: .64rem; } }
+.ch-answer > button, .ch-type .qc-send { position: relative; z-index: 21; }
+.logdock .has-chat { padding-top: 34px; }
+.logdock .has-chat::before { content: none; }
+.ch-pull { top: -24px; z-index: 22; }
+.ch-drawer .ch-list { max-width: 980px; margin: 0 auto; }
+.ch-row.is-busy .ch-when { display: none; }

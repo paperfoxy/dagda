@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Chat · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
+{% block content %}
+<div class="split-layout ch-page ch-v{{ v }}">
+  <div class="split-main">
+    <section class="card ch-card">{% if v == "c" %}<div class="lcd ch-tube">{% endif %}<div class="ch-scroll" data-ch-scroll>{% include "journal/_chat.html" %}</div>{% if v == "c" %}</div>{% endif %}</section>
+  </div>
+  <aside class="split-side">
+    <section class="card sidepanel"><h2>So far</h2><div class="lcd nt-memory ch-sum"><p>{{ memory }}</p></div></section>
+    <section class="card sidepanel"><h2>Waiting for you</h2><div class="lcd qp-count"><b>{{ open_questions }}</b><span>questions</span><i class="qp-lamp is-warn"></i></div></section>
+  </aside>
+</div>
+<script>document.querySelectorAll("[data-ch-scroll]").forEach(s=>s.scrollTop=s.scrollHeight)</script>
+{% endblock %}

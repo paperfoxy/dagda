@@ -18,7 +18,7 @@ from agent.runner import ASK_USER
 from dagda import days
 from dagda.context_processors import ALERTS_SHOWN, back_from
 from dagda.security import safe_next
-from journal import export, queue
+from journal import chat, export, queue
 from journal.bell import entries_tab, questions
 from journal.forms import EntryForm
 from journal.models import (
@@ -480,3 +480,15 @@ def alerts_read(request: HttpRequest) -> HttpResponse:
     """Opening the bell's Alerts tab marks every alert read."""
     Alert.objects.filter(read=False).update(read=True)
     return HttpResponse(status=204)
+
+
+@require_GET
+def chat_page(request: HttpRequest) -> HttpResponse:
+    from journal.models import Memory
+
+    known = Memory.objects.order_by("-pk").first()
+    return render(
+        request,
+        "journal/chat.html",
+        {"v": request.GET.get("v", "a"), "memory": known.text if known else "", **chat.context()},
+    )
