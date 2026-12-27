@@ -480,16 +480,16 @@ def test_brigit_condensing_and_reading_can_always_be_seen(page, enqueue, monkeyp
     def look():
         bell = page("/bell/").json()
         assert bell["running"] and bell["busy"]
-        seen.append((page().content.decode(), bell["entries_html"], bell["entries"]))
+        seen.append((page().content.decode(), page("/chat/").content.decode(), bell["entries"]))
 
     assert not page("/bell/").json()["running"]
     replies = ["SUMMARY: Drinks water (#1)", "Ready."]
     assert conversation.idle(Watched(replies, monkeypatch, look, minutes=5), later(30))
     assert all("brigit is condensing your conversation" in text for text in seen[0][:2])
     assert all("brigit is priming" in text for text in seen[1][:2])
-    assert seen[0][2] != seen[1][2]  # so the open drawer swaps it in
+    assert seen[0][2] != seen[1][2]  # so the open chat fetches it
     bell = page("/bell/").json()
-    assert not bell["running"] and "brigit is" not in bell["entries_html"]
+    assert not bell["running"] and "brigit is" not in page("/chat/").content.decode()
     after = page().content.decode()
     assert "brigit condensed your conversation" in after and "It summed it up." in after
     assert (

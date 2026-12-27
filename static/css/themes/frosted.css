@@ -86,3 +86,4 @@ button { white-space: nowrap; }
 /* Phone dock: frosted like the top bar. */
 @media (max-width: 640px) { .dock { background: rgba(20,12,45,.7); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
   .dock-app { color: rgba(255,255,255,.55); } .dock-app[aria-current="page"] { color: #fff; filter: drop-shadow(0 0 6px var(--accent)); } }
+:root { --ask-ink: #1a1205; } /* the Chat key's count, on yellow */

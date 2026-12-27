@@ -453,7 +453,7 @@ class Rule(models.Model):
 
     @property
     def card(self) -> int:
-        """Its number in the bell, below zero so that no question has the same one."""
+        """Its number among the open questions, below zero so that no question has the same one."""
         return -self.pk
 
     def decide(self, yes: bool) -> None:
@@ -577,7 +577,7 @@ def body_weight_kg(user=None) -> float | None:
 
 
 class Alert(models.Model):
-    """A line in the bell drawer's Alerts tab: a confirmation from the site ("Meal saved."),
+    """A line in the bell's drawer: a confirmation from the site ("Meal saved."),
     or something the worker wants you to know (a task that failed)."""
 
     class Level(models.TextChoices):
@@ -625,5 +625,5 @@ class Alert(models.Model):
 
     @classmethod
     def bell(cls):
-        """The alerts the bell drawer's Alerts tab lists and counts."""
+        """The alerts the bell's drawer lists and counts."""
         return cls.objects.filter(in_bell=True)

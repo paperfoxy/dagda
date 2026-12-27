@@ -244,7 +244,7 @@ def test_nothing_logged_reminder(ntfy, db):
 
 
 def test_question_push_stays_out_of_the_alerts_tab(ntfy, enqueue, logged_in):
-    """Ben: a question showed twice in the bell, as a question and as an alert."""
+    """Ben: a question showed twice, as a question and as an alert."""
     _question(enqueue)
     service.tick(timezone.now())
     assert ntfy.call_count == 1

@@ -100,7 +100,7 @@ def fail(job: Job, error: str, now=None) -> None:
         job.finished_at = now
         job.save(update_fields=FINISH_FIELDS)
         _skip_dependents(job, now)
-        # Ben: a failed task also lands in the bell drawer's Alerts tab; nothing else changes.
+        # Ben: a failed task also lands in the bell's drawer; nothing else changes.
         # Phase 5: it is the "A task failed" alert type, so it can also go to ntfy.
         from agent.contract import AlertEvent
         from alerts.service import notify

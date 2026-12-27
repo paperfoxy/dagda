@@ -218,7 +218,12 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "dagda_cache",
-    }
+    },
+    # Each process's own, for what is only kept to save working it out again (journal.chat).
+    "memory": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "OPTIONS": {"MAX_ENTRIES": 1000},
+    },
 }
 
 # --- Logging ----------------------------------------------------------------

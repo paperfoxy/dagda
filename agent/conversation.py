@@ -418,7 +418,7 @@ def _split_off_rules(reply: str) -> tuple[str, str]:
 
 
 def _suggest(conv: Conversation, lines: str) -> int:
-    """Put the rules suggested while condensing in the bell. Returns how many got there."""
+    """Put the rules suggested while condensing in the chat. Returns how many got there."""
     made = 0
     for line in lines.splitlines():
         rule, bar, why = line.strip(" \t-*•").partition("|")

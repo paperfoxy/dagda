@@ -47,15 +47,17 @@ def decide(web, rule, **data):
     return web.post(f"/brigit/rules/{rule.pk}/decide/", data, headers={"HX-Request": "true"})
 
 
-def test_a_suggestion_waits_in_the_bell_without_holding_the_log_up(enqueue, web):
+def test_a_suggestion_waits_in_the_chat_without_holding_the_log_up(enqueue, web):
     entry, client = suggested(enqueue)
     rule = Rule.objects.get()
     assert entry.status == "done" and Drink.objects.count() == 1
     assert (rule.state, rule.entry) == ("suggested", entry)
     assert "suggest_rule" in tool_names(client.calls[0])
     state = web.get("/bell/").json()
-    assert state["questions"] == [-rule.pk] and TIMES in state["questions_html"]
-    assert SUGGEST["why"] in state["questions_html"]
+    assert state["questions"] == [-rule.pk]
+    said = web.get("/chat/").content.decode()
+    assert TIMES in said and SUGGEST["why"] in said
+    assert f'hx-post="/brigit/rules/{rule.pk}/decide/"' in said and "1 waiting" in said
     _, client = water(enqueue)
     assert "rules" not in last(client, 0)  # it counts for nothing yet
 
@@ -63,7 +65,9 @@ def test_a_suggestion_waits_in_the_bell_without_holding_the_log_up(enqueue, web)
 def test_yes_makes_it_a_rule_brigit_is_told_once(enqueue, web):
     suggested(enqueue)
     page = decide(web, Rule.objects.get(), answer="yes", text="ignored")
-    assert "Nothing needs you" in page.content.decode()
+    assert page.status_code == 204
+    said = web.get("/chat/").content.decode()
+    assert '<p class="ch-text">Yes, do that</p>' in said and "waiting" not in said
     assert json.loads(page["HX-Trigger"])["questions-changed"] == {"count": 0}
     before = Conversation.objects.get()
     _, client = water(enqueue)

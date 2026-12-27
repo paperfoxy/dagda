@@ -479,62 +479,53 @@ document.addEventListener("change", (e) => {
   if (drop && e.target.files?.length) drop.querySelector("[data-drop-name]").textContent = e.target.files[0].name;
 });
 
-/* Questions panel from the bell (journal/_qpanel.html). */
+/* The bell and its drawer of alerts (journal/_qpanel.html), and the poll that keeps every page
+   current. Questions are answered in the chat; the bell only counts them. */
 (() => {
-  const panel = () => document.getElementById("qpanel");
+  const panel = () => document.getElementById("qpanel"), count = () => document.querySelector("[data-q-count]");
   const csrf = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] || document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+  let asked = null; // the questions that wait, by id; null until the page's own list is read
+  const ids = () => (asked ??= (count()?.dataset.questions || "").split(",").filter(Boolean).map(Number));
   // The processing screen left of the wordmark: cubes run while brigit is on a job.
   const setProc = (on) => document.querySelectorAll("[data-proc]").forEach((b) => b.classList.toggle("is-busy", on));
-  const setBell = () => {
-    const c = document.querySelector("[data-q-count]"); if (!c) return;
-    const q = parseInt(document.querySelector("[data-q-n]")?.textContent) || 0, a = parseInt(c.dataset.alerts) || 0;
-    c.textContent = q + a; c.hidden = !(q + a);
-    document.querySelectorAll("[data-q-open]:not([data-proc])").forEach((b) => b.classList.toggle("has-alert", !!(q + a)));
+  // The bell's number (questions and alerts), and the questions on the Chat key and in the drawer.
+  const setCounts = (q) => {
+    const c = count(); if (!c) return;
+    const all = q + (parseInt(c.dataset.alerts) || 0);
+    c.textContent = all; c.hidden = !all;
+    document.querySelectorAll(".bell-key").forEach((b) => b.classList.toggle("has-alert", !!all));
+    document.querySelectorAll("[data-chat-n]").forEach((n) => { n.textContent = q; n.hidden = !q; });
+    document.querySelectorAll("[data-q-words]").forEach((w) => { w.textContent = `${q} question${q === 1 ? " waits" : "s wait"} in the chat`; w.parentElement.hidden = !q; });
   };
   const markRead = (p) => {
-    const c = document.querySelector("[data-q-count]");
+    const c = count();
     if (!c || !(parseInt(c.dataset.alerts) || 0)) return;
     fetch(p.dataset.readUrl, { method: "POST", headers: { "X-CSRFToken": csrf() } });
-    c.dataset.alerts = 0; document.querySelector("[data-a-n]")?.remove(); document.querySelectorAll(".bell-key.has-error").forEach((b) => b.classList.remove("has-error")); setBell();
+    c.dataset.alerts = 0; document.querySelectorAll(".bell-key.has-error").forEach((b) => b.classList.remove("has-error")); setCounts(ids().length);
     setTimeout(() => p.querySelectorAll(".qa.is-new").forEach((r) => r.classList.remove("is-new")), 1200);
   };
+  const shut = (p) => { p.classList.remove("is-in"); p.classList.add("is-out"); setTimeout(() => { p.close(); p.classList.remove("is-out"); }, 180); };
   document.addEventListener("click", (e) => {
     const p = panel(); if (!p) return;
-    const opener = e.target.closest("[data-q-open]");
-    if (opener) {
-      if (opener.dataset.qFocus) p.dataset.tab = "questions";
-      if ("proc" in opener.dataset) p.dataset.tab = "entries";
-      p.showModal(); p.classList.add("is-in");
-      if (p.dataset.tab === "alerts") markRead(p);
-      // From an entry page's question: that question's card, lit up, cursor in its answer line.
-      const card = opener.dataset.qFocus && document.getElementById(opener.dataset.qFocus);
-      if (card) {
-        p.querySelectorAll(".qc.is-focus").forEach((c) => c.classList.remove("is-focus"));
-        card.classList.add("is-focus"); card.scrollIntoView({ block: "start" });
-        setTimeout(() => card.querySelector(".qc-type textarea")?.focus({ preventScroll: true }), 350);
-      }
-      return;
-    }
-    const tab = e.target.closest("[data-q-tab]");
-    if (tab) { p.dataset.tab = tab.dataset.qTab; if (tab.dataset.qTab === "alerts") markRead(p); return; }
-    if (e.target.closest("[data-q-close]") || e.target === p) { p.classList.remove("is-in"); p.classList.add("is-out"); setTimeout(() => { p.close(); p.classList.remove("is-out"); }, 180); }
+    if (e.target.closest("[data-q-open]")) { p.showModal(); p.classList.add("is-in"); markRead(p); return; }
+    if (e.target === p || (p.open && e.target.closest("[data-chat-waiting]"))) shut(p);
   });
-  document.addEventListener("keydown", (e) => { const p = panel(); if (e.key === "Escape" && p?.open) { e.preventDefault(); p.classList.remove("is-in"); p.classList.add("is-out"); setTimeout(() => { p.close(); p.classList.remove("is-out"); }, 180); } });
-  // The answered card folds away while the request runs; the list swaps in after.
-  document.addEventListener("htmx:beforeRequest", (e) => {
-    const id = e.target.closest?.("[data-q-card]")?.dataset.qCard;
-    if (id) document.getElementById(id)?.classList.add("is-leaving");
-  });
+  document.addEventListener("keydown", (e) => { const p = panel(); if (e.key === "Escape" && p?.open) { e.preventDefault(); shut(p); } });
   document.addEventListener("questions-changed", (e) => {
-    const n = document.querySelector("[data-q-n]"); if (n) n.textContent = e.detail?.count ?? 0;
-    setBell();
+    setCounts(e.detail?.count ?? 0);
     // On an entry page, show the answer there too (and the work it restarts).
     const live = document.getElementById("entry-live");
     if (live && window.htmx) htmx.ajax("GET", location.pathname.replace(/\/?$/, "/live/"), { target: "#entry-live", swap: "outerHTML" });
   });
-  // Keep the bell and both lists current without a reload: a question brigit asks, or an
-  // alert, turns up within a few seconds. A list is only swapped when it changed, and the
-  // questions list never while an answer is being typed into it.
+  // An answer half typed on the entry page survives its refreshes.
+  let drafts = [];
+  document.addEventListener("htmx:beforeSwap", (e) => {
+    if (e.target.id === "entry-live") drafts = [...e.target.querySelectorAll("[data-answer] textarea")].filter((t) => t.value).map((t) => [t.form.getAttribute("action"), t.value]);
+  });
+  document.addEventListener("htmx:afterSettle", () => {
+    drafts.forEach(([to, text]) => { const t = document.querySelector(`#entry-live [data-answer][action="${to}"] textarea`); if (t && !t.value) { t.value = text; t.dispatchEvent(new Event("input", { bubbles: true })); } });
+    drafts = [];
+  });
   const swap = (id, html) => {
     const old = document.getElementById(id); if (!old) return;
     const t = document.createElement("template"); t.innerHTML = html.trim();
@@ -542,41 +533,31 @@ document.addEventListener("change", (e) => {
     old.replaceWith(fresh); if (window.htmx) htmx.process(fresh);
   };
   const poll = async () => {
-    const p = panel(), c = document.querySelector("[data-q-count]");
+    const p = panel(), c = count();
     if (!p || !c || document.hidden || !p.dataset.bellUrl) return;
+    const before = ids();
     let s; try { const r = await fetch(p.dataset.bellUrl, { headers: { Accept: "application/json" } }); if (!r.ok) return; s = await r.json(); } catch { return; }
-    const shown = [...document.querySelectorAll("#qp-list .qc")].map((q) => +q.id.slice(3));
-    const typing = document.activeElement?.closest?.("#qp-list") && document.activeElement.value;
-    if (shown.join() !== s.questions.join() && !typing && !document.querySelector("#qp-list .is-leaving")) {
-      swap("qp-list", s.questions_html);
-      const n = document.querySelector("[data-q-n]"); if (n) n.textContent = s.questions.length;
-      if (s.questions.some((id) => !shown.includes(id))) document.querySelectorAll(".bell-key").forEach((b) => { b.classList.remove("is-ping"); void b.offsetWidth; b.classList.add("is-ping"); });
-    }
-    const before = parseInt(c.dataset.alerts) || 0;
-    if (s.alerts !== before) {
+    if (s.questions.some((id) => !before.includes(id))) document.querySelectorAll(".bell-key").forEach((b) => { b.classList.remove("is-ping"); void b.offsetWidth; b.classList.add("is-ping"); });
+    asked = s.questions;
+    if (s.alerts !== (parseInt(c.dataset.alerts) || 0)) {
       swap("qa-list", s.alerts_html);
       c.dataset.alerts = s.alerts;
-      const tab = document.querySelector('[data-q-tab="alerts"]');
-      let an = document.querySelector("[data-a-n]");
-      if (s.alerts && !an && tab) { an = document.createElement("span"); an.className = "qp-n is-new"; an.dataset.aN = ""; tab.append(" ", an); }
-      if (an) { if (s.alerts) an.textContent = s.alerts; else an.remove(); }
       document.querySelectorAll(".bell-key").forEach((b) => b.classList.toggle("has-error", !!s.error));
-      if (p.open && p.dataset.tab === "alerts") markRead(p);
+      if (p.open) markRead(p);
     }
-    // Entries tab: swapped when an entry joins, moves on or finishes. The dashboard's
-    // cards follow, since a finished entry has usually changed one of them.
-    const ql = document.getElementById("qe-list");
-    if (ql && s.entries !== ql.dataset.sig) {
-      swap("qe-list", s.entries_html);
+    // The dashboard's cards follow the work, since a finished entry has usually changed one.
+    if (s.entries !== p.dataset.sig) {
+      p.dataset.sig = s.entries;
       const live = document.getElementById("dashboard-live");
       if (live && window.htmx && !live.querySelector(":focus")) htmx.ajax("GET", live.dataset.liveUrl, { target: "#dashboard-live", swap: "outerHTML" });
     }
     busy = !!s.busy;
     setProc(!!s.running);
-    setBell();
+    setCounts(asked.length);
+    document.dispatchEvent(new CustomEvent("dagda:polled", { detail: `${s.entries}|${s.questions}` }));
   };
-  // Every 8 s; every 3 s while brigit has something in hand, so the Entries tab keeps up.
-  let busy = !!document.querySelector("#qe-list .qp-lamp.is-busy"), last = 0;
+  // Every 8 s; every 3 s while brigit has something in hand, so the chat keeps up.
+  let busy = "busy" in (panel()?.dataset || {}), last = 0;
   setInterval(() => { const now = Date.now(); if (now - last >= (busy ? 3000 : 8000) - 100) { last = now; poll(); } }, 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
   document.addEventListener("dagda:logged", () => { busy = true; setTimeout(poll, 600); });
@@ -1072,23 +1053,110 @@ document.addEventListener("click", (e) => {
   });
 })();
 
-// The log bar drawer on every page but the dashboard. Anything marked
-// [data-logdock-toggle] (the bottom tab, the phone dock's log key) opens it; tapping
-// outside or Escape closes it; after a send it flashes and tucks itself away.
+// The log bar drawer on every page. Anything marked [data-logdock-toggle] (the bottom tab,
+// the phone dock's log key) opens it; tapping outside or Escape closes it; after a send it
+// flashes and tucks itself away, unless the chat is up: brigit's reply will show there.
+// The Chat key slides the conversation up above it (Ben, 27 Dec). On desktop the log bar is
+// always there, so the key opens and shuts everything; on Fold and phone the drawer comes up
+// with the chat unless it was last put away. Scrolling up brings in earlier messages, and the
+// waiting key steps through the open questions, newest first.
 (() => {
-  const set = (open) => {
-    if (!document.querySelector(".logdock")) return;
-    document.body.classList.toggle("log-open", open);
-    document.querySelectorAll(".logdock-tab").forEach((b) => b.setAttribute("aria-expanded", String(open)));
-    const box = document.querySelector(".logdock textarea");
-    if (open && box) setTimeout(() => box.focus({ preventScroll: true }), 150);
+  const STORE = "dagda.chat", desktop = matchMedia("(min-width: 1200px)");
+  const drawer = () => document.getElementById("chat"), up = () => document.body.classList.contains("chat-open");
+  const scroller = () => drawer().firstElementChild;
+  let seen = null, now = null, shown = 0, turn = 0, latest, toEnd = false, tuck; // seen: the state the chat on screen was fetched in
+  const load = (how) => (latest = fetchIn(how));
+  const fetchIn = async ({ n, bottom } = {}) => {
+    const d = drawer(); if (!d || !up()) return;
+    if (n) shown = Math.max(shown, n);
+    if (bottom) toEnd = true;
+    const state = now, box = scroller(), mine = ++turn;
+    let html; try { const r = await fetch(`${d.dataset.chatUrl}${shown ? `?n=${shown}` : ""}`); if (!r.ok || r.redirected) return; html = await r.text(); } catch { return; }
+    if (mine !== turn) return latest; // a later one is on its way
+    // Not swapped under the cursor while an answer is being typed: the next poll tries again.
+    if (box.contains(document.activeElement) && document.activeElement.value?.trim() && document.activeElement.matches("textarea")) return;
+    const t = document.createElement("template"); t.innerHTML = html.trim();
+    const fresh = t.content.firstElementChild; if (fresh?.id !== "ch-list") return;
+    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60, top = box.getBoundingClientRect().top;
+    // The line you were reading stays where it is, whatever came in above it.
+    const reading = [...box.querySelectorAll("[data-line]")].filter((l) => l.getBoundingClientRect().bottom > top).map((l) => [l.dataset.line, l.getBoundingClientRect().top]);
+    // An answer left half typed moves to its question's new line.
+    box.querySelectorAll("[data-answer] textarea").forEach((old) => {
+      const same = old.value && fresh.querySelector(`[data-answer][action="${old.form.getAttribute("action")}"] textarea`);
+      if (same) same.value = old.value;
+    });
+    const lit = box.querySelector(".is-lit")?.dataset.line;
+    box.firstElementChild.replaceWith(fresh);
+    if (window.htmx) htmx.process(fresh);
+    fresh.querySelectorAll("textarea").forEach(grow);
+    const line = (key) => fresh.querySelector(`[data-line="${key}"]`);
+    if (lit) line(lit)?.classList.add("is-lit");
+    seen = state;
+    if (toEnd || atEnd) { box.scrollTop = box.scrollHeight; toEnd = false; return; }
+    const kept = reading.find(([key]) => line(key));
+    if (kept) box.scrollTop += line(kept[0]).getBoundingClientRect().top - kept[1];
   };
-  document.addEventListener("click", (e) => {
+  const earlier = () => {
+    const key = drawer()?.querySelector("[data-chat-earlier]"); if (!key || key.disabled) return;
+    key.disabled = true; load({ n: +key.dataset.chatEarlier }).then(() => { key.disabled = false; });
+  };
+  // The next open question up from the last one shown, further back than the chat goes so far
+  // if need be. One too old to fetch opens on its own page.
+  const next = async (fromStart) => {
+    const box = scroller(), key = box.querySelector("[data-chat-waiting]"); if (!key) return;
+    const open = () => [...box.querySelectorAll("[data-open]")].reverse();
+    let all = open(), i = fromStart ? 0 : all.findIndex((l) => l.classList.contains("is-lit")) + 1;
+    if (!all[i] && +key.dataset.reach > +box.firstElementChild.dataset.shown) { await load({ n: +key.dataset.reach }); all = open(); }
+    if (!all[i] && key.dataset.far) { location.href = key.dataset.far; return; }
+    const line = all[i] || all[0]; if (!line) return;
+    all.forEach((l) => l.classList.toggle("is-lit", l === line));
+    box.scrollTo({ top: box.scrollTop + line.getBoundingClientRect().top - box.getBoundingClientRect().top - 56 });
+  };
+  const chat = (open) => {
+    const d = drawer(); if (!d) return null;
+    document.body.classList.toggle("chat-open", open);
+    document.querySelectorAll("[data-chat-toggle]").forEach((k) => k.setAttribute("aria-expanded", String(open)));
+    // The two become one screen; on the way down it stays one until the chat is gone.
+    const screen = document.querySelector("[data-chat-screen]");
+    clearTimeout(tuck);
+    if (!open) { tuck = setTimeout(() => screen.classList.remove("lcd"), 320); return null; }
+    screen.classList.add("lcd");
+    // It opens on the latest again, unless an answer further back is half typed.
+    if (![...d.querySelectorAll("[data-answer] textarea")].some((t) => t.value)) shown = 0;
+    return load({ bottom: true });
+  };
+  const remembered = () => { try { return localStorage.getItem(STORE) !== "away"; } catch { return true; } };
+  const set = (open, { show, focus = true } = {}) => {
+    if (!document.querySelector(".logdock")) return null;
+    document.body.classList.toggle("log-open", open);
+    const loaded = chat(open && (show || desktop.matches || remembered()));
+    document.querySelectorAll(".logdock-tab").forEach((b) => b.setAttribute("aria-expanded", String(open)));
+    const box = document.querySelector(".logbar textarea");
+    if (open && focus && box) setTimeout(() => box.focus({ preventScroll: true }), 150);
+    return loaded;
+  };
+  document.addEventListener("click", async (e) => {
     if (e.target.closest("[data-logdock-toggle]")) set(!document.body.classList.contains("log-open"));
+    if (e.target.closest("[data-chat-earlier]")) earlier();
+    if (e.target.closest("[data-chat-show]")) set(!up(), { show: true, focus: false }); // the header's processing screen
+    if (e.target.closest("[data-chat-waiting]")) {
+      const opened = !up();
+      if (opened) await set(true, { show: true, focus: false });
+      next(opened);
+    }
+    if (!e.target.closest("[data-chat-toggle]")) return;
+    if (desktop.matches) { set(!up()); return; }
+    try { localStorage.setItem(STORE, up() ? "away" : "up"); } catch { /* not remembered */ }
+    chat(!up());
   });
+  // Scroll events don't bubble, so this listens on the way down.
+  document.addEventListener("scroll", (e) => { if (e.target === drawer()?.firstElementChild && e.target.scrollTop < 400 && up()) earlier(); }, { capture: true, passive: true });
+  document.addEventListener("dagda:polled", (e) => { now = e.detail; if (up() && now !== seen) load(); });
+  document.addEventListener("questions-changed", () => load());
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("log-open")) set(false); });
   document.addEventListener("dagda:logged", (e) => {
-    if (e.target.closest && e.target.closest(".logdock")) setTimeout(() => set(false), 650);
+    if (!e.target.closest?.(".logdock")) return;
+    if (up()) load({ bottom: true }); else setTimeout(() => { if (!up()) set(false); }, 650);
   });
 })();
 

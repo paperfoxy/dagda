@@ -328,9 +328,6 @@ svg.ring, svg.reel { overflow: visible; }
 /* The phone agenda's date keys are buttons with all: unset, which knocks out the position the
    raster needs, so it spread over the whole screen (Ben, 8 Dec). Hold it to the key. */
 .cal-row button.cal-rdate { position: relative; }
-/* The answer key on a question card sits in its answer screen's bezel, a real key on top of
-   the glass, so it stays above the raster like every other key (Ben, 11 Dec). */
-.qc-line .qc-send { position: relative; z-index: 21; }
 /* The log bar is a screen too (a textarea can't hold an overlay, so the mask is painted on). */
 textarea { background-image: var(--crt-mask); background-size: 3px 3px; background-color: var(--lcd); }
 :is(.seg, .sevenseg polygon, .reel .led, .hm, .oa-hm, .rvw-bar i, .lc-pips i) { transition: fill .7s ease-out, background-color .7s ease-out, filter .7s ease-out, opacity .7s ease-out; }
@@ -359,3 +356,6 @@ textarea { background-image: var(--crt-mask); background-size: 3px 3px; backgrou
 @media (min-width: 641px) and (max-width: 1199px) {
   .logdock-tab { border: 4px solid #2b2420; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 #8c2f1b, 0 0 0 3px var(--mustard), 0 8px 16px rgba(40,25,10,.4); }
 }
+/* The chat (Ben, 27 Dec): your lines in bone white, brigit's in amber, its questions blue. */
+:root { --chat-usr: #f4ecd6; --chat-ask: #8fc0ff; --chat-err: #ff7d6b; }
+.ch-day, .ch-note, .is-waiting .ch-text { color: color-mix(in srgb, var(--lcd-fg) 55%, transparent); }
