@@ -1,8 +1,9 @@
 """Rules brigit and the person agreed on (Ben, 27 Dec: "brigit should be able to suggest new
 rules if it thinks something new may be valuable").
 
-brigit suggests one with suggest_rule. It waits in the bell and counts for nothing until they
-say yes. The ones they turned down are kept, so brigit knows not to bring them up again.
+brigit suggests one with suggest_rule, or at the end of its summary when it condenses. It waits
+in the bell and counts for nothing until they say yes. The ones they turned down are kept, so
+brigit knows not to bring them up again.
 
 They are told in a message, never in the fixed rules at the top: a change up there would make
 brigit read everything again, half an hour or more (agent.conversation)."""
@@ -13,6 +14,7 @@ from agent.contract import ToolResult
 from agent.notes import normalise
 from journal.models import Rule
 
+MAX_LENGTH = 300  # characters, for a rule and for why
 MAX_WAITING = 3  # suggestions in the bell at once
 TITLES = {
     Rule.State.ON: "Rules they agreed to, on top of yours:",

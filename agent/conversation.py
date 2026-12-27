@@ -385,6 +385,30 @@ def _notes_in(reply: str) -> str | None:
     return text if 0 < len(text) <= MAX_MEMORY else None
 
 
+_SUGGEST = re.compile(r"^[ \t*#_]*SUGGEST[ \t*_]*:[ \t*_]*", re.MULTILINE)
+_FROM = re.compile(r"\s*\(?#(\d+)\)?")
+
+
+def _split_off_rules(reply: str) -> tuple[str, str]:
+    """The reply without the rules brigit suggests at the end of it, and those."""
+    parts = _SUGGEST.split(reply, maxsplit=1)
+    return parts[0], parts[1] if len(parts) > 1 else ""
+
+
+def _suggest(conv: Conversation, lines: str) -> int:
+    """Put the rules suggested while condensing in the bell. Returns how many got there."""
+    made = 0
+    for line in lines.splitlines():
+        rule, bar, why = line.strip(" \t-*•").partition("|")
+        numbers = [int(n) for n in _FROM.findall(line) if n in conv.told]
+        rule, why = (" ".join(_FROM.sub("", part).split()) for part in (rule, why))
+        if not (bar and rule and why) or max(len(rule), len(why)) > rules.MAX_LENGTH:
+            continue
+        entry = Entry.objects.filter(pk=numbers[0]).first() if numbers else None
+        made += rules.suggest(rule, why, entry).ok
+    return made
+
+
 @contextmanager
 def _shown(kind: str, conv: Conversation) -> Iterator[Upkeep]:
     """Keep track of what brigit is doing on its own while inside, so it can be seen."""
@@ -437,11 +461,15 @@ def _write_notes(conv: Conversation, client: LLMClient) -> str:
     messages = [*conv.messages, ask]
     for _attempt in range(2):
         reply = _chat(client, messages, conv, len(conv.messages), False)
-        text = None if reply.tool_calls else _notes_in(reply.content)
+        summary, suggested = _split_off_rules(reply.content)
+        text = None if reply.tool_calls else _notes_in(summary)
         if text is not None:
             if text != before:
                 Memory.objects.create(text=text, source=Memory.Source.BRIGIT)
-            return "It summed it up." if text != before else "Its summary stayed the same."
+            note = "It summed it up." if text != before else "Its summary stayed the same."
+            if made := _suggest(conv, suggested):
+                note += f" It suggested {made} new rule{'s' if made > 1 else ''}."
+            return note
         again = f"{ask['content']}\n\n{prompts.JUST_NOTES.format(limit=limit)}"
         messages = [*conv.messages, {**ask, "content": again}]
     raise LLMError("brigit wrote no summary.")

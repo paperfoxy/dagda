@@ -6,7 +6,7 @@ import pytest
 
 from agent import conversation, rules
 from agent.llm import ScriptedLLM
-from journal.models import Conversation, Entry, Rule
+from journal.models import Conversation, Entry, Memory, Rule, Upkeep
 from tests.test_conversation import GLASS, last, say, water
 from tests.test_runner import drain
 from tests.test_whole import route, tool_names, use
@@ -150,3 +150,39 @@ def test_a_message_on_its_own_gets_the_rules_too(enqueue, settings):
     whole = next(c for c in client.calls if "suggest_rule" in tool_names(c))
     assert TIMES in whole["messages"][1]["content"]
     assert TIMES not in whole["messages"][0]["content"]
+
+
+def condense(enqueue, reply):
+    entry, _ = water(enqueue)
+    client = ScriptedLLM([reply(entry.pk) if callable(reply) else reply])
+    conversation.condense(conversation.current(), client)
+    return entry, client
+
+
+def test_rules_seen_while_condensing_go_to_the_bell_not_the_summary(enqueue):
+    entry, client = condense(
+        enqueue,
+        lambda pk: f"SUMMARY: Out on Sat 19 Dec.\n\n**SUGGEST:**\n- {TIMES} | You said so (#{pk}).",
+    )
+    rule = Rule.objects.get()
+    assert (rule.text, rule.why, rule.entry) == (TIMES, "You said so.", entry)
+    assert rule.state == "suggested"
+    assert Memory.objects.first().text == "Out on Sat 19 Dec."
+    assert Upkeep.objects.first().note == "It summed it up. It suggested 1 new rule."
+    assert "SUGGEST:" in last(client) and 'not "today"' in last(client)
+
+
+@pytest.mark.parametrize(
+    "end",
+    ["", "SUGGEST: none", "SUGGEST:\n- no reason given", "SUGGEST:\n- " + "x" * 301 + " | y"],
+)
+def test_nothing_worth_suggesting_is_fine(enqueue, end):
+    condense(enqueue, f"SUMMARY: I might suggest: soup.\n{end}")
+    assert not Rule.objects.exists()
+    assert Memory.objects.first().text == "I might suggest: soup."
+
+
+def test_one_turned_down_is_not_suggested_while_condensing(enqueue):
+    Rule.objects.create(text=TIMES, state="declined")
+    condense(enqueue, f"SUMMARY: Soup.\nSUGGEST:\n{TIMES} | Again.")
+    assert Rule.objects.count() == 1

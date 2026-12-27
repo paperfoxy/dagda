@@ -159,12 +159,12 @@ class SuggestRuleArgs(BaseModel):
 
     rule: str = Field(
         min_length=1,
-        max_length=300,
+        max_length=rules.MAX_LENGTH,
         description="The rule in one plain sentence, as you would want to read it",
     )
     why: str = Field(
         min_length=1,
-        max_length=300,
+        max_length=rules.MAX_LENGTH,
         description="What made you think of it, in one short sentence to them",
     )
 

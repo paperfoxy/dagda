@@ -357,12 +357,18 @@ again, what they changed their mind about, and what is unfinished or coming up.
 
 Leave out how to handle their messages, as your rules cover that, and what was logged, as you \
 can look it up when you need it. Mention a record only where the story needs it ("the pizza from \
-Wednesday is what they were finishing on Thursday"). Say when something is only your guess.
+Wednesday is what they were finishing on Thursday"). Say when something is only your guess. You \
+may read it days from now, so give dates ("Thu 17 Dec"), not "today" or "last night".
 
 Reply with SUMMARY: and then the summary, in whatever form you will understand best. It takes \
 the place of any earlier one, so bring along what still matters from that and let the rest go. \
 There is room for {limit} characters, but shorter is fine. A number like (#12) after something \
-shows which message it came from."""
+shows which message it came from.
+
+Looking back over all of it, you may see something worth doing every time for them that isn't a \
+rule yet. If so, you can suggest it: after the summary, write SUGGEST: and one rule to a line, \
+each as the rule | why, in one short sentence to them (#12). They decide. Leave this out if \
+nothing stands out."""
 NOTES_NOW = "Your summary of what came before this conversation:\n{notes}"
 NO_NOTES = "Nothing came before this conversation."
 JUST_NOTES = (
