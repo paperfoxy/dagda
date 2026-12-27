@@ -12,7 +12,6 @@ class EntryForm(forms.Form):
                 "rows": 1,
                 "aria-label": "What happened?",
                 "data-grow": "",
-                "data-enter-sends": "",
             }
         ),
     )
