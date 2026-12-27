@@ -262,6 +262,10 @@ LLM_SECOND_LOOK = env_bool("LLM_SECOND_LOOK", default=True)
 # One brigit handles the whole message with every tool it needs (agent.whole), instead of
 # splitting it into rewritten tasks (Ben, 23 Dec). Off goes back to splitting.
 LLM_WHOLE_MESSAGE = env_bool("LLM_WHOLE_MESSAGE", default=False)
+# One running conversation instead of starting afresh with each message (agent.conversation;
+# Ben, 24 Dec). Means LLM_WHOLE_MESSAGE too. Needs a llama-server context of 48k or more.
+LLM_CONVERSATION = env_bool("LLM_CONVERSATION", default=False)
+LLM_CONTEXT_TOKENS = env_int("LLM_CONTEXT_TOKENS", 32768)  # llama-server's --ctx-size
 LLM_LOG_CALLS = env_bool("LLM_LOG_CALLS", default=True)
 LLM_LOG_DAYS = env_int("LLM_LOG_DAYS", 30)
 # Dotted path to a factory returning an LLM client; empty means llama.cpp. Used by tests.

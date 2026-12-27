@@ -121,7 +121,8 @@ what it names, or do it another way: save the parts that work on their own first
 # asking, just not dumb questions"). Calling ask_user again sends the question.
 SECOND_LOOK = """Not sent yet, so you can look it over. Would a friend who knows this \
 person need to ask it? Their message, an earlier answer, the records or common knowledge (how \
-big a pint is) may already say: then use that and carry on. If only they can know it, such as \
+big a pint is) may already say: then use that and carry on. What a food is, once they have \
+named it, is already said. If only they can know it, such as \
 how much they ate, call ask_user again, as it is or put better, and it will be sent. Never \
 make up a number to avoid asking."""
 
@@ -311,6 +312,68 @@ def whole_system(*, mode: str, rules: str, others: str) -> str:
     )
     return text.strip()
 
+
+TALK_RULES = """This is one running conversation with them:
+- Each message starts with its number and when it was typed. What was said and saved before is \
+above it, so "the same again" or "not that one" usually points there.
+- A question of yours goes out and the conversation moves on. Their answer comes later as its \
+own message, with the number of the message it is about.
+- What changed outside the conversation is told to you before their next message. The newest \
+word on something is the right one.
+- When you notice something worth doing every time for them, you can suggest it as a rule \
+(suggest_rule). They decide, and what they agreed to is told to you.
+- When this gets long you sum it up for yourself, and carry on from that."""
+
+TALK_KNOWN = """This carries on a longer conversation with them. Your own summary of it so far is \
+below. It is background: what they type now comes first, and a number in it is not an amount they \
+gave today. When you are unsure of something, look it up with your tools.
+
+{memory}"""
+TALK_KNOWS_NOTHING = "This is the start of your conversation with them."
+TALK_READY = "Their next message follows. Reply with just: Ready."
+TALK_CATCH_UP = (
+    "Nothing new yet: you are only being given time to read this. Reply with just: Ready."
+)
+TALK_MEMORY_EDITED = "They edited your summary of the conversation. It now reads:\n\n{memory}"
+TALK_ASKED = "Sent. Their answer will come as its own message."
+
+# In a conversation nothing says beforehand whether a message is a question.
+TALK_NOTHING_SAVED = """Nothing has been saved for this message. If it only asked something \
+and you have answered it, reply with just: ANSWERED. If it repeats something that is already \
+saved, reply with just: ALREADY. If there is something to save, call the \
+tool now. If you need a detail from them, call ask_user: they can't see a question written \
+here. If it can't be done with your tools, reply with one short sentence saying why."""
+
+CONDENSE = """This conversation is getting long, so it ends here and you carry on in a new one. \
+There you will have the same rules and tools, all their records and their last few messages. What \
+you won't have is this conversation. Sum it up for yourself, so that you can pick up where you \
+left off as if it had never stopped.
+
+{notes}
+
+What belongs in it is what only this conversation holds: what has been going on, what their \
+messages were about or pointed back to, what you worked out or settled together and may come up \
+again, what they changed their mind about, and what is unfinished or coming up.
+
+Leave out how to handle their messages, as your rules cover that, and what was logged, as you \
+can look it up when you need it. Mention a record only where the story needs it ("the pizza from \
+Wednesday is what they were finishing on Thursday"). Say when something is only your guess. You \
+may read it days from now, so give dates ("Thu 17 Dec"), not "today" or "last night".
+
+Reply with SUMMARY: and then the summary, in whatever form you will understand best. It takes \
+the place of any earlier one, so bring along what still matters from that and let the rest go. \
+There is room for {limit} characters, but shorter is fine. A number like (#12) after something \
+shows which message it came from.
+
+Looking back over all of it, you may see something worth doing every time for them that isn't a \
+rule yet. If so, you can suggest it: after the summary, write SUGGEST: and one rule to a line, \
+each as the rule | why, in one short sentence to them (#12). They decide. Leave this out if \
+nothing stands out."""
+NOTES_NOW = "Your summary of what came before this conversation:\n{notes}"
+NO_NOTES = "Nothing came before this conversation."
+JUST_NOTES = (
+    "Reply in text, with no tool calls: SUMMARY: and your summary, in up to {limit} characters."
+)
 
 CHECKING = "Check before you finish."  # how the check starts (agent.runner looks for it)
 

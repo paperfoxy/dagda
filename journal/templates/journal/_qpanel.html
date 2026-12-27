@@ -22,7 +22,7 @@ Settings, Log out) sits at its top right, after the tabs instead of the header (
       </div>
       <div class="qp-menu">{% include "includes/acct_menu.html" with in_drawer=True %}</div>
     </header>
-    <div class="qp-pane qp-pane-questions" role="tabpanel">{% include "journal/_qpanel_list.html" with questions=question_list %}</div>
+    <div class="qp-pane qp-pane-questions" role="tabpanel">{% include "journal/_qpanel_list.html" with questions=question_list rules=rule_list waiting=open_questions %}</div>
     <div class="qp-pane qp-pane-alerts" role="tabpanel">
       {% include "journal/_qpanel_alerts.html" %}
     </div>

@@ -12,11 +12,13 @@ from django.core.cache import cache
 from django.db import close_old_connections, connection
 from django.utils import timezone
 
+from agent import conversation
 from agent.llm import LLMClient, LLMUnavailable, ShuttingDown, get_client
 from agent.runner import run_job
 from alerts import core as alerts_core
 from alerts import service as alerts
 from journal import queue
+from journal.models import Upkeep
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +88,7 @@ def run_forever(
     client: LLMClient | None = None,
     poll_seconds: float = 1.0,
     stale_check_seconds: float = 60.0,
+    idle_seconds: float = 10.0,
 ) -> None:
     client = client or get_client()
     name = worker_name()
@@ -93,12 +96,19 @@ def run_forever(
     orphans = queue.release_orphans(name)
     if orphans:
         logger.warning("Put back %d job(s) left running by an earlier worker.", orphans)
+    # nothing brigit was doing on its own outlives the worker
+    Upkeep.objects.filter(state=Upkeep.State.RUNNING).update(
+        state=Upkeep.State.STOPPED,
+        finished_at=timezone.now(),
+        note="Stopped because Dagda restarted.",
+    )
     queue.release_stale()
     alert_thread = threading.Thread(
         target=_alerts_loop, args=(stop, stale_check_seconds), name="alerts", daemon=True
     )
     alert_thread.start()
     last_stale_check = time.monotonic()
+    last_idle = float("-inf")  # brigit starts reading as soon as the worker is up
     while not stop.is_set():
         close_old_connections()
         if time.monotonic() - last_stale_check > stale_check_seconds:
@@ -113,6 +123,12 @@ def run_forever(
             logger.exception("Worker loop error")
             worked = False
             stop.wait(5)
+        if not worked and time.monotonic() - last_idle > idle_seconds:
+            last_idle = time.monotonic()
+            try:
+                conversation.idle(client)
+            except Exception:
+                logger.exception("Condensing the conversation failed")
         if not worked:
             stop.wait(poll_seconds)
     alert_thread.join(10)

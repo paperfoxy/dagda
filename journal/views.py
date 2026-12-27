@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.paginator import Paginator
 from django.db import connection
+from django.db.models import Count
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
@@ -20,7 +21,7 @@ from dagda.context_processors import ALERTS_SHOWN, back_from
 from dagda.security import access_status, safe_next
 from devices import views as device_views
 from journal import export, queue
-from journal.bell import entries_tab
+from journal.bell import entries_tab, questions
 from journal.forms import EntryForm, ProfileForm
 from journal.models import (
     Alert,
@@ -29,6 +30,7 @@ from journal.models import (
     Job,
     Note,
     Profile,
+    Upkeep,
 )
 from trackers.calendar import views as calendar_views
 
@@ -115,17 +117,18 @@ def _needs_doing() -> list:
     return sorted(found, key=lambda a: order.get(a.when, 3))
 
 
+def question_list(request: HttpRequest) -> HttpResponse:
+    """The bell's Questions tab after an answer there, with the count for the bell."""
+    waiting = questions()
+    response = render(request, "journal/_qpanel_list.html", waiting)
+    response["HX-Trigger"] = json.dumps({"questions-changed": {"count": waiting["waiting"]}})
+    return response
+
+
 def _back(request: HttpRequest, clarification: Clarification):
     if request.headers.get("HX-Request"):
         # From the bell's panel: send back the remaining questions; the bell count follows.
-        questions = list(
-            Clarification.objects.filter(status=Clarification.Status.OPEN).select_related(
-                "job__entry"
-            )
-        )
-        response = render(request, "journal/_qpanel_list.html", {"questions": questions})
-        response["HX-Trigger"] = json.dumps({"questions-changed": {"count": len(questions)}})
-        return response
+        return question_list(request)
     target = safe_next(request, request.POST.get("next") or "")
     if target:
         return redirect(target)
@@ -260,6 +263,17 @@ def _action_hints(n: int) -> dict:
     }
 
 
+def _upkeep():
+    """What brigit did on its own, with how many messages the conversation had."""
+    found = Upkeep.objects.select_related("conversation")
+    found = found.defer(*(f"conversation__{f}" for f in ("messages", "tools", "facts", "told")))
+    return found.annotate(logs=Count("conversation__jobs__entry", distinct=True))
+
+
+def _happened_at(item):
+    return item.started_at if isinstance(item, Upkeep) else item.created_at
+
+
 @require_GET
 def history(request: HttpRequest) -> HttpResponse:
     """Everything logged, newest first, a day at a time, with what each entry added and
@@ -280,9 +294,14 @@ def history(request: HttpRequest) -> HttpResponse:
             chart[day]["bad" if entry.bucket else "ok"] += 1
     if wanted in counts and wanted:
         entries = [e for e in entries if e.bucket == wanted]
+    else:  # what brigit did on its own has its place among them
+        entries = sorted([*entries, *_upkeep()], key=_happened_at, reverse=True)
     page = Paginator(entries, 25).get_page(request.GET.get("page"))
     rows = []
     for entry in page.object_list:
+        if isinstance(entry, Upkeep):
+            rows.append({"upkeep": entry, "day": days.day_of(entry.started_at)})
+            continue
         records = queue.entry_records(entry)
         n = sum(len(items) for _, items in records)
         rows.append(
@@ -547,9 +566,7 @@ def bell_state(request: HttpRequest) -> JsonResponse:
     """What the bell and its drawer show, polled so a new question, alert or entry turns
     up without a reload: open question ids, unread alerts, the entries' state, and each
     tab's list ready to swap in."""
-    questions = list(
-        Clarification.objects.filter(status=Clarification.Status.OPEN).select_related("job__entry")
-    )
+    waiting = questions()
     # Not context_processors.alerts: that would turn this page's pending messages into alerts.
     state = {
         "alert_list": list(Alert.bell()[:ALERTS_SHOWN]),
@@ -559,7 +576,7 @@ def bell_state(request: HttpRequest) -> JsonResponse:
     entries = entries_tab()
     return JsonResponse(
         {
-            "questions": [q.pk for q in questions],
+            "questions": [q.pk for q in waiting["questions"]] + [r.card for r in waiting["rules"]],
             "entries": entries["entries_sig"],
             "busy": entries["entries_busy"],
             "running": entries["entries_running"],
@@ -569,7 +586,7 @@ def bell_state(request: HttpRequest) -> JsonResponse:
             "alerts": state["unread_alerts"],
             "error": state["alert_error"],
             "questions_html": render(
-                request, "journal/_qpanel_list.html", {"questions": questions}
+                request, "journal/_qpanel_list.html", waiting
             ).content.decode(),
             "alerts_html": render(request, "journal/_qpanel_alerts.html", state).content.decode(),
         }

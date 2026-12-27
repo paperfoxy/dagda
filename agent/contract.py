@@ -269,6 +269,11 @@ class Tracker(ABC):
         """Short, current facts for the model (known names, today's totals...)."""
         return ""
 
+    def overlooked(self, text: str, entry: Entry) -> str:
+        """Something in a message that this tracker would expect to have by now, said to
+        brigit when it checks its work ("" for nothing)."""
+        return ""
+
     def dashboard_widget(self, request: HttpRequest, today: date) -> Widget | None:
         """This tracker's card on the dashboard, or None for no card."""
         return None

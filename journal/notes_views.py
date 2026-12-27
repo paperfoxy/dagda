@@ -3,17 +3,21 @@ forget, or add by hand. See agent.notes."""
 
 from __future__ import annotations
 
+import re
+
 from django import forms
+from django.conf import settings
 from django.contrib import messages
 from django.db.models import Count, Max
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from agent import notes as notebook
 from agent.registry import registry
 from dagda.security import safe_next
-from journal.models import Note
+from journal.models import Entry, Memory, Note, Rule
 
 
 def _tracker_choices() -> list[tuple[str, str]]:
@@ -57,6 +61,55 @@ class NoteForm(forms.ModelForm):
         return data
 
 
+_FROM = re.compile(r"\s*\((#\d+(?:,? (?:and )?#\d+)*)\)\.?\s*$")
+MAX_VERSIONS = 30
+
+
+def _memory_lines(text: str) -> list[dict]:
+    """What brigit knows, line by line, with the entries each line came from."""
+    lines = []
+    for raw in filter(None, map(str.strip, text.splitlines())):
+        found = _FROM.search(raw)
+        words = raw[: found.start()] if found else raw
+        point = words.startswith(("- ", "* "))
+        if words.strip("#*: ").casefold() in (
+            "about them",
+            "notes",
+        ):  # the card's own heading says it
+            continue
+        lines.append(
+            {
+                "text": words[2:] if point else words.strip("#*: "),
+                "point": point,
+                "head": not point and (words.startswith("#") or words.rstrip("* ").endswith(":")),
+                "entries": [int(n) for n in re.findall(r"\d+", found.group(1))] if found else [],
+            }
+        )
+    numbers = [n for line in lines for n in line["entries"]]
+    known = set(Entry.objects.filter(pk__in=numbers).values_list("pk", flat=True))
+    for line in lines:
+        line["entries"] = [n for n in line["entries"] if n in known]
+    return lines
+
+
+@require_http_methods(["GET", "POST"])
+def memory_edit(request: HttpRequest) -> HttpResponse:
+    """What brigit knows from the conversation: edit it, or go back to an earlier version.
+    Saving always adds a version, so nothing is lost."""
+    now = Memory.objects.first()
+    if request.method == "POST":
+        text = "\n".join(s.rstrip() for s in request.POST.get("text", "").splitlines()).strip()
+        if text != (now.text.strip() if now else ""):
+            Memory.objects.create(text=text, source=Memory.Source.YOU)
+            messages.success(request, "Saved. brigit is told before your next entry.")
+        return redirect("notes")
+    versions = list(Memory.objects.all()[:MAX_VERSIONS])
+    wanted = request.GET.get("v", "")
+    shown = next((v for v in versions if str(v.pk) == wanted), now)
+    context = {"shown": shown, "now": now, "versions": versions}
+    return render(request, "journal/memory_edit.html", context)
+
+
 def _with_use(notes):
     return notes.annotate(uses=Count("used_by"), last_used=Max("used_by__created_at"))
 
@@ -76,10 +129,23 @@ def note_list(request: HttpRequest) -> HttpResponse:
         notes = notes.order_by("-created_at", "-id")
     elif sort == "used":
         notes = notes.order_by("-uses", "phrase")
+    memory = Memory.objects.first()
+    uses_rules = settings.LLM_WHOLE_MESSAGE or settings.LLM_CONVERSATION
     return render(
         request,
         "journal/notes.html",
-        {"notes": list(notes), "form": form, "sort": sort, "count": Note.objects.count()},
+        {
+            "notes": list(notes),
+            "form": form,
+            "sort": sort,
+            "count": Note.objects.count(),
+            "memory": memory,
+            "memory_lines": _memory_lines(memory.text) if memory else [],
+            "rules": Rule.objects.exclude(state=Rule.State.DECLINED).order_by("-state", "pk"),
+            "declined": Rule.objects.filter(state=Rule.State.DECLINED),
+            "show_rules": uses_rules or Rule.objects.exists(),
+            "show_memory": settings.LLM_CONVERSATION or memory is not None,
+        },
     )
 
 
@@ -102,4 +168,86 @@ def note_forget(request: HttpRequest, pk: int) -> HttpResponse:
     notebook.forget_alerts(note.pk)
     note.delete()
     messages.success(request, f"brigit forgot “{phrase}”.")
+    return redirect(safe_next(request, request.POST.get("next") or "") or "notes")
+
+
+# --- rules (Ben, 27 Dec): brigit suggests one, or you add one by hand. See agent.rules ----
+
+
+class RuleForm(forms.ModelForm):
+    class Meta:
+        model = Rule
+        fields = ["text"]
+
+    def clean_text(self):
+        text = " ".join(self.cleaned_data["text"].split())
+        key = notebook.normalise(text)
+        for other in Rule.objects.filter(state=Rule.State.ON).exclude(pk=self.instance.pk):
+            if notebook.normalise(other.text) == key:
+                raise forms.ValidationError("That is already a rule.")
+        return text
+
+
+def _first_error(form) -> str:
+    return next(iter(form.errors.values()))[0]
+
+
+@require_http_methods(["POST"])
+def rule_decide(request: HttpRequest, pk: int) -> HttpResponse:
+    """Yes, no, or yes in their own words, to a rule brigit suggested."""
+    from journal.views import question_list
+
+    rule = get_object_or_404(Rule, pk=pk)
+    answer = request.POST.get("answer")
+    words = "" if answer else request.POST.get("text", "").strip()
+    form = RuleForm({"text": words or rule.text}, instance=rule)
+    try:
+        if answer == "no":
+            rule.decide(False)
+        elif answer != "yes" and not words:
+            raise ValueError("Say yes or no, or type the rule in your words.")
+        elif not form.is_valid():
+            raise ValueError(_first_error(form))
+        else:
+            rule.decide(True)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    if request.headers.get("HX-Request"):
+        return question_list(request)
+    return redirect(safe_next(request, request.POST.get("next") or "") or "notes")
+
+
+@require_http_methods(["POST"])
+def rule_add(request: HttpRequest) -> HttpResponse:
+    form = RuleForm(request.POST)
+    if form.is_valid():
+        rule = form.save(commit=False)
+        rule.source, rule.state = Rule.Source.YOU, Rule.State.ON
+        rule.decided_at = timezone.now()
+        rule.save()
+        messages.success(request, "Rule added. brigit is told with your next entry.")
+    else:
+        messages.error(request, _first_error(form))
+    return redirect("notes")
+
+
+@require_http_methods(["GET", "POST"])
+def rule_edit(request: HttpRequest, pk: int) -> HttpResponse:
+    """Reword a rule. Saving one brigit suggested, or one turned down, also turns it on."""
+    rule = get_object_or_404(Rule.objects.select_related("entry"), pk=pk)
+    form = RuleForm(request.POST or None, instance=rule)
+    if request.method == "POST" and form.is_valid():
+        rule = form.save(commit=False)
+        if rule.state != Rule.State.ON:
+            rule.state, rule.decided_at = Rule.State.ON, timezone.now()
+        rule.save()
+        messages.success(request, "Rule saved. brigit is told with your next entry.")
+        return redirect("notes")
+    return render(request, "journal/rule_edit.html", {"rule": rule, "form": form})
+
+
+@require_http_methods(["POST"])
+def rule_remove(request: HttpRequest, pk: int) -> HttpResponse:
+    get_object_or_404(Rule, pk=pk).delete()
+    messages.success(request, "Rule removed. brigit is told with your next entry.")
     return redirect(safe_next(request, request.POST.get("next") or "") or "notes")

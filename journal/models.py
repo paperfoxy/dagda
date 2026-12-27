@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 
 class Entry(models.Model):
@@ -111,6 +112,109 @@ class Entry(models.Model):
         return self.status in (*self.ACTIVE_STATUSES, "needs_input")
 
 
+class Memory(models.Model):
+    """How brigit sums up the conversation so far, in its own words. It writes a new version each
+    time it condenses the conversation (agent.conversation), and the person can edit it. The
+    newest is the one in use; the others are kept to go back to."""
+
+    class Source(models.TextChoices):
+        BRIGIT = "brigit", "brigit"
+        YOU = "you", "You"
+
+    text = models.TextField(blank=True)
+    source = models.CharField(max_length=8, choices=Source.choices, default=Source.BRIGIT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        verbose_name_plural = "memories"
+
+    def __str__(self) -> str:
+        return f"{self.get_source_display()}, {self.created_at:%d %b %H:%M}"
+
+
+class Conversation(models.Model):
+    """A running conversation with brigit (agent.conversation). Messages are only ever added
+    at the end: brigit remembers what it has read as long as nothing in it changes."""
+
+    started_at = models.DateTimeField()
+    last_at = models.DateTimeField(help_text="When the last message joined it.")
+    ended_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    messages = models.JSONField(default=list)
+    trackers = models.JSONField(default=list)
+    tools = models.JSONField(default=list)
+    # What brigit was last told, so only changes are said: each tracker's facts, and the
+    # records of each entry in the conversation ({"134": ["Meals: Dinner..."]}), and the
+    # rules they agreed to (agent.rules).
+    facts = models.JSONField(default=dict, blank=True)
+    told = models.JSONField(default=dict, blank=True)
+    rules = models.JSONField(default=dict, blank=True)
+    memory = models.ForeignKey(Memory, null=True, blank=True, on_delete=models.SET_NULL)
+    tokens = models.PositiveIntegerField(default=0)
+    turns = models.PositiveIntegerField(default=0)
+    warm = models.BooleanField(default=False, help_text="brigit has read its start.")
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self) -> str:
+        return f"Conversation from {self.started_at:%d %b %H:%M} ({self.turns} turns)"
+
+
+class Upkeep(models.Model):
+    """What brigit does without being asked (agent.conversation): priming (reading the
+    conversation before it is needed) and condensing it. Kept so the header, the bell's
+    Entries tab and History can show it (Ben, 26 Dec: "brigit being busy should always be
+    visible")."""
+
+    class Kind(models.TextChoices):
+        PRIME = "prime", "Priming"
+        CONDENSE = "condense", "Condensing"
+
+    class State(models.TextChoices):
+        RUNNING = "running", "Running"
+        DONE = "done", "Done"
+        STOPPED = "stopped", "Stopped"  # cancelled, or brigit or Dagda restarted
+        FAILED = "failed", "Failed"
+
+    TITLES = {
+        ("prime", "running"): "brigit is priming",
+        ("prime", "done"): "brigit finished priming",
+        ("prime", "stopped"): "brigit started priming",
+        ("prime", "failed"): "brigit tried to prime",
+        ("condense", "running"): "brigit is condensing your conversation",
+        ("condense", "done"): "brigit condensed your conversation",
+        ("condense", "stopped"): "brigit started condensing your conversation",
+        ("condense", "failed"): "brigit tried to condense your conversation",
+    }
+
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    state = models.CharField(
+        max_length=10, choices=State.choices, default=State.RUNNING, db_index=True
+    )
+    conversation = models.ForeignKey(
+        Conversation, null=True, blank=True, related_name="upkeep", on_delete=models.SET_NULL
+    )
+    started_at = models.DateTimeField()
+    finished_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+        verbose_name_plural = "upkeep"
+
+    def __str__(self) -> str:
+        return f"{self.get_kind_display()} {self.started_at:%d %b %H:%M} ({self.state})"
+
+    @property
+    def title(self) -> str:
+        return self.TITLES[(self.kind, self.state)]
+
+    @property
+    def icon(self) -> str:
+        return "book-open-text" if self.kind == self.Kind.PRIME else "notebook"
+
+
 class Job(models.Model):
     """One unit of LLM work: analysing an entry, or one task split out of it."""
 
@@ -141,6 +245,11 @@ class Job(models.Model):
     # One brigit for the whole message (agent.whole): `tracker` is blank and these are the
     # trackers whose tools it has.
     trackers = models.JSONField(default=list, blank=True)
+    # Set when it is part of a running conversation. `trackers` are then the ones it used,
+    # and `messages` its own part of it since the last question.
+    conversation = models.ForeignKey(
+        Conversation, null=True, blank=True, related_name="jobs", on_delete=models.SET_NULL
+    )
     mode = models.CharField(max_length=8, choices=Mode.choices, blank=True)
     instruction = models.TextField(blank=True)
     plan_ref = models.PositiveIntegerField(null=True, blank=True)  # the task's id in the plan
@@ -308,6 +417,52 @@ class Note(models.Model):
         """One line for brigit: '"the bike": the stationary bike at the gym (exercise)'."""
         where = f" ({self.tracker})" if self.tracker else ""
         return f'- "{self.phrase}": {self.meaning}{where}'
+
+
+class Rule(models.Model):
+    """How to handle their messages, on top of brigit's own rules (agent.rules). brigit can
+    suggest one; it only counts once they agree. One they turned down is kept, so it isn't
+    suggested again."""
+
+    class State(models.TextChoices):
+        SUGGESTED = "suggested", "Suggested"
+        ON = "on", "On"
+        DECLINED = "declined", "Turned down"
+
+    class Source(models.TextChoices):
+        BRIGIT = "brigit", "brigit"
+        YOU = "you", "You"
+
+    text = models.CharField(max_length=300)
+    why = models.CharField(max_length=300, blank=True, help_text="Why brigit suggested it.")
+    state = models.CharField(
+        max_length=10, choices=State.choices, default=State.SUGGESTED, db_index=True
+    )
+    source = models.CharField(max_length=8, choices=Source.choices, default=Source.BRIGIT)
+    entry = models.ForeignKey(
+        Entry, null=True, blank=True, related_name="rules_suggested", on_delete=models.SET_NULL
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return f"{self.text[:60]} [{self.state}]"
+
+    @property
+    def card(self) -> int:
+        """Its number in the bell, below zero so that no question has the same one."""
+        return -self.pk
+
+    def decide(self, yes: bool) -> None:
+        """Their answer to a suggestion."""
+        if self.state != self.State.SUGGESTED:
+            raise ValueError("You already answered this one.")
+        self.state = self.State.ON if yes else self.State.DECLINED
+        self.decided_at = timezone.now()
+        self.save()
 
 
 class ToolCallLog(models.Model):
