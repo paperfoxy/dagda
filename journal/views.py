@@ -475,20 +475,16 @@ def bell_state(request: HttpRequest) -> JsonResponse:
     )
 
 
+@require_GET
+def chat_lines(request: HttpRequest) -> HttpResponse:
+    """The chat above the log bar, fetched when it opens. ?n= goes further back."""
+    wanted = request.GET.get("n", "")
+    shown = int(wanted) if wanted.isascii() and wanted.isdigit() else chat.SHOWN
+    return render(request, "journal/_chat.html", chat.context(shown))
+
+
 @require_http_methods(["POST"])
 def alerts_read(request: HttpRequest) -> HttpResponse:
     """Opening the bell's Alerts tab marks every alert read."""
     Alert.objects.filter(read=False).update(read=True)
     return HttpResponse(status=204)
-
-
-@require_GET
-def chat_page(request: HttpRequest) -> HttpResponse:
-    from journal.models import Memory
-
-    known = Memory.objects.order_by("-pk").first()
-    return render(
-        request,
-        "journal/chat.html",
-        {"v": request.GET.get("v", "a"), "memory": known.text if known else "", **chat.context()},
-    )

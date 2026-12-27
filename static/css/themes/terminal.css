@@ -98,3 +98,4 @@ button.danger:hover { background: var(--error); color: #000; }
 .hdr-app[aria-current="page"] .hdr-name::before { content: "> "; }
 /* Phone dock: solid screen black with a dashed rule, like the top bar. */
 @media (max-width: 640px) { .dock { background: var(--bg); border-top: 1px dashed var(--border); } .dock-log { background: var(--bg); } .dock-log::before, .dock-log::after { content: none; } }
+.logdock .logdock-card { background: var(--bg); } /* cards are see-through here; this one lies over the page */

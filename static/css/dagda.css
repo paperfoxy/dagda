@@ -3052,114 +3052,57 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .nt .fe-namebox textarea { width: 100%; border: 0; box-shadow: none; background: transparent; background-image: none; resize: none; padding: 4px 0; color: var(--lcd-fg); font-family: var(--mono); font-size: 1.05rem; line-height: 1.4; }
 .nt .fe-namebox textarea:focus { outline: none; }
 
-/* The chat (journal/_chat.html): yours on the right as printed labels, brigit's on the left
-   on a screen. */
-.ch-scroll { overflow-y: auto; overscroll-behavior: contain; }
-.ch-list { display: flex; flex-direction: column; gap: 10px; padding: 4px 6px; }
-.ch-day { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.ch-day::before, .ch-day::after { content: ""; flex: 1; border-top: 2px dashed color-mix(in srgb, var(--text) 22%, transparent); }
-.ch-row { display: flex; align-items: flex-end; gap: 8px; }
-.ch-row.is-mine { justify-content: flex-end; }
-.ch-b { max-width: min(78%, 620px); min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
-.ch-you { padding: 9px 14px; border-radius: 12px 12px 3px 12px; font-weight: 700; background: color-mix(in srgb, var(--accent) 16%, var(--card)); border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--border)); }
-.ch-you a { color: var(--text); text-decoration: none; white-space: pre-line; }
-.ch-brigit.lcd { padding: 10px 14px; border-radius: 12px 12px 12px 3px; }
-.ch-text { margin: 0; font-family: var(--font, inherit); color: var(--lcd-fg); }
-.ch-about { display: block; font-size: .78rem; font-style: italic; opacity: .72; margin-bottom: 4px; padding-left: 8px; border-left: 2px solid currentColor; font-weight: 400; }
-.ch-when { flex: none; font-size: .7rem; color: var(--muted); padding-bottom: 4px; }
-.ch-recs { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 35%, transparent); display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
-.ch-recs a, .ch-recs span { color: var(--lcd-fg); text-decoration: none; display: inline-flex; gap: 7px; align-items: baseline; }
-.ch-recs .ph { color: var(--accent); }
-.ch-row.is-question .ch-brigit { border-color: var(--ask); }
-.ch-row.is-failed .ch-brigit { border-color: var(--error); }
+/* The chat above the log bar (journal/_chat.html; Ben, 27 Dec): the Chat key slides it up, and
+   with it up the log bar is the prompt at the foot of the same screen (.ch-screen turns into an
+   .lcd in dagda.js). The screen is anchored to the bottom, so it rises rather than unrolls. */
+.logdock .logdock-card { --chat-h: min(62dvh, 640px); }
+body.kb-open .logdock .logdock-card { --chat-h: calc((100dvh - var(--kb, 0px)) * .5); }
+.logdock .logdock-card::before { content: none; } /* the Chat key is the handle now */
+.logdock .logdock-card { padding-top: 28px; }
+.ch-key { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); z-index: 22; }
+.ch-key .ph { transition: transform .25s; }
+.ch-key[aria-expanded="true"] .ph { transform: rotate(180deg); }
+.ch-screen.lcd { padding: 0; }
+.ch-drawer { position: relative; height: 0; overflow: hidden; visibility: hidden; transition: height .3s cubic-bezier(.4,0,.6,1), visibility 0s .3s; }
+body.chat-open .ch-drawer { height: var(--chat-h); visibility: visible; transition: height .38s cubic-bezier(.2,.9,.3,1); }
+.ch-scroll { position: absolute; left: 0; right: 0; bottom: 0; height: var(--chat-h); box-sizing: border-box; padding: 6px 18px 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--lcd-dim) transparent; }
+.ch-scroll:focus:not(:focus-visible) { outline: none; }
+.ch-list { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; }
+.ch-screen.lcd .logbar { border-top: 1px solid var(--lcd-dim); }
+.ch-screen.lcd .logbar::before { content: ">"; position: absolute; left: 18px; top: 13px; font-size: 1.05rem; line-height: 1.5; font-weight: 800; color: var(--accent); }
+.ch-screen.lcd .logbar textarea { border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; color: var(--lcd-fg); padding-left: 38px; max-height: calc((100dvh - var(--kb, 0px)) * .22); }
+.ch-screen.lcd .logbar .send { z-index: 21; }
+
+.ch-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 48px; column-gap: 14px; align-items: baseline; }
+.ch-who { font-family: var(--mono); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--lcd-fg); }
+.ch-said { min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
+.ch-text { margin: 0; color: var(--lcd-fg); white-space: pre-line; text-decoration: none; }
+.ch-when { grid-column: 3; text-align: right; font-family: var(--mono); font-size: .85rem; font-weight: 700; color: color-mix(in srgb, var(--lcd-fg) 65%, transparent); }
+.is-mine > .ch-who, .is-mine .ch-text { color: var(--chat-usr, var(--lcd-fg)); }
+.is-mine .ch-text { font-weight: 700; }
+.is-question > .ch-who, .is-question .ch-text { color: var(--chat-ask, var(--ask)); }
+.is-failed > .ch-who, .is-failed .ch-text { color: var(--chat-err, var(--error)); }
+.is-waiting .ch-text { color: var(--lcd-dim); }
+.ch-about { display: block; font-size: .8rem; font-style: italic; color: color-mix(in srgb, var(--lcd-fg) 65%, transparent); }
+.ch-recs { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 35%, transparent); display: flex; flex-direction: column; gap: 4px; font-size: .88rem; }
+.ch-recs li > * { display: inline-flex; gap: 7px; align-items: baseline; color: var(--lcd-fg); text-decoration: none; }
+.ch-recs .ph { color: var(--accent); flex: none; }
+.ch-recs a:hover, a.ch-text:hover { color: var(--accent); }
 .ch-answer { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
-.ch-type { flex: 1 1 100%; border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 35%, transparent); padding-top: 6px; }
-.ch-note { margin: 4px 0; text-align: center; font-size: .78rem; color: var(--muted); }
+.ch-answer .qc-type { flex: 1 1 100%; border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 35%, transparent); padding-top: 6px; }
+.ch-answer button, .ch-earlier { position: relative; z-index: 21; } /* keys sit on the glass, above the raster */
+.ch-earlier { align-self: center; }
+.ch-day { display: flex; align-items: center; gap: 12px; margin: 6px 0 0; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--lcd-dim); }
+.ch-day::before, .ch-day::after { content: ""; flex: 1; border-top: 1px dashed var(--lcd-dim); }
+.ch-note { margin: 0; text-align: center; font-size: .82rem; color: var(--lcd-dim); }
 .ch-dots { display: inline-flex; gap: 6px; padding: 4px 2px; }
 .ch-dots i { width: 9px; height: 9px; background: var(--lcd-fg); box-shadow: 0 0 6px var(--lcd-fg); animation: ch-dot 1.2s steps(2) infinite; }
 .ch-dots i:nth-child(2) { animation-delay: .2s; } .ch-dots i:nth-child(3) { animation-delay: .4s; }
 @keyframes ch-dot { 50% { opacity: .2; } }
-/* a page of its own */
-.ch-page .ch-scroll { height: calc(100dvh - var(--topbar-h, 70px) - 40px - 150px); }
-.ch-sum { font-size: .85rem; line-height: 1.45; } .ch-sum p { margin: 0; white-space: pre-line; }
-/* C: one tube, everything on it as a transcript */
-.ch-tube { padding: 6px 10px; }
-.ch-vc .ch-brigit.lcd { background: none; border: 0; box-shadow: none; padding: 2px 0; max-width: 100%; }
-.ch-vc .ch-brigit.lcd::before { content: none; }
-.ch-vc .ch-row { align-items: baseline; justify-content: flex-start; gap: 14px; }
-.ch-vc .ch-row .ch-when { order: -1; width: 44px; color: var(--lcd-dim); font-family: var(--mono); font-size: .85rem; }
-.ch-vc .ch-b { max-width: calc(100% - 60px); }
-.ch-vc .ch-you { background: none; border: 0; padding: 0; } .ch-vc .ch-you a { color: #f4ecd6; }
-.ch-vc .ch-you a::before { content: "> "; color: var(--accent); }
-.ch-vc .ch-day, .ch-vc .ch-note { color: var(--lcd-dim); } .ch-vc .ch-day::before, .ch-vc .ch-day::after { border-color: var(--lcd-dim); }
-.ch-vc .ch-row.is-question .ch-text { color: #8fc0ff; }
-/* B: above the log bar, in its drawer */
-.logdock .has-chat .ch-scroll { height: min(62dvh, 640px); margin-bottom: 12px; }
-.ch-pull { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); }
-@media (max-width: 640px) { .ch-b { max-width: 84%; } .ch-when { font-size: .64rem; } }
-.ch-answer > button, .ch-type .qc-send { position: relative; z-index: 21; }
-.logdock .has-chat { padding-top: 34px; }
-.logdock .has-chat::before { content: none; }
-.ch-pull { top: -24px; z-index: 22; }
-.ch-drawer .ch-list { max-width: 980px; margin: 0 auto; }
-.ch-row.is-busy .ch-when { display: none; }
-/* MOCK: the drawer as one screen. 1 transcript, 2 two sides, 3 one terminal with the log bar in it */
-.has-chat .ch-tube { padding: 6px 12px; margin-bottom: 12px; }
-.logdock .has-chat .ch-tube .ch-scroll { margin: 0; scrollbar-width: thin; scrollbar-color: var(--lcd-dim) transparent; }
-.has-chat .ch-drawer .ch-list { max-width: none; }
-.has-chat .ch-b { max-width: 100%; }
-.has-chat .ch-text { font-size: 1rem; }
-.has-chat .ch-you { background: none; border: 0; padding: 0; } .has-chat .ch-you a { color: #f4ecd6; }
-.has-chat .ch-day, .has-chat .ch-note { color: var(--lcd-dim); } .has-chat .ch-day::before, .has-chat .ch-day::after { border-color: var(--lcd-dim); }
-.has-chat .is-question .ch-text { color: #8fc0ff; }
-.has-chat .ch-when { color: var(--lcd-dim); font-family: var(--mono); font-size: .85rem; }
-.has-chat .ch-type textarea { color: var(--lcd-fg); }
-.ch-m1 .ch-row, .ch-m3 .ch-row { align-items: baseline; justify-content: flex-start; gap: 14px; }
-.ch-m1 .ch-when, .ch-m3 .ch-when { order: -1; width: 44px; }
-.ch-m1 .ch-b { flex: 1; }
-.ch-m1 .ch-you a::before { content: "> "; color: var(--accent); }
-.ch-m1 .ch-row.is-busy .ch-when, .ch-m3 .ch-row.is-busy .ch-when { display: block; visibility: hidden; }
-/* 2: yours on the right in inverse video, brigit's on the left */
-.ch-m2 .ch-drawer .ch-list { max-width: 1040px; }
-.ch-m2 .ch-b { max-width: min(76%, 640px); }
-.ch-m2 .ch-you { background: var(--lcd-fg); padding: 5px 12px; border-radius: 2px; box-shadow: 0 0 12px color-mix(in srgb, var(--lcd-fg) 45%, transparent); }
-.ch-m2 .ch-you a { color: #14170f; }
-.ch-m2 .ch-you .ch-about { color: #14170f; }
-.ch-m2 .ch-brigit { border-left: 2px solid var(--lcd-fg); padding: 2px 0 2px 12px; }
-.ch-m2 .is-question .ch-brigit { border-color: #8fc0ff; } .ch-m2 .is-busy .ch-brigit { border-color: transparent; }
-/* 3: names in dot matrix, and the log bar is the prompt at the bottom of the same tube */
-.ch-m3 .ch-list { gap: 16px; }
-.ch-m3 .ch-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 14px; align-items: baseline; }
-.ch-m3 .ch-row::before { content: attr(data-who); grid-column: 1; grid-row: 1; font-family: var(--mono); font-weight: 800; text-transform: uppercase; font-size: 1rem; color: var(--lcd-fg); letter-spacing: .04em; }
-.ch-m3 .ch-row.is-mine::before { color: #f4ecd6; } .ch-m3 .is-question::before { color: #8fc0ff; }
-.ch-m3 .ch-when { display: none; }
-.ch-m3 .ch-b { grid-column: 2; grid-row: 1; }
-.ch-m3 .ch-tube { margin-bottom: 0; border-bottom: 0 !important; border-radius: 6px 6px 0 0; }
-.ch-m3 .logbar textarea { border-top: 0 !important; border-radius: 0 0 6px 6px; box-shadow: none; padding-left: 34px; background-image: linear-gradient(var(--lcd-dim), var(--lcd-dim)), var(--crt-mask, none); background-size: calc(100% - 24px) 1px, 3px 3px; background-position: 12px 0, 0 0; background-repeat: no-repeat, repeat; }
-.ch-m3 .logbar::before { content: ">"; position: absolute; left: 18px; top: 13px; z-index: 2; color: var(--accent); font-weight: 800; }
+@media (min-width: 1200px) { body.chat-open .logdock-backdrop { display: block; } }
 @media (max-width: 640px) {
-  .ch-m3 .ch-row { grid-template-columns: minmax(0, 1fr); } .ch-m3 .ch-row::before { font-size: .85rem; }
-  .ch-m3 .ch-b { grid-column: 1; grid-row: 2; }
-  .ch-m1 .ch-row { gap: 10px; } .has-chat .ch-tube { padding: 6px 8px; }
-  .ch-m2 .ch-b { max-width: 80%; } .ch-m2 .ch-when { font-size: .72rem; }
+  .ch-scroll { padding: 6px 12px 12px; }
+  .ch-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+  .ch-said { grid-column: 1 / -1; grid-row: 2; } .ch-when { grid-column: 2; grid-row: 1; }
 }
-/* MOCK: terminal with times. 4 under the name, 5 down the right edge, 6 on a line over each exchange */
-:is(.ch-t4, .ch-t5) .ch-row:not(.is-busy) .ch-when, .ch-t6 .is-mine .ch-when { display: block; visibility: visible; width: auto; order: 0; padding: 0; font-size: .85rem; line-height: 1.2; }
-.ch-t4 .ch-row { grid-template-rows: auto 1fr; }
-.ch-t4 .ch-b { grid-row: 1 / span 2; }
-.ch-t4 .ch-when { grid-column: 1; grid-row: 2; }
-.ch-t5 .ch-row { grid-template-columns: 92px minmax(0, 1fr) 48px; }
-.ch-t5 .ch-when { grid-column: 3; grid-row: 1; text-align: right; }
-.ch-t6 .ch-list { gap: 10px; }
-.ch-t6 .is-mine .ch-when { grid-column: 1 / -1; grid-row: 1; display: flex !important; align-items: center; gap: 12px; margin: 8px 0 6px; }
-.ch-t6 .is-mine .ch-when::after { content: ""; flex: 1; border-top: 1px dashed var(--lcd-dim); opacity: .6; }
-.ch-t6 .is-mine::before, .ch-t6 .is-mine .ch-b { grid-row: 2; }
-@media (max-width: 640px) {
-  :is(.ch-t4, .ch-t5) .ch-row { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto; }
-  :is(.ch-t4, .ch-t5) .ch-b { grid-column: 1 / -1; grid-row: 2; }
-  :is(.ch-t4, .ch-t5) .ch-when { grid-column: 2; grid-row: 1; }
-  .ch-t4 .ch-when { text-align: left; } .ch-t5 .ch-when { text-align: right; }
-  .ch-t6 .ch-row { grid-template-columns: 58px minmax(0, 1fr); gap: 2px 8px; }
-  .ch-t6 .ch-row .ch-b { grid-column: 2; grid-row: 1; } .ch-t6 .ch-row.is-mine .ch-b { grid-row: 2; }
-}
-.ch-m3 .ch-when { color: color-mix(in srgb, var(--lcd-fg) 62%, var(--lcd-bg)); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .ch-drawer, body.chat-open .ch-drawer, .ch-key .ph { transition: none; } .ch-dots i { animation: none; } }

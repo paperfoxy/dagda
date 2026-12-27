@@ -1,30 +1,36 @@
-{% comment %}The conversation with brigit, oldest first (journal/chat.py). Yours on the right as printed labels, brigit's on the left on a screen.{% endcomment %}
+{% comment %}
+The chat above the log bar (journal/chat.py), oldest first, as one terminal screen (Ben,
+27 Dec): USR and SYS down the left, the times down the right edge. An open question is
+answered right here, like in the bell. Fetched by dagda.js when the chat opens and again
+when something in it changed.
+{% endcomment %}
 <div class="ch-list" id="ch-list">
-{% for l in chat_lines %}
-  {% if l.new_day %}<h3 class="ch-day"><span>{{ l.new_day|date:"D j M" }}</span></h3>{% endif %}
-  {% if l.kind == "upkeep" %}
-  <p class="ch-note"><i class="ph ph-{% if l.upkeep %}{{ l.upkeep.icon }}{% else %}arrow-counter-clockwise{% endif %}" aria-hidden="true"></i> {{ l.text }}{% if l.about %}: “{{ l.about|truncatechars:40 }}”{% endif %} <span>{{ l.at|time:"H:i" }}</span></p>
-  {% elif l.mine %}
-  <div class="ch-row is-mine" data-who="you">
-    <span class="ch-when">{{ l.at|time:"H:i" }}</span>
-    <div class="ch-b ch-you">{% if l.about and l.kind == "answer" %}<span class="ch-about">“{{ l.about|truncatechars:60 }}”</span>{% endif %}<a href="{{ l.entry.get_absolute_url }}">{{ l.text }}</a></div>
-  </div>
+{% if earlier %}<button type="button" class="key fl-key ch-earlier" data-chat-earlier="{{ earlier }}"><i class="ph ph-caret-up" aria-hidden="true"></i> Earlier</button>{% endif %}
+{% for line in lines %}
+  {% if line.new_day %}<h3 class="ch-day"><span>{{ line.new_day|date:"D j M" }}</span></h3>{% endif %}
+  {% if line.kind == "note" %}
+  <p class="ch-note"><i class="ph ph-{{ line.icon }}" aria-hidden="true"></i> {{ line.text }}{% if line.entry %}: “{{ line.entry.text|truncatechars:50 }}”{% endif %} <time>{{ line.at|time:"H:i" }}</time></p>
   {% else %}
-  <div class="ch-row is-{{ l.kind }}" data-who="brigit">
-    <div class="ch-b ch-brigit{% if not request.GET.chat %} lcd{% endif %}">
-      {% if l.about %}<span class="ch-about">“{{ l.about|truncatechars:60 }}”</span>{% endif %}
-      {% if l.kind == "busy" %}<span class="ch-dots" aria-label="brigit is working"><i></i><i></i><i></i></span>
-      {% else %}<p class="ch-text">{{ l.text|linebreaksbr }}</p>{% endif %}
-      {% if l.records %}<ul class="ch-recs">{% for tracker, items in l.records %}{% for r in items %}<li>{% if r.url %}<a href="{{ r.url }}">{% else %}<span>{% endif %}<i class="ph ph-{{ tracker.icon }}" aria-hidden="true"></i> {{ r.label }}{% if r.url %}</a>{% else %}</span>{% endif %}</li>{% endfor %}{% endfor %}</ul>{% endif %}
-      {% if l.question and l.question.status == "open" %}
-      <form method="post" action="{% url 'answer_question' l.question.pk %}" class="ch-answer" hx-post="{% url 'answer_question' l.question.pk %}" hx-target="#qp-list" hx-swap="outerHTML">
-        {% csrf_token %}{% for c in l.question.choices %}<button type="submit" name="answer" value="{{ c }}" class="key fl-key qc-choice">{{ c }}</button>{% endfor %}
-        <span class="qc-type ch-type"><textarea name="text" rows="1" aria-label="Answer" placeholder="or type an answer" data-grow></textarea><button type="submit" class="qc-send" aria-label="Send answer"><i class="ph ph-pen-nib" aria-hidden="true"></i></button></span>
+  <div class="ch-row {% if line.mine %}is-mine{% else %}is-{{ line.kind }}{% endif %}">
+    <span class="ch-who">{% if line.mine %}usr{% else %}sys{% endif %}</span>
+    <div class="ch-said">
+      {% if line.about %}<span class="ch-about">“{{ line.about|truncatechars:60 }}”</span>{% endif %}
+      {% if line.kind == "you" %}<a class="ch-text" href="{{ line.entry.get_absolute_url }}">{{ line.text|truncatechars:600 }}</a>
+      {% elif line.text %}<p class="ch-text">{{ line.text }}</p>{% endif %}
+      {% if line.kind == "busy" %}<span class="ch-dots" role="img" aria-label="brigit is working"><i></i><i></i><i></i></span>{% endif %}
+      {% if line.records %}<ul class="ch-recs">{% for tracker, items in line.records %}{% for record in items %}<li>{% if record.url %}<a class="ch-rec" href="{{ record.url }}">{% else %}<span>{% endif %}<i class="ph ph-{{ tracker.icon }}" aria-hidden="true"></i> {{ record.label }}{% if record.url %}</a>{% else %}</span>{% endif %}</li>{% endfor %}{% endfor %}</ul>{% endif %}
+      {% if line.question.status == "open" %}
+      <form method="post" action="{% url 'answer_question' line.question.pk %}" class="ch-answer" hx-post="{% url 'answer_question' line.question.pk %}" hx-target="#qp-list" hx-swap="outerHTML" hx-disabled-elt="find button">
+        {% csrf_token %}
+        {% for choice in line.question.choices %}<button type="submit" name="answer" value="{{ choice }}" class="key fl-key qc-choice">{{ choice }}</button>{% endfor %}
+        <span class="qc-type"><textarea name="text" rows="1" autocomplete="off" aria-label="Answer" placeholder="{% if line.question.choices %}or type an answer{% else %}your answer{% endif %}" data-grow></textarea><button type="submit" class="qc-send" aria-label="Send answer"><i class="ph ph-pen-nib" aria-hidden="true"></i></button></span>
       </form>
-      {% elif l.question.status == "dismissed" %}<span class="ch-about">skipped</span>{% endif %}
+      {% elif line.question.status == "dismissed" %}<span class="ch-about">You skipped this.</span>{% endif %}
     </div>
-    <span class="ch-when">{{ l.at|time:"H:i" }}</span>
+    {% if line.kind != "busy" and line.kind != "waiting" %}<time class="ch-when">{{ line.at|time:"H:i" }}</time>{% endif %}
   </div>
   {% endif %}
+{% empty %}
+  <p class="ch-note">Nothing said yet. Type below to start.</p>
 {% endfor %}
 </div>

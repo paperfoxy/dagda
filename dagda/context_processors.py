@@ -23,10 +23,6 @@ def site(request):
         context.update(header_apps(request))
         # The bell's Entries tab; its count is not part of the bell's number (Ben, 8 Dec).
         context.update(entries_tab())
-        if request.GET.get("chat"):  # MOCK
-            from journal import chat
-
-            context.update(chat.context())
         context["account_menu"] = account_menu(request)
         context["back_from"] = back_from(request)
     return context

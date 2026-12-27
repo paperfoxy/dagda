@@ -574,6 +574,7 @@ document.addEventListener("change", (e) => {
     busy = !!s.busy;
     setProc(!!s.running);
     setBell();
+    document.dispatchEvent(new CustomEvent("dagda:polled", { detail: `${s.entries}|${s.questions}` }));
   };
   // Every 8 s; every 3 s while brigit has something in hand, so the Entries tab keeps up.
   let busy = !!document.querySelector("#qe-list .qp-lamp.is-busy"), last = 0;
@@ -1072,23 +1073,71 @@ document.addEventListener("click", (e) => {
   });
 })();
 
-// The log bar drawer on every page but the dashboard. Anything marked
-// [data-logdock-toggle] (the bottom tab, the phone dock's log key) opens it; tapping
-// outside or Escape closes it; after a send it flashes and tucks itself away.
+// The log bar drawer on every page. Anything marked [data-logdock-toggle] (the bottom tab,
+// the phone dock's log key) opens it; tapping outside or Escape closes it; after a send it
+// flashes and tucks itself away, unless the chat is up: brigit's reply will show there.
+// The Chat key slides the conversation up above it (Ben, 27 Dec). On desktop the log bar is
+// always there, so the key opens and shuts everything; on Fold and phone the drawer comes up
+// with the chat unless it was last put away.
 (() => {
+  const STORE = "dagda.chat", desktop = matchMedia("(min-width: 1200px)");
+  const drawer = () => document.getElementById("chat"), up = () => document.body.classList.contains("chat-open");
+  let seen = null, now = null, shown = "", tuck; // seen: the state the chat on screen was fetched in
+  const load = async ({ n, bottom } = {}) => {
+    const d = drawer(); if (!d || !up()) return;
+    if (n) shown = n;
+    const state = now, box = d.firstElementChild;
+    let html; try { const r = await fetch(`${d.dataset.chatUrl}${shown ? `?n=${shown}` : ""}`); if (!r.ok || r.redirected) return; html = await r.text(); } catch { return; }
+    // Not swapped under the cursor while an answer is being typed: the next poll tries again.
+    if (box.contains(document.activeElement) && document.activeElement.value?.trim() && document.activeElement.matches("textarea")) return;
+    const t = document.createElement("template"); t.innerHTML = html.trim();
+    const fresh = t.content.firstElementChild; if (fresh?.id !== "ch-list") return;
+    const below = box.scrollHeight - box.scrollTop, atEnd = below - box.clientHeight < 60;
+    // An answer left half typed moves to its question's new line.
+    box.querySelectorAll(".ch-answer textarea").forEach((old) => {
+      const same = old.value && fresh.querySelector(`.ch-answer[action="${old.form.getAttribute("action")}"] textarea`);
+      if (same) same.value = old.value;
+    });
+    box.firstElementChild.replaceWith(fresh);
+    if (window.htmx) htmx.process(fresh);
+    fresh.querySelectorAll("textarea").forEach(grow);
+    seen = state;
+    if (bottom || (atEnd && !n)) box.scrollTop = box.scrollHeight;
+    else if (n) box.scrollTop = box.scrollHeight - below; // earlier ones go in above what you were reading
+  };
+  const chat = (open) => {
+    const d = drawer(); if (!d) return;
+    document.body.classList.toggle("chat-open", open);
+    document.querySelectorAll("[data-chat-toggle]").forEach((k) => k.setAttribute("aria-expanded", String(open)));
+    // The two become one screen; on the way down it stays one until the chat is gone.
+    const screen = document.querySelector("[data-chat-screen]");
+    clearTimeout(tuck);
+    if (open) { screen.classList.add("lcd"); load({ bottom: true }); } else tuck = setTimeout(() => screen.classList.remove("lcd"), 320);
+  };
+  const remembered = () => { try { return localStorage.getItem(STORE) !== "away"; } catch { return true; } };
   const set = (open) => {
     if (!document.querySelector(".logdock")) return;
     document.body.classList.toggle("log-open", open);
+    chat(open && (desktop.matches || remembered()));
     document.querySelectorAll(".logdock-tab").forEach((b) => b.setAttribute("aria-expanded", String(open)));
     const box = document.querySelector(".logdock textarea");
     if (open && box) setTimeout(() => box.focus({ preventScroll: true }), 150);
   };
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-logdock-toggle]")) set(!document.body.classList.contains("log-open"));
+    const earlier = e.target.closest("[data-chat-earlier]");
+    if (earlier) { earlier.disabled = true; load({ n: earlier.dataset.chatEarlier }); }
+    if (!e.target.closest("[data-chat-toggle]")) return;
+    if (desktop.matches) { set(!up()); return; }
+    try { localStorage.setItem(STORE, up() ? "away" : "up"); } catch { /* not remembered */ }
+    chat(!up());
   });
+  document.addEventListener("dagda:polled", (e) => { now = e.detail; if (up() && now !== seen) load(); });
+  document.addEventListener("questions-changed", () => load());
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("log-open")) set(false); });
   document.addEventListener("dagda:logged", (e) => {
-    if (e.target.closest && e.target.closest(".logdock")) setTimeout(() => set(false), 650);
+    if (!e.target.closest?.(".logdock")) return;
+    if (up()) load({ bottom: true }); else setTimeout(() => { if (!up()) set(false); }, 650);
   });
 })();
 

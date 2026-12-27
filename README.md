@@ -56,6 +56,10 @@ network.
    what finished in the last 24 hours with the trackers it added to. It keeps up through
    the bell's poll (`/bell/`, every 3 s while brigit works, else 8 s) and adds nothing to
    the bell's number.
+   The log bar's **Chat** key slides up the conversation above it (`journal/chat.py`):
+   everything you typed, brigit's replies with what they saved, its questions (answered
+   right there) and your answers, in the order they were said. It is built from the
+   entries, so it goes back to the first one and works with `LLM_CONVERSATION` on or off.
 7. The History page is a timeline of every entry with what it added, filterable to the
    ones that need input, failed or were undone. **Undo** removes what the entry
    added (meal items, sets, and any meal, dish or workout left empty) and stops its
