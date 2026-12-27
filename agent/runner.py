@@ -16,7 +16,7 @@ from django.db.models import Q
 from django.utils import timezone
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
-from agent import conversation, prompts, whole
+from agent import conversation, prompts, rules, whole
 from agent import notes as notebook
 from agent.amounts import told_before, typed_numbers
 from agent.contract import ToolContext, ToolResult
@@ -42,7 +42,8 @@ MAX_TASKS = 8
 MAX_QUESTIONS = 3  # ask_user calls per task, so a confused model can't keep asking
 ASK_USER = "ask_user"
 REMEMBER = "remember"
-NOT_RECORDS = (ASK_USER, REMEMBER, whole.OPEN)  # tools that save nothing to a tracker
+SUGGEST_RULE = "suggest_rule"
+NOT_RECORDS = (ASK_USER, REMEMBER, SUGGEST_RULE, whole.OPEN)  # tools that save nothing to a tracker
 MAX_CHOICES = 3  # earlier answers offered as buttons, before the estimate choice
 
 
@@ -149,6 +150,34 @@ def remember_spec(args: type[RememberArgs] = RememberArgs) -> dict:
             "description": "Save what a word or phrase in the message means to the person, "
             "from their answer to a question, so it is never asked again.",
             "parameters": compact_schema(args),
+        },
+    }
+
+
+class SuggestRuleArgs(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    rule: str = Field(
+        min_length=1,
+        max_length=300,
+        description="The rule in one plain sentence, as you would want to read it",
+    )
+    why: str = Field(
+        min_length=1,
+        max_length=300,
+        description="What made you think of it, in one short sentence to them",
+    )
+
+
+def suggest_rule_spec() -> dict:
+    return {
+        "type": "function",
+        "function": {
+            "name": SUGGEST_RULE,
+            "description": "Suggest a rule for how you handle their messages from now on, when "
+            "you see something new that would be worth it. They get it as a yes or no question, "
+            "and it counts once they agree. It saves nothing else and holds nothing up.",
+            "parameters": compact_schema(SuggestRuleArgs),
         },
     }
 
@@ -750,6 +779,27 @@ def _remember(job: Job, ctx: ToolContext, tool_call) -> ToolResult:
     return result
 
 
+def _suggest_rule(job: Job, tool_call) -> ToolResult:
+    started = time.monotonic()
+    arguments: dict = {}
+    try:
+        arguments = json.loads(tool_call.arguments or "{}")
+        args = SuggestRuleArgs.model_validate(arguments)
+    except (json.JSONDecodeError, ValidationError) as exc:
+        result = ToolResult(False, f"Invalid arguments for suggest_rule: {exc}")
+    else:
+        result = rules.suggest(args.rule, args.why, job.entry)
+    ToolCallLog.objects.create(
+        job=job,
+        tool=SUGGEST_RULE,
+        arguments=arguments if isinstance(arguments, dict) else {"raw": tool_call.arguments},
+        ok=result.ok,
+        message=result.message,
+        duration_ms=int((time.monotonic() - started) * 1000),
+    )
+    return result
+
+
 def _task_tools(job: Job) -> list[dict]:
     if job.conversation_id:
         return job.conversation.tools
@@ -765,6 +815,8 @@ def _task_tools(job: Job) -> list[dict]:
         # 7 Dec: never ask twice). Tools come first in the prompt, so adding it after an
         # answer made brigit read everything again: 11,000 tokens, 15 minutes (23 Dec).
         specs.append(remember_spec(RememberAboutArgs if job.is_whole else RememberArgs))
+        if job.is_whole:
+            specs.append(suggest_rule_spec())
     return specs
 
 
@@ -1040,6 +1092,8 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
                 break
             if tool_call.name == REMEMBER:
                 result = _remember(job, ctx, tool_call)
+            elif tool_call.name == SUGGEST_RULE and job.is_whole:
+                result = _suggest_rule(job, tool_call)
             elif tool_call.name == whole.OPEN and job.is_whole:
                 result = _open_tracker(job, ctx, tool_call)
                 tools = _task_tools(job)

@@ -240,7 +240,7 @@ def dismiss(clarification: Clarification, now=None) -> None:
         if together.filter(status=Clarification.Status.ANSWERED).exists():
             _take_answers(job, clarification)
             return
-        not_records = ("ask_user", "remember", "open_tracker")
+        not_records = ("ask_user", "remember", "suggest_rule", "open_tracker")
         done = list(job.tool_calls.filter(ok=True).exclude(tool__in=not_records))
         result = "; ".join(c.message for c in done) or "Nothing recorded."
         complete(job, f"Question dismissed. {result}", now)

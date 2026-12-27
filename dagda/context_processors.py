@@ -12,14 +12,12 @@ def site(request):
     context = {"dagda_version": __version__, "theme": themes.get(user_theme(request))}
     user = getattr(request, "user", None)
     if user is not None and user.is_authenticated:
-        from journal.bell import entries_tab
-        from journal.models import Clarification
+        from journal.bell import entries_tab, questions
 
-        questions = Clarification.objects.filter(status=Clarification.Status.OPEN).select_related(
-            "job__entry"
-        )
-        context["open_questions"] = questions.count()
-        context["question_list"] = list(questions)
+        waiting = questions()
+        context["open_questions"] = waiting["waiting"]
+        context["question_list"] = waiting["questions"]
+        context["rule_list"] = waiting["rules"]
         context.update(alerts(request))
         context["bell_count"] = context["open_questions"] + context["unread_alerts"]
         context.update(header_apps(request))

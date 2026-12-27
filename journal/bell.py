@@ -10,7 +10,7 @@ from django.utils import timezone
 from agent import whole
 from agent.registry import registry
 from journal import queue
-from journal.models import Entry, Job, Upkeep
+from journal.models import Entry, Job, Rule, Upkeep
 
 DONE_SHOWN = 12
 DONE_WINDOW = timedelta(hours=24)
@@ -37,6 +37,13 @@ ENTRY_WORDS = {
     "cancelled": "stopped",
     "undone": "undone",
 }
+
+
+def questions() -> dict:
+    """What waits for an answer: tasks' questions, and the rules brigit suggests."""
+    asked = list(queue.open_questions())
+    suggested = list(Rule.objects.filter(state=Rule.State.SUGGESTED).select_related("entry"))
+    return {"questions": asked, "rules": suggested, "waiting": len(asked) + len(suggested)}
 
 
 def _dress(entry: Entry) -> Entry:

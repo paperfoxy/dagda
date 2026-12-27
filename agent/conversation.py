@@ -33,7 +33,7 @@ from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
-from agent import prompts, whole
+from agent import prompts, rules, whole
 from agent.contract import ToolContext
 from agent.llm import Cancelled, LLMClient, LLMError, LLMUnavailable, ShuttingDown
 from agent.registry import registry
@@ -97,12 +97,14 @@ def start(now=None) -> Conversation:
     job = _stand_in()
     system, tools = _fixed(job)
     facts = _facts(ToolContext(now=timezone.localtime(now)), job.trackers)
-    known = memory()
+    known, agreed = memory(), rules.known()
     parts = [
         prompts.TALK_KNOWN.format(memory=known.text)
         if known and known.text.strip()
         else prompts.TALK_KNOWS_NOTHING
     ]
+    if agreed:
+        parts.append(rules.opening(agreed))
     last, shown = whole.last_ones(now)
     if last:
         parts.append(last)
@@ -118,6 +120,7 @@ def start(now=None) -> Conversation:
             facts=facts,
             told={str(pk): _saved(pk) for pk in shown},
             memory=known,
+            rules=agreed,
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": "\n\n".join(parts)},
@@ -225,6 +228,11 @@ def _memory_change(conv: Conversation) -> str:
     return prompts.TALK_MEMORY_EDITED.format(memory=known.text.strip() or "(nothing)")
 
 
+def _rule_changes(conv: Conversation) -> str:
+    before, conv.rules = conv.rules, rules.known()
+    return rules.changes(before, conv.rules)
+
+
 def _skipped(conv: Conversation) -> str:
     """Questions they closed without an answer since the last message."""
     closed = Clarification.objects.filter(
@@ -238,7 +246,8 @@ def _skipped(conv: Conversation) -> str:
 
 def _news(conv: Conversation, ctx: ToolContext, but: int | None = None) -> list[str]:
     changes = "\n".join(_record_changes(conv, but))
-    news = (_memory_change(conv), changes, _skipped(conv), *_fact_changes(conv, ctx))
+    told = (_memory_change(conv), _rule_changes(conv), changes, _skipped(conv))
+    news = (*told, *_fact_changes(conv, ctx))
     return [part for part in news if part]
 
 
@@ -315,6 +324,7 @@ class InConversation:
             conv.told = {**self.conv.told, str(self.job.entry_id): []}
             conv.told = {key: _saved(int(key)) for key in conv.told}
             conv.facts, conv.memory = self.conv.facts, self.conv.memory
+            conv.rules = self.conv.rules
             conv.tokens = self.conv.tokens
             conv.turns += 1
             conv.last_at = self.now or timezone.now()

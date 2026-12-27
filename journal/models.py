@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 
 class Entry(models.Model):
@@ -143,9 +144,11 @@ class Conversation(models.Model):
     trackers = models.JSONField(default=list)
     tools = models.JSONField(default=list)
     # What brigit was last told, so only changes are said: each tracker's facts, and the
-    # records of each entry in the conversation ({"134": ["Meals: Dinner..."]}).
+    # records of each entry in the conversation ({"134": ["Meals: Dinner..."]}), and the
+    # rules they agreed to (agent.rules).
     facts = models.JSONField(default=dict, blank=True)
     told = models.JSONField(default=dict, blank=True)
+    rules = models.JSONField(default=dict, blank=True)
     memory = models.ForeignKey(Memory, null=True, blank=True, on_delete=models.SET_NULL)
     tokens = models.PositiveIntegerField(default=0)
     turns = models.PositiveIntegerField(default=0)
@@ -414,6 +417,52 @@ class Note(models.Model):
         """One line for brigit: '"the bike": the stationary bike at the gym (exercise)'."""
         where = f" ({self.tracker})" if self.tracker else ""
         return f'- "{self.phrase}": {self.meaning}{where}'
+
+
+class Rule(models.Model):
+    """How to handle their messages, on top of brigit's own rules (agent.rules). brigit can
+    suggest one; it only counts once they agree. One they turned down is kept, so it isn't
+    suggested again."""
+
+    class State(models.TextChoices):
+        SUGGESTED = "suggested", "Suggested"
+        ON = "on", "On"
+        DECLINED = "declined", "Turned down"
+
+    class Source(models.TextChoices):
+        BRIGIT = "brigit", "brigit"
+        YOU = "you", "You"
+
+    text = models.CharField(max_length=300)
+    why = models.CharField(max_length=300, blank=True, help_text="Why brigit suggested it.")
+    state = models.CharField(
+        max_length=10, choices=State.choices, default=State.SUGGESTED, db_index=True
+    )
+    source = models.CharField(max_length=8, choices=Source.choices, default=Source.BRIGIT)
+    entry = models.ForeignKey(
+        Entry, null=True, blank=True, related_name="rules_suggested", on_delete=models.SET_NULL
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return f"{self.text[:60]} [{self.state}]"
+
+    @property
+    def card(self) -> int:
+        """Its number in the bell, below zero so that no question has the same one."""
+        return -self.pk
+
+    def decide(self, yes: bool) -> None:
+        """Their answer to a suggestion."""
+        if self.state != self.State.SUGGESTED:
+            raise ValueError("You already answered this one.")
+        self.state = self.State.ON if yes else self.State.DECLINED
+        self.decided_at = timezone.now()
+        self.save()
 
 
 class ToolCallLog(models.Model):

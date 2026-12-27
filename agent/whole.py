@@ -21,7 +21,7 @@ from typing import Literal
 from django.utils import timezone
 from pydantic import BaseModel, Field, ValidationError
 
-from agent import prompts, spoken
+from agent import prompts, rules, spoken
 from agent.contract import ToolContext, ToolResult
 from agent.registry import registry
 from agent.schema import compact_schema
@@ -189,6 +189,8 @@ def user(job, ctx: ToolContext, *, text: str, now_text: str, notes: str) -> str:
         if facts:
             contexts.append(f"{tracker.name} now:\n{facts}")
     parts = [f"Current date and time: {now_text}", *contexts]
+    if agreed := rules.opening():
+        parts.append(agreed)
     if job.entry.pk:
         parts += [block for block in (recent(job.entry), similar(job.entry, text)) if block]
     if notes:

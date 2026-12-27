@@ -27,7 +27,7 @@ from agent.llm import LLMClient, LLMUnavailable
 from agent.prompts import ESTIMATE
 from dagda import days
 from journal import queue
-from journal.models import Clarification, Conversation, Entry, Job, LLMCallLog, Memory, Note
+from journal.models import Clarification, Conversation, Entry, Job, LLMCallLog, Memory, Note, Rule
 from journal.worker import process_one
 
 logger = logging.getLogger(__name__)
@@ -112,7 +112,7 @@ def outcome(entry: Entry, answers: bool = True) -> Outcome:
             t.message
             for j in jobs
             for t in j.tool_calls.all()
-            if t.ok and t.tool in ("save_recipe", "save_food")
+            if t.ok and t.tool in ("save_recipe", "save_food", "suggest_rule")
         ],
     )
 
@@ -134,6 +134,7 @@ def wind_back(entry: Entry) -> None:
         status=Job.Status.SKIPPED
     )
     Note.objects.filter(created_at__gte=entry.created_at).delete()
+    Rule.objects.filter(created_at__gte=entry.created_at).delete()
     for food in Food.objects.filter(created_at__gte=entry.created_at):
         try:
             food.delete()

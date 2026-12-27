@@ -320,6 +320,8 @@ above it, so "the same again" or "not that one" usually points there.
 own message, with the number of the message it is about.
 - What changed outside the conversation is told to you before their next message. The newest \
 word on something is the right one.
+- When you notice something worth doing every time for them, you can suggest it as a rule \
+(suggest_rule). They decide, and what they agreed to is told to you.
 - When this gets long you sum it up for yourself, and carry on from that."""
 
 TALK_KNOWN = """This carries on a longer conversation with them. Your own summary of it so far is \
