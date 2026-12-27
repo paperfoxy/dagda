@@ -1,31 +1,20 @@
 {% comment %}
-The bell's panel on every page, three tabs. Questions: each open question its own card (choice
-keys, LCD answer line); answering or dismissing swaps the list in place (htmx), the card folds
-away and the bell count follows. Alerts: the confirmations that used to pop up on the page
-("Meal saved."), newest first; opening the tab marks them read. Entries: what's queued or
-running and what finished in the last day (journal/bell.py); it has no count, on its tab or
-in the bell's number (Ben, 8 Dec).
-The lists and the counts keep up without a reload: dagda.js asks bell_state every few
-seconds and swaps in a list when it changed (not while you are typing an answer).
+The bell's drawer on every page: alerts only (Ben, 27 Dec), newest first; opening it marks
+them read. Questions, and what brigit is working on, live in the chat above the log bar. The
+bell's number still counts the questions that wait, so while any do, a key at the top opens the
+chat on them.
+The count and the alerts keep up without a reload: dagda.js asks bell_state every few seconds.
 The bell throws it out as a drawer from the right edge (Ben, 5 Dec); no close key, a tap
 outside it (on the backdrop) or Escape shuts it. On Fold and phone the menu key (History,
-Settings, Log out) sits at its top right, after the tabs instead of the header (Ben, 11 Dec).
+Settings, Log out) sits at its top right instead of the header (Ben, 11 Dec).
 {% endcomment %}
-<dialog class="qp card" id="qpanel" aria-labelledby="qp-title" data-tab="{% if open_questions or not unread_alerts %}questions{% else %}alerts{% endif %}" data-read-url="{% url 'alerts_read' %}" data-bell-url="{% url 'bell_state' %}">
+<dialog class="qp card" id="qpanel" aria-labelledby="qp-title" data-read-url="{% url 'alerts_read' %}" data-bell-url="{% url 'bell_state' %}" data-sig="{{ work_sig }}"{% if work_busy %} data-busy{% endif %}>
   <div class="qp-frame panel" tabindex="-1" autofocus>
     <header class="qp-head">
-      <h2 id="qp-title" class="sr-only">Questions and alerts</h2>
-      <div class="qp-tabs" role="tablist">
-        <button type="button" class="key fl-key qp-tab" role="tab" data-q-tab="questions"><i class="ph ph-question" aria-hidden="true"></i> Questions <span class="qp-n" data-q-n>{{ open_questions }}</span></button>
-        <button type="button" class="key fl-key qp-tab" role="tab" data-q-tab="alerts"><i class="ph ph-bell" aria-hidden="true"></i> Alerts{% if unread_alerts %} <span class="qp-n is-new" data-a-n>{{ unread_alerts }}</span>{% endif %}</button>
-        <button type="button" class="key fl-key qp-tab" role="tab" data-q-tab="entries"><i class="ph ph-stack" aria-hidden="true"></i> Entries</button>
-      </div>
+      <h2 id="qp-title"><i class="ph ph-bell" aria-hidden="true"></i> Alerts</h2>
       <div class="qp-menu">{% include "includes/acct_menu.html" with in_drawer=True %}</div>
     </header>
-    <div class="qp-pane qp-pane-questions" role="tabpanel">{% include "journal/_qpanel_list.html" with questions=question_list rules=rule_list waiting=open_questions %}</div>
-    <div class="qp-pane qp-pane-alerts" role="tabpanel">
-      {% include "journal/_qpanel_alerts.html" %}
-    </div>
-    <div class="qp-pane qp-pane-entries" role="tabpanel">{% include "journal/_qpanel_entries.html" %}</div>
+    <button type="button" class="btn primary mv-key qp-ask" data-chat-waiting{% if not open_questions %} hidden{% endif %}><i class="ph ph-question" aria-hidden="true"></i> <span data-q-words>{{ open_questions }} question{{ open_questions|pluralize:" waits,s wait" }} in the chat</span></button>
+    {% include "journal/_qpanel_alerts.html" %}
   </div>
 </dialog>

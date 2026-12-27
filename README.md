@@ -14,7 +14,7 @@ network.
 
 1. You type into the log bar at the top of the dashboard (the pen key sends it,
    Enter starts a new line). Dagda saves an **Entry** and queues an **analyse** job. You stay
-   where you are: the bar clears and the entry appears in the bell's **Entries** tab.
+   where you are: the bar clears and the entry appears in the chat above it (step 6).
 2. The worker (`manage.py run_worker`) asks the LLM to split the entry into small **tasks**,
    one tracker each, marked *change* or *ask*, with any dependencies between them.
 3. Each task runs as its own job with only its tracker's tools. A task that depends on another
@@ -22,8 +22,8 @@ network.
 4. Tool errors go back to the model so it can correct itself. If llama.cpp can't be reached,
    the job is retried later (30 s, 2 min, 10 min) and carries on where it stopped.
 5. If a task needs a detail only you know, it calls `ask_user`. That task pauses (status
-   *needs input*), the question appears in the bell's drawer (Questions tab) and on the
-   entry page, and the bell shows a count. Your answer goes back into the same
+   *needs input*), the question appears in the chat and on the entry page, answered
+   on either, and the bell and the Chat key show a count. Your answer goes back into the same
    conversation and the task carries on. Dismissing a question finishes the task with
    whatever it had already recorded. Other tasks from the entry carry on meanwhile; ones
    that depend on the paused task wait. A task can ask at most 3 questions. Dagda asks
@@ -45,21 +45,22 @@ network.
    and filler words forgiven) and adds just those to brigit's prompts. A note's number
    counts as one you gave, so the guards above accept it. A note in Water that gives a
    container's size fills in the size in Settings instead. Each new note shows in the
-   bell's Alerts tab with a Forget key. Settings → brigit → **What brigit knows** (`/brigit/notes/`)
+   bell with a Forget key. Settings → brigit → **What brigit knows** (`/brigit/notes/`)
    lists them all to edit, forget or add by hand, and an entry's page lists the notes
    it used.
 6. The entry page shows each task, its result and the tool calls it made, and updates
    itself while Dagda works (as does the dashboard). Records created from an entry link
    back to it.
-   The bell's drawer, on every page, has an **Entries** tab: each unfinished entry as a
-   ticket, oldest first, with a lamp per step (reading, then each tracker's task), then
-   what finished in the last 24 hours with the trackers it added to. It keeps up through
-   the bell's poll (`/bell/`, every 3 s while brigit works, else 8 s) and adds nothing to
-   the bell's number.
-   The log bar's **Chat** key slides up the conversation above it (`journal/chat.py`):
-   everything you typed, brigit's replies with what they saved, its questions (answered
-   right there) and your answers, in the order they were said. It is built from the
-   entries, so it goes back to the first one and works with `LLM_CONVERSATION` on or off.
+   The log bar's **Chat** key slides up the conversation above it (`journal/chat.py`), on
+   every page: what you typed, the step brigit is on, its replies with what they saved,
+   every question (a task's, the watch's, the calendar's, and rules brigit suggests) and
+   your answers, in the order they were said. Questions are answered or skipped right
+   there; while any wait, a key in its corner steps through them. Scrolling up loads
+   earlier messages. It is built from the entries, so it goes back to the first one and
+   works with `LLM_CONVERSATION` on or off.
+   The bell's drawer lists alerts only. Its number counts them and the questions that
+   wait, and a key in it opens the chat on those. Both keep up through one poll
+   (`/bell/`, every 3 s while brigit works, else 8 s).
 7. The History page is a timeline of every entry with what it added, filterable to the
    ones that need input, failed or were undone. **Undo** removes what the entry
    added (meal items, sets, and any meal, dish or workout left empty) and stops its
@@ -142,7 +143,7 @@ git-ignored `.env` file next to `manage.py`.
 | `LLM_THINKING_TASKS` | `false` | The same for each task. |
 | `LLM_SECOND_LOOK` | `true` | brigit checks each question before it reaches you, and drops it if your message, records or common sense already answer it (one extra call per question). |
 | `LLM_WHOLE_MESSAGE` | `false` | One brigit handles each whole message, with your exact words, your recent entries and every tracker's tools it needs (`agent/whole.py`), instead of splitting it into reworded tasks. `false` goes back to splitting. Restart the web app and worker after changing it. Try it first with `manage.py replay`, which runs old entries again on a throwaway copy (`--data` reads them from another server's `dumpdata` file). |
-| `LLM_CONVERSATION` | `false` | Every message joins one running conversation with brigit (`agent/conversation.py`), so it remembers what was said and corrected. Each morning at 5am Dagda works out whether an average day (tokens per message times messages per day, over the last four weeks) still fits in `LLM_CONTEXT_TOKENS`. When it doesn't, brigit sums the conversation up (Settings → brigit → What brigit knows, where it can be edited) and starts the next conversation from that. brigit can suggest a rule for itself: it waits in the bell and counts once you say yes (Settings → brigit → What brigit knows lists them). Includes `LLM_WHOLE_MESSAGE`. The worker primes brigit (has it read everything) as soon as it starts, after condensing, and when llama-server comes back, so the next message doesn't wait for it. Each call may take up to 90 minutes, as brigit reads the whole conversation again after a restart. Restart the web app and worker after changing it. Try it with `manage.py replay <first> <last> --talk`. |
+| `LLM_CONVERSATION` | `false` | Every message joins one running conversation with brigit (`agent/conversation.py`), so it remembers what was said and corrected. Each morning at 5am Dagda works out whether an average day (tokens per message times messages per day, over the last four weeks) still fits in `LLM_CONTEXT_TOKENS`. When it doesn't, brigit sums the conversation up (Settings → brigit → What brigit knows, where it can be edited) and starts the next conversation from that. brigit can suggest a rule for itself: it waits in the chat and counts once you say yes (Settings → brigit → What brigit knows lists them). Includes `LLM_WHOLE_MESSAGE`. The worker primes brigit (has it read everything) as soon as it starts, after condensing, and when llama-server comes back, so the next message doesn't wait for it. Each call may take up to 90 minutes, as brigit reads the whole conversation again after a restart. Restart the web app and worker after changing it. Try it with `manage.py replay <first> <last> --talk`. |
 | `LLM_CONTEXT_TOKENS` | `32768` | How much brigit can hold: the same number as llama-server's `--ctx-size`. brigit's rules and tools take about 21,000 of it with every tracker on, so with `LLM_CONVERSATION` use 65536 or more for both, or it has to condense every few messages. |
 | `LLM_LOG_CALLS` | `true` | Save every LLM request and reply (Admin → LLM calls). |
 | `LLM_LOG_DAYS` | `30` | Delete those logs after this many days; `0` keeps them. Settings → brigit → Download (or `manage.py export_log`) puts entries and logs in one readable file. |
@@ -238,7 +239,7 @@ for the last three days. Watch walks and hikes less than 30 minutes apart (the w
 paused and restarted) are joined into one, whose page shows walk / rest / walk; its time
 is the moving time (`manage.py join_walks` joins older history). The watch's "other
 workout" is often wrong: one that lines up with a workout or an activity is dropped; the
-rest are asked about in the question drawer as soon as they arrive (pick or type
+rest are asked about in the chat as soon as they arrive (pick or type
 what it was, logged with the watch's times, or "Not a workout"); a question whose time a
 workout covers later is dismissed. Sessions Strong writes to Health Connect
 are skipped (workouts come from its CSV import). Walks,
@@ -249,7 +250,7 @@ Trackers say what they take in `health_types()`.
 
 ## Alerts
 
-Every alert shows in the bell drawer's Alerts tab. Alert types that are switched on in
+Every alert shows in the bell's drawer. Alert types that are switched on in
 **Settings → Alerts** are also pushed to ntfy by the worker. Quiet hours (pushes wait and
 arrive as one message when they end) and a daily cap are both off until set there. At
 launch only **brigit has a question** is on (sent when a question has waited 2 minutes).
@@ -353,8 +354,8 @@ to 12 reps.
 
 The header has a round back key at the top left (on every page below the dashboard),
 "Dagda" in the middle, which opens the apps (the dashboard and each tracker), and two
-keys at the top right: the bell, which lists questions waiting for you (notifications
-later), and the menu, with History, Settings and Log out.
+keys at the top right: the bell, which lists alerts and counts the questions waiting
+for you, and the menu, with History, Settings and Log out.
 
 The back key goes to the page you'd expect rather than whatever you last loaded
 (never back into a form you just sent). A page

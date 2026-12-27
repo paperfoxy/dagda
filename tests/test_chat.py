@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from journal import chat, queue
-from journal.models import Clarification, Entry, Job, Upkeep
+from journal.models import Clarification, Entry, Job, Rule, Upkeep
 
 pytestmark = pytest.mark.django_db
 
@@ -108,9 +108,54 @@ def test_brigits_own_work_shows():
     ]
 
 
-def test_only_what_was_typed_is_in_it():
-    _said("Weight machines", 5, source="watch")
-    assert chat.lines()[0] == []
+def test_the_watchs_question_is_in_it_without_a_line_you_never_typed():
+    _said("a quick action", 9, source="quick")  # nothing asked, nothing in hand: not in it
+    _, job = _said("What was this workout?", 5, source="watch", done=1, result="Logged a climb.")
+    _asked(job, "What was this workout?", 5, answer="Climbing", answered=2)
+    lines, _ = chat.lines()
+    assert _kinds(lines) == [
+        ("question", "What was this workout?"),
+        ("answer", "Climbing"),
+        ("reply", "Logged a climb."),
+    ]
+    assert not any(line.about for line in lines)
+
+
+def test_work_on_something_you_didnt_type_shows_while_it_runs():
+    _said("Event with no category: Dentist.", 5, source="calendar", status="running")
+    ((line,), _) = chat.lines()
+    assert (line.kind, line.text) == ("busy", "Working on Meals")
+    assert line.about == "Event with no category: Dentist."
+
+
+def test_a_rule_and_what_you_said_to_it():
+    _said("pasta", 60, done=59, result="Logged.")
+    yes = Rule.objects.create(text="Ask about sauce", state="on", decided_at=_at(5))
+    no = Rule.objects.create(text="Round it", state="declined", decided_at=_at(3))
+    Rule.objects.create(text="My own", source="you", state="on", decided_at=_at(1))
+    Rule.objects.filter(pk__in=[yes.pk, no.pk]).update(created_at=_at(10))
+    assert _kinds(chat.lines()[0])[2:] == [
+        ("rule", "Ask about sauce"),
+        ("rule", "Round it"),
+        ("answer", "Yes, do that"),
+        ("answer", "No thanks"),
+    ]
+
+
+def test_the_waiting_key_knows_how_far_back_to_go(monkeypatch):
+    assert chat.context()["waiting"] == 0
+    old, job = _said("stir fry", 900, status="needs_input")
+    _asked(job, "How much?", 899)
+    for n in range(4):
+        _said(f"message {n}", 500 - n, done=499 - n, result="ok")
+    _, job = _said("a bowl", 5, status="needs_input")
+    _asked(job, "How big?", 4)
+    found = chat.context()
+    assert (found["waiting"], found["reach"], found["far"]) == (2, 6, "")
+    monkeypatch.setattr(chat, "REACH", 3)
+    found = chat.context()
+    assert (found["waiting"], found["reach"]) == (2, 1)
+    assert found["far"] == old.get_absolute_url()
 
 
 def test_goes_back_a_page_at_a_time(logged_in):
@@ -124,6 +169,18 @@ def test_goes_back_a_page_at_a_time(logged_in):
     assert logged_in.get(reverse("chat"), {"n": "²"}).status_code == 200
 
 
+def test_only_the_latest_messages_work_out_their_records_every_time(monkeypatch):
+    for n in range(chat.SHOWN + 3):
+        _said(f"message {n:02d}", 500 - n, done=499 - n, result="ok")
+    asked = []
+    monkeypatch.setattr(queue, "entry_records", lambda entry: asked.append(entry.text) or [])
+    chat.lines(50)
+    assert len(asked) == chat.SHOWN + 3
+    asked.clear()
+    chat.lines(50)
+    assert len(asked) == chat.SHOWN and "message 00" not in asked
+
+
 def test_open_question_is_answered_from_the_chat(logged_in):
     _, job = _said("stir fry", 5, status="needs_input")
     q = _asked(job, "How much?", 4, choices=["Half the pan"])
@@ -134,6 +191,17 @@ def test_open_question_is_answered_from_the_chat(logged_in):
     page = logged_in.get(reverse("chat")).content.decode()
     assert f'hx-post="{url}"' not in page
     assert '<p class="ch-text">Half the pan</p>' in page
+
+
+def test_answers_carry_the_csrf_token(logged_in):
+    entry, job = _said("stir fry", 5, status="needs_input")
+    _asked(job, "How much?", 4)
+    Rule.objects.create(text="Ask about sauce")
+    for url, forms in ((reverse("chat"), 2), (entry.get_absolute_url(), 1)):
+        page = logged_in.get(url).content.decode()
+        answers = [part.split("</form>")[0] for part in page.split("data-answer ")[1:]]
+        assert len(answers) == forms
+        assert all('name="csrfmiddlewaretoken"' in form for form in answers)
 
 
 def test_names_and_escaping(logged_in):

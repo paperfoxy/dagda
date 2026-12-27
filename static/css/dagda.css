@@ -1384,41 +1384,20 @@ a.hx-chip:hover { color: var(--accent); }
 @media (max-width: 700px) { .sevenseg.re-seg .cell { flex-basis: 9px; width: 9px; } .re-seg { padding: 4px; } }
 [data-theme="terminal"] .re-seg { border-radius: 0; box-shadow: none; border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 
-/* Questions panel from the bell: one card per question, ticket heading, choice keys, LCD answer line. */
+/* The drawer frame the bell's alerts and the calendar's events share, and an answer's keys. */
 .qp { padding: 0; border: 0; color: var(--text); overflow: hidden; max-height: calc(100dvh - var(--kb, 0px) - 24px); }
 .qp::backdrop { background: rgba(0,0,0,.5); backdrop-filter: blur(2px); }
 .qp-frame { display: flex; flex-direction: column; max-height: inherit; padding: 18px 20px 20px; box-sizing: border-box; }
 .qp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .qp-head h2 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 1rem; text-transform: uppercase; letter-spacing: .14em; }
 .qp-list { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; padding: 2px; }
-.qp-count { display: flex; align-items: baseline; gap: 10px; padding: 10px 14px; font-family: var(--mono); }
-.qp-count b { font-size: 1.8rem; line-height: 1; color: var(--amber, var(--lcd-fg)); }
-.qp-count span { color: var(--lcd-dim); text-transform: uppercase; letter-spacing: .1em; font-size: .75rem; flex: 1; }
-.qp-lamp { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); align-self: center; }
-.qp-lamp.is-warn { background: var(--ask); box-shadow: 0 0 10px var(--ask); animation: qp-blink 1.6s ease-in-out infinite; }
-@keyframes qp-blink { 50% { opacity: .45; } }
-.qc { border-radius: 8px; padding: 12px 14px 12px; border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-  background: color-mix(in srgb, var(--card) 70%, transparent); display: flex; flex-direction: column; gap: 8px;
-  transition: opacity .25s, transform .28s cubic-bezier(.5,0,.75,0), max-height .28s; max-height: 600px; }
-.qc.is-leaving { opacity: 0; transform: translateX(40px) scale(.97); }
-.qc-head { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; border-bottom: 2px dashed color-mix(in srgb, var(--text) 25%, transparent); }
-.qc-tag { font-weight: 800; letter-spacing: .14em; font-size: .78rem; }
-.qc-dots { flex: 1; border-bottom: 2px dotted color-mix(in srgb, var(--text) 30%, transparent); transform: translateY(-3px); }
-.qc-age { font-size: .72rem; color: var(--muted); }
-.qc-q { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
-.qc-from { display: inline-flex; gap: 6px; align-items: baseline; color: var(--muted); font-size: .85rem; text-decoration: none; font-style: italic; }
-.qc-from:hover { color: var(--accent); }
-.qc-answer { display: flex; flex-direction: column; gap: 8px; margin: 0; }
-.qc-choices { display: flex; flex-wrap: wrap; gap: 6px; }
 .qc-choice { cursor: pointer; font-size: .85rem; }
-.qc-line { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
 .qc-type { display: flex; align-items: flex-end; gap: 8px; }
 /* The typed answer grows as you write (dagda.js grow), up to about half the drawer, then scrolls. */
 .qc-type textarea { flex: 1; min-width: 0; display: block; resize: none; overflow: hidden; max-height: calc((100dvh - var(--kb, 0px)) * .45); background: transparent; background-image: none; border: 0; box-shadow: none; padding: 6px 0; line-height: 1.4; color: var(--lcd-fg); font-family: var(--mono); font-size: 1rem; border-radius: 0; }
 .qc-type textarea:focus { outline: none; }
 .qc-send { margin: 0; box-shadow: none; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--accent); color: var(--on-accent, #fff); padding: 0; }
 .qc-send::before, .qc-send::after { content: none !important; }
-.qc-dismiss { margin: 0; display: flex; justify-content: flex-end; }
 .qp-empty { text-align: center; padding: 28px 10px; color: var(--muted); } .qp-empty .ph { font-size: 2.4rem; color: var(--ok); }
 /* the drawer: full height from the right edge, springing in like the info key's */
 .qp { margin: 0 0 0 auto; height: calc(100dvh - var(--kb, 0px)); max-height: calc(100dvh - var(--kb, 0px)); max-width: none; width: min(460px, 100vw); border-radius: 0; }
@@ -1427,16 +1406,7 @@ a.hx-chip:hover { color: var(--accent); }
 @keyframes qp-slide { from { transform: translateX(100%); } }
 .qp.is-out { transform: translateX(100%); transition: transform .18s ease-in; }
 .qc-choice { font-size: .78rem; padding: 7px 11px; margin: 0; }
-/* Bell panel tabs: Questions | Alerts */
 .qp-head { margin-bottom: 14px; }
-.qp-tabs { display: flex; gap: 6px; flex: 1; }
-.qp-tab { margin: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; }
-.qp[data-tab="questions"] [data-q-tab="questions"], .qp[data-tab="alerts"] [data-q-tab="alerts"] { transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(0,0,0,.25); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
-.qp-n { display: inline-grid; place-items: center; box-sizing: border-box; height: 20px; line-height: 1; letter-spacing: 0; text-indent: 0; font-family: var(--mono); font-size: .75rem; font-variant-numeric: tabular-nums; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--lcd-bg); color: var(--lcd-fg); text-align: center; }
-.qp-n.is-new { background: var(--accent); color: var(--on-accent, #fff); }
-.qp-pane { display: none; min-height: 0; flex: 1; flex-direction: column; }
-.qp[data-tab="questions"] .qp-pane-questions, .qp[data-tab="alerts"] .qp-pane-alerts { display: flex; }
-.qp-pane .qp-list { flex: 1; }
 .qa { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 6px;
   border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); transition: background .6s; }
 .qa-lamp { width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--ok) 40%, transparent); }
@@ -1445,23 +1415,19 @@ a.hx-chip:hover { color: var(--accent); }
 /* a fresh alert makes the bell ring once instead of a banner on the page */
 .bell-key.is-ping .ph-bell { animation: bell-ring .9s ease-in-out 2; transform-origin: 50% 10%; }
 @keyframes bell-ring { 15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); } 45% { transform: rotate(9deg); } 60% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
-.qc.is-focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); animation: qc-glow 1.2s ease-out 1; }
-@keyframes qc-glow { 0% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent); } }
-.en-answer-key { align-self: flex-start; margin-top: 4px; border: 0; cursor: pointer; }
 .qp, .qp * { box-sizing: border-box; }
-.qp [data-q-close]:focus:not(:focus-visible) { outline: none; }
-@media (max-width: 480px) { .qp-frame { padding: 14px 12px 16px; } .qp-tab { padding: 7px 9px; letter-spacing: .06em; } .qp-tab .ph { display: none; } }
+@media (max-width: 480px) { .qp-frame { padding: 14px 12px 16px; } }
 .qp-frame:focus { outline: none; }
 a.qa { color: inherit; text-decoration: none; } a.qa:hover { border-color: var(--accent); }
 .qa-error .qa-lamp { background: color-mix(in srgb, var(--error) 45%, transparent); }
 .qa-error.is-new .qa-lamp { background: var(--error); box-shadow: 0 0 8px var(--error); }
 .qa-error .qa-text { color: var(--error); }
 .bell-key.has-error .alert-count { background: var(--error); }
-/* Long answer choices (e.g. "your usual (…)") wrap inside the card instead of running off it. */
-.qc { min-width: 0; overflow-wrap: anywhere; flex-shrink: 0; }
-.qc-choices { min-width: 0; }
+/* Long answer choices (e.g. "your usual (…)") wrap instead of running off the edge. */
 .qc-choice { white-space: normal; text-align: left; max-width: 100%; line-height: 1.3; height: auto; text-transform: none; letter-spacing: .02em; }
 .qp-list { overflow-x: hidden; }
+.qp > .qp-frame > .qp-list { flex: 1; }
+.qp .qp-ask { flex: none; justify-content: center; margin: 0 0 16px; }
 
 /* Recipe ratings: star keys on an LCD, notes, a dated log; small stars on lists and meals. */
 .rt-card { margin-bottom: 16px; }
@@ -2662,44 +2628,6 @@ body.log-open .logdock-backdrop { display: block; }
    keyboard's top edge. */
 body.kb-open .dock, body.kb-open .side-fab, body.kb-open .logdock-tab { visibility: hidden; }
 body.kb-open .logdock .logdock-card { --rest: 0px; }
-/* Bell drawer, Entries tab (journal/_qpanel_entries.html). */
-.qp[data-tab="entries"] [data-q-tab="entries"] { transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(0,0,0,.25); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
-.qp[data-tab="entries"] .qp-pane-entries { display: flex; }
-.qp-lamp.is-busy { background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: qp-blink 1s steps(1) infinite; }
-.qe a { color: inherit; text-decoration: none; }
-.qe-h { margin: 8px 0 0; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
-.qe-h::after { content: ""; flex: 1; border-bottom: 2px dotted color-mix(in srgb, var(--text) 25%, transparent); }
-.qe-all { align-self: center; margin-top: 6px; }
-.qe-quote { font-style: italic; line-height: 1.35; }
-.qe-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; background: color-mix(in srgb, var(--text) 25%, transparent); }
-.is-running > .qe-dot { background: var(--accent); box-shadow: 0 0 7px var(--accent); animation: qp-blink 1s ease-in-out infinite; }
-.is-queued > .qe-dot { background: color-mix(in srgb, var(--accent) 45%, transparent); }
-.is-needs_input > .qe-dot { background: var(--ask); box-shadow: 0 0 7px var(--ask); }
-.is-done > .qe-dot { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
-.is-failed > .qe-dot { background: var(--error); box-shadow: 0 0 6px var(--error); }
-.qe-ticket:hover { border-color: var(--accent); }
-.qe-ticket.tone-needs_input { border-left: 4px solid var(--ask); } .qe-ticket.tone-analysing, .qe-ticket.tone-processing { border-left: 4px solid var(--accent); }
-.qe-ticket.tone-needs_input .qc-tag { color: var(--ask); }
-.qe-jobs { display: flex; flex-wrap: wrap; gap: 6px; }
-.qe-job { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; padding: 3px 8px; border-radius: 4px; background: color-mix(in srgb, var(--text) 7%, transparent); }
-.qe-job em { font-style: normal; color: var(--muted); }
-.qe-job .ph { color: var(--accent); }
-.qe-done { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 9px 12px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
-.qe-done:hover { border-color: var(--accent); }
-.qe-done .qa-lamp { margin-top: 5px; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
-.qe-done.tone-failed .qa-lamp, .qe-done.tone-partial .qa-lamp { background: var(--error); box-shadow: 0 0 6px var(--error); }
-.qe-done.tone-undone .qa-lamp, .qe-done.tone-cancelled .qa-lamp { background: transparent; box-shadow: none; border: 2px solid var(--muted); }
-.qe-dtext { font-size: .9rem; line-height: 1.3; font-style: italic; }
-.qe-dsub { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-style: normal; font-size: .75rem; color: var(--muted); }
-.qe-dsub .ph { color: var(--accent); }
-.qe-st { color: var(--error); }
-.qe-done.tone-undone .qe-st, .qe-done.tone-cancelled .qe-st { color: var(--muted); }
-.qe-job.is-stopping { opacity: .6; text-decoration: line-through; }
-.qe-job.is-cancelled > .qe-dot, .qe-job.is-skipped > .qe-dot { background: transparent; border: 2px solid var(--muted); }
-.qe-job.is-blocked > .qe-dot { background: color-mix(in srgb, var(--text) 30%, transparent); }
-/* three tabs share the drawer's width */
-.qp-tabs { min-width: 0; }
-.qp-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 8px; letter-spacing: .08em; white-space: nowrap; }
 
 /* At home (Ben, 8 Dec): a session at home is still Gym but not a gym visit. A round clear
    sticker with a house, flat blue (Ben: no shine), goes on its cassette label. */
@@ -2939,21 +2867,14 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .skd-get { margin-left: auto; }
 
 /* Menu key in the bell drawer (Ben, 11 Dec): below desktop width it leaves the header and sits
-   at the drawer's top right, after the Entries tab. */
+   at the drawer's top right. */
 .qp-menu { display: none; }
 @media (max-width: 1199px) {
   .topbar .acctmenu { display: none; }
   .qp-menu { display: block; flex-shrink: 0; }
   .qp-menu .menu { top: calc(100% + 10px); z-index: 5; }
-  /* The open menu drops over the question cards' screens, so the drawer's head sits above
-     their raster (z 20), like the answer key (Ben, 11 Dec). */
+  /* The open menu drops over the alerts under it. */
   .qp-head { position: relative; z-index: 22; }
-  /* With the menu key beside them the three tabs are tight: each takes the width its words
-     need, icons go, and the lettering closes up so "Questions" and its count fit (Ben, 11 Dec). */
-  .qp-head { gap: 8px; }
-  .qp-tabs { gap: 5px; }
-  .qp-tab { flex: 1 1 auto; gap: 5px; padding-inline: 6px; letter-spacing: .04em; }
-  .qp-tab .ph { display: none; }
 }
 
 /* Goals page (Phase 9, 0.9.4). Each goal has its colour in --gc2; lamps: met in the
@@ -3041,8 +2962,7 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .nt-memory .is-head { font-weight: 700; margin-top: 12px; }
 .nt-memory .is-head:first-child { margin-top: 0; }
 
-/* Rules brigit follows: suggested in the bell, listed on What brigit knows (Ben, 27 Dec) */
-.qc-why { margin: 0; font-size: .92rem; line-height: 1.4; }
+/* Rules brigit follows: suggested in the chat, listed on What brigit knows (Ben, 27 Dec) */
 .nt-rules td { padding-top: 10px; padding-bottom: 10px; }
 .nt-rule-add { display: flex; align-items: stretch; gap: 10px; margin-top: 12px; }
 .nt-rule-add .fe-namebox { flex: 1; min-width: 0; margin-bottom: 0; }
@@ -3080,7 +3000,7 @@ body.chat-open .ch-drawer { height: var(--chat-h); visibility: visible; transiti
 .ch-when { grid-column: 3; text-align: right; font-family: var(--mono); font-size: .85rem; font-weight: 700; color: color-mix(in srgb, var(--lcd-fg) 65%, transparent); }
 .is-mine > .ch-who, .is-mine .ch-text { color: var(--chat-usr, var(--lcd-fg)); }
 .is-mine .ch-text { font-weight: 700; }
-.is-question > .ch-who, .is-question .ch-text { color: var(--chat-ask, var(--ask)); }
+.is-question > .ch-who, .is-question .ch-text, .is-rule > .ch-who, .is-rule .ch-text { color: var(--chat-ask, var(--ask)); }
 .is-failed > .ch-who, .is-failed .ch-text { color: var(--chat-err, var(--error)); }
 .is-waiting .ch-text { color: var(--lcd-dim); }
 .ch-about { display: block; font-size: .8rem; font-style: italic; color: color-mix(in srgb, var(--lcd-fg) 65%, transparent); }
@@ -3092,6 +3012,17 @@ body.chat-open .ch-drawer { height: var(--chat-h); visibility: visible; transiti
 .ch-answer .qc-type { flex: 1 1 100%; border-top: 1px dashed color-mix(in srgb, var(--lcd-fg) 35%, transparent); padding-top: 6px; }
 .ch-answer button, .ch-earlier { position: relative; z-index: 21; } /* keys sit on the glass, above the raster */
 .ch-earlier { align-self: center; }
+.ch-why { margin: 4px 0 0; font-size: .88rem; color: color-mix(in srgb, var(--lcd-fg) 75%, transparent); }
+.ch-skip { margin: 0; padding: 4px 0; border: 0; background: none; box-shadow: none; font: inherit; font-size: .8rem; letter-spacing: 0; text-transform: none; color: color-mix(in srgb, var(--lcd-fg) 65%, transparent); cursor: pointer; }
+.ch-skip::before, .ch-skip::after { content: none !important; }
+.ch-skip:hover, .ch-skip:focus-visible { color: var(--accent); background: none; }
+/* The waiting key stays in the corner of the glass while anything waits. */
+.ch-waiting { position: sticky; top: 4px; z-index: 22; align-self: flex-end; margin: 0 0 auto; flex: none; }
+.ch-n { display: inline-block; min-width: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--ask); color: var(--ask-ink, #fff); font-size: .7rem; font-weight: 800; line-height: 18px; text-align: center; letter-spacing: 0; }
+.ch-n[hidden], .qp-ask[hidden] { display: none; }
+.ch-row.is-lit { position: relative; }
+.ch-row.is-lit::before { content: ""; position: absolute; left: -9px; top: 2px; bottom: 2px; width: 3px; background: var(--chat-ask, var(--ask)); }
+.en-q .ch-answer textarea { color: var(--lcd-fg); }
 .ch-day { display: flex; align-items: center; gap: 12px; margin: 6px 0 0; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--lcd-dim); }
 .ch-day::before, .ch-day::after { content: ""; flex: 1; border-top: 1px dashed var(--lcd-dim); }
 .ch-note { margin: 0; text-align: center; font-size: .82rem; color: var(--lcd-dim); }

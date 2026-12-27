@@ -2,7 +2,7 @@
 rules if it thinks something new may be valuable").
 
 brigit suggests one with suggest_rule, or at the end of its summary when it condenses. It waits
-in the bell and counts for nothing until they say yes. The ones they turned down are kept, so
+in the chat and counts for nothing until they say yes. The ones they turned down are kept, so
 brigit knows not to bring them up again.
 
 They are told in a message, never in the fixed rules at the top: a change up there would make
@@ -15,7 +15,7 @@ from agent.notes import normalise
 from journal.models import Rule
 
 MAX_LENGTH = 300  # characters, for a rule and for why
-MAX_WAITING = 3  # suggestions in the bell at once
+MAX_WAITING = 3  # suggestions waiting at once
 TITLES = {
     Rule.State.ON: "Rules they agreed to, on top of yours:",
     Rule.State.SUGGESTED: "Rules you suggested that wait for their answer:",
@@ -57,7 +57,7 @@ def changes(before: dict[str, list[str]], now: dict[str, list[str]]) -> str:
 
 
 def suggest(text: str, why: str, entry) -> ToolResult:
-    """Put a suggestion in the bell, or say why there is no need to."""
+    """Put a suggestion in the chat, or say why there is no need to."""
     text, why = " ".join(text.split()), " ".join(why.split())
     key = normalise(text)
     same = next((r for r in Rule.objects.all() if normalise(r.text) == key), None)

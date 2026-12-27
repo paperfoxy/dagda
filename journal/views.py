@@ -19,7 +19,7 @@ from dagda import days
 from dagda.context_processors import ALERTS_SHOWN, back_from
 from dagda.security import safe_next
 from journal import chat, export, queue
-from journal.bell import entries_tab, questions
+from journal.bell import waiting, work
 from journal.forms import EntryForm
 from journal.models import (
     Alert,
@@ -112,18 +112,17 @@ def _needs_doing() -> list:
     return sorted(found, key=lambda a: order.get(a.when, 3))
 
 
-def question_list(request: HttpRequest) -> HttpResponse:
-    """The bell's Questions tab after an answer there, with the count for the bell."""
-    waiting = questions()
-    response = render(request, "journal/_qpanel_list.html", waiting)
-    response["HX-Trigger"] = json.dumps({"questions-changed": {"count": waiting["waiting"]}})
+def questions_changed() -> HttpResponse:
+    """After an answer given in place (the chat, an entry page): nothing to swap in, just
+    word of how many still wait. dagda.js fetches what shows them again."""
+    response = HttpResponse(status=204)
+    response["HX-Trigger"] = json.dumps({"questions-changed": {"count": len(waiting())}})
     return response
 
 
 def _back(request: HttpRequest, clarification: Clarification):
     if request.headers.get("HX-Request"):
-        # From the bell's panel: send back the remaining questions; the bell count follows.
-        return question_list(request)
+        return questions_changed()
     target = safe_next(request, request.POST.get("next") or "")
     if target:
         return redirect(target)
@@ -445,31 +444,24 @@ def healthz(request: HttpRequest) -> JsonResponse:
 
 @require_GET
 def bell_state(request: HttpRequest) -> JsonResponse:
-    """What the bell and its drawer show, polled so a new question, alert or entry turns
-    up without a reload: open question ids, unread alerts, the entries' state, and each
-    tab's list ready to swap in."""
-    waiting = questions()
+    """What the header keeps up with, polled so a new question or alert turns up without a
+    reload: what waits for an answer, how the work stands, and the bell's alerts ready to
+    swap in."""
     # Not context_processors.alerts: that would turn this page's pending messages into alerts.
     state = {
         "alert_list": list(Alert.bell()[:ALERTS_SHOWN]),
         "unread_alerts": Alert.bell().filter(read=False).count(),
         "alert_error": Alert.bell().filter(read=False, level=Alert.Level.ERROR).exists(),
     }
-    entries = entries_tab()
+    doing = work()
     return JsonResponse(
         {
-            "questions": [q.pk for q in waiting["questions"]] + [r.card for r in waiting["rules"]],
-            "entries": entries["entries_sig"],
-            "busy": entries["entries_busy"],
-            "running": entries["entries_running"],
-            "entries_html": render(
-                request, "journal/_qpanel_entries.html", entries
-            ).content.decode(),
+            "questions": waiting(),
+            "entries": doing["work_sig"],
+            "busy": doing["work_busy"],
+            "running": doing["work_running"],
             "alerts": state["unread_alerts"],
             "error": state["alert_error"],
-            "questions_html": render(
-                request, "journal/_qpanel_list.html", waiting
-            ).content.decode(),
             "alerts_html": render(request, "journal/_qpanel_alerts.html", state).content.decode(),
         }
     )
@@ -485,6 +477,6 @@ def chat_lines(request: HttpRequest) -> HttpResponse:
 
 @require_http_methods(["POST"])
 def alerts_read(request: HttpRequest) -> HttpResponse:
-    """Opening the bell's Alerts tab marks every alert read."""
+    """Opening the bell marks every alert read."""
     Alert.objects.filter(read=False).update(read=True)
     return HttpResponse(status=204)

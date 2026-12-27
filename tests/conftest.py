@@ -31,11 +31,13 @@ def enqueue(db):
 @pytest.fixture(autouse=True)
 def _clear_cache():
     """Rate limits and login lockouts live in the cache; start each test clean."""
-    from django.core.cache import cache
+    from django.core.cache import caches
 
-    cache.clear()
+    for name in ("default", "memory"):
+        caches[name].clear()
     yield
-    cache.clear()
+    for name in ("default", "memory"):
+        caches[name].clear()
 
 
 @pytest.fixture(autouse=True)
