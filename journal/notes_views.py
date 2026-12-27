@@ -195,7 +195,7 @@ def _first_error(form) -> str:
 @require_http_methods(["POST"])
 def rule_decide(request: HttpRequest, pk: int) -> HttpResponse:
     """Yes, no, or yes in their own words, to a rule brigit suggested."""
-    from journal.views import questions_changed
+    from journal.views import answer_refused, questions_changed
 
     rule = get_object_or_404(Rule, pk=pk)
     answer = request.POST.get("answer")
@@ -211,6 +211,11 @@ def rule_decide(request: HttpRequest, pk: int) -> HttpResponse:
         else:
             rule.decide(True)
     except ValueError as exc:
+        if request.headers.get("HX-Request"):
+            rule.refresh_from_db()
+            if rule.state == Rule.State.SUGGESTED:
+                return answer_refused(str(exc))
+            return questions_changed()
         messages.error(request, str(exc))
     if request.headers.get("HX-Request"):
         return questions_changed()

@@ -265,10 +265,12 @@ document.addEventListener("input", (e) => {
    match, Enter or the "+ New food" row opens the new-food dialog with the name filled in. */
 (() => {
   const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // Every typed word at once, on the plain name: one at a time, a word could match inside
+  // the markup of the one before ("r" in <mark>).
   const mark = (name, q) => {
-    let out = esc(name);
-    for (const w of q.split(/\s+/).filter(Boolean)) out = out.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "i"), "<mark>$1</mark>");
-    return out;
+    const words = q.split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!words.length) return esc(name);
+    return name.split(new RegExp(`(${words.join("|")})`, "i")).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join("");
   };
   const state = new WeakMap();
   const open = (box, on) => {
@@ -517,6 +519,10 @@ document.addEventListener("change", (e) => {
     const live = document.getElementById("entry-live");
     if (live && window.htmx) htmx.ajax("GET", location.pathname.replace(/\/?$/, "/live/"), { target: "#entry-live", swap: "outerHTML" });
   });
+  // An answer that can't be taken says why under its form, until it is changed.
+  const refused = (form, text) => { const p = form?.querySelector(".ch-refused"); if (p) { p.textContent = text; p.hidden = !text; } };
+  document.addEventListener("answer-refused", (e) => refused(e.target.closest("[data-answer]"), e.detail?.text || ""));
+  document.addEventListener("input", (e) => refused(e.target.closest?.("[data-answer]"), ""));
   // An answer half typed on the entry page survives its refreshes.
   let drafts = [];
   document.addEventListener("htmx:beforeSwap", (e) => {

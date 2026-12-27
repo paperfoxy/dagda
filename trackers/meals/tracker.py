@@ -290,30 +290,48 @@ def _is_clock(number: str) -> bool:
     return len(number) == 4 and int(number[:2]) < 24 and int(number[2:]) < 60
 
 
-def _typed_counts(ctx: ToolContext, foods: list[str]) -> dict[str, float]:
-    """How many of each food they typed: 2 for sausage in "80g broccoli, 2 sausages". A
-    number goes to the food it fits best: in "3 smoked pork ribs, a portion of smoked
-    pork belly" the 3 is the ribs' (entry 134)."""
+# What a number just before one of these says about a food: grams for a weight, and
+# nothing at all for a time, a date, a length of time or energy ("7 pm banana").
+_WEIGHED = {"g": 1, "gram": 1, "grams": 1, "ml": 1, "mls": 1, "kg": 1000, "kilo": 1000}
+_NOT_COUNTED = re.compile(
+    r"(?:am|pm|o|ish|min|mins|minutes?|hrs?|hours?|days?|weeks?|months?|years?|kcals?|cals?"
+    r"|calories|percent|jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec|january|february"
+    r"|march|april|august|september|october|november|december)",
+    re.IGNORECASE,
+)
+
+
+def _typed_amounts(ctx: ToolContext, foods: list[str]) -> dict[str, tuple[str, float]]:
+    """How much of each food they typed: ("servings", 2) for sausage in "80g broccoli,
+    2 sausages", ("grams", 300) for "300 g rice". A number goes to the food it fits best:
+    in "3 smoked pork ribs, a portion of smoked pork belly" the 3 is the ribs' (entry 134).
+    A time is not an amount: "at 8 had a banana"."""
     if ctx.entry is None:
         return {}
     said = spoken.digits(" ".join([_entry_text(ctx), *_answers(ctx)]))
-    best: dict[int, tuple] = {}  # where a number is: (how well it fits, food, count)
+    best: dict[int, tuple] = {}  # where a number is: (how well it fits, food, amount)
     for food in foods:
         words = [w.removesuffix("s") for w in re.findall(r"[^\W\d_]{3,}", food)]
         for rank, word in enumerate(reversed(words)):  # the last is usually the thing itself
             # up to three words between: "2 cloves of garlic", "3 smoked pork belly wings"
             near = (
-                rf"(?<![\d.])(\d+(?:\.\d+)?)\s+(?:x\s+)?((?:[^\W\d_]+\s+){{0,3}}?)"
+                rf"(?<![\d.:])(?<!\bat )(\d+(?:\.\d+)?)\s+(?:x\s+)?((?:[^\W\d_]+\s+){{0,3}}?)"
                 rf"{re.escape(word)}"
             )
-            found = [m for m in re.finditer(near, said, re.IGNORECASE) if not _is_clock(m[1])]
-            if found:
-                match = found[0]
-                fit = (rank, len(match[2].split()))
+            for match in re.finditer(near, said, re.IGNORECASE):
+                between = match[2].lower().split()
+                if _is_clock(match[1]) or (between and _NOT_COUNTED.fullmatch(between[0])):
+                    continue
+                per = _WEIGHED.get(between[0]) if between else None
+                amount = ("grams", float(match[1]) * per) if per else ("servings", float(match[1]))
+                fit = (rank, len(between))
                 if match.start() not in best or fit < best[match.start()][0]:
-                    best[match.start()] = (fit, food, float(match[1]))
+                    best[match.start()] = (fit, food, amount)
                 break
-    return {food: count for _, food, count in best.values()}
+            else:
+                continue
+            break
+    return {food: amount for _, food, amount in best.values()}
 
 
 _DATED = re.compile(
@@ -344,7 +362,7 @@ def _tidy_items(ctx: ToolContext, args: LogMealArgs) -> None:
                 continue
 
 
-def _usual_amounts(ctx: ToolContext, args: LogMealArgs, counts: dict[str, float]) -> str:
+def _usual_amounts(ctx: ToolContext, args: LogMealArgs, typed: dict) -> str:
     """What to say when a food went in as one with no amount typed, but was always more
     before: "bacon on a roll" is their usual two rashers (entry 103)."""
     if ctx.entry is None:
@@ -352,7 +370,7 @@ def _usual_amounts(ctx: ToolContext, args: LogMealArgs, counts: dict[str, float]
     text = _entry_text(ctx)
     found = []
     for item in args.items:
-        if item.grams is not None or item.servings not in (None, 1) or item.food in counts:
+        if item.grams is not None or item.servings not in (None, 1) or item.food in typed:
             continue
         food = services.find_food(item.food)
         last_word = re.findall(r"[^\W\d_]+", item.food)[-1:]
@@ -377,19 +395,22 @@ def _usual_amounts(ctx: ToolContext, args: LogMealArgs, counts: dict[str, float]
     )
 
 
+ONE = ("servings", 1)
+
+
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
     _tidy_items(ctx, args)
-    counts = _typed_counts(ctx, [item.food for item in args.items])
+    typed = _typed_amounts(ctx, [item.food for item in args.items])
     for item in args.items:
         # With no amount an item counts as one, so "2 sausages" was saved as 1 (entry 6).
-        count = counts.get(item.food)
-        if item.grams is None and item.servings is None and count and count != 1:
-            example = json.dumps({"food": item.food, "servings": count}, ensure_ascii=False)
+        unit, count = typed.get(item.food, ("", 0))
+        if item.grams is None and item.servings is None and count and (unit, count) != ONE:
+            example = json.dumps({"food": item.food, unit: count}, ensure_ascii=False)
             return ToolResult(
                 False,
                 f"{item.food} came with no amount, which counts as one, but they typed "
-                f"{count:g}. Say how many in that item, like {example}, and send the rest as "
-                "it was.",
+                f"{count:g}{' g' if unit == 'grams' else ''}. Say how much in that item, like "
+                f"{example}, and send the rest as it was.",
             )
     guessed = [item.food for item in args.items if item.grams is not None]
     if guessed and not gave_numbers(ctx) and not asked_enough(ctx):
@@ -429,7 +450,7 @@ def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
         away=args.away,
     )
     verb = "Logged" if created else "Added to"
-    usual = _usual_amounts(ctx, args, counts)
+    usual = _usual_amounts(ctx, args, typed)
     return ToolResult(True, f"{verb} {services.describe_meal(meal)}{usual}", {"meal_id": meal.pk})
 
 
@@ -670,7 +691,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.38.2"
+    version = "0.38.3"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"

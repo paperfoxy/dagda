@@ -135,7 +135,7 @@ def _find_goals(ctx: ToolContext, args: NoArgs) -> ToolResult:
 class GoalsTracker(Tracker):
     slug = "goals"
     name = "Goals"
-    version = "0.1.1"
+    version = "0.1.2"
     icon = "target"
     always_on = True  # every page reads goals, so DAGDA_TRACKERS can't switch it off
     description = (

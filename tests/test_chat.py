@@ -173,7 +173,7 @@ def test_only_the_latest_messages_work_out_their_records_every_time(monkeypatch)
     for n in range(chat.SHOWN + 3):
         _said(f"message {n:02d}", 500 - n, done=499 - n, result="ok")
     asked = []
-    monkeypatch.setattr(queue, "entry_records", lambda entry: asked.append(entry.text) or [])
+    monkeypatch.setattr(queue, "entry_records", lambda entry, saved: asked.append(entry.text) or [])
     chat.lines(50)
     assert len(asked) == chat.SHOWN + 3
     asked.clear()

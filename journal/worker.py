@@ -13,7 +13,7 @@ from django.db import close_old_connections, connection
 from django.utils import timezone
 
 from agent import conversation
-from agent.llm import LLMClient, LLMUnavailable, ShuttingDown, get_client
+from agent.llm import LLMClient, LLMUnavailable, ReplyWatch, ShuttingDown, get_client
 from agent.runner import run_job
 from alerts import core as alerts_core
 from alerts import service as alerts
@@ -38,7 +38,7 @@ def process_one(client: LLMClient, name: str | None = None) -> bool:
         return False
     logger.info("Running %s", job)
     try:
-        run_job(job, client)
+        run_job(job, ReplyWatch(client, alerts_core.llm_ok))
     except ShuttingDown:
         logger.info("Stopping: job %s goes back in the queue.", job.pk)
         queue.put_back(job)
@@ -49,8 +49,6 @@ def process_one(client: LLMClient, name: str | None = None) -> bool:
     except Exception as exc:  # never let one job take the worker down
         logger.exception("Job %s crashed", job.pk)
         queue.fail(job, f"Unexpected error: {exc.__class__.__name__}: {exc}")
-    else:
-        alerts_core.llm_ok()
     return True
 
 

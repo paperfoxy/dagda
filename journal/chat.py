@@ -97,22 +97,24 @@ def _doing(jobs: list[Job]) -> str:
     return f"Working on {', '.join(names)}" if names else ""
 
 
-def _records(entry: Entry, status: str, fresh: bool) -> list:
-    """What it saved. Every tracker is asked, about 15 ms a message, so further back than the
-    latest messages the answer is kept for a few minutes: the chat is fetched again every few
-    seconds while brigit works."""
+def _records(entry: Entry, status: str, fresh: bool, saved: dict[int, set[str]]) -> list:
+    """What it saved. Further back than the latest messages the answer is kept for a few
+    minutes: the chat is fetched again every few seconds while brigit works."""
     if fresh:
-        return queue.entry_records(entry)
+        return queue.entry_records(entry, saved)
     memory = caches["memory"]
     key = f"chat-records-{entry.pk}-{status}"
     kept = memory.get(key)
     if kept is None:
-        kept = [(tracker.slug, records) for tracker, records in queue.entry_records(entry)]
+        found = queue.entry_records(entry, saved)
+        kept = [(tracker.slug, records) for tracker, records in found]
         memory.set(key, kept, RECORDS_KEPT)
     return [(registry.get(slug), records) for slug, records in kept]
 
 
-def _outcome(entry: Entry, jobs: list[Job], now: datetime, fresh: bool) -> list[Line]:
+def _outcome(
+    entry: Entry, jobs: list[Job], now: datetime, fresh: bool, saved: dict[int, set[str]]
+) -> list[Line]:
     """What came of a message: brigit's reply with what it saved, or where it is up to."""
     status = entry.status
     if status == "queued":
@@ -123,7 +125,7 @@ def _outcome(entry: Entry, jobs: list[Job], now: datetime, fresh: bool) -> list[
         return []
     ended = max((j.finished_at for j in jobs if j.finished_at), default=entry.created_at)
     said = "\n".join(j.result.strip() for j in jobs if j.kind == Job.Kind.TASK and j.result.strip())
-    records = _records(entry, status, fresh)
+    records = _records(entry, status, fresh, saved)
     errors = [j.error.strip() or "It failed." for j in jobs if j.status == Job.Status.FAILED]
     lines = []
     if said or records:
@@ -174,11 +176,13 @@ def lines(shown: int = SHOWN, now: datetime | None = None) -> tuple[list[Line], 
     more, found = len(found) > shown, found[:shown]
     said = []
     latest = {e.pk for e in found[:SHOWN]}
+    saved = queue.saved_in(found)
     for entry in reversed(found):
         jobs = list(entry.jobs.all())
         if entry.source in TYPED:
             said.append(Line("you", entry.created_at, entry.text, entry))
-        said += _questions(entry, jobs) + _outcome(entry, jobs, now, entry.pk in latest)
+        said += _questions(entry, jobs)
+        said += _outcome(entry, jobs, now, entry.pk in latest, saved)
     said += _upkeep(found[-1].created_at if found else None, now)
     said += _rules(found[-1].created_at if more else None)
     said.sort(key=lambda line: line.at)
