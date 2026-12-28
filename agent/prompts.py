@@ -63,6 +63,10 @@ LEAVE_BLANK = "Leave it blank"
 LEAVE_BLANK_RULE = (
     'If the answer is "Leave it blank", save without that number. Never fill in a number yourself.'
 )
+# For records that are nothing without their number: a weigh-in, a night, a step total.
+LOG_NOTHING_RULE = (
+    'If the answer is "Leave it blank", log nothing for it. Never fill in a number yourself.'
+)
 # Calendar asks for a missing time, and its last button makes the event all-day.
 ALL_DAY = "Make it all-day"
 ALL_DAY_RULE = 'If the answer is "Make it all-day", add it as an all-day event.'
@@ -248,7 +252,9 @@ often in the records under that name. The same name does for a recipe made from 
 - Messages connect to what you can see: their last messages, earlier messages like this one, \
 the records and the known meanings. "The snack 15 mins ago" is in their last messages. A \
 message that repeats one that saved nothing is them trying again. If one like this was saved \
-before and this one gives no amounts, it was most likely the same again.
+before and this one gives no amounts, it was most likely the same again. The exception is a \
+dish with a saved recipe, which they often change: ask whether it was the usual.
+- Not every message is something to log. They may just be talking to you.
 
 Time:
 - Tools take times as {times} and dates as {dates}, unless a tracker says otherwise.
@@ -338,11 +344,12 @@ TALK_MEMORY_EDITED = "They edited your summary of the conversation. It now reads
 TALK_ASKED = "Sent. Their answer will come as its own message."
 
 # In a conversation nothing says beforehand whether a message is a question.
-TALK_NOTHING_SAVED = """Nothing has been saved for this message. If it only asked something \
-and you have answered it, reply with just: ANSWERED. If it repeats something that is already \
-saved, reply with just: ALREADY. If there is something to save, call the \
-tool now. If you need a detail from them, call ask_user: they can't see a question written \
-here. If it can't be done with your tools, reply with one short sentence saying why."""
+TALK_NOTHING_SAVED = """Nothing has been saved for this message. If there was nothing in it to \
+save, such as a question you have answered, thanks or a chat, reply with just: ANSWERED. If it \
+repeats something that is already saved, reply with just: ALREADY. If there is something to \
+save, call the tool now. If you need a detail from them, call ask_user: they can't see a \
+question written here. If it can't be done with your tools, reply with one short sentence \
+saying why."""
 
 CONDENSE = """This conversation is getting long, so it ends here and you carry on in a new one. \
 There you will have the same rules and tools, all their records and their last few messages. What \

@@ -6,7 +6,7 @@ from datetime import time
 from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from agent.amounts import was_typed
+from agent.amounts import typed_volume, was_typed
 from agent.contract import (
     EntryRecord,
     HealthType,
@@ -92,15 +92,14 @@ def _amount_ml(ctx: ToolContext, args: LogDrinkArgs) -> tuple[int | None, str]:
         unit = (args.unit or "").lower().rstrip("s")
         if unit not in services.UNITS:
             return None, "unit must be ml, l or pint."
-        typed = was_typed(ctx, args.amount) or (
-            unit == "pint" and ctx.entry is not None and "pint" in ctx.entry.text.lower()
-        )
+        each = args.amount * services.UNITS[unit]
+        typed = was_typed(ctx, args.amount) or typed_volume(ctx, each)
         if not typed:
             return None, (
                 "The person gave no amount, so that one would be a guess. Use their "
                 "container if they named one, else call ask_user for how much."
             )
-        return round(args.amount * services.UNITS[unit] * args.count), ""
+        return round(each * args.count), ""
     if args.container:
         container = services.find_container(args.container)
         if container is None:
@@ -184,7 +183,7 @@ def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
 class WaterTracker(Tracker):
     slug = "water"
     name = "Water"
-    version = "0.6.3"
+    version = "0.6.4"
     note_amounts = True
     icon = "drop"
     dashboard_order = 45

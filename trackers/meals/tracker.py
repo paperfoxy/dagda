@@ -454,7 +454,7 @@ def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
     return ToolResult(True, f"{verb} {services.describe_meal(meal)}{usual}", {"meal_id": meal.pk})
 
 
-_PER_100 = re.compile(r"100\s*(?:g|ml|grams?|mls?)\b", re.IGNORECASE)
+_PER_100 = re.compile(r"100\s*(?:g|ml|grams?|mls?)\b|(?:\bper\s*|/\s*)100\b", re.IGNORECASE)
 
 
 def _not_per_100(ctx: ToolContext, args: SaveFoodArgs) -> bool:
@@ -691,7 +691,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.38.3"
+    version = "0.38.4"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"

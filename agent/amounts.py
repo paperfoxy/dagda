@@ -106,7 +106,9 @@ def gave_numbers(ctx: ToolContext, *, besides_length: bool = False) -> bool:
 
     def amount(text: str) -> bool:
         text = spoken.digits(text)
-        return has_amount(spoken.without_lengths(text) if besides_length else text)
+        if besides_length:
+            return has_amount(spoken.without_lengths(text))
+        return has_amount(text) or spoken.names_measure(text)
 
     if amount(_entry_text(ctx)) or (not besides_length and _said_before(ctx)):
         return True
@@ -138,6 +140,25 @@ def typed_numbers(ctx: ToolContext) -> list[float] | None:
     text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", spoken.digits(text))
     text = _HALF.sub(lambda m: f"{m.group(1)}.5", text)  # "7 and a half" is 7.5
     return [float(n.replace(",", ".")) for n in _NUMBER.findall(text)]
+
+
+def typed_text(ctx: ToolContext) -> str | None:
+    """What the person typed, with their answers to this task's questions, in lower case
+    with number words as digits. None when the call is not from a typed entry."""
+    if ctx.entry is None:
+        return None
+    text = spoken.digits(" ".join([_entry_text(ctx), *_answers(ctx)]))
+    return re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
+
+
+def typed_volume(ctx: ToolContext, ml: float) -> bool:
+    """Whether they gave this much drink in any unit: 568 ml for "a pint", or 1000 ml for
+    "two 500ml bottles"."""
+    text = typed_text(ctx)
+    if text is None:
+        return True
+    counts = {1.0, *(n for n in typed_numbers(ctx) or [] if 1 < n <= 20)}
+    return any(abs(ml - v * n) <= ml * 0.01 for v in spoken.volumes(text) for n in counts)
 
 
 def was_typed(ctx: ToolContext, value: float) -> bool:

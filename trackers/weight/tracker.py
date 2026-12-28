@@ -18,7 +18,7 @@ from agent.contract import (
     Widget,
 )
 from agent.dates import resolve_date
-from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE, TIME_WORDS
+from agent.prompts import DATE_WORDS, LEAVE_BLANK, LOG_NOTHING_RULE, TIME_WORDS
 from dagda import days
 from journal.revisions import keep
 from trackers.weight import services
@@ -275,7 +275,7 @@ def _update_weigh_in(ctx: ToolContext, args: UpdateWeighInArgs) -> ToolResult:
 class WeightTracker(Tracker):
     slug = "weight"
     name = "Weight"
-    version = "0.8.2"
+    version = "0.8.3"
     icon = "scales"
     dashboard_order = 40
     description = (
@@ -309,7 +309,7 @@ class WeightTracker(Tracker):
         )
 
     fallback_choice = LEAVE_BLANK
-    fallback_rule = LEAVE_BLANK_RULE
+    fallback_rule = LOG_NOTHING_RULE
     guidance = """Weight rules:
 - Weigh-ins are found by id: find_weigh_ins shows each one as [id N]."""
     change_guidance = """- Save only numbers the person typed; never estimate any of them. \

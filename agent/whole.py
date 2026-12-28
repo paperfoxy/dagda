@@ -142,7 +142,8 @@ def open_tracker(job, ctx: ToolContext, raw_args: str) -> tuple[ToolResult, dict
 
 LATE_NIGHT = (
     'So for something that already happened, "20th 0000" or "1am on the 20th" is '
-    "the end of the evening of the 19th: give the 19th as the date"
+    "the end of the evening of the 19th: give the 19th as the date. Sleep is the exception: "
+    "it goes by the real date they woke"
 )
 
 # --- the prompt ---------------------------------------------------------------
@@ -174,7 +175,8 @@ def system(job, *, talk: bool = False) -> str:
     else:
         others = ""
     if talk:
-        late = f"\n{LATE_NIGHT}." if days.start_hour() else ""
+        hour = days.start_hour()
+        late = f"\n- Their days run {hour:02d}:00 to {hour:02d}:00. {LATE_NIGHT}." if hour else ""
         others = f"{others}\n\n{prompts.TALK_RULES}{late}".strip()
     return prompts.whole_system(mode=job.mode, rules=open_rules, others=others)
 

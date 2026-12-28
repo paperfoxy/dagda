@@ -4,13 +4,15 @@ day"). Progress stays plain Python (trackers/goals/progress.py)."""
 
 from __future__ import annotations
 
+import re
+
 from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field
 
-from agent.amounts import was_typed
+from agent.amounts import typed_text, typed_volume, was_typed
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date, resolve_event_date
-from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE
+from agent.prompts import DATE_WORDS, LEAVE_BLANK, LOG_NOTHING_RULE
 from journal.revisions import keep
 from trackers.goals import progress, services
 from trackers.goals.models import Goal, RestDay
@@ -26,7 +28,9 @@ class SetGoalArgs(BaseModel):
 
     goal: str = Field(description=GOAL_WORDS)
     target: float = Field(
-        gt=0, le=100000, description="The number the person typed, in the goal's unit"
+        gt=0,
+        le=100000,
+        description="The number the person gave, in the goal's unit (3 litres is 3000)",
     )
     from_date: str = Field(
         default="today", description="When it starts: today, a coming weekday or YYYY-MM-DD"
@@ -45,13 +49,50 @@ class StopGoalArgs(BaseModel):
 class RestDayArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    date: str = Field(default="today", description=DATE_WORDS)
+    date: str = Field(
+        default="today", description=f"{DATE_WORDS}; or tomorrow, the 14th, 14 Jan for one to come"
+    )
     rest: bool = Field(default=True, description="False to undo a rest day")
     note: str = Field(default="", max_length=200, description="Why, if they said (ill, away)")
 
 
 class NoArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+_THOUSANDS = re.compile(r"(\d+(?:\.\d+)?)\s*(?:k|thousand)\b")
+_BODY_WEIGHT = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(st|stones?|lbs?|pounds?)\b(?:\s*(\d+(?:\.\d+)?)(?!\s*(?:kg|st))\b)?"
+)
+
+
+def _target_typed(ctx: ToolContext, key: str, target: float) -> bool:
+    """Whether the target is a number they typed, or that number in the goal's own unit:
+    "10k steps" is 10000, "3 litres" is 3000 ml and "12 stone" is 76.2 kg."""
+    text = typed_text(ctx)
+    if text is None or was_typed(ctx, target):
+        return True
+    if key == "water":
+        return typed_volume(ctx, target)
+    if key == "weight":
+        from trackers.weight.services import to_kg
+
+        found = []
+        for value, unit, pounds in _BODY_WEIGHT.findall(text):
+            if unit.startswith("st"):
+                found += [to_kg(float(value), "st", float(p)) for p in {pounds or 0, 0}]
+            else:
+                found.append(to_kg(float(value), "lb"))
+        return any(abs(target - kg) <= 0.1 for kg in found)
+    return any(abs(target - float(n) * 1000) < 0.5 for n in _THOUSANDS.findall(text))
+
+
+def _rest_date(words: str, today):
+    """The day of a rest day: past ones as everywhere else, and ones still to come."""
+    try:
+        return resolve_date(words, today)
+    except ValueError:
+        return resolve_event_date(words, today)
 
 
 def _metric(key: str):
@@ -71,9 +112,11 @@ def _describe(goal: Goal, m) -> str:
 def _set_goal(ctx: ToolContext, args: SetGoalArgs) -> ToolResult:
     m = _metric(args.goal)
     # Like every amount brigit saves: only a number the person typed (a goal is theirs).
-    if not was_typed(ctx, args.target):
+    if not _target_typed(ctx, m.key, args.target):
         return ToolResult(
-            False, "The person typed no such number. Call ask_user for the target they want."
+            False,
+            "That target is not a number the person gave. Call ask_user for the target they "
+            "want. For a weight to lose, ask what weight they want to reach.",
         )
     start = resolve_event_date(args.from_date, ctx.today)
     if start < ctx.today:
@@ -106,7 +149,7 @@ def _stop_goal(ctx: ToolContext, args: StopGoalArgs) -> ToolResult:
 
 
 def _rest_day(ctx: ToolContext, args: RestDayArgs) -> ToolResult:
-    day = resolve_date(args.date, ctx.today)
+    day = _rest_date(args.date, ctx.today)
     keep(ctx, RestDay.objects.filter(day=day), label=f"Rest day {day:%a %d %b}")
     services.set_rest(day, args.rest, args.note, source_entry=ctx.entry if args.rest else None)
     word = "is a rest day: goals skip it" if args.rest else "counts again"
@@ -135,7 +178,7 @@ def _find_goals(ctx: ToolContext, args: NoArgs) -> ToolResult:
 class GoalsTracker(Tracker):
     slug = "goals"
     name = "Goals"
-    version = "0.1.2"
+    version = "0.1.3"
     icon = "target"
     always_on = True  # every page reads goals, so DAGDA_TRACKERS can't switch it off
     description = (
@@ -145,15 +188,16 @@ class GoalsTracker(Tracker):
     )
     analyse_hint = "one task per entry, with every goal in it."
     fallback_choice = LEAVE_BLANK
-    fallback_rule = LEAVE_BLANK_RULE
+    fallback_rule = LOG_NOTHING_RULE
     guidance = """Goals rules:
 - Goals hold from a day on; earlier days keep the goal they had."""
-    change_guidance = """- set_goal takes only a number the person typed. "Aim for 160g \
-protein": goal protein, target 160. "10k steps": target 10000. Never pick a target yourself.
+    change_guidance = """- set_goal takes only a number the person gave, in the goal's unit. \
+"Aim for 160g protein": goal protein, target 160. "10k steps": target 10000. "3 litres \
+of water": target 3000. "12 stone": target 76.2. Never pick a target yourself.
 - kcal, carbs and fat are "at most"; the rest "at least". Weight is a target by a date: \
 "get to 80kg by April" needs by_date; ask the day if they gave only a month.
-- "Lose 4 kg by June" is a target weight: call find_goals or ask for their weight if you \
-need it, never work it out from a guess.
+- "Lose 4 kg by June" doesn't say the weight to reach, so ask for it. Their last weigh-in \
+less the 4 kg makes a good choice to offer.
 - "Today's a rest day", "I'm ill, skip today": rest_day. Rest days aren't \
 judged (sleep and water still are).
 - "Stop the weight goal", "drop the protein goal": stop_goal."""

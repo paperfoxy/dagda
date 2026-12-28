@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from agent.amounts import typed_numbers
 from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
-from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE
+from agent.prompts import DATE_WORDS, LEAVE_BLANK, LOG_NOTHING_RULE
 from journal.revisions import keep
 from trackers.steps import services
 from trackers.steps.models import StepDay
@@ -94,7 +94,7 @@ def _delete_steps(ctx: ToolContext, args: StepDayIdArgs) -> ToolResult:
 class StepsTracker(Tracker):
     slug = "steps"
     name = "Steps"
-    version = "0.8.0"
+    version = "0.8.1"
     icon = "footprints"
     dashboard_order = 55
     description = (
@@ -103,7 +103,7 @@ class StepsTracker(Tracker):
     )
     analyse_hint = "one task per day's step total."
     fallback_choice = LEAVE_BLANK
-    fallback_rule = LEAVE_BLANK_RULE
+    fallback_rule = LOG_NOTHING_RULE
     guidance = """Steps rules:
 - Step totals are found by id: find_steps shows each one as [id N]."""
     change_guidance = """- log_steps sets the day's TOTAL; logging again for the same day replaces \

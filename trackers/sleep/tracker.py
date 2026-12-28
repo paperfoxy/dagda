@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.urls import reverse
 from django.utils import timezone
@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from agent.amounts import typed_numbers
 from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
-from agent.prompts import DATE_WORDS, LEAVE_BLANK, LEAVE_BLANK_RULE
+from agent.prompts import DATE_WORDS, LEAVE_BLANK, LOG_NOTHING_RULE
 from journal.revisions import keep
 from trackers.sleep import services
 from trackers.sleep.models import Night
@@ -148,6 +148,20 @@ def _span(day, woke_text: str, asleep_text: str | None, hours: float | None):
     return asleep, woke
 
 
+def _woke_on(ctx: ToolContext, args: LogNightArgs) -> date:
+    """The calendar date they woke. Typed at 02:00, "today" is still the evening before to
+    the rest of Dagda, but "just woke up" is 02:00 on the new date."""
+    typed_on = ctx.entered_at.date()
+    if args.date.strip() == typed_on.isoformat():
+        return typed_on
+    day = resolve_date(args.date, ctx.today)
+    if day == ctx.today and typed_on > day:
+        woke = datetime.combine(typed_on, _parse(args.woke_time), ctx.entered_at.tzinfo)
+        if woke <= ctx.entered_at + timedelta(minutes=5):
+            return typed_on
+    return day
+
+
 def _log_night(ctx: ToolContext, args: LogNightArgs) -> ToolResult:
     if args.asleep_time is None and args.hours is None:
         return ToolResult(
@@ -156,7 +170,7 @@ def _log_night(ctx: ToolContext, args: LogNightArgs) -> ToolResult:
     missing = _untyped(ctx, args)
     if missing:
         return _refuse(missing)
-    day = resolve_date(args.date, ctx.today)
+    day = _woke_on(ctx, args)
     asleep, woke = _span(day, args.woke_time, args.asleep_time, args.hours)
     if woke > ctx.now + timedelta(minutes=5):
         return ToolResult(False, "That wake time is still to come. Check the day they woke.")
@@ -218,7 +232,7 @@ def _delete_night(ctx: ToolContext, args: NightIdArgs) -> ToolResult:
 class SleepTracker(Tracker):
     slug = "sleep"
     name = "Sleep"
-    version = "0.6.2"
+    version = "0.6.3"
     icon = "moon-stars"
     dashboard_order = 50
     description = (
@@ -227,10 +241,11 @@ class SleepTracker(Tracker):
     )
     analyse_hint = "one task per night."
     fallback_choice = LEAVE_BLANK
-    fallback_rule = LEAVE_BLANK_RULE
+    fallback_rule = LOG_NOTHING_RULE
     guidance = """Sleep rules:
 - Nights are found by id: find_nights shows each one as [id N]."""
-    change_guidance = """- A night belongs to the day they woke. "Slept 11 till 7" typed today: \
+    change_guidance = """- A night belongs to the real date they woke, also when that is \
+before 5am: waking at 3am on the 20th is date the 20th. "Slept 11 till 7" typed today: \
 asleep_time 23:00, woke_time 07:00, date today.
 - A nap is logged the same way, with date the day they woke from it: "napped 2030 to \
 2330 yesterday" is asleep_time 20:30, woke_time 23:30, date yesterday. Dagda adds an \

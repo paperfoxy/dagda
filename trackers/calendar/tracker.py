@@ -73,7 +73,9 @@ class AddEventArgs(BaseModel):
     )
     all_day: bool = Field(default=False, description="Only if they said all day, or chose it")
     end_date: str | None = Field(
-        default=None, description="Last day, for something over several days (a holiday)"
+        default=None,
+        description="Last day, for something over several days (a festival, a "
+        "trip). Days off work go in set_holiday",
     )
     location: str = Field(default="", description="Where, if they said")
     notes: str = Field(default="", description="Anything else they said about it")
@@ -348,13 +350,18 @@ def _vouched(ctx: ToolContext, cat, title: str) -> bool:
     return any(name.search(m.casefold()) for m in meanings)
 
 
-def _ask_time(title: str) -> ToolResult:
+def _ask_time(title: str, *, adding: bool = True) -> ToolResult:
     times = services.past_times(title)
     hint = f" with choices {', '.join(times)}" if times else " with no choices"
     return ToolResult(
         False,
         f'No time was given. Call ask_user "What time is {title}?"{hint}. '
-        f'If they answer "{ALL_DAY}", call add_event again with all_day true.',
+        f'If they answer "{ALL_DAY}", '
+        + (
+            "call add_event again with all_day true."
+            if adding
+            else "leave the event as it is: it is all-day already."
+        ),
     )
 
 
@@ -627,7 +634,7 @@ def _update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
         event.end = services.midnight(day + timedelta(days=days))
     else:
         if event.all_day and not args.start_time:
-            return _ask_time(event.title)
+            return _ask_time(event.title, adding=False)
         start_text = args.start_time or start_local.strftime("%H:%M")
         if args.start_time and args.date:
             problem = _small_hours(ctx, day, args.date, _parse(args.start_time))
@@ -675,7 +682,7 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.12.6"
+    version = "0.12.7"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 5  # the leftmost card (Ben, 8 Dec)

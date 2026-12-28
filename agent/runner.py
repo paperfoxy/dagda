@@ -68,11 +68,23 @@ class AskUserArgs(BaseModel):
     )
 
 
+def _tracker_wanted(schema: dict) -> None:
+    """Show `tracker` as required, so brigit names it. Without it the question still goes
+    out (_about works out whose it is), rather than cost a round."""
+    schema["required"] = [*schema.get("required", []), "tracker"]
+
+
 MAX_AT_ONCE = 6  # prompts one ask_user call can open
 
 
 class AskOneArgs(AskUserArgs):
-    tracker: str = Field(default="", description="The tracker it is for")
+    model_config = {"extra": "forbid", "json_schema_extra": _tracker_wanted}
+
+    tracker: str = Field(
+        default="",
+        description="The tracker it is for. It decides the last button (Gym's is "
+        '"Leave it blank", Meals\' is "Use your best estimate"). "" if it is for none',
+    )
 
 
 class AskAboutArgs(BaseModel):
@@ -114,8 +126,8 @@ def ask_user_spec(args: type[AskUserArgs] = AskUserArgs) -> dict:
         "type": "function",
         "function": {
             "name": ASK_USER,
-            "description": "Ask the person for details only they know. The task pauses until "
-            "they answer."
+            "description": "Ask the person for details only they know. They answer when "
+            "they next look, and you carry on with it then."
             if args is AskAboutArgs
             else "Ask the person one question when the task needs a detail only they know. "
             "The task pauses until they answer.",
@@ -139,7 +151,11 @@ class RememberArgs(BaseModel):
 
 
 class RememberAboutArgs(RememberArgs):
-    tracker: str = Field(default="", description="The tracker it is about")
+    tracker: str = Field(
+        default="",
+        description="The tracker it is about. Meals, Water and Stock can keep an amount; "
+        "the others keep names and meanings only",
+    )
 
 
 def remember_spec(args: type[RememberArgs] = RememberArgs) -> dict:
@@ -565,7 +581,13 @@ def _about(job: Job, named: str) -> str:
         tracker = registry.get(slug)
         if tracker is not None and wanted in (slug, tracker.name.casefold()):
             return slug
-    return slugs[0] if len(slugs) == 1 else ""
+    if len(slugs) == 1:
+        return slugs[0]
+    if wanted:
+        return ""
+    # not named: the one whose tools it was just using
+    used = job.tool_calls.order_by("-id").values_list("tool", flat=True)
+    return next((slug for name in used if (slug := registry.owner(name, slugs))), "")
 
 
 DAY_CHECK = "Check the day"
@@ -1118,7 +1140,7 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
             elif tool_call.name == ASK_USER:
                 tracker = registry.get(job.tracker)
                 fallback = tracker.fallback_for(job)[0] if tracker else prompts.ESTIMATE
-                if job.is_whole and not _slugs(job):
+                if job.is_whole:  # a question about no tracker: there is nothing to estimate
                     fallback = prompts.NOTHING_TO_LOG
                 result, sent = _ask_user(job, tool_call, fallback)
                 if sent:

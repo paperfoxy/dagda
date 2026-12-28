@@ -494,7 +494,7 @@ def _delete_move(ctx: ToolContext, args: MoveIdArgs) -> ToolResult:
 class StockTracker(Tracker):
     slug = "stock"
     name = "Stock"
-    version = "0.6.0"
+    version = "0.6.1"
     icon = "package"
     menu_url = "stock:list"
     dashboard_order = 20  # after Meals, ending the top row (Ben, 11 Dec)
@@ -519,6 +519,9 @@ when the person gave one ("2 pints of milk": amount 2, unit pint; "a dozen eggs"
 - A NEW item (not in "Kept in stock") needs kind, kept_in, section and shelf_days. Pick \
 the section and estimate shelf_days yourself; never ask about them. A use-by date the \
 person gives goes in use_by.
+- Food they ate comes out of stock by itself when log_meal or cook_batch saves it, so it \
+needs no log_use as well. log_use is for the rest: "finished the milk", things binned, \
+household things.
 - Used up or finished something: log_use. "Finished the rice" = all. "Used a tin of \
 tomatoes" = leave amount out (one pack). Thrown away, gone off or spilt: thrown_away.
 - Counting what's there ("about half a bag of pasta left", "3 eggs left", "out of \
