@@ -195,3 +195,19 @@ def test_nothing_written_for_us_reaches_brigit():
     sent = system + json.dumps(tools, ensure_ascii=False)
     assert "(Ben" not in sent and "Qwen" not in sent and "pauses" not in sent
     assert "\nSo for" not in system and "Their days run 05:00 to 05:00. So for" in system
+
+
+def test_midnight_is_a_time_they_gave():
+    text = "slept midnight till half 9"
+    result = run(
+        text, "log_night", "2026-12-15 09:44", woke_time="09:30", asleep_time="00:00", date="today"
+    )
+    assert result.ok, result.message
+    assert timezone.localtime(Night.objects.get().asleep_at).strftime("%d %H:%M") == "15 00:00"
+
+
+def test_midnight_covers_only_one_of_the_times():
+    result = run(
+        "asleep by midnight", "log_night", woke_time="08:00", asleep_time="00:00", date="today"
+    )
+    assert not result.ok and "woke_time" in result.message

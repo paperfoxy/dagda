@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from agent.amounts import typed_numbers
+from agent.amounts import typed_numbers, typed_text
 from agent.contract import EntryRecord, HealthType, Tool, ToolContext, ToolResult, Tracker
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, LEAVE_BLANK, LOG_NOTHING_RULE
@@ -82,6 +82,9 @@ def _hours_of(value: str) -> set[int]:
     return {hour, hour % 12, (hour % 12) or 12}
 
 
+# "Slept midnight till half 9" gives both times (asked three times over, 24 Dec).
+_CLOCK_NAMES = {"midnight": 0, "noon": 12, "midday": 12}
+_NAMED = re.compile(rf"\b({'|'.join(_CLOCK_NAMES)})\b")
 _JUST_WOKE = re.compile(r"\bjust (?:woke|woken|got up|waking|getting up)\b", re.IGNORECASE)
 
 
@@ -101,7 +104,7 @@ def _untyped(ctx: ToolContext, args) -> str | None:
     numbers = typed_numbers(ctx)
     if numbers is None:
         return None
-    pool = list(numbers)
+    pool = [*numbers, *(_CLOCK_NAMES[w] for w in _NAMED.findall(typed_text(ctx) or ""))]
 
     def take(match) -> bool:
         for i, n in enumerate(pool):
