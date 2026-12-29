@@ -28,6 +28,7 @@ from agent.llm import (
     LLMError,
     LLMUnavailable,
     RecordingClient,
+    ToolCall,
 )
 from agent.registry import registry
 from agent.schema import compact_schema
@@ -1063,6 +1064,30 @@ def _unsent_question(job: Job) -> bool:
     return last is not None and last.tool == ASK_USER and last.message.startswith(LOOKED)
 
 
+# "I've asked how much rice you had", when the question never went out.
+_SAYS_ASKED = re.compile(
+    r"\b(?:i(?:'ve| have|'ll| will)?(?: just| already)? ask(?:ed)?\b|asked you\b"
+    r"|wait(?:ing)? (?:for|on) your (?:answer|reply))",
+    re.IGNORECASE,
+)
+
+
+def _says_asked(said: str) -> bool:
+    return bool(_SAYS_ASKED.search(said.replace("’", "'")))
+
+
+def _held_question(job: Job, said: str) -> ToolCall | None:
+    """The question brigit was asked to look over, as a call that sends it, when its reply
+    shows that it still wants the answer. In 22 of 74 replayed messages (28 Dec) it said "I've
+    asked..." instead of calling again, so the question was lost and the food with it."""
+    if not job.is_whole or not _unsent_question(job):
+        return None
+    if "?" not in said and not _says_asked(said):
+        return None
+    held = job.tool_calls.order_by("-id").first()
+    return ToolCall(id=f"held{held.pk}", name=ASK_USER, arguments=json.dumps(held.arguments))
+
+
 def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
     last_error = ""
     max_rounds = whole.MAX_ROUNDS if job.is_whole else MAX_TASK_ROUNDS
@@ -1073,6 +1098,8 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
         job.messages = messages
         job.save(update_fields=["messages", "updated_at"])
         reply = client.chat(messages, tools, thinking=settings.LLM_THINKING_TASKS)
+        if not reply.tool_calls and (held := _held_question(job, reply.content)):
+            reply = replace(reply, tool_calls=[held])
         messages.append(reply.as_message())
         if not reply.tool_calls:
             job.messages = messages
@@ -1082,6 +1109,18 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
                 talk = bool(job.conversation_id)
                 ask = prompts.TALK_NOTHING_SAVED if talk else prompts.NOTHING_SAVED
                 nudge = {"role": "user", "content": ask}
+                unasked = {"role": "user", "content": prompts.QUESTION_NOT_SENT}
+                if job.is_whole and not _times_asked(job):
+                    # It says it asked, but no question went out. Never let that end as done.
+                    if unasked in messages:
+                        claim = messages[messages.index(unasked) - 1].get("content") or ""
+                        raise JobFailed(
+                            "Nothing was logged. brigit needed to ask something, but its "
+                            f"question never went out. It said: {' '.join(claim.split())}"
+                        )
+                    if _says_asked(said):
+                        messages.append(unasked)
+                        continue
                 if talk and nudge in messages and said.upper().startswith("ALREADY"):
                     job.mode = Job.Mode.ASK  # nothing to change
                     job.save(update_fields=["mode", "updated_at"])
@@ -1159,11 +1198,14 @@ def _task_loop(job, client, ctx, messages, successes, rounds_done) -> str:
                     result = replace(
                         result, message=result.message + prompts.SAME_AGAIN.format(n=same)
                     )
+            told = result.for_model()
+            if tool_call.name == ASK_USER and result.message.startswith(LOOKED):
+                told["ok"] = False  # nothing went out, whatever the log calls it
             messages.append(
                 {
                     "role": "tool",
                     "tool_call_id": tool_call.id,
-                    "content": json.dumps(result.for_model(), ensure_ascii=False),
+                    "content": json.dumps(told, ensure_ascii=False),
                 }
             )
         job.messages = messages

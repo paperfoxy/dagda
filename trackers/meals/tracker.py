@@ -341,9 +341,10 @@ _DATED = re.compile(
 
 
 def _tidy_items(ctx: ToolContext, args: LogMealArgs) -> None:
-    """Put right two slips that cost brigit a round each time: leaving out the nutrition it
-    gave in a call that was refused, and naming the whole meal ("Fish dinner 3 May 2026")
-    as if it were a dish, which would become a recipe."""
+    """Put right slips that cost brigit a round each time: leaving out the nutrition it
+    gave in a call that was refused, naming the whole meal ("Fish dinner 3 May 2026",
+    "Pub lunch [pie, chips]") as if it were a dish, which would become a recipe, and
+    giving an ordinary food's weight as cooked_grams."""
     refused = ctx.job.tool_calls.filter(tool="log_meal", ok=False) if ctx.job else []
     sent = {}
     for call in refused:  # oldest first, so the latest wins
@@ -352,8 +353,14 @@ def _tidy_items(ctx: ToolContext, args: LogMealArgs) -> None:
             if isinstance(old, dict) and old.get("new_food"):
                 sent[str(old.get("food")).casefold()] = old["new_food"]
     for item in args.items:
-        if item.dish and _DATED.search(item.dish):
+        if item.dish and (_DATED.search(item.dish) or "[" in item.dish):
             item.dish = None
+        if item.cooked_grams and item.grams is None:
+            # For anything not saved raw, the cooked weight is simply the weight.
+            food = services.find_food(item.food)
+            if food is None or not food.is_raw:
+                item.grams = item.cooked_grams if item.servings is None else None
+                item.cooked_grams = None
         given = sent.get(item.food.casefold())
         if item.new_food is None and given and services.find_food(item.food) is None:
             try:
@@ -744,8 +751,9 @@ is a log_meal too. Eating it later is an ordinary log_meal of the recipe.
 and amounts.
 
 Nutrition:
-- A known food keeps its exact name, and find_foods finds the ones not listed. A new one gets a \
-clear, plain name ("semi-skimmed milk", not "milk 2.272L").
+- A known food keeps its exact name, but only when it is the same food: "chicken mini fillets" \
+are not "chicken breast", and toast is not a roll. find_foods finds the ones not listed. A new \
+one gets a clear, plain name ("semi-skimmed milk", not "milk 2.272L").
 - A plain food or drink that isn't known yet (banana, pasta, chicken breast, honey, beer, cider, \
 tea) goes in with new_food and your best estimate. It is marked as an estimate for them to check.
 - Nobody has a label for a dish from a local takeaway, a cafe or a restaurant ("Chinese for \
@@ -779,7 +787,8 @@ gave one, else a typical factor (pasta and lentils x2.5, rice x3, chicken, beef,
 x0.75), so 100 g dry pasta is about 250 g cooked.
 - If a raw or dry version of the food is already saved (find_foods marks it "raw or dry") and \
 cooking only adds or loses water (pasta, rice, oats, pulses, lean meat, fish, most vegetables), \
-log that one: grams is the raw weight and cooked_grams the cooked weight.
+log that one: grams is the raw weight and cooked_grams the cooked weight. That is the only use of \
+cooked_grams.
 - Otherwise, or when cooking changes the food itself (fat drained from mince, bacon or sausages, \
 frying in oil, breaded food), log the cooked food at the cooked weight: a saved one, or a new one \
 named like "cooked pasta" with cooked nutrition. A new raw food isn't saved just to log it.
