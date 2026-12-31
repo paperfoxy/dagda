@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
+from agent import conversation
 from agent import notes as notebook
 from agent.registry import registry
 from dagda.security import safe_next
@@ -63,6 +64,20 @@ class NoteForm(forms.ModelForm):
 
 _FROM = re.compile(r"\s*\((#\d+(?:,? (?:and )?#\d+)*)\)\.?\s*$")
 MAX_VERSIONS = 30
+SEGMENTS = 40  # on the bar that shows how full the context is
+
+
+def _context() -> dict | None:
+    """brigit's context as a bar: what it starts with, then what your messages added."""
+    use = conversation.usage()
+    if use is None:
+        return None
+    each = use["limit"] / SEGMENTS
+    segs = [
+        "" if i * each >= use["used"] else "is-start" if i * each < use["opening"] else "on"
+        for i in range(SEGMENTS)
+    ]
+    return use | {"segs": segs, "mark": round(100 * use["condense_at"] / use["limit"], 1)}
 
 
 def _memory_lines(text: str) -> list[dict]:
@@ -140,6 +155,7 @@ def note_list(request: HttpRequest) -> HttpResponse:
             "sort": sort,
             "count": Note.objects.count(),
             "memory": memory,
+            "context": _context(),
             "memory_lines": _memory_lines(memory.text) if memory else [],
             "rules": Rule.objects.exclude(state=Rule.State.DECLINED).order_by("-state", "pk"),
             "declined": Rule.objects.filter(state=Rule.State.DECLINED),

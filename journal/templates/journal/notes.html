@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize l10n %}
 {% block title %}What brigit knows · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block back %}{% url 'settings_section' 'brigit' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
@@ -41,12 +42,20 @@ LCD table like the Foods list. A row opens the note to edit or forget it. The si
   {% if show_memory %}
   <section class="card mealcard-full" id="memory"><div class="panel">
     <h1 class="day-title">Your conversation so far{% if memory %} <span class="muted small">{% if memory.source == "you" %}you edited it{% else %}brigit wrote it{% endif %} {{ memory.created_at|date:"D j M, H:i" }}</span>{% endif %}</h1>
+    {% if context %}
+      <div class="lcd nt-context" id="context">
+        <div class="nt-context-now"><span class="lcd-label">context</span><b>{% if not context.counted %}about {% endif %}{{ context.used|intcomma }}</b> of {{ context.limit|intcomma }} tokens <b class="nt-context-pc">{{ context.percent }}%</b></div>
+        <div class="gl-bar" aria-hidden="true">{% for s in context.segs %}<i{% if s %} class="on {{ s }}"{% endif %}></i>{% endfor %}<b class="gl-tick" style="left: calc({{ context.mark|unlocalize }}% - 1px)"></b></div>
+        <p class="nt-context-key"><span><i class="on is-start"></i>rules, tools and summary {{ context.opening|intcomma }}</span><span><i class="on"></i>since {{ context.started_at|date:"D j M" }} {{ context.added|intcomma }}</span><span><i class="is-mark"></i>condenses by {{ context.condense_at|intcomma }}</span></p>
+        <p>An average day adds about {{ context.a_day|intcomma }}. {% if context.days %}Room for about {{ context.days }} more day{{ context.days|pluralize }} before brigit condenses it.{% else %}There isn't room for another one, so brigit will condense it when it's next quiet on a new day.{% endif %}</p>
+      </div>
+    {% endif %}
     {% if memory_lines %}
       <div class="lcd nt-memory">
         {% for line in memory_lines %}<p class="{% if line.point %}is-point{% elif line.head %}is-head{% endif %}">{{ line.text }}{% for n in line.entries %} <a class="nt-from" href="{% url 'entry_detail' n %}">#{{ n }}</a>{% endfor %}</p>{% endfor %}
       </div>
     {% else %}
-      <p class="muted">Nothing yet. brigit sums up your conversation here when it gets long and nothing is waiting.</p>
+      <p class="muted">No summary yet. brigit sums up your conversation here when it gets long and nothing is waiting.</p>
     {% endif %}
     <div class="fl-sort nt-memory-keys"><a class="key fl-key" href="{% url 'memory_edit' %}">Edit or go back</a></div>
   </div></section>
