@@ -180,7 +180,7 @@ def test_log_workout_refuses_sets_when_no_number_was_given():
 
 def test_exercise_rules_ask_for_the_session_length():
     guidance = ExerciseTracker().guidance_for("change")
-    assert "how long the whole session took" in guidance
+    assert "how long the whole of it took" in guidance
     assert "duration_minutes" in guidance
 
 
@@ -244,6 +244,7 @@ def test_moving_a_breakfast_onto_a_day_with_one_merges_them():
 
 def test_meal_rules_cover_the_estimate_answer_and_branded_items():
     guidance = MealsTracker().guidance_for("change")
-    assert '"Saved recipes" in the tracker context' in guidance
-    assert 'or answer "Use your best estimate", log the recipe by name' in guidance
-    assert "a can of cola), do not estimate" in guidance
+    assert '"Saved recipes" lists their names' in guidance
+    assert 'or "Use your best estimate": log the recipe by its name' in guidance
+    assert "a can of cola" in guidance
+    assert "Estimate it only if they choose" in guidance

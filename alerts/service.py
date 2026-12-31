@@ -1,6 +1,6 @@
 """Sending alerts (Phase 5).
 
-Every alert lands in the bell drawer's Alerts tab (journal.Alert). An alert of a type
+Every alert lands in the bell's drawer (journal.Alert). An alert of a type
 that is switched on is also pushed to ntfy by the worker, which holds pushes during
 quiet hours (sending one digest when they end) and stops at the daily cap.
 """

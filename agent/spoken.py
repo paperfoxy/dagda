@@ -131,6 +131,34 @@ def minutes_from_now(text: str) -> list[float]:
     return [float(n) * (60 if unit.startswith("h") else 1) for n, unit in _IN.findall(digits(text))]
 
 
+_VOLUME = re.compile(
+    r"(?:(?<![\d.])(\d+(?:\.\d+)?)\s*(?:x\s+)?|\b)"
+    r"(ml|mls|l|lit(?:re|er)s?|pints?|teaspoons?|tsps?|tablespoons?|tbsps?|cans?|tins?)\b"
+)
+_ML = {"ml": 1, "l": 1000, **MEASURES, "can": 330, "tin": 330}
+
+
+def volumes(text: str) -> list[float]:
+    """Every volume of drink a text names, in ml: "half a litre" is 500, and a measure with
+    no number is one of it ("pint of water" is 568)."""
+    found = []
+    for count, unit in _VOLUME.findall(digits(text)):
+        size = _ML[unit if unit in _ML else unit.removesuffix("s")]
+        if count or size > 1 and unit != "l":
+            found.append(float(count or 1) * size)
+    return found
+
+
+# "Pint of cider" says how much, as "a pint of cider" does.
+_BARE_MEASURE = re.compile(
+    r"\b(?:(?:pint|lit(?:re|er)|kilo|can|tin) of|teaspoon|tsp|tablespoon|tbsp)\b", re.IGNORECASE
+)
+
+
+def names_measure(text: str) -> bool:
+    return bool(_BARE_MEASURE.search(text))
+
+
 def standard_size(value: float, text: str) -> bool:
     """Whether value is the size of a standard measure named in the text (568 for a pint)."""
     return any(

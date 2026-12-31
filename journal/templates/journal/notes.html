@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% load humanize l10n %}
 {% block title %}What brigit knows · Dagda{% endblock %}
 {% block main_class %}wide{% endblock %}
-{% block back %}{% url 'settings' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
+{% block back %}{% url 'settings_section' 'brigit' as u %}{% include "includes/back.html" with url=u label="Settings" %}{% endblock %}
 {% block content %}
 {% comment %}
 Notes brigit learned from your answers (Ben, 7 Dec: never ask the same thing twice), as one
@@ -10,8 +11,57 @@ LCD table like the Foods list. A row opens the note to edit or forget it. The si
 {% endcomment %}
 <div class="split-layout mv fl nt">
   <div class="split-main">
+  {% if show_rules %}
+  <section class="card mealcard-full" id="rules"><div class="panel">
+    <h1 class="day-title">Your rules</h1>
+    {% if rules %}
+      <div class="lcd exl-table-wrap">
+        <table class="wd-table fl-table nt-table nt-rules">
+          <tbody>
+            {% for rule in rules %}
+              <tr class="has-stretch" id="rule-{{ rule.pk }}"><td class="nt-meaning"><a class="stretch" href="{% url 'rule_edit' rule.pk %}">{{ rule.text }}</a>{% if rule.state == "suggested" %} <span class="fl-tag">waits for your answer</span>{% elif rule.source == "you" %} <span class="fl-tag">yours</span>{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">None yet. When brigit thinks a new rule would help, it asks you in the chat. You can add one yourself too.</p>
+    {% endif %}
+    {% if declined %}
+      <details class="nt-declined"><summary class="muted">You turned down {{ declined|length }}</summary>
+        <ul>{% for rule in declined %}<li><a class="nt-no" href="{% url 'rule_edit' rule.pk %}">{{ rule.text }}</a></li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+    <form method="post" action="{% url 'rule_add' %}" class="nt-rule-add">
+      {% csrf_token %}
+      <label class="fe-namebox lcd"><span class="lcd-label">add a rule</span><input type="text" name="text" maxlength="300" placeholder="four digits are a time" required></label>
+      <button type="submit" class="btn primary mv-key"><i class="ph ph-plus" aria-hidden="true"></i> Add</button>
+    </form>
+  </div></section>
+  {% endif %}
+  {% if show_memory %}
+  <section class="card mealcard-full" id="memory"><div class="panel">
+    <h1 class="day-title">Your conversation so far{% if memory %} <span class="muted small">{% if memory.source == "you" %}you edited it{% else %}brigit wrote it{% endif %} {{ memory.created_at|date:"D j M, H:i" }}</span>{% endif %}</h1>
+    {% if context %}
+      <div class="lcd nt-context" id="context">
+        <div class="nt-context-now"><span class="lcd-label">context</span><b>{% if not context.counted %}about {% endif %}{{ context.used|intcomma }}</b> of {{ context.limit|intcomma }} tokens <b class="nt-context-pc">{{ context.percent }}%</b></div>
+        <div class="gl-bar" aria-hidden="true">{% for s in context.segs %}<i{% if s %} class="on {{ s }}"{% endif %}></i>{% endfor %}<b class="gl-tick" style="left: calc({{ context.mark|unlocalize }}% - 1px)"></b></div>
+        <p class="nt-context-key"><span><i class="on is-start"></i>rules, tools and summary {{ context.opening|intcomma }}</span><span><i class="on"></i>since {{ context.started_at|date:"D j M" }} {{ context.added|intcomma }}</span><span><i class="is-mark"></i>condenses by {{ context.condense_at|intcomma }}</span></p>
+        <p>An average day adds about {{ context.a_day|intcomma }}. {% if context.days %}Room for about {{ context.days }} more day{{ context.days|pluralize }} before brigit condenses it.{% else %}There isn't room for another one, so brigit will condense it when it's next quiet on a new day.{% endif %}</p>
+      </div>
+    {% endif %}
+    {% if memory_lines %}
+      <div class="lcd nt-memory">
+        {% for line in memory_lines %}<p class="{% if line.point %}is-point{% elif line.head %}is-head{% endif %}">{{ line.text }}{% for n in line.entries %} <a class="nt-from" href="{% url 'entry_detail' n %}">#{{ n }}</a>{% endfor %}</p>{% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No summary yet. brigit sums up your conversation here when it gets long and nothing is waiting.</p>
+    {% endif %}
+    <div class="fl-sort nt-memory-keys"><a class="key fl-key" href="{% url 'memory_edit' %}">Edit or go back</a></div>
+  </div></section>
+  {% endif %}
   <section class="card mealcard-full"><div class="panel">
-    <h1 class="day-title">What brigit knows <span class="muted small">{{ count }} note{{ count|pluralize }}</span></h1>
+    <h1 class="day-title">{% if show_memory or show_rules %}Your words{% else %}What brigit knows{% endif %} <span class="muted small">{{ count }} note{{ count|pluralize }}</span></h1>
     <div class="fl-tools">
       <label class="fl-search lcd"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" placeholder="Find a note" data-filter-input aria-label="Find a note"></label>
       <div class="fl-sort" role="group" aria-label="Sort">

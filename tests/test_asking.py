@@ -33,21 +33,20 @@ def test_shared_rules_forbid_invented_numbers():
 def test_meals_asks_about_vague_portions_of_dense_food():
     guidance = MealsTracker().guidance_for("change")
     assert "pasta" in guidance and '"a bowl"' in guidance
-    assert "call ask_user for the portion" in guidance
-    assert "log one medium one without asking" in guidance
-    assert "call find_meals with that food and days 90" in guidance
-    assert "do not ask its size" in guidance
-    assert "do not estimate its nutrition" in guidance and "ready meal" in guidance
+    assert "is for them to say" in guidance
+    assert "a medium one, with no need to ask" in guidance
+    assert "find_meals with that food and days 90" in guidance
+    assert "Estimate it only if they choose" in guidance and "ready meal" in guidance
     assert "rather than asking" not in guidance
 
 
 def test_exercise_asks_about_a_walk_with_no_numbers():
     guidance = ExerciseTracker().guidance_for("change")
-    assert "If either is missing, call ask_user first" in guidance
+    assert "Ask for what is missing" in guidance
     assert "leave the other blank" in guidance
-    assert "ask for any missing sets, reps or weight" in guidance
+    assert "needs its sets, its reps and, for a weighted lift, its weight" in guidance
     assert "same as last time" in guidance
-    assert "call find_workouts with that exercise and days 90" in guidance
+    assert "find_workouts with that exercise and days 90" in guidance
 
 
 def test_walk_asks_then_logs_the_answer(enqueue):
@@ -87,11 +86,11 @@ def test_walk_asks_then_logs_the_answer(enqueue):
 
 def test_meals_uses_raw_nutrition_only_when_saved_and_unchanged_by_cooking():
     guidance = MealsTracker().guidance_for("change")
-    assert "If a raw or dry version of that food is already saved" in guidance
+    assert "If a raw or dry version of the food is already saved" in guidance
     assert "cooking only adds or loses water" in guidance
-    assert "cooked_grams set to the cooked weight" in guidance
+    assert "cooked_grams the cooked weight" in guidance
     assert "fat drained from mince" in guidance
-    assert "Never save a new raw food just to log it" in guidance
+    assert "A new raw food isn't saved just to log it" in guidance
 
 
 def test_gym_questions_end_with_leave_it_blank(enqueue):
@@ -123,16 +122,17 @@ def test_new_food_field_allows_estimates_for_plain_food_only():
     from trackers.meals.tracker import ItemArgs
 
     description = ItemArgs.model_fields["new_food"].description
-    assert "fine for plain food; for pre-made food only if the person chose" in description
+    assert "for branded food only if the person chose the estimate" in description
+    assert "local takeaway" in description  # nobody has a label for those (Ben's log)
 
 
 def test_meals_asks_what_was_in_a_mixed_dish():
     guidance = MealsTracker().guidance_for("change")
     assert '"rice bowl"' in guidance
-    assert "never save it as a new food with guessed nutrition" in guidance
-    assert "Call ask_user for what was in it" in guidance
-    assert "log each ingredient as its own item" in guidance
-    assert "with dish set to the dish name" in guidance
+    assert "never as one new food with guessed nutrition" in guidance
+    assert "ask what was in it" in guidance
+    assert "Each ingredient is its own item" in guidance
+    assert "with dish set to the dish's name" in guidance
 
 
 def _log(text, answered=None, basis="100g", **item):
@@ -176,9 +176,9 @@ def test_a_whole_item_needs_no_number():
 
 def test_meals_rules_for_dish_estimates_extras_and_cooked_weights():
     guidance = MealsTracker().guidance_for("change")
-    assert "log a typical version as separate ingredients" in guidance
-    assert "Small extras with no amount (oil, butter" in guidance
-    assert "Weights in a dish or meal are cooked weights" in guidance
+    assert "a typical version, still as separate ingredients" in guidance
+    assert "small extras in a dish (oil, butter" in guidance
+    assert "A weight is the cooked weight unless" in guidance
 
 
 def test_find_meals_also_reports_a_saved_food_of_that_name():
@@ -200,17 +200,17 @@ def test_find_meals_also_reports_a_saved_food_of_that_name():
 def test_meal_rules_are_grouped_and_cover_adding_and_saving_dishes():
     guidance = MealsTracker().guidance_for("change")
     headings = (
-        "Order of work for food eaten:",
+        "What has to hold:",
         "Dishes and recipes:",
-        "Names and nutrition:",
-        "Amounts and asking:",
+        "Nutrition:",
+        "Amounts:",
         "Raw and cooked:",
         "Meal and time:",
-        "Corrections:",
+        "Changing what is there:",
     )
-    # Recipes come first: the order of work, then dishes and recipes, before the rest.
+    # What has to hold comes first, then dishes and recipes, before the rest.
     positions = [guidance.index(heading) for heading in headings]
     assert positions == sorted(positions)
     assert "Adding food is always log_meal" in guidance
-    assert "copy the dish's foods and amounts into save_recipe" in guidance
-    assert "call find_meals first" in guidance
+    assert "from_meal with the id from find_meals" in guidance
+    assert "use the id from find_meals" in guidance

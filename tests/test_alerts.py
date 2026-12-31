@@ -115,7 +115,7 @@ def test_without_ntfy_alerts_stay_in_app(db, settings):
 
 def test_settings_save_alerts(logged_in, db):
     response = logged_in.post(
-        reverse("settings"),
+        reverse("settings_section", args=["alerts"]),
         {
             "theme": "cassette",
             "al_present": "1",
@@ -136,7 +136,7 @@ def test_settings_save_alerts(logged_in, db):
 
 def test_settings_bad_cap_is_refused(logged_in, db):
     response = logged_in.post(
-        reverse("settings"),
+        reverse("settings_section", args=["alerts"]),
         {
             "al_present": "1",
             "al_quiet_start": "22:00",
@@ -244,7 +244,7 @@ def test_nothing_logged_reminder(ntfy, db):
 
 
 def test_question_push_stays_out_of_the_alerts_tab(ntfy, enqueue, logged_in):
-    """Ben: a question showed twice in the bell, as a question and as an alert."""
+    """Ben: a question showed twice, as a question and as an alert."""
     _question(enqueue)
     service.tick(timezone.now())
     assert ntfy.call_count == 1

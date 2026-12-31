@@ -101,7 +101,7 @@ def _asked(enqueue, text="my usual bowl of pasta for dinner"):
     ask = AssistantMessage(tool_calls=[call("ask_user", question="How much pasta?")])
     client = ScriptedLLM([plan(task(1, f"Record {text}", tracker="meals")), ask])
     drain(client)
-    assert "remember" not in [t["function"]["name"] for t in client.calls[1]["tools"]]
+    entry.first_tools = client.calls[1]["tools"]
     return entry
 
 
@@ -123,6 +123,8 @@ def test_remember_tool_after_an_answer(enqueue):
     )
     drain(client)
     assert "remember" in [t["function"]["name"] for t in client.calls[0]["tools"]]
+    # the same tools as before the question, or brigit has to read the whole prompt again
+    assert client.calls[0]["tools"] == entry.first_tools
     job.refresh_from_db()
     assert job.status == Job.Status.DONE and job.result == "Logged 350 g of pasta."
     note = Note.objects.get()
@@ -204,7 +206,10 @@ def test_notes_page_add_edit_forget(logged_in):
     note.refresh_from_db()
     assert note.meaning == "the stationary bike at the gym"
     assert logged_in.get(reverse("note_edit", args=[note.pk])).status_code == 200
-    assert "What brigit knows" in logged_in.get(reverse("settings")).content.decode()
+    assert (
+        "What brigit knows"
+        in logged_in.get(reverse("settings_section", args=["brigit"])).content.decode()
+    )
     logged_in.post(reverse("note_forget", args=[note.pk]))
     assert not Note.objects.exists()
 

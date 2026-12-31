@@ -145,8 +145,12 @@ def test_settings_make_and_revoke_a_device(logged_in):
     device = Device.objects.get()
     assert device.actions == ["meals.log"] and not device.allow_entries
     token = logged_in.session["devices:new-token"]["token"]
-    assert token in logged_in.get(reverse("settings")).content.decode()  # shown once
-    assert token not in logged_in.get(reverse("settings")).content.decode()
+    assert (
+        token in logged_in.get(reverse("settings_section", args=["devices"])).content.decode()
+    )  # shown once
+    assert (
+        token not in logged_in.get(reverse("settings_section", args=["devices"])).content.decode()
+    )
     logged_in.post(reverse("device_revoke", args=[device.pk]))
     device.refresh_from_db()
     assert device.revoked_at is not None

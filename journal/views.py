@@ -6,30 +6,28 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.paginator import Paginator
 from django.db import connection
+from django.db.models import Count
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
+from agent import whole
 from agent.contract import Tracker, Widget
 from agent.registry import registry
 from agent.runner import ASK_USER
-from alerts import settings as alert_settings
-from dagda import days, themes
+from dagda import days
 from dagda.context_processors import ALERTS_SHOWN, back_from
-from dagda.security import access_status, safe_next
-from devices import views as device_views
-from journal import export, queue
-from journal.bell import entries_tab
-from journal.forms import EntryForm, ProfileForm
+from dagda.security import safe_next
+from journal import chat, export, queue
+from journal.bell import waiting, work
+from journal.forms import EntryForm
 from journal.models import (
     Alert,
     Clarification,
     Entry,
     Job,
-    Note,
-    Profile,
+    Upkeep,
 )
-from trackers.calendar import views as calendar_views
 
 logger = logging.getLogger(__name__)
 
@@ -114,21 +112,40 @@ def _needs_doing() -> list:
     return sorted(found, key=lambda a: order.get(a.when, 3))
 
 
+def questions_changed() -> HttpResponse:
+    """After an answer given in place (the chat, an entry page): nothing to swap in, just
+    word of how many still wait. dagda.js fetches what shows them again."""
+    response = HttpResponse(status=204)
+    response["HX-Trigger"] = json.dumps({"questions-changed": {"count": len(waiting())}})
+    return response
+
+
+def answer_refused(reason: str) -> HttpResponse:
+    """An answer given in place that can't be taken: dagda.js says why under it, where a
+    message would wait for the next whole page (and be used up by a poll before that)."""
+    response = HttpResponse(status=204)
+    response["HX-Trigger"] = json.dumps({"answer-refused": {"text": reason}})
+    return response
+
+
 def _back(request: HttpRequest, clarification: Clarification):
     if request.headers.get("HX-Request"):
-        # From the bell's panel: send back the remaining questions; the bell count follows.
-        questions = list(
-            Clarification.objects.filter(status=Clarification.Status.OPEN).select_related(
-                "job__entry"
-            )
-        )
-        response = render(request, "journal/_qpanel_list.html", {"questions": questions})
-        response["HX-Trigger"] = json.dumps({"questions-changed": {"count": len(questions)}})
-        return response
+        return questions_changed()
     target = safe_next(request, request.POST.get("next") or "")
     if target:
         return redirect(target)
     return redirect(clarification.job.entry)
+
+
+def _refused_in_place(request: HttpRequest, clarification: Clarification, exc: ValueError):
+    """The reply to an answer given in place that was refused. One already answered (in
+    another tab, say) is simply shown again as it stands now."""
+    if not request.headers.get("HX-Request"):
+        return None
+    clarification.refresh_from_db()
+    if clarification.status == Clarification.Status.OPEN:
+        return answer_refused(str(exc))
+    return questions_changed()
 
 
 @require_http_methods(["POST"])
@@ -138,10 +155,14 @@ def answer_question(request: HttpRequest, pk: int) -> HttpResponse:
     try:
         queue.answer(clarification, text)
     except ValueError as exc:
+        if refused := _refused_in_place(request, clarification, exc):
+            return refused
         messages.error(request, str(exc))
     else:
         if not request.headers.get("HX-Request"):
-            messages.success(request, "Thanks. Dagda is carrying on.")
+            left = clarification.job.clarifications.filter(status=Clarification.Status.OPEN).count()
+            more = f"Thanks. {left} more about this entry." if left else ""
+            messages.success(request, more or "Thanks. Dagda is carrying on.")
     return _back(request, clarification)
 
 
@@ -151,6 +172,8 @@ def dismiss_question(request: HttpRequest, pk: int) -> HttpResponse:
     try:
         queue.dismiss(clarification)
     except ValueError as exc:
+        if refused := _refused_in_place(request, clarification, exc):
+            return refused
         messages.error(request, str(exc))
     else:
         if not request.headers.get("HX-Request"):
@@ -197,6 +220,8 @@ def _entry_context(pk: int) -> dict:
         tracker = registry.get(job.tracker) if job.tracker else None
         job.icon = tracker.icon if tracker else "brain"
         job.label = tracker.name if tracker else (job.tracker or "brigit").title()
+        if job.is_whole and job.trackers:
+            job.label = whole.names(job.trackers)
         job.secs = (
             round((job.finished_at - job.started_at).total_seconds())
             if job.started_at and job.finished_at
@@ -255,6 +280,17 @@ def _action_hints(n: int) -> dict:
     }
 
 
+def _upkeep():
+    """What brigit did on its own, with how many messages the conversation had."""
+    found = Upkeep.objects.select_related("conversation")
+    found = found.defer(*(f"conversation__{f}" for f in ("messages", "tools", "facts", "told")))
+    return found.annotate(logs=Count("conversation__jobs__entry", distinct=True))
+
+
+def _happened_at(item):
+    return item.started_at if isinstance(item, Upkeep) else item.created_at
+
+
 @require_GET
 def history(request: HttpRequest) -> HttpResponse:
     """Everything logged, newest first, a day at a time, with what each entry added and
@@ -275,10 +311,16 @@ def history(request: HttpRequest) -> HttpResponse:
             chart[day]["bad" if entry.bucket else "ok"] += 1
     if wanted in counts and wanted:
         entries = [e for e in entries if e.bucket == wanted]
+    else:  # what brigit did on its own has its place among them
+        entries = sorted([*entries, *_upkeep()], key=_happened_at, reverse=True)
     page = Paginator(entries, 25).get_page(request.GET.get("page"))
     rows = []
+    saved = queue.saved_in([e for e in page.object_list if isinstance(e, Entry)])
     for entry in page.object_list:
-        records = queue.entry_records(entry)
+        if isinstance(entry, Upkeep):
+            rows.append({"upkeep": entry, "day": days.day_of(entry.started_at)})
+            continue
+        records = queue.entry_records(entry, saved)
         n = sum(len(items) for _, items in records)
         rows.append(
             {
@@ -399,57 +441,6 @@ def restart_task(request: HttpRequest, pk: int) -> HttpResponse:
     return redirect(job.entry.get_absolute_url())
 
 
-def _containers():
-    from trackers.water.models import Container
-
-    return list(Container.objects.all())
-
-
-def _save_containers(post) -> list[str]:
-    """Settings > Water: each container's measured size, posted as container_<id> (blank
-    = not measured yet). Returns error lines, and saves nothing if there are any."""
-    from trackers.water.models import Container
-
-    changes, errors = [], []
-    for container in Container.objects.all():
-        key = f"container_{container.pk}"
-        if key not in post:
-            continue
-        raw = post[key].strip()
-        if not raw:
-            changes.append((container, None))
-            continue
-        try:
-            ml = int(float(raw))
-        except ValueError:
-            errors.append(f"{container.name.capitalize()}: enter a size in ml.")
-            continue
-        if not 20 <= ml <= 5000:
-            errors.append(f"{container.name.capitalize()}: between 20 and 5000 ml.")
-            continue
-        changes.append((container, ml))
-    if not errors:
-        for container, ml in changes:
-            if container.ml != ml:
-                container.ml = ml
-                container.save(update_fields=["ml"])
-    return errors
-
-
-def _latest_weigh_in(user, profile: Profile) -> dict | None:
-    """The newest weigh-in for Settings > You: weight, when, and BMI from the height."""
-    from trackers.weight.services import latest
-
-    weigh_in = latest(user)
-    if weigh_in is None:
-        return None
-    return {
-        "kg": f"{weigh_in.weight_kg:.1f}",
-        "day": weigh_in.day,
-        "bmi": weigh_in.bmi(profile.height_cm),
-    }
-
-
 @require_GET
 def export_log(request: HttpRequest) -> HttpResponse:
     """brigit's log as a file to download (Settings), to look through real entries."""
@@ -466,68 +457,6 @@ def export_log(request: HttpRequest) -> HttpResponse:
     )
 
 
-@require_http_methods(["GET", "POST"])
-def profile_settings(request: HttpRequest) -> HttpResponse:
-    profile, _ = Profile.objects.get_or_create(user=request.user)
-    form = ProfileForm(
-        request.POST or None,
-        initial={
-            "height_cm": profile.height_cm,
-            "theme": themes.get(profile.theme).slug,
-            "day_starts_late": profile.day_starts_late,
-        },
-    )
-    # Both parts are checked before either is saved, so an error saves nothing.
-    alert_errors = (
-        alert_settings.save(request.POST, commit=False) if request.method == "POST" else []
-    )
-    container_errors = _save_containers(request.POST) if request.method == "POST" else []
-    if request.method == "POST" and form.is_valid() and not alert_errors and not container_errors:
-        alert_settings.save(request.POST)
-        profile.height_cm = form.cleaned_data["height_cm"]
-        profile.theme = form.cleaned_data["theme"] or profile.theme
-        profile.day_starts_late = form.cleaned_data["day_starts_late"]
-        profile.save()
-        messages.success(request, "Settings saved.")
-        response = redirect("settings")
-        response.set_cookie(
-            themes.COOKIE, themes.get(profile.theme).slug, max_age=365 * 24 * 3600, samesite="Lax"
-        )
-        return response
-    return render(
-        request,
-        "journal/settings.html",
-        {
-            "form": form,
-            "themes": themes.THEMES,
-            "sections": [
-                ("you", "You", "user"),
-                ("goals", "Goals", "target"),
-                ("water", "Water", "drop"),
-                ("look", "Look", "palette"),
-                ("alerts", "Alerts", "bell-ringing"),
-                ("brigit", "What brigit knows", "brain"),
-                ("devices", "Devices", "plugs-connected"),
-                ("access", "Outside access", "globe-hemisphere-west"),
-                ("calendar", "Calendar sync", "calendar-dots"),
-                ("import", "Import", "upload-simple"),
-                ("about", "About", "cpu"),
-            ],
-            "trackers": registry.all(),
-            "enabled": registry.enabled(),
-            "weigh_in": _latest_weigh_in(request.user, profile),
-            "containers": _containers(),
-            "notes_count": Note.objects.count(),
-            "container_errors": container_errors,
-            "alert_errors": alert_errors,
-            **alert_settings.context(),
-            **device_views.context(request),
-            "access": access_status(request),
-            "cal": calendar_views.settings_context(),
-        },
-    )
-
-
 @login_not_required
 @require_GET
 def healthz(request: HttpRequest) -> JsonResponse:
@@ -539,40 +468,39 @@ def healthz(request: HttpRequest) -> JsonResponse:
 
 @require_GET
 def bell_state(request: HttpRequest) -> JsonResponse:
-    """What the bell and its drawer show, polled so a new question, alert or entry turns
-    up without a reload: open question ids, unread alerts, the entries' state, and each
-    tab's list ready to swap in."""
-    questions = list(
-        Clarification.objects.filter(status=Clarification.Status.OPEN).select_related("job__entry")
-    )
+    """What the header keeps up with, polled so a new question or alert turns up without a
+    reload: what waits for an answer, how the work stands, and the bell's alerts ready to
+    swap in."""
     # Not context_processors.alerts: that would turn this page's pending messages into alerts.
     state = {
         "alert_list": list(Alert.bell()[:ALERTS_SHOWN]),
         "unread_alerts": Alert.bell().filter(read=False).count(),
         "alert_error": Alert.bell().filter(read=False, level=Alert.Level.ERROR).exists(),
     }
-    entries = entries_tab()
+    doing = work()
     return JsonResponse(
         {
-            "questions": [q.pk for q in questions],
-            "entries": entries["entries_sig"],
-            "busy": entries["entries_busy"],
-            "running": entries["entries_running"],
-            "entries_html": render(
-                request, "journal/_qpanel_entries.html", entries
-            ).content.decode(),
+            "questions": waiting(),
+            "entries": doing["work_sig"],
+            "busy": doing["work_busy"],
+            "running": doing["work_running"],
             "alerts": state["unread_alerts"],
             "error": state["alert_error"],
-            "questions_html": render(
-                request, "journal/_qpanel_list.html", {"questions": questions}
-            ).content.decode(),
             "alerts_html": render(request, "journal/_qpanel_alerts.html", state).content.decode(),
         }
     )
 
 
+@require_GET
+def chat_lines(request: HttpRequest) -> HttpResponse:
+    """The chat above the log bar, fetched when it opens. ?n= goes further back."""
+    wanted = request.GET.get("n", "")
+    shown = int(wanted) if wanted.isascii() and wanted.isdigit() else chat.SHOWN
+    return render(request, "journal/_chat.html", chat.context(shown))
+
+
 @require_http_methods(["POST"])
 def alerts_read(request: HttpRequest) -> HttpResponse:
-    """Opening the bell's Alerts tab marks every alert read."""
+    """Opening the bell marks every alert read."""
     Alert.objects.filter(read=False).update(read=True)
     return HttpResponse(status=204)

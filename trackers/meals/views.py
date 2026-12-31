@@ -1347,7 +1347,7 @@ def food_search(request):
     """Foods for the LCD search box: names containing every typed word, names that start
     with the text first, then the most used. Recipes only with ?recipes=1 (the meal
     pages); ?exclude=<pk> drops one."""
-    q = request.GET.get("q", "").strip()
+    q = request.GET.get("q", "").replace("\x00", "").strip()  # PostgreSQL refuses it
     foods = Food.objects.annotate(
         n_used=Count("meal_items", distinct=True)
         + Count("used_in", distinct=True)

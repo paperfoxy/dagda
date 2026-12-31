@@ -9,12 +9,13 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import F, Q
 from django.db.models.functions import Greatest
 from django.utils import timezone
 
-from agent.prompts import FALLBACKS, REMEMBER_HINT
+from agent.prompts import FALLBACKS, REMEMBER_HINT, SKIPPED_QUESTION
 from journal.models import Clarification, Entry, Job
 
 # Longer than one LLM call can take (LLM_TIMEOUT_S, 5 minutes), so a slow call never
@@ -41,16 +42,28 @@ def enqueue_entry(text: str, *, source: str = Entry.Source.WEB, user=None, devic
     return entry
 
 
-def claim_next(worker: str, now=None) -> Job | None:
+def ready_jobs(now=None):
     now = now or timezone.now()
-    ready = Job.objects.filter(status=Job.Status.QUEUED, entry__cancelled_at__isnull=True).filter(
+    return Job.objects.filter(status=Job.Status.QUEUED, entry__cancelled_at__isnull=True).filter(
         Q(available_at__isnull=True) | Q(available_at__lte=now)
     )
-    for job_id in ready.order_by("id").values_list("id", flat=True)[:10]:
+
+
+def lease() -> timedelta:
+    from agent.llm import CONVERSATION_TIMEOUT_S
+
+    if settings.LLM_CONVERSATION:
+        return timedelta(seconds=CONVERSATION_TIMEOUT_S) + LEASE
+    return LEASE
+
+
+def claim_next(worker: str, now=None) -> Job | None:
+    now = now or timezone.now()
+    for job_id in ready_jobs(now).order_by("id").values_list("id", flat=True)[:10]:
         claimed = Job.objects.filter(id=job_id, status=Job.Status.QUEUED).update(
             status=Job.Status.RUNNING,
             worker=worker,
-            locked_until=now + LEASE,
+            locked_until=now + lease(),
             attempts=F("attempts") + 1,
             started_at=now,
             updated_at=now,
@@ -62,7 +75,7 @@ def claim_next(worker: str, now=None) -> Job | None:
 
 def heartbeat(job: Job, now=None) -> None:
     now = now or timezone.now()
-    job.locked_until = now + LEASE
+    job.locked_until = now + lease()
     Job.objects.filter(id=job.id, status=Job.Status.RUNNING).update(locked_until=job.locked_until)
 
 
@@ -87,12 +100,14 @@ def fail(job: Job, error: str, now=None) -> None:
         job.finished_at = now
         job.save(update_fields=FINISH_FIELDS)
         _skip_dependents(job, now)
-        # Ben: a failed task also lands in the bell drawer's Alerts tab; nothing else changes.
+        # Ben: a failed task also lands in the bell's drawer; nothing else changes.
         # Phase 5: it is the "A task failed" alert type, so it can also go to ntfy.
         from agent.contract import AlertEvent
         from alerts.service import notify
 
         what = f"{job.tracker.title()} task" if job.tracker else "Reading your entry"
+        if job.is_whole:
+            what = "Logging your entry"
         notify(
             "dagda.task_failed",
             AlertEvent(
@@ -126,19 +141,18 @@ def _answer_local(clarification: Clarification, text: str) -> str:
 
 
 def answer(clarification: Clarification, text: str, now=None) -> None:
-    """Record the person's answer and put the task back in the queue, where it
-    carries on from the saved conversation."""
-    import json
-
+    """Record the person's answer. Once every question asked with it is settled, the task
+    goes back in the queue and carries on from the saved conversation."""
     now = now or timezone.now()
     text = text.strip()
     if not text:
         raise ValueError("The answer is empty.")
     with transaction.atomic():
+        # the job first: two answers sent together must not both think the other is open
+        job = Job.objects.select_for_update().get(pk=clarification.job_id)
         clarification = Clarification.objects.select_for_update().get(pk=clarification.pk)
         if clarification.status != Clarification.Status.OPEN:
             raise ValueError("This question was already answered or dismissed.")
-        job = clarification.job
         clarification.status = Clarification.Status.ANSWERED
         clarification.answer = text
         clarification.answered_at = now
@@ -152,39 +166,82 @@ def answer(clarification: Clarification, text: str, now=None) -> None:
             # "What did you mean?": the entry is read again with the answer added
             # (agent.runner.entry_text), so nothing goes on the old conversation.
             job.messages = []
-        else:
-            reply = {"ok": True, "message": f"The person answered: {text}"}
-            # Something to learn from: brigit gets the remember tool (agent.runner).
-            fallback = text.casefold() in {f.casefold() for f in FALLBACKS}
-            if job.mode == Job.Mode.CHANGE and not fallback:
-                reply["note"] = REMEMBER_HINT
-            job.messages = [
-                *job.messages,
-                {
-                    "role": "tool",
-                    "tool_call_id": clarification.tool_call_id,
-                    "content": json.dumps(reply),
-                },
-            ]
-        job.status = Job.Status.QUEUED
-        job.attempts = 0  # attempts count LLM outages, not questions
-        job.available_at = None
-        job.save()
+            _carry_on(job)
+        elif not _asked_with(clarification).filter(status=Clarification.Status.OPEN).exists():
+            _take_answers(job, clarification)
+
+
+def _asked_with(clarification: Clarification):
+    """The questions from the same ask_user call, itself included. brigit can open several
+    prompts at once, e.g. one per food."""
+    return Clarification.objects.filter(
+        job_id=clarification.job_id, tool_call_id=clarification.tool_call_id
+    ).order_by("id")
+
+
+def _carry_on(job: Job) -> None:
+    job.status = Job.Status.QUEUED
+    job.attempts = 0  # attempts count LLM outages, not questions
+    job.available_at = None
+    job.save()
+
+
+def _take_answers(job: Job, clarification: Clarification) -> None:
+    """Give brigit the answers as the ask_user call's result, and carry on."""
+    import json
+
+    questions = list(_asked_with(clarification))
+    if len(questions) == 1 and not job.conversation_id:
+        message = f"The person answered: {questions[0].answer}"
+    else:
+        message = "The person answered:" + "".join(
+            f"\n- {q.question} {q.answer or SKIPPED_QUESTION}" for q in questions
+        )
+    reply = {"ok": True, "message": message}
+    # Something to learn from: brigit gets the remember tool (agent.runner).
+    fallbacks = {"", *(f.casefold() for f in FALLBACKS)}
+    if job.mode == Job.Mode.CHANGE and any(q.answer.casefold() not in fallbacks for q in questions):
+        reply["note"] = REMEMBER_HINT
+    if job.conversation_id:
+        from agent.conversation import answer_turn
+
+        job.messages = [
+            answer_turn(job, "\n\n".join(str(v) for k, v in reply.items() if k != "ok"))
+        ]
+        _carry_on(job)
+        return
+    job.messages = [
+        *job.messages,
+        {
+            "role": "tool",
+            "tool_call_id": clarification.tool_call_id,
+            "content": json.dumps(reply, ensure_ascii=False),
+        },
+    ]
+    _carry_on(job)
 
 
 def dismiss(clarification: Clarification, now=None) -> None:
     """Close a question without an answer: the task finishes with whatever it
-    had already recorded, and anything waiting for it carries on."""
+    had already recorded, and anything waiting for it carries on. If other questions were
+    asked with it, only this one is skipped."""
     now = now or timezone.now()
     with transaction.atomic():
+        job = Job.objects.select_for_update().get(pk=clarification.job_id)
         clarification = Clarification.objects.select_for_update().get(pk=clarification.pk)
         if clarification.status != Clarification.Status.OPEN:
             raise ValueError("This question was already answered or dismissed.")
         clarification.status = Clarification.Status.DISMISSED
         clarification.answered_at = now
         clarification.save()
-        job = clarification.job
-        done = list(job.tool_calls.filter(ok=True).exclude(tool__in=("ask_user", "remember")))
+        together = _asked_with(clarification)
+        if together.filter(status=Clarification.Status.OPEN).exists():
+            return
+        if together.filter(status=Clarification.Status.ANSWERED).exists():
+            _take_answers(job, clarification)
+            return
+        not_records = ("ask_user", "remember", "suggest_rule", "open_tracker")
+        done = list(job.tool_calls.filter(ok=True).exclude(tool__in=not_records))
         result = "; ".join(c.message for c in done) or "Nothing recorded."
         complete(job, f"Question dismissed. {result}", now)
 
@@ -294,14 +351,16 @@ def prune_llm_logs(now=None) -> int:
     """Delete LLM call logs older than LLM_LOG_DAYS (0 keeps them forever)."""
     from datetime import timedelta
 
-    from django.conf import settings
-
-    from journal.models import LLMCallLog
+    from journal.models import Conversation, LLMCallLog
 
     days = settings.LLM_LOG_DAYS
     if days <= 0:
         return 0
     cutoff = (now or timezone.now()) - timedelta(days=days)
+    # a question still open in an old conversation needs it when the answer comes
+    open_jobs = Job.objects.filter(status=Job.Status.NEEDS_INPUT, conversation__isnull=False)
+    old = Conversation.objects.filter(ended_at__lt=cutoff)
+    old.exclude(pk__in=open_jobs.values("conversation_id")).delete()
     deleted, _ = LLMCallLog.objects.filter(created_at__lt=cutoff).delete()
     return deleted
 
@@ -310,16 +369,46 @@ UNFINISHED = (Job.Status.QUEUED, Job.Status.BLOCKED, Job.Status.NEEDS_INPUT)
 BUSY = "Dagda is working on this entry right now. Try again when it has finished."
 
 
-def entry_records(entry: Entry):
-    """What the entry added, per tracker: [(tracker, [EntryRecord, ...]), ...]."""
+def saved_in(entries: list[Entry]) -> dict[int, set[str]]:
+    """Which apps hold something pointing at each entry, in one query per kind of record.
+    Give it to entry_records when showing many entries, so only those trackers are asked."""
+    from django.apps import apps
+
+    from journal.models import Revision
+
+    ids = [e.pk for e in entries]
+    found: dict[int, set[str]] = {pk: set() for pk in ids}
+    for model in apps.get_models():
+        if model._meta.app_label == "journal" and model is not Revision:
+            continue  # its jobs and questions are not records
+        for field in model._meta.concrete_fields:
+            if field.related_model is Entry:
+                rows = model._base_manager.filter(**{f"{field.name}__in": ids})
+                for pk in rows.order_by().values_list(field.attname, flat=True).distinct():
+                    found[pk].add(model._meta.app_label)
+    return found
+
+
+def _app_of(tracker) -> str | None:
+    from django.apps import apps
+
+    app = apps.get_containing_app_config(type(tracker).__module__)
+    return app.label if app else None
+
+
+def entry_records(entry: Entry, saved: dict[int, set[str]] | None = None):
+    """What the entry added, per tracker: [(tracker, [EntryRecord, ...]), ...]. `saved` is
+    saved_in() of the entries being shown."""
     from agent.contract import EntryRecord
     from agent.registry import registry
     from journal import revisions
 
-    changed = revisions.records(entry)
+    holds = None if saved is None else saved.get(entry.pk, set())
+    changed = revisions.records(entry) if holds is None or "journal" in holds else {}
     found = []
     for tracker in registry.all():
-        records = tracker.entry_records(entry)
+        asked = holds is None or (_app_of(tracker) or tracker.slug) in holds
+        records = tracker.entry_records(entry) if asked else []
         records += [EntryRecord(label) for label in changed.get(tracker.slug, [])]
         if records:
             found.append((tracker, records))

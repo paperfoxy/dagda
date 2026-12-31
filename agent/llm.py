@@ -28,6 +28,11 @@ from urllib3.exceptions import HTTPError as Urllib3Error
 logger = logging.getLogger(__name__)
 
 
+# brigit reads about 12 tokens a second, so a whole conversation it has forgotten (after a
+# restart) can take the best part of an hour. Every other call only reads what is new.
+CONVERSATION_TIMEOUT_S = 90 * 60
+
+
 class LLMError(Exception):
     """The model or server returned something unusable. Not worth retrying blindly."""
 
@@ -130,6 +135,19 @@ class LlamaCppClient:
         self.model = model
         self.timeout = timeout
         self.last_response: dict[str, Any] | None = None  # raw JSON of the last reply
+
+    def up(self) -> bool:
+        """Whether it is running with its model loaded (llama-server says 503 until then)."""
+        parts = urlsplit(self.url)
+        cls = HTTPSConnection if parts.scheme == "https" else HTTPConnection
+        conn = cls(parts.hostname or "localhost", parts.port, timeout=5)
+        try:
+            conn.request("GET", parts.path.removesuffix("/chat/completions") + "/health")
+            return conn.getresponse().status < 500
+        except (OSError, HTTPException, Urllib3Error):
+            return False
+        finally:
+            conn.close()
 
     def _send(self, body: bytes) -> tuple[int, bytes]:
         """POST to the server and return (status, body). Inside stop_when(), the request
@@ -276,9 +294,13 @@ class RecordingClient:
     def __init__(self, client: LLMClient, job) -> None:
         self.client = client
         self.job = job
+        self.earlier = 0  # messages that were in the conversation before this task
 
     def chat(self, messages, tools, *, thinking):
         request = {"messages": messages, "tools": tools, "thinking": thinking}
+        if self.earlier:  # the same rules, tools and messages every time: don't save them again
+            request |= {"messages": messages[self.earlier :], "earlier_messages": self.earlier}
+            request["tools"] = []
         return self._record(
             "chat", request, lambda: self.client.chat(messages, tools, thinking=thinking)
         )
@@ -355,6 +377,36 @@ class CancelWatch:
         return reply
 
 
+class ReplyWatch:
+    """Wraps a client to say when brigit answered, with anything at all: a job can end
+    without asking it, so that alone doesn't mean it is back."""
+
+    def __init__(self, client: LLMClient, answered: Callable[[], None]) -> None:
+        self.client = client
+        self.answered = answered
+
+    @property
+    def last_response(self) -> dict[str, Any] | None:
+        return getattr(self.client, "last_response", None)  # the call log keeps it
+
+    def chat(self, messages, tools, *, thinking):
+        return self._heard(lambda: self.client.chat(messages, tools, thinking=thinking))
+
+    def structured(self, messages, schema, *, thinking):
+        return self._heard(lambda: self.client.structured(messages, schema, thinking=thinking))
+
+    def _heard(self, send: Callable[[], Any]) -> Any:
+        try:
+            reply = send()
+        except LLMUnavailable:
+            raise
+        except LLMError:  # it answered, with something unusable
+            self.answered()
+            raise
+        self.answered()
+        return reply
+
+
 def call(tool_name: str, /, **arguments: Any) -> ToolCall:
     """Test helper: a tool call with JSON-encoded arguments."""
     return ToolCall(
@@ -366,4 +418,7 @@ def get_client() -> LLMClient:
     factory = getattr(settings, "DAGDA_LLM_CLIENT", "")
     if factory:
         return import_string(factory)()
-    return LlamaCppClient(settings.LLM_BASE_URL, settings.LLM_MODEL, settings.LLM_TIMEOUT_S)
+    timeout = settings.LLM_TIMEOUT_S
+    if settings.LLM_CONVERSATION:
+        timeout = max(timeout, CONVERSATION_TIMEOUT_S)
+    return LlamaCppClient(settings.LLM_BASE_URL, settings.LLM_MODEL, timeout)

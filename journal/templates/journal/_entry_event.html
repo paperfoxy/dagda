@@ -14,8 +14,7 @@
     <span class="en-sub-head"><i class="ph ph-question" aria-hidden="true"></i> asked you</span>
     {% if q.status == "open" %}
       <span class="en-sub-msg"><b>{{ q.question }}</b></span>
-      {% if q.choices %}<span class="en-choices">{% for c in q.choices %}<span class="en-choice">{{ c }}</span>{% endfor %}</span>{% endif %}
-      <button type="button" class="btn primary mv-key en-answer-key" data-q-open data-q-focus="qc-{{ q.pk }}"><i class="ph ph-chat-circle-text" aria-hidden="true"></i> Answer</button>
+      {% include "journal/_answer.html" with q=q rule=None %}
     {% else %}
       <span class="en-sub-msg"><b>{{ q.question }}</b></span>
       {% if q.choices %}<span class="en-choices">{% for c in q.choices %}<span class="en-choice{% if c == q.answer %} is-picked{% endif %}">{{ c }}</span>{% endfor %}</span>{% endif %}

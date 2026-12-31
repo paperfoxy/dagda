@@ -44,6 +44,8 @@ def _compact(node: Any) -> Any:
         if key in DROPPED:
             continue
         out[key] = _compact(value)
+    if "properties" in out:  # an object's docstring is a note to us, not to the model
+        out.pop("description", None)
     any_of = out.get("anyOf")
     if isinstance(any_of, list) and len(any_of) == 2 and {"type": "null"} in any_of:
         (other,) = [option for option in any_of if option != {"type": "null"}]

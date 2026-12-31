@@ -1,0 +1,37 @@
+{% load humanize l10n %}{% comment %}
+The chat above the log bar (journal/chat.py), oldest first, as one terminal screen (Ben,
+27 Dec): USR and SYS down the left, the times down the right edge. An open question is
+answered right here, and so is a rule brigit suggests. The waiting key stays at the top while
+anything does (Ben, 27 Dec: every question lives here, the bell keeps only alerts). Fetched by
+dagda.js when the chat opens, when something in it changed, and further back as you scroll up.
+{% endcomment %}
+<div class="ch-list" id="ch-list" data-shown="{{ shown }}">
+{% if waiting %}<button type="button" class="key fl-key ch-waiting" data-chat-waiting data-reach="{{ reach }}"{% if far %} data-far="{{ far }}"{% endif %}><i class="ph ph-question" aria-hidden="true"></i> {{ waiting }} waiting</button>{% endif %}
+{% if older %}<a class="key fl-key ch-earlier" href="{% url 'history' %}"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i> Older ones are in History</a>{% endif %}
+{% if earlier %}<button type="button" class="key fl-key ch-earlier" data-chat-earlier="{{ earlier }}"><i class="ph ph-caret-up" aria-hidden="true"></i> Earlier</button>{% endif %}
+{% for line in lines %}
+  {% if line.new_day %}<h3 class="ch-day"><span>{{ line.new_day|date:"D j M" }}</span></h3>{% endif %}
+  {% if line.kind == "note" %}
+  <p class="ch-note"><i class="ph ph-{{ line.icon }}" aria-hidden="true"></i> {{ line.text }}{% if line.entry %}: “{{ line.entry.text|truncatechars:50 }}”{% endif %} <time>{{ line.at|time:"H:i" }}</time></p>
+  {% else %}
+  <div data-line="{{ line.key }}"{% if line.open %} data-open{% endif %} class="ch-row {% if line.mine %}is-mine{% else %}is-{{ line.kind }}{% endif %}">
+    <span class="ch-who">{% if line.mine %}usr{% else %}sys{% endif %}</span>
+    <div class="ch-said">
+      {% if line.kind == "rule" %}<span class="ch-about">New rule?</span>{% endif %}
+      {% if line.about %}<span class="ch-about">“{{ line.about|truncatechars:60 }}”</span>{% endif %}
+      {% if line.kind == "you" %}<a class="ch-text" href="{{ line.entry.get_absolute_url }}">{{ line.text|truncatechars:600 }}</a>
+      {% elif line.text %}<p class="ch-text">{{ line.text }}</p>{% endif %}
+      {% if line.kind == "busy" %}<span class="ch-dots" role="img" aria-label="brigit is working"><i></i><i></i><i></i></span>{% endif %}
+      {% if line.records %}<ul class="ch-recs">{% for tracker, items in line.records %}{% for record in items %}<li>{% if record.url %}<a class="ch-rec" href="{{ record.url }}">{% else %}<span>{% endif %}<i class="ph ph-{{ tracker.icon }}" aria-hidden="true"></i> {{ record.label }}{% if record.url %}</a>{% else %}</span>{% endif %}</li>{% endfor %}{% endfor %}</ul>{% endif %}
+      {% if line.rule.why and line.kind == "rule" %}<p class="ch-why">{{ line.rule.why }}</p>{% endif %}
+      {% if line.open %}{% include "journal/_answer.html" with q=line.question rule=line.rule %}
+      {% elif line.kind == "question" and line.question.status == "dismissed" %}<span class="ch-about">You skipped this.</span>{% endif %}
+    </div>
+    {% if line.kind != "busy" and line.kind != "waiting" %}<time class="ch-when">{{ line.at|time:"H:i" }}</time>{% endif %}
+  </div>
+  {% endif %}
+{% empty %}
+  <p class="ch-note">Nothing said yet. Type below to start.</p>
+{% endfor %}
+{% if context %}<a class="ch-context" href="{% url 'notes' %}#context" title="How full brigit's context is: {{ context.used|intcomma }} of {{ context.limit|intcomma }} tokens" aria-label="brigit's context is {{ context.percent }}% full"><span>context</span><span class="gl-bar" aria-hidden="true">{% for s in context.segs %}<i{% if s %} class="on {{ s }}"{% endif %}></i>{% endfor %}<b class="gl-tick" style="left: calc({{ context.mark|unlocalize }}% - 1px)"></b></span><b>{{ context.percent }}%</b></a>{% endif %}
+</div>

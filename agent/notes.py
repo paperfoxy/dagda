@@ -143,7 +143,7 @@ def save(
     answer: str = "",
 ):
     """Save a note brigit learned (or update the one with the same phrase and tracker),
-    and say so in the bell's Alerts tab with a Forget key."""
+    and say so in the bell with a Forget key."""
     from agent.contract import AlertEvent
     from alerts.service import notify
     from journal.models import Note

@@ -3,39 +3,21 @@
 {% block main_class %}wide{% endblock %}
 {% block back %}{% url 'dashboard' as u %}{% include "includes/back.html" with url=u label="Dashboard" %}{% endblock %}
 {% block content %}
-{% comment %}One long page of sections; the side third holds Jump to keys, Strong import and Versions (a drawer on narrow screens). New sections (alerts, device tokens) go in the main column and the jump list.{% endcomment %}
-<div class="split-layout st">
-  <div class="split-main">
-    <section class="card st-top"><div class="panel">
-      <h1 class="day-title">Settings</h1>
-    </div></section>
-    <form method="post" id="settings-form" class="st-form">
-      {% csrf_token %}
-      <div class="st-grid">
-        {% include "journal/settings/_you.html" %}
-        {% include "journal/settings/_goals.html" %}
-        {% include "journal/settings/_water.html" %}
-        {% include "journal/settings/_look.html" %}
-        {% include "journal/settings/_alerts.html" %}
-      </div>
-      <div class="st-save"><button type="submit" class="btn primary mv-key big"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Save settings</button></div>
-    </form>
-    <div class="st-grid st-after">
-      {% include "journal/settings/_brigit.html" %}
-      {% include "journal/settings/_devices.html" %}
-      {% include "journal/settings/_access.html" %}
-      {% include "calendar/_settings.html" %}
-    </div>
-  </div>
-  <button type="button" class="fab side-fab" data-side-toggle aria-controls="st-side" aria-expanded="false" aria-label="Sections, import and versions"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
-  <div class="side-backdrop" aria-hidden="true"></div>
-  <aside class="split-side mv-side" id="st-side" aria-label="Sections, import and versions">
-    <section class="card sidepanel">
-      <h2>Jump to</h2>
-      <div class="st-jump">{% for key, label, icon in sections %}{% if key != "import" and key != "about" %}<a class="key fl-key" href="#st-{{ key }}"><i class="ph ph-{{ icon }}" aria-hidden="true"></i> {{ label }}</a>{% endif %}{% endfor %}</div>
-    </section>
-    {% include "journal/settings/_import.html" %}
-    {% include "journal/settings/_about.html" %}
+{% comment %}
+One page of sections that fold open in place (Ben, 27 Dec), any number at once. Each key shows
+where its section stands. static/js/dagda.js scrolls to the one the address names. Desktop: the
+sections in the main two thirds, System and the account in the side third (System starts open
+there). Fold and phone: one column, System last.
+{% endcomment %}
+<div class="sx" data-settings="{{ named }}">
+  <section class="card sidepanel sx-col">
+    <h1 class="day-title">Settings</h1>
+    {% for s in sections %}{% if s.slug != "system" %}{% include "journal/settings/_section.html" %}{% endif %}{% endfor %}
+  </section>
+  <aside class="card sidepanel sx-col" aria-label="System and account">
+    {% for s in sections %}{% if s.slug == "system" %}{% include "journal/settings/_section.html" %}{% endif %}{% endfor %}
+    <div class="sx-account"><span>Logged in as <b>{{ user.get_username }}</b></span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn mv-key"><i class="ph ph-sign-out" aria-hidden="true"></i> Log out</button></form></div>
   </aside>
 </div>
 {% endblock %}

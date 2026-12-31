@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Rule · Dagda{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block back %}{% url 'notes' as u %}{% include "includes/back.html" with url=u label="What brigit knows" %}{% endblock %}
+{% block content %}
+{% comment %}Reword one of brigit's rules, or remove it (the key flips to Confirm / Cancel). The side third says where it came from.{% endcomment %}
+<div class="split-layout mv fe nt">
+  <div class="split-main">
+  <form method="post" class="card mealcard-full" id="rule-form"><div class="panel">
+    {% csrf_token %}
+    <h1 class="day-title">{% if rule.state == "on" %}Your rule{% elif rule.state == "declined" %}A rule you turned down{% else %}A rule brigit suggests{% endif %}</h1>
+    <label class="fe-namebox lcd"><span class="lcd-label">rule</span><textarea name="text" rows="2" maxlength="300" data-grow required>{{ form.text.value|default:'' }}</textarea></label>
+    {% for e in form.text.errors %}<p class="message error">{{ e }}</p>{% endfor %}
+    <div class="mv-bigkeys fe-keys is-narrow">
+      <button type="submit" class="btn primary mv-key big"><i class="ph ph-check" aria-hidden="true"></i> {% if rule.state == "on" %}Save{% else %}Use this rule{% endif %}</button>
+      <a class="btn mv-key" href="{% url 'notes' %}">Cancel</a>
+    </div>
+  </div></form>
+  <section class="card"><div class="panel">
+    {% url 'rule_remove' rule.pk as remove_url %}{% include "includes/confirm_key.html" with url=remove_url label="Remove this" icon="eraser" danger=True hint="brigit stops following it, and may suggest it again." %}
+  </div></section>
+  </div>
+
+  <button type="button" class="fab side-fab" data-side-toggle aria-controls="nt-side" aria-expanded="false" aria-label="Where it came from"><i class="ph ph-info" aria-hidden="true"></i><span class="tkey" aria-hidden="true"><span class="tkey-stem"></span><span class="tkey-cap"><i class="ph ph-info tkey-glyph"></i></span></span></button>
+  <div class="side-backdrop" aria-hidden="true"></div>
+  <aside class="split-side mv-side" id="nt-side" aria-label="Where it came from">
+    <section class="card sidepanel">
+      <h2>Where it came from</h2>
+      {% if rule.source == "you" %}<p class="muted small">You added it {{ rule.created_at|date:"D j M" }}.</p>
+      {% else %}
+        <p class="muted small">brigit suggested it {{ rule.created_at|date:"D j M, H:i" }}{% if rule.state == "on" %} and you agreed {{ rule.decided_at|date:"D j M" }}{% elif rule.state == "declined" %} and you turned it down {{ rule.decided_at|date:"D j M" }}{% endif %}.</p>
+        <div class="lcd fl-side-lcd">
+          {% if rule.why %}<div class="fl-side-row"><span>{{ rule.why }}</span></div>{% endif %}
+          {% if rule.entry %}<a class="fl-side-row" href="{{ rule.entry.get_absolute_url }}"><span>“{{ rule.entry.text|truncatechars:60 }}”</span><span>{{ rule.entry.created_at|date:"j M" }}</span></a>{% endif %}
+        </div>
+      {% endif %}
+    </section>
+    {% url 'notes' as cancel %}{% if rule.state == "on" %}{% include "includes/save_card.html" with form_id="rule-form" save_label="Save" cancel_url=cancel %}{% else %}{% include "includes/save_card.html" with form_id="rule-form" save_label="Use this rule" cancel_url=cancel %}{% endif %}
+  </aside>
+</div>
+{% endblock %}
