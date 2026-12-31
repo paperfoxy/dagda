@@ -334,6 +334,103 @@ def _typed_amounts(ctx: ToolContext, foods: list[str]) -> dict[str, tuple[str, f
     return {food: amount for _, food, amount in best.values()}
 
 
+def _words(text: str) -> list[str]:
+    return [w.casefold().removesuffix("s") for w in re.findall(r"[^\W\d_]+", text)]
+
+
+_JOINS = set("and with for on in at from to then plus as".split())
+_ANY_SIZE = set("of x small medium large big".split())
+# One of these can hold several of the thing, so three typed may not be three of them.
+_HOLDS_MANY = set(
+    _words("portion serving pack packet bag box tub tin can plate bowl handful order bucket")
+)
+
+
+def _count_is_its_own(ctx: ToolContext, item: MealItemArgs, count: float) -> bool | None:
+    """Whether the number they typed is plainly how many servings of this food there were:
+    "3 dough balls" for dough balls saved per ball. False when it was typed for something
+    else ("3 chicken drumsticks" for chicken thigh), None when it can't be told."""
+    said = spoken.digits(" ".join([_entry_text(ctx), *_answers(ctx)]))
+    name = _words(item.food)
+    head = (_words(re.split(r"[(,]", item.food)[0]) or name or [""])[-1]  # the thing itself
+    known = services.find_food(item.food)
+    given = item.new_food
+    label = known.serving_label if known else given.serving_label if given else ""
+    unit = _words(label)
+    elsewhere = False
+    for match in re.finditer(rf"(?<![\d.:]){count:g}\s+((?:[^\W\d_]+[ \t]*)+)", said):
+        phrase = []
+        for word in _words(match[1]):
+            if word in _JOINS:
+                break
+            phrase.append(word)
+        if not name or not phrase or not set(phrase) & set(name):
+            continue
+        if head not in phrase and head in _words(said):
+            elsewhere = True  # theirs is named in other words: "a portion of chicken thigh"
+            continue
+        start = re.match(r"\s*(\d+(?:\.\d+)?)", label)
+        fits = (
+            phrase[-1] == head
+            and set(phrase) <= {*name, *unit, *_ANY_SIZE}
+            and unit
+            and (start is None or float(start[1]) == 1)
+            and not (set(unit) & _HOLDS_MANY) - set(phrase)
+        )
+        return True if fits else None
+    return False if elsewhere else None
+
+
+def _fill_in_counts(
+    ctx: ToolContext, args: LogMealArgs, typed: dict
+) -> tuple[list[str], ToolResult | None]:
+    """With no amount an item counts as one, so "2 sausages" was saved as 1 (entry 6). A
+    count that is plainly the item's own goes in for it; sending it back cost up to eight
+    rounds, and ended with 3 dough balls as 540 g (entries 120 and 134). Returns what was
+    filled in, or what to send back."""
+    filled = []
+    for item in args.items:
+        unit, count = typed.get(item.food, ("", 0))
+        if item.grams is not None or item.servings is not None or not count:
+            continue
+        if (unit, count) == ONE:
+            continue
+        came = f"{item.food} came with no amount, which counts as one, but they typed {count:g}"
+        example = json.dumps({"food": item.food, unit: count}, ensure_ascii=False)
+        if unit == "grams":
+            return filled, ToolResult(
+                False,
+                f"{came} g. Say how much in that item, like {example}, and send the rest as "
+                "it was.",
+            )
+        own = _count_is_its_own(ctx, item, count)
+        if own is False:
+            continue
+        known = services.find_food(item.food)
+        food = known or item.new_food
+        if food and food.basis == Food.Basis.PER_100G and not food.serving_grams:
+            how = (
+                f"It is saved per 100 g, so send the weight of all {count:g} together as grams."
+                if known
+                else 'Its new_food is per 100 g: give it for one of them instead, with "basis": '
+                f'"serving", and "servings": {count:g} beside "food".'
+            )
+            return filled, ToolResult(False, f"{came}. {how} Send the rest as it was.")
+        if not own:
+            return filled, ToolResult(
+                False,
+                f"{came}. Say how much in that item, like {example}, and send the rest as it was.",
+            )
+        item.servings = count
+        filled.append(f"{count:g} of {item.food}")
+    return filled, None
+
+
+# A meal or a course is not a dish: "(lunch)" and "(dessert)" would become recipes.
+_NOT_A_DISH = set(
+    "breakfast brunch lunch dinner tea supper snack snacks starter main side sides dessert "
+    "pudding meal food drinks".split()
+)
 _DATED = re.compile(
     r"\b20\d\d\b|\b\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
     re.IGNORECASE,
@@ -353,7 +450,11 @@ def _tidy_items(ctx: ToolContext, args: LogMealArgs) -> None:
             if isinstance(old, dict) and old.get("new_food"):
                 sent[str(old.get("food")).casefold()] = old["new_food"]
     for item in args.items:
-        if item.dish and (_DATED.search(item.dish) or "[" in item.dish):
+        if item.dish and (
+            _DATED.search(item.dish)
+            or "[" in item.dish
+            or item.dish.strip().casefold() in _NOT_A_DISH
+        ):
             item.dish = None
         if item.cooked_grams and item.grams is None:
             # For anything not saved raw, the cooked weight is simply the weight.
@@ -408,17 +509,9 @@ ONE = ("servings", 1)
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
     _tidy_items(ctx, args)
     typed = _typed_amounts(ctx, [item.food for item in args.items])
-    for item in args.items:
-        # With no amount an item counts as one, so "2 sausages" was saved as 1 (entry 6).
-        unit, count = typed.get(item.food, ("", 0))
-        if item.grams is None and item.servings is None and count and (unit, count) != ONE:
-            example = json.dumps({"food": item.food, unit: count}, ensure_ascii=False)
-            return ToolResult(
-                False,
-                f"{item.food} came with no amount, which counts as one, but they typed "
-                f"{count:g}{' g' if unit == 'grams' else ''}. Say how much in that item, like "
-                f"{example}, and send the rest as it was.",
-            )
+    filled, back = _fill_in_counts(ctx, args, typed)
+    if back:
+        return back
     guessed = [item.food for item in args.items if item.grams is not None]
     if guessed and not gave_numbers(ctx) and not asked_enough(ctx):
         return ToolResult(
@@ -457,8 +550,11 @@ def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
         away=args.away,
     )
     verb = "Logged" if created else "Added to"
+    counted = f". Counted as they typed it: {', '.join(filled)}" if filled else ""
     usual = _usual_amounts(ctx, args, typed)
-    return ToolResult(True, f"{verb} {services.describe_meal(meal)}{usual}", {"meal_id": meal.pk})
+    return ToolResult(
+        True, f"{verb} {services.describe_meal(meal)}{counted}{usual}", {"meal_id": meal.pk}
+    )
 
 
 _PER_100 = re.compile(r"100\s*(?:g|ml|grams?|mls?)\b|(?:\bper\s*|/\s*)100\b", re.IGNORECASE)
