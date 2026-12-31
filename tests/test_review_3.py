@@ -18,7 +18,7 @@ from alerts.models import AlertPrefs, AlertSetting
 from dagda.security import TrustedProxyMiddleware, client_ip
 from devices.models import Device
 from journal import queue, worker
-from journal.models import Clarification, Job, Profile
+from journal.models import Clarification, Job
 from tests.test_runner import BENCH, drain, plan, task
 from trackers.exercise.models import Set
 
@@ -84,7 +84,9 @@ def test_no_proxy_list_trusts_everyone_as_before(settings):
 
 def test_settings_show_the_proxy_address(logged_in, settings):
     settings.PROXY_IPS = ["10.0.0.5"]
-    assert "10.0.0.5" in logged_in.get(reverse("settings")).content.decode()
+    assert (
+        "10.0.0.5" in logged_in.get(reverse("settings_section", args=["system"])).content.decode()
+    )
 
 
 # --- S4: safe next= and JSON 404s --------------------------------------------------------
@@ -235,26 +237,17 @@ def _settings_post(**extra):
     return data
 
 
-def test_a_bad_alert_number_saves_nothing(logged_in, user):
-    logged_in.post(
-        reverse("settings"),
-        _settings_post(al_dagda__question__minutes="999", height_cm="180"),
-    )
+def test_a_bad_alert_number_saves_nothing(logged_in):
+    data = _settings_post(al_dagda__question__minutes="999", al_daily_cap="5")
+    logged_in.post(reverse("settings_section", args=["alerts"]), data)
     assert not AlertSetting.objects.exists()
-    assert Profile.objects.get(user=user).height_cm is None
-
-
-def test_a_bad_profile_field_saves_no_alerts(logged_in):
-    logged_in.post(reverse("settings"), _settings_post(al_daily_cap="5", height_cm="abc"))
     assert AlertPrefs.load().daily_cap is None
-    assert not AlertSetting.objects.exists()
 
 
-def test_good_settings_save_both(logged_in, user):
-    logged_in.post(reverse("settings"), _settings_post(al_daily_cap="5", height_cm="180"))
+def test_good_alert_settings_save(logged_in):
+    logged_in.post(reverse("settings_section", args=["alerts"]), _settings_post(al_daily_cap="5"))
     assert AlertPrefs.load().daily_cap == 5
     assert AlertSetting.objects.filter(key="dagda.question", enabled=True).exists()
-    assert Profile.objects.get(user=user).height_cm == 180
 
 
 def test_stuck_waits_from_back_in_queue_not_from_made(enqueue, now):

@@ -1,3 +1,4 @@
+import json
 import re
 
 import pytest
@@ -52,71 +53,43 @@ def test_dashboard_polls_while_an_entry_is_active(logged_in, enqueue):
     assert "hx-get" not in logged_in.get(live).content.decode()
 
 
-def test_questions_are_answered_in_the_bell_drawer(logged_in, enqueue):
+def test_questions_are_answered_on_the_entry_page(logged_in, enqueue):
+    # Ben, 27 Dec: right there, not through a key that opens the bell.
     entry = enqueue("bench")
     job = Job.objects.create(entry=entry, kind=Job.Kind.TASK, status=Job.Status.NEEDS_INPUT)
-    Clarification.objects.create(job=job, question="How heavy?", tool_call_id="c1")
-    part = logged_in.get(reverse("dashboard_live")).content.decode()
-    assert "How heavy?" not in part  # questions moved to the bell's drawer
-    drawer = logged_in.get(reverse("dashboard")).content.decode()
-    assert "How heavy?" in drawer and 'hx-target="#qp-list"' in drawer
-    swapped = logged_in.post(
-        reverse("answer_question", args=[Clarification.objects.get().pk]),
-        {"answer": "60 kg"},
-        HTTP_HX_REQUEST="true",
+    q = Clarification.objects.create(
+        job=job, question="How heavy?", tool_call_id="c1", choices=["60 kg"]
     )
-    assert "How heavy?" not in swapped.content.decode()
-    assert '"questions-changed"' in swapped["HX-Trigger"]
+    assert "How heavy?" not in logged_in.get(reverse("dashboard")).content.decode()
+    page = logged_in.get(entry.get_absolute_url()).content.decode()
+    answer, skip = (reverse(name, args=[q.pk]) for name in ("answer_question", "dismiss_question"))
+    assert f'hx-post="{answer}"' in page and f'hx-post="{skip}"' in page
+    assert 'value="60 kg"' in page and "Skip, keep what's recorded" in page
+    sent = logged_in.post(answer, {"answer": "60 kg"}, HTTP_HX_REQUEST="true")
+    assert sent.status_code == 204
+    assert json.loads(sent["HX-Trigger"]) == {"questions-changed": {"count": 0}}
+    live = logged_in.get(reverse("entry_live", args=[entry.pk])).content.decode()
+    assert f'hx-post="{answer}"' not in live and "you said “60 kg”" in live
 
 
-def test_queue_lives_in_the_bell_not_on_the_dashboard(logged_in, enqueue):
-    # Ben, 8 Dec: the dashboard's Queue strip went; the bell's Entries tab shows it.
-    enqueue("bench 3x8 at 60")
-    page = logged_in.get(reverse("dashboard")).content.decode()
-    assert 'class="qdivider"' not in page and "queue-wrap" not in page
-    tab = page.split('id="qe-list"', 1)[1]
-    assert "bench 3x8 at 60" in tab and "IN LINE" in tab
-    # the same tab is on every page
-    assert 'id="qe-list"' in logged_in.get(reverse("history")).content.decode()
+def test_skipping_in_place(logged_in, enqueue):
+    entry = enqueue("bench")
+    job = Job.objects.create(entry=entry, kind=Job.Kind.TASK, status=Job.Status.NEEDS_INPUT)
+    q = Clarification.objects.create(job=job, question="How heavy?", tool_call_id="c1")
+    sent = logged_in.post(reverse("dismiss_question", args=[q.pk]), HTTP_HX_REQUEST="true")
+    q.refresh_from_db()
+    assert sent.status_code == 204 and q.status == "dismissed"
 
 
-def test_entries_tab_shows_each_step_and_what_finished(logged_in, enqueue):
-    first = enqueue("ran 5k then porridge")
-    second = enqueue("the usual")
-    queue.complete(first.jobs.get(), "Split into two tasks.")
-    run = Job.objects.create(
-        entry=first, kind=Job.Kind.TASK, tracker="activity", status=Job.Status.RUNNING
-    )
-    wait = Job.objects.create(entry=first, kind=Job.Kind.TASK, tracker="meals")
-    wait.depends_on.add(run)
-    asking = second.jobs.get()
-    asking.status = Job.Status.NEEDS_INPUT
-    asking.save()
-    done = enqueue("an apple")
-    queue.complete(done.jobs.get(), "Nothing to add.")
-    page = logged_in.get(reverse("dashboard")).content.decode()
-    tab = page.split('id="qe-list"', 1)[1].split('class="btn qe-all"', 1)[0]
-    # unfinished entries oldest first, each a ticket with a lamp per step
-    assert tab.index("ran 5k then porridge") < tab.index("the usual")
-    assert "WORKING" in tab and "ASKS YOU" in tab
-    assert "Read <em>done</em>" in tab and "Out and about <em>working</em>" in tab
-    assert "Meals <em>waiting</em>" in tab and "Read <em>asks you</em>" in tab
-    # then the last day's finished ones
-    finished = tab.split("Done, last 24 hours", 1)[1]
-    assert "an apple" in finished and "nothing added" in finished
-    assert "ran 5k" not in finished
-    assert f'class="btn qe-all" href="{reverse("history")}"' in page
-
-
-def test_entries_tab_adds_nothing_to_the_bell(logged_in, enqueue):
-    # Ben, 8 Dec: no count on the Entries tab, none added to the bell's number.
+def test_the_bell_holds_alerts_only(logged_in, enqueue):
+    # Ben, 27 Dec: questions and entries went to the chat. Work adds nothing to its number.
     enqueue("ran 5k")
     page = logged_in.get(reverse("dashboard")).content.decode()
-    tab_key = page.split('data-q-tab="entries"', 1)[1].split("</button>", 1)[0]
-    assert "qp-n" not in tab_key
+    drawer = page[page.index('id="qpanel"') : page.index("</dialog>")]
+    assert 'id="qa-list"' in drawer and "ran 5k" not in drawer
     assert re.search(r"data-q-count[^>]*hidden", page)
-    state = logged_in.get(reverse("bell_state")).json()
-    assert state["busy"] is True and "ran 5k" in state["entries_html"]
+    assert re.search(r"data-chat-waiting[^>]*hidden", drawer)
+    assert logged_in.get(reverse("bell_state")).json()["busy"] is True
 
 
 def _proc_key(client):
@@ -130,7 +103,7 @@ def test_processing_screen_left_of_the_wordmark(logged_in, enqueue):
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert page.index("data-proc") < page.index('class="brand"')
     key = _proc_key(logged_in)
-    assert "is-busy" not in key and "data-q-open" in key
+    assert "is-busy" not in key and "data-chat-show" in key
     entry = enqueue("ran 5k")
     assert "is-busy" not in _proc_key(logged_in)
     assert logged_in.get(reverse("bell_state")).json()["running"] is False
@@ -251,9 +224,6 @@ def test_the_bell_state_lists_new_questions_and_alerts_without_a_reload(logged_i
     Alert.objects.create(text="Meal saved.")
     state = logged_in.get(reverse("bell_state")).json()
     assert state["questions"] == [q.pk] and state["alerts"] == 1 and not state["error"]
-    assert (
-        'id="qp-list"' in state["questions_html"] and "How much pasta?" in state["questions_html"]
-    )
     assert 'id="qa-list"' in state["alerts_html"] and "Meal saved." in state["alerts_html"]
     page = logged_in.get(reverse("dashboard")).content.decode()
     assert reverse("bell_state") in page and 'id="qa-list"' in page

@@ -3,7 +3,7 @@ import json
 from django.contrib import admin
 from django.utils.html import format_html
 
-from journal.models import Clarification, Entry, Job, LLMCallLog, Profile, ToolCallLog
+from journal.models import Clarification, Entry, Job, LLMCallLog, Profile, Rule, ToolCallLog
 
 
 class JobInline(admin.TabularInline):
@@ -132,6 +132,12 @@ class LLMCallLogAdmin(admin.ModelAdmin):
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "height_cm", "updated_at")
+
+
+@admin.register(Rule)
+class RuleAdmin(admin.ModelAdmin):
+    list_display = ("text", "state", "source", "created_at")
+    list_filter = ("state",)
 
 
 @admin.register(Clarification)

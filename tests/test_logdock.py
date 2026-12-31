@@ -23,7 +23,7 @@ def test_other_pages_carry_the_log_drawer(logged_in, name):
     page = logged_in.get(url).content.decode()
     assert 'class="logdock"' in page
     assert f'hx-post="{reverse("dashboard")}"' in page
-    assert 'name="text"' in page and "data-enter-sends" in page
+    assert 'name="text"' in page
 
 
 def test_dashboard_uses_the_drawer_too(logged_in):

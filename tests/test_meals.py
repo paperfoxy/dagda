@@ -371,7 +371,7 @@ def test_meal_entry_end_to_end(enqueue):
     assert entry.status == "done"
     assert Meal.objects.get().source_entry == entry
     system = client.calls[1]["messages"][0]["content"]
-    assert "Meals rules" in system and "Gym rules" not in system
+    assert "Notes on Meals:" in system and "at the gym" not in system
 
 
 # --- pages ---------------------------------------------------------------------
@@ -528,7 +528,7 @@ def test_early_dinner_keeps_the_entry_time():
 
 def test_guidance_asks_for_meal_from_food_and_time():
     guidance = MealsTracker().guidance_for("change")
-    assert "early dinner" in guidance and "from the food and the time" in guidance
+    assert "early dinner" in guidance and "the food and the time suggest" in guidance
 
 
 def test_raw_weight_keeps_raw_nutrition_and_stores_cooked_weight():

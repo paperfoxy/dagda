@@ -107,7 +107,7 @@ def test_prompts_forbid_logging_as_a_stand_in():
     from agent.prompts import CHANGE_RULES
 
     assert "never record something new to stand for a correction or deletion" in CHANGE_RULES
-    assert "call find_workouts first" in ExerciseTracker.change_guidance
+    assert "look it up first to get its id" in " ".join(CHANGE_RULES.split())
 
 
 def test_analyse_prompt_offers_edit_and_delete(enqueue):
@@ -162,8 +162,11 @@ def test_analyse_without_the_schema_grammar(enqueue, settings):
     assert "- activity (Out and about):" in first["messages"][1]["content"]
 
 
-def test_ask_tasks_get_ask_rules_only(enqueue):
+def test_ask_tasks_get_ask_rules_only(enqueue, monkeypatch):
     _leg_day()
+    # "Last workout" looks 30 days back, and leg day is a fixed date
+    then = timezone.make_aware(datetime(2026, 12, 3, 2, 0))
+    monkeypatch.setattr("django.utils.timezone.now", lambda: then)
     entry = enqueue("how many workouts this week?")
     client = ScriptedLLM(
         [

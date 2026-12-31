@@ -212,7 +212,10 @@ def test_the_category_colours_page(logged_in):
     work = get_or_make("Work")[0]
     page = logged_in.get(reverse("calendar:categories")).content.decode()
     assert "Category colours" in page and f'name="hue-{work.pk}"' in page
-    assert reverse("calendar:categories") in logged_in.get(reverse("settings")).content.decode()
+    assert (
+        reverse("calendar:categories")
+        in logged_in.get(reverse("settings_section", args=["calendar"])).content.decode()
+    )
     logged_in.post(
         reverse("calendar:categories"),
         {f"name-{work.pk}": "Job", f"hue-{work.pk}": "200", f"gym-{work.pk}": "on"},

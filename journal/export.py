@@ -2,7 +2,7 @@
 why one was logged wrong: what was typed, how it was split, every tool call, question
 and answer, and what was saved. Entries that look wrong are flagged and counted first.
 
-Settings → What brigit knows → Download, or `manage.py export_log`.
+Settings → brigit → Download, or `manage.py export_log`.
 """
 
 from __future__ import annotations
@@ -103,7 +103,8 @@ def _job_lines(job: Job) -> list[str]:
     if job.kind == Job.Kind.ANALYSE:
         lines = [f"### Splitting [{job.status}{timing}]", ""]
     else:
-        name = f"Task {job.plan_ref or job.pk}: {job.tracker}, {job.mode}"
+        about = job.tracker or f"whole message ({', '.join(job.trackers) or 'no tracker'})"
+        name = f"Task {job.plan_ref or job.pk}: {about}, {job.mode}"
         lines = [f"### {name} [{job.status}{timing}]", "", _quote(job.instruction), ""]
     for question in job.clarifications.all():
         lines.append(f"- Question: {_one_line(question.question)}")
@@ -130,7 +131,7 @@ def _job_lines(job: Job) -> list[str]:
     return [*lines, ""]
 
 
-def _entry_lines(entry: Entry, found: list[str]) -> list[str]:
+def _entry_lines(entry: Entry, found: list[str], saved: dict[int, set[str]]) -> list[str]:
     when = timezone.localtime(entry.created_at)
     lines = [
         f"## Entry {entry.pk}, {when:%a %d %b %Y %H:%M}, {entry.status_label}",
@@ -143,7 +144,7 @@ def _entry_lines(entry: Entry, found: list[str]) -> list[str]:
         lines.append(f"- Look at: {', '.join(found)}")
     for note in entry.notes_used.all():
         lines.append(f"- Note used: “{note.phrase}” means {note.meaning}")
-    for tracker, records in queue.entry_records(entry):
+    for tracker, records in queue.entry_records(entry, saved):
         lines += [f"- Saved in {tracker.name}: {_one_line(r.label)}" for r in records]
     lines.append("")
     for job in entry.jobs.all():
@@ -169,6 +170,7 @@ def build(days: int, *, only_flagged: bool = False, now: datetime | None = None)
     ]
     lines += [f"- Entries with “{flag}”: {n}" for flag, n in counts.most_common()]
     lines.append("")
+    saved = queue.saved_in([entry for entry, _ in shown])
     for entry, fl in shown:
-        lines += _entry_lines(entry, fl)
+        lines += _entry_lines(entry, fl, saved)
     return "\n".join(lines).rstrip() + "\n"

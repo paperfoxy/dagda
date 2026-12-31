@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 
 from agent.contract import Metric
 from dagda import days
@@ -38,7 +38,7 @@ def goal_on(key: str, day: date | None = None) -> Goal | None:
         Goal.objects.filter(metric=key)
         .filter(Q(starts_on__isnull=True) | Q(starts_on__lte=day))
         .filter(Q(ends_on__isnull=True) | Q(ends_on__gte=day))
-        .order_by("-starts_on")
+        .order_by(F("starts_on").desc(nulls_last=True))
         .first()
     )
     if found is not None:
@@ -53,7 +53,10 @@ def target(key: str, day: date | None = None) -> float | None:
 
 
 def history(key: str) -> list[Goal]:
-    return list(Goal.objects.filter(metric=key).order_by("starts_on"))
+    """Oldest first. One held since the start has no first day, which PostgreSQL sorts last
+    unless told."""
+    order = F("starts_on").asc(nulls_first=True)
+    return list(Goal.objects.filter(metric=key).order_by(order))
 
 
 @transaction.atomic

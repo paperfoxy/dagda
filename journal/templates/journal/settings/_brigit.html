@@ -1,13 +1,9 @@
-{% comment %}What brigit knows (Ben, 7 Dec): the notes it learned from your answers, on their own page.{% endcomment %}
-<section class="card st-sec" id="st-brigit"><div class="panel">
-  <h2 class="st-h"><i class="ph ph-brain" aria-hidden="true"></i> What brigit knows</h2>
-  <p class="muted small">brigit keeps a note when your answer to a question holds every time ("the bike" is the one at the gym), so it doesn't ask again. {{ notes_count }} note{{ notes_count|pluralize }} so far.</p>
-  <a class="btn mv-key st-notes" href="{% url 'notes' %}"><i class="ph ph-notebook" aria-hidden="true"></i> See and edit notes</a>
-  <form method="get" action="{% url 'export_log' %}" class="dv-add">
-    <h3 class="al-group">brigit's log</h3>
-    <p class="muted small">A file of what you typed and what brigit did with it, for working out why an entry went wrong. It holds your own data, so mind where you send it.</p>
-    <label class="lcd fe-box st-weight"><span class="lcd-label">last</span><span class="fe-in"><input type="number" name="days" value="14" min="1" max="365" inputmode="numeric" required><small>days</small></span></label>
-    <div class="dv-allow"><label class="sw-key"><input type="checkbox" name="flagged"><i class="sw-led" aria-hidden="true"></i> Only ones worth a look</label></div>
-    <button type="submit" class="btn mv-key"><i class="ph ph-download-simple" aria-hidden="true"></i> Download</button>
-  </form>
-</div></section>
+{% comment %}What brigit has learned, and its log to download.{% endcomment %}
+<a class="sr sr-link" href="{% url 'notes' %}"><div class="sr-what"><b>What brigit knows</b><span>{{ knows }}. Read, change or add to them.</span></div><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+<h3 class="sr-group">brigit's log</h3>
+<p class="sr-note">A file of what you typed and what brigit did with it, for working out why an entry went wrong. It holds your own data, so mind where you send it.</p>
+<form method="get" action="{% url 'export_log' %}">
+  <div class="sr"><div class="sr-what"><b>How far back</b></div><div class="sr-ctl"><label class="lcd sr-lcd"><small>last</small><input type="number" name="days" value="14" min="1" max="365" inputmode="numeric" required><small>days</small></label></div></div>
+  <div class="sr"><div class="sr-what"><b>Only the ones worth a look</b><span>Failed, undone or questioned entries.</span></div><div class="sr-ctl">{% include "journal/settings/_switch.html" with name="flagged" on=False label="Only the ones worth a look" %}</div></div>
+  <div class="sr-keys"><button type="submit" class="btn mv-key"><i class="ph ph-download-simple" aria-hidden="true"></i> Download</button></div>
+</form>

@@ -73,7 +73,9 @@ class AddEventArgs(BaseModel):
     )
     all_day: bool = Field(default=False, description="Only if they said all day, or chose it")
     end_date: str | None = Field(
-        default=None, description="Last day, for something over several days (a holiday)"
+        default=None,
+        description="Last day, for something over several days (a festival, a "
+        "trip). Days off work go in set_holiday",
     )
     location: str = Field(default="", description="Where, if they said")
     notes: str = Field(default="", description="Anything else they said about it")
@@ -124,7 +126,7 @@ class EventIdArgs(BaseModel):
 class CategoryArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    event_id: int = Field(description="The id from find_events or the task")
+    event_id: int = Field(description="The id from find_events or the coming events")
     category: str = Field(description="One of the person's categories, or their answer")
 
 
@@ -297,20 +299,37 @@ def _category(ctx: ToolContext, name: str, title: str) -> tuple[list, ToolResult
         ):
             found.append(known)
             continue
-        # brigit's own pick first, so the button is there (review 5)
-        top: list[str] = []
-        for c in [known.name if known else n, *(c.name for c in categories.top())]:
-            if c.casefold() not in {t.casefold() for t in top}:
-                top.append(c)
-        top = top[:3]
-        hint = f" with choices {', '.join(top)}"
-        return [], ToolResult(
-            False,
-            f'Ask which category it is: call ask_user "Which category is {title}?"{hint}. '
-            "Then pass their answer as category exactly as they gave it (several are "
-            "fine, separated by commas).",
-        )
+        return [], _ask_category(title, known.name if known else n)
     return found, None
+
+
+def _ask_category(title: str, pick: str = "") -> ToolResult:
+    from trackers.calendar import categories
+
+    # brigit's own pick first, so the button is there (review 5)
+    top: list[str] = []
+    for c in [pick, *(c.name for c in categories.top())]:
+        if c and c.casefold() not in {t.casefold() for t in top}:
+            top.append(c)
+    hint = f" with choices {', '.join(top[:3])}" if top else " with no choices"
+    return ToolResult(
+        False,
+        f'Ask which category it is: call ask_user "Which category is {title}?"{hint}. '
+        "Then pass their answer as category exactly as they gave it (several are "
+        "fine, separated by commas).",
+    )
+
+
+def _said_none(ctx: ToolContext) -> bool:
+    """Whether the person said to leave it without a category. brigit used to pass a blank
+    one when it wasn't sure, which counted as their choice and was never asked about
+    (Ben's log, 23 Dec: 8 events)."""
+    if ctx.entry is None:
+        return True
+    said = [_entry_text(ctx).casefold(), *(a.strip().casefold() for a in _answers(ctx))]
+    return any(word in text for word in _NONE_WORDS - {"none"} for text in said) or (
+        "none" in said[1:]
+    )
 
 
 def _vouched(ctx: ToolContext, cat, title: str) -> bool:
@@ -331,13 +350,18 @@ def _vouched(ctx: ToolContext, cat, title: str) -> bool:
     return any(name.search(m.casefold()) for m in meanings)
 
 
-def _ask_time(title: str) -> ToolResult:
+def _ask_time(title: str, *, adding: bool = True) -> ToolResult:
     times = services.past_times(title)
     hint = f" with choices {', '.join(times)}" if times else " with no choices"
     return ToolResult(
         False,
         f'No time was given. Call ask_user "What time is {title}?"{hint}. '
-        f'If they answer "{ALL_DAY}", call add_event again with all_day true.',
+        f'If they answer "{ALL_DAY}", '
+        + (
+            "call add_event again with all_day true."
+            if adding
+            else "leave the event as it is: it is all-day already."
+        ),
     )
 
 
@@ -469,6 +493,8 @@ def _add_event(ctx: ToolContext, args: AddEventArgs) -> ToolResult:
             return problem
     # saved straight away; with no settled category brigit then asks and sets it
     cats, ask = _category(ctx, args.category, title)
+    if not cats and not ask and ctx.job and ctx.job.is_whole and not _said_none(ctx):
+        ask = _ask_category(title)  # leaving it out is theirs to choose, not brigit's
     event = Event.objects.create(
         calendar=Calendar.default(),
         user=ctx.entry.user if ctx.entry else None,
@@ -510,6 +536,8 @@ def _set_event_category(ctx: ToolContext, args: CategoryArgs) -> ToolResult:
     if event is None:
         return ToolResult(False, f"No event has id {args.event_id}. Use find_events to get the id.")
     cats, ask = _category(ctx, args.category, event.title)
+    if not cats and not ask and not _said_none(ctx):
+        ask = _ask_category(event.title)
     if ask:
         return ToolResult(False, _ask_then_set(ask, event))
     keep(ctx, event, label=f"Category changed: {services.describe(event)}")
@@ -606,7 +634,7 @@ def _update_event(ctx: ToolContext, args: UpdateEventArgs) -> ToolResult:
         event.end = services.midnight(day + timedelta(days=days))
     else:
         if event.all_day and not args.start_time:
-            return _ask_time(event.title)
+            return _ask_time(event.title, adding=False)
         start_text = args.start_time or start_local.strftime("%H:%M")
         if args.start_time and args.date:
             problem = _small_hours(ctx, day, args.date, _parse(args.start_time))
@@ -654,7 +682,7 @@ def _cancel_event(ctx: ToolContext, args: EventIdArgs) -> ToolResult:
 class CalendarTracker(Tracker):
     slug = "calendar"
     name = "Calendar"
-    version = "0.12.2"
+    version = "0.12.8"
     icon = "calendar-dots"
     menu_url = "calendar:agenda"
     dashboard_order = 5  # the leftmost card (Ben, 8 Dec)
@@ -723,36 +751,33 @@ class CalendarTracker(Tracker):
         return self.fallback_choice, self.fallback_rule
 
     date_words = FUTURE_DATE_WORDS
-    guidance = """Calendar rules:
-- Pass dates in the person's own words ("tuesday", "next friday", "the 14th"). Never \
-work out a date yourself: the tools do that, and tell you when to ask which one.
-- Events are found by id: find_events shows each one as [id N]."""
-    change_guidance = """- Never guess a time. If add_event says no time was given, call \
-ask_user with exactly the question and choices it gives.
-- Leave minutes and end_time out unless the person gave a length or an end: the usual \
-length is filled in for you.
-- category: the person's own categories (listed below with how often each is used). \
-Pass one they named, or one listed that it clearly is; if add_event says to ask, ask \
-exactly as it says. An event can be in several categories: pass them separated by \
-commas, the main one first. set_event_category sets only the category (for events that came \
-in from the phone or another calendar). Never make up a new category name yourself: new \
-ones come only from the person's words. "Uncategorised" means leave it without one. A \
-category question ends with "Leave uncategorised", not "Make it all-day": pass whatever they \
-answer as category.
-- Put extras in notes ("bring passport"). Put a place in location only if they named one.
-- repeat only when they said it repeats ("every Thursday", "fortnightly"). For several \
-weekdays ("Mon, Wed and Fri") add one weekly event per day. Changing or cancelling a \
-repeating event changes the whole series; to change one date of a series, tell them \
-to do it on their phone.
-- Days off (a holiday, booked off, annual leave, a bank holiday) go in set_holiday, not \
-add_event; for a run of days give date and last_date. "Back at work Thursday" or "not \
-off after all" is set_holiday with off false.
-- Events marked read-only are from another calendar: you can't change them, except \
-their category with set_event_category.
-- If a tool result says it clashes with something, say so in your last sentence.
-- To move, change or cancel an event, call find_events first, then update_event or \
-cancel_event with its id. If two events could be the one they mean, call ask_user \
-which, listing both."""
+    guidance = """Things at a date and time, mostly still to come, and days off work. A meal, \
+workout or walk that has already happened goes to its own tracker.
+- Dates go in as they said them ("tuesday", "next friday", "the 14th"). The tools work out the \
+day and tell you when it could be two, so never turn their words into a date yourself.
+- Events marked read-only come from another calendar. Only their category can be changed, with \
+set_event_category."""
+    change_guidance = """What has to hold:
+- The time is theirs. If they gave none, add_event tells you what to ask and which choices to \
+offer: use its question as it is.
+- Categories are theirs too. Use one they named, or one from their list that it clearly is. \
+add_event tells you when to ask, and how. New names come only from them, never from you.
+How it works:
+- Leave minutes and end_time out unless they gave a length or an end: the usual length is filled \
+in for you.
+- An event can have several categories, separated by commas, the main one first. A category \
+question ends with "Leave uncategorised" instead of "Make it all-day": pass whatever they answer \
+as category. set_event_category changes only the category.
+- Extras go in notes ("bring passport"), and a place they named goes in location.
+- repeat is for when they say it repeats ("every Thursday", "fortnightly"). "Mon, Wed and Fri" is \
+one weekly event for each day. Changing or cancelling a repeating event changes all of it; one \
+date of a series can only be changed on their phone, so tell them that.
+- Days off (a holiday, annual leave, a bank holiday) are set_holiday, not add_event, with date \
+and last_date for a run of days. "Back at work Thursday" or "not off after all" is set_holiday \
+with off false.
+- If a tool says it clashes with something, tell them.
+- update_event and cancel_event use the id from find_events. If two events could be the one they \
+mean, ask which, naming both."""
     ask_guidance = """- Use find_events with the day they asked about, or with text to \
 find something by name. Give times as they are listed."""
 
@@ -888,7 +913,7 @@ def _sync_failing(now: datetime, params: dict[str, int]) -> list[AlertEvent]:
         AlertEvent(
             f"Calendar sync has failed since {timezone.localtime(home.failing_since):%H:%M}: "
             f"{home.last_error[:120]}",
-            url=reverse("settings") + "#st-calendar",
+            url=reverse("settings_section", args=["calendar"]),
             dedupe=f"calsync{home.failing_since.isoformat()}",
             error=True,
         )

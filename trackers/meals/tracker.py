@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from datetime import date, time, timedelta
 from typing import Literal
@@ -7,14 +8,15 @@ from typing import Literal
 from django.urls import reverse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from agent.amounts import asked_enough, gave_numbers
+from agent import spoken
+from agent.amounts import _answers, _entry_text, asked_enough, gave_numbers
 from agent.contract import EntryRecord, Tool, ToolContext, ToolResult, Tracker, Widget
 from agent.dates import resolve_date
 from agent.prompts import DATE_WORDS, TIME_WORDS
 from dagda import days
 from journal.revisions import keep
 from trackers.meals import services
-from trackers.meals.models import Food, Meal
+from trackers.meals.models import Food, Meal, MealItem
 
 MealType = Literal["breakfast", "lunch", "dinner", "snack"]
 
@@ -64,7 +66,8 @@ class ItemArgs(BaseModel):
     new_food: NutritionArgs | None = Field(
         default=None,
         description="Only for a food that is not known yet: its nutrition. An estimate is "
-        "fine for plain food; for pre-made food only if the person chose the estimate",
+        "fine for plain food and dishes from a local takeaway, cafe or restaurant; for "
+        "branded food only if the person chose the estimate",
     )
 
     @model_validator(mode="before")
@@ -98,8 +101,9 @@ class MealItemArgs(ItemArgs):
     )
     dish: str | None = Field(
         default=None,
-        description='The dish it is part of, e.g. "Rice bowl"; items with the same dish are '
-        "grouped. Leave out for food eaten on its own",
+        description='The mixed dish it is an ingredient of, e.g. "Rice bowl"; items with the '
+        "same dish are grouped. Never the meal, the place or the date. Leave out for foods "
+        "eaten side by side",
     )
 
 
@@ -139,8 +143,15 @@ class SaveRecipeArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1)
-    ingredients: list[ItemArgs] = Field(
-        min_length=1, description="Every ingredient with its amount, as weighed"
+    ingredients: list[ItemArgs] | None = Field(
+        default=None, description="Every ingredient with its amount, as weighed"
+    )
+    from_meal: int | None = Field(
+        default=None,
+        description="Instead of ingredients: the id of a logged meal to copy exactly",
+    )
+    dish: str | None = Field(
+        default=None, description="With from_meal: only this dish, not the whole meal"
     )
     servings: float | None = Field(
         default=None, gt=0, description="How many servings the whole recipe makes"
@@ -274,7 +285,233 @@ def _recipe_line(recipe: Food) -> str:
     return f"{recipe.name} (makes {makes:g} serving{'s' if makes != 1 else ''}): {', '.join(parts)}"
 
 
+def _is_clock(number: str) -> bool:
+    """Four digits that read as a time: "lunch 1400 cheese scone" (entry 123)."""
+    return len(number) == 4 and int(number[:2]) < 24 and int(number[2:]) < 60
+
+
+# What a number just before one of these says about a food: grams for a weight, and
+# nothing at all for a time, a date, a length of time or energy ("7 pm banana").
+_WEIGHED = {"g": 1, "gram": 1, "grams": 1, "ml": 1, "mls": 1, "kg": 1000, "kilo": 1000}
+_NOT_COUNTED = re.compile(
+    r"(?:am|pm|o|ish|min|mins|minutes?|hrs?|hours?|days?|weeks?|months?|years?|kcals?|cals?"
+    r"|calories|percent|jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec|january|february"
+    r"|march|april|august|september|october|november|december)",
+    re.IGNORECASE,
+)
+
+
+def _typed_amounts(ctx: ToolContext, foods: list[str]) -> dict[str, tuple[str, float]]:
+    """How much of each food they typed: ("servings", 2) for sausage in "80g broccoli,
+    2 sausages", ("grams", 300) for "300 g rice". A number goes to the food it fits best:
+    in "3 smoked pork ribs, a portion of smoked pork belly" the 3 is the ribs' (entry 134).
+    A time is not an amount: "at 8 had a banana"."""
+    if ctx.entry is None:
+        return {}
+    said = spoken.digits(" ".join([_entry_text(ctx), *_answers(ctx)]))
+    best: dict[int, tuple] = {}  # where a number is: (how well it fits, food, amount)
+    for food in foods:
+        words = [w.removesuffix("s") for w in re.findall(r"[^\W\d_]{3,}", food)]
+        for rank, word in enumerate(reversed(words)):  # the last is usually the thing itself
+            # up to three words between: "2 cloves of garlic", "3 smoked pork belly wings"
+            near = (
+                rf"(?<![\d.:])(?<!\bat )(\d+(?:\.\d+)?)\s+(?:x\s+)?((?:[^\W\d_]+\s+){{0,3}}?)"
+                rf"{re.escape(word)}"
+            )
+            for match in re.finditer(near, said, re.IGNORECASE):
+                between = match[2].lower().split()
+                if _is_clock(match[1]) or (between and _NOT_COUNTED.fullmatch(between[0])):
+                    continue
+                per = _WEIGHED.get(between[0]) if between else None
+                amount = ("grams", float(match[1]) * per) if per else ("servings", float(match[1]))
+                fit = (rank, len(between))
+                if match.start() not in best or fit < best[match.start()][0]:
+                    best[match.start()] = (fit, food, amount)
+                break
+            else:
+                continue
+            break
+    return {food: amount for _, food, amount in best.values()}
+
+
+def _words(text: str) -> list[str]:
+    return [w.casefold().removesuffix("s") for w in re.findall(r"[^\W\d_]+", text)]
+
+
+_JOINS = set("and with for on in at from to then plus as".split())
+_ANY_SIZE = set("of x small medium large big".split())
+# One of these can hold several of the thing, so three typed may not be three of them.
+_HOLDS_MANY = set(
+    _words("portion serving pack packet bag box tub tin can plate bowl handful order bucket")
+)
+
+
+def _count_is_its_own(ctx: ToolContext, item: MealItemArgs, count: float) -> bool | None:
+    """Whether the number they typed is plainly how many servings of this food there were:
+    "3 dough balls" for dough balls saved per ball. False when it was typed for something
+    else ("3 chicken drumsticks" for chicken thigh), None when it can't be told."""
+    said = spoken.digits(" ".join([_entry_text(ctx), *_answers(ctx)]))
+    name = _words(item.food)
+    head = (_words(re.split(r"[(,]", item.food)[0]) or name or [""])[-1]  # the thing itself
+    known = services.find_food(item.food)
+    given = item.new_food
+    label = known.serving_label if known else given.serving_label if given else ""
+    unit = _words(label)
+    elsewhere = False
+    for match in re.finditer(rf"(?<![\d.:]){count:g}\s+((?:[^\W\d_]+[ \t]*)+)", said):
+        phrase = []
+        for word in _words(match[1]):
+            if word in _JOINS:
+                break
+            phrase.append(word)
+        if not name or not phrase or not set(phrase) & set(name):
+            continue
+        if head not in phrase and head in _words(said):
+            elsewhere = True  # theirs is named in other words: "a portion of chicken thigh"
+            continue
+        start = re.match(r"\s*(\d+(?:\.\d+)?)", label)
+        fits = (
+            phrase[-1] == head
+            and set(phrase) <= {*name, *unit, *_ANY_SIZE}
+            and unit
+            and (start is None or float(start[1]) == 1)
+            and not (set(unit) & _HOLDS_MANY) - set(phrase)
+        )
+        return True if fits else None
+    return False if elsewhere else None
+
+
+def _fill_in_counts(
+    ctx: ToolContext, args: LogMealArgs, typed: dict
+) -> tuple[list[str], ToolResult | None]:
+    """With no amount an item counts as one, so "2 sausages" was saved as 1 (entry 6). A
+    count that is plainly the item's own goes in for it; sending it back cost up to eight
+    rounds, and ended with 3 dough balls as 540 g (entries 120 and 134). Returns what was
+    filled in, or what to send back."""
+    filled = []
+    for item in args.items:
+        unit, count = typed.get(item.food, ("", 0))
+        if item.grams is not None or item.servings is not None or not count:
+            continue
+        if (unit, count) == ONE:
+            continue
+        came = f"{item.food} came with no amount, which counts as one, but they typed {count:g}"
+        example = json.dumps({"food": item.food, unit: count}, ensure_ascii=False)
+        if unit == "grams":
+            return filled, ToolResult(
+                False,
+                f"{came} g. Say how much in that item, like {example}, and send the rest as "
+                "it was.",
+            )
+        own = _count_is_its_own(ctx, item, count)
+        if own is False:
+            continue
+        known = services.find_food(item.food)
+        food = known or item.new_food
+        if food and food.basis == Food.Basis.PER_100G and not food.serving_grams:
+            how = (
+                f"It is saved per 100 g, so send the weight of all {count:g} together as grams."
+                if known
+                else 'Its new_food is per 100 g: give it for one of them instead, with "basis": '
+                f'"serving", and "servings": {count:g} beside "food".'
+            )
+            return filled, ToolResult(False, f"{came}. {how} Send the rest as it was.")
+        if not own:
+            return filled, ToolResult(
+                False,
+                f"{came}. Say how much in that item, like {example}, and send the rest as it was.",
+            )
+        item.servings = count
+        filled.append(f"{count:g} of {item.food}")
+    return filled, None
+
+
+# A meal or a course is not a dish: "(lunch)" and "(dessert)" would become recipes.
+_NOT_A_DISH = set(
+    "breakfast brunch lunch dinner tea supper snack snacks starter main side sides dessert "
+    "pudding meal food drinks".split()
+)
+_DATED = re.compile(
+    r"\b20\d\d\b|\b\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
+    re.IGNORECASE,
+)
+
+
+def _tidy_items(ctx: ToolContext, args: LogMealArgs) -> None:
+    """Put right slips that cost brigit a round each time: leaving out the nutrition it
+    gave in a call that was refused, naming the whole meal ("Fish dinner 3 May 2026",
+    "Pub lunch [pie, chips]") as if it were a dish, which would become a recipe, and
+    giving an ordinary food's weight as cooked_grams."""
+    refused = ctx.job.tool_calls.filter(tool="log_meal", ok=False) if ctx.job else []
+    sent = {}
+    for call in refused:  # oldest first, so the latest wins
+        items = call.arguments.get("items") if isinstance(call.arguments, dict) else None
+        for old in items if isinstance(items, list) else []:
+            if isinstance(old, dict) and old.get("new_food"):
+                sent[str(old.get("food")).casefold()] = old["new_food"]
+    for item in args.items:
+        if item.dish and (
+            _DATED.search(item.dish)
+            or "[" in item.dish
+            or item.dish.strip().casefold() in _NOT_A_DISH
+        ):
+            item.dish = None
+        if item.cooked_grams and item.grams is None:
+            # For anything not saved raw, the cooked weight is simply the weight.
+            food = services.find_food(item.food)
+            if food is None or not food.is_raw:
+                item.grams = item.cooked_grams if item.servings is None else None
+                item.cooked_grams = None
+        given = sent.get(item.food.casefold())
+        if item.new_food is None and given and services.find_food(item.food) is None:
+            try:
+                item.new_food = NutritionArgs.model_validate(given)
+            except ValueError:
+                continue
+
+
+def _usual_amounts(ctx: ToolContext, args: LogMealArgs, typed: dict) -> str:
+    """What to say when a food went in as one with no amount typed, but was always more
+    before: "bacon on a roll" is their usual two rashers (entry 103)."""
+    if ctx.entry is None:
+        return ""
+    text = _entry_text(ctx)
+    found = []
+    for item in args.items:
+        if item.grams is not None or item.servings not in (None, 1) or item.food in typed:
+            continue
+        food = services.find_food(item.food)
+        last_word = re.findall(r"[^\W\d_]+", item.food)[-1:]
+        if food is None or (
+            last_word
+            and re.search(rf"\ban? (?:\w+ ){{0,2}}{last_word[0].removesuffix('s')}", text, re.I)
+        ):
+            continue
+        before = list(
+            MealItem.objects.filter(food=food, meal__date__gte=ctx.today - timedelta(days=90))
+            .exclude(source_entry=ctx.entry)
+            .select_related("food", "meal")
+            .order_by("-meal__date", "-id")[:5]
+        )
+        if before and all(b.servings and b.servings != 1 for b in before):
+            found.append(f"{before[0]} ({before[0].meal.date:%a %d %b})")
+    if not found:
+        return ""
+    return (
+        f". They gave no amount for these, and last time it was {'; '.join(found)}. If this "
+        "was most likely the same, change it to that with change_item."
+    )
+
+
+ONE = ("servings", 1)
+
+
 def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
+    _tidy_items(ctx, args)
+    typed = _typed_amounts(ctx, [item.food for item in args.items])
+    filled, back = _fill_in_counts(ctx, args, typed)
+    if back:
+        return back
     guessed = [item.food for item in args.items if item.grams is not None]
     if guessed and not gave_numbers(ctx) and not asked_enough(ctx):
         return ToolResult(
@@ -313,10 +550,33 @@ def _log_meal(ctx: ToolContext, args: LogMealArgs) -> ToolResult:
         away=args.away,
     )
     verb = "Logged" if created else "Added to"
-    return ToolResult(True, f"{verb} {services.describe_meal(meal)}", {"meal_id": meal.pk})
+    counted = f". Counted as they typed it: {', '.join(filled)}" if filled else ""
+    usual = _usual_amounts(ctx, args, typed)
+    return ToolResult(
+        True, f"{verb} {services.describe_meal(meal)}{counted}{usual}", {"meal_id": meal.pk}
+    )
+
+
+_PER_100 = re.compile(r"100\s*(?:g|ml|grams?|mls?)\b|(?:\bper\s*|/\s*)100\b", re.IGNORECASE)
+
+
+def _not_per_100(ctx: ToolContext, args: SaveFoodArgs) -> bool:
+    """Whether brigit is about to save a portion's label as if it were per 100 g ("one
+    portion: 620 kcal" once became 620 kcal per 100 g, Ben's log)."""
+    if ctx.entry is None or not args.from_person or args.nutrition.basis != "100g":
+        return False
+    return not _PER_100.search(" ".join([_entry_text(ctx), *_answers(ctx)]))
 
 
 def _save_food(ctx: ToolContext, args: SaveFoodArgs) -> ToolResult:
+    if _not_per_100(ctx, args):
+        return ToolResult(
+            False,
+            "The person never said these values are per 100 g, so they are for what they "
+            'ate: a portion, a pack or one item. Save them unchanged with basis "serving" '
+            "and a serving_label. If the values are for more than one item (2 sausages), "
+            "make that the serving.",
+        )
     food, created = services.save_food(
         args.name, args.nutrition.to_values(), estimate=not args.from_person
     )
@@ -326,9 +586,13 @@ def _save_food(ctx: ToolContext, args: SaveFoodArgs) -> ToolResult:
 
 
 def _save_recipe(ctx: ToolContext, args: SaveRecipeArgs) -> ToolResult:
+    if args.from_meal is not None:
+        ingredients = services.meal_ingredients(_get_meal(args.from_meal), args.dish)
+    else:
+        ingredients = [item.to_item() for item in args.ingredients or []]
     recipe, created = services.save_recipe(
         args.name,
-        [item.to_item() for item in args.ingredients],
+        ingredients,
         servings=args.servings,
         cooked_grams=args.cooked_grams,
     )
@@ -530,7 +794,7 @@ def _remove_dish(ctx: ToolContext, args: RemoveDishArgs) -> ToolResult:
 class MealsTracker(Tracker):
     slug = "meals"
     name = "Meals"
-    version = "0.36.0"
+    version = "0.38.5"
     note_amounts = True
     menu_url = "meals:today"
     icon = "fork-knife"
@@ -539,131 +803,106 @@ class MealsTracker(Tracker):
         "Food and drink: meals, snacks, foods' nutrition and recipes. Not plain water "
         "(the water tracker has it)."
     )
+    words = r"breakfasts?|brunch|lunch|dinner|supper|snack(?:s|ed)?|ate|eaten|recipes?"
     analyse_hint = (
         "one task per meal (breakfast, lunch, dinner or snack) with all its foods; "
         "a food's nutrition or a recipe is its own task."
     )
-    guidance = """Meals rules:
-- Meals are found by id: find_meals shows each one as [id N]. Foods are found by name.
-- A dish is shown as its name with its foods in brackets: "Rice bowl [200 g rice, \
-150 g chicken breast]". Other foods in a meal were eaten on their own.
-- Nutrition is shown as "520 kcal, P 30 g, C 60 g, F 15 g" (protein, carbs, fat). \
-A leading ~ means part of it is an estimate."""
-    change_guidance = """
-Order of work for food eaten:
-1. A dish, or anything that could be one ("rice bowl", "stir fry", "my overnight \
-oats"): call find_recipes with its name first.
-2. No saved recipe: call find_meals with the dish name and days 90 for earlier versions.
-3. Single foods: use a known food (find_foods finds others).
-4. Call ask_user for anything missing (see Amounts and asking).
-5. Then log_meal.
+    guidance = """What they ate and drank, except plain water. Tea counts here and in Water.
+- A dish is shown as its name with its foods in brackets: "Rice bowl [200 g rice, 150 g chicken \
+breast]". Other foods in a meal were eaten on their own.
+- Nutrition is shown as "520 kcal, P 30 g, C 60 g, F 15 g" (protein, carbs, fat). A leading ~ \
+means part of it is an estimate."""
+    change_guidance = """What has to hold:
+- The amounts are theirs. Ask for the ones they left out; "Amounts" below says what counts as \
+given.
+- Packaged and branded food, and food from a chain that publishes its nutrition (a ready meal, a \
+chocolate bar, a protein powder, KFC, Greggs), has a label or an app that they can read and you \
+can't. If it isn't a known food yet, ask them: "What does the label say per pack: kcal, protein, \
+carbs, fat?". Estimate it only if they choose "Use your best estimate".
+- A mixed dish goes in as its ingredients, never as one new food with guessed nutrition. (One \
+from a takeaway, cafe or restaurant is different: see "Nutrition".)
 
 Dishes and recipes:
-- "Saved recipes" in the tracker context lists every saved recipe.
-- If a saved recipe matches and the person does not say it was the usual or give \
-amounts ("had a rice bowl"), still ask: call ask_user whether it was the recipe or \
-different, e.g. "Was the rice bowl your usual (200 g rice, 150 g chicken), or \
-different?". Choices: the recipe as written (its ingredients and amounts from \
-find_recipes), then up to 2 of its earlier_versions. If they pick the recipe, said it \
-was the usual, or answer "Use your best estimate", log the recipe by name with \
-servings 1 (or the portion they said). If they pick an earlier version or describe \
-what was in it, log each ingredient with dish set to the recipe's name.
-- A saved recipe is logged like any food, by its name: servings for a portion of it, \
-or grams if you know the weight. It becomes a dish with its ingredients copied in, so \
-a change for this time ("extra berries") is made to that dish, never to the recipe.
-- Only when find_recipes finds no recipe: a mixed dish that is not a known food \
-("rice bowl", "stir fry", "salad", "sandwich", "curry", "wrap") is not one food: never \
-save it as a new food with guessed nutrition. Call ask_user for what was in it and \
-roughly how much, e.g. "What was in the rice bowl, and roughly how much of each?". For \
-choices, offer up to 3 of the earlier_dishes from find_meals, written like "200 g \
-rice, 150 g chicken, 80 g broccoli". Then log each \
-ingredient as its own item, following the rules here, with dish set to the dish name \
-("Rice bowl"). If the answer is "Use your best estimate", log a typical version as \
-separate ingredients (e.g. rice, a protein, vegetables) with estimated amounts and the \
-dish name, never one food named after the dish.
-- Cooking a batch to eat over several meals ("made a pot of chilli, 4 portions", \
-"batch cooked curry for the week"): call cook_batch with the dish name, portions and \
-what went in (leave ingredients out if it was a saved recipe as written). If they ate \
-some then, also log_meal with the dish (servings eaten). Eating it later is an ordinary \
-log_meal of the recipe.
-- Meals eaten out, takeaways and meals at someone else's house: away true.
-- To save a homemade dish for reuse, call save_recipe with its ingredients as weighed. \
-To save a dish already logged ("save tonight's rice bowl as a recipe"), call find_meals \
-for that day and copy the dish's foods and amounts into save_recipe.
+- Anything that could be a dish ("rice bowl", "stir fry", "salad", "sandwich", "curry", "my \
+overnight oats") may have a saved recipe. "Saved recipes" lists their names, and find_recipes \
+shows what is in one.
+- There is a recipe and they didn't say it was the usual or give amounts: they often change it, \
+so ask. "Was the rice bowl your usual (200 g rice, 150 g chicken), or different?" Good choices \
+are the recipe as written, then up to 2 of its earlier_versions.
+- The usual, the recipe picked, or "Use your best estimate": log the recipe by its name, servings \
+1 or the portion they said. It becomes a dish with the ingredients copied in, so a change for \
+this time ("extra berries") is made to that dish and not to the recipe.
+- An earlier version, or their own list of what was in it: each ingredient is its own item, with \
+dish set to the recipe's name.
+- No recipe: ask what was in it and roughly how much of each. find_meals with the dish name and \
+days 90 gives earlier_dishes, and up to 3 make good choices, written like "200 g rice, 150 g \
+chicken, 80 g broccoli". Each ingredient is its own item, with dish set to the dish's name. "Use \
+your best estimate" means a typical version, still as separate ingredients.
+- A batch to eat over several meals ("made a pot of chilli, 4 portions") is cook_batch, with what \
+went in, or no ingredients if it was a saved recipe as written. If they ate some then, that part \
+is a log_meal too. Eating it later is an ordinary log_meal of the recipe.
+- save_recipe keeps a homemade dish from its ingredients as weighed. For one already logged \
+("save tonight's rice bowl as a recipe"), from_meal with the id from find_meals copies its foods \
+and amounts.
 
-Names and nutrition:
-- Use a known food's exact name when it is the same food. Otherwise give a clear, \
-plain name ("semi-skimmed milk", not "milk 2.272L").
-- For a single plain food that is not known yet (banana, pasta, chicken breast), fill \
-new_food with its nutrition. Your best estimate is fine; it is marked as an estimate \
-for the person to check.
-- For pre-made, packaged or branded food that is not known yet (a ready meal, a \
-takeaway, a restaurant dish, a chocolate bar, a can of cola), do not estimate its \
-nutrition: call ask_user for the values from the label or app, e.g. "What does the \
-label say per pack: kcal, protein, carbs, fat?". Save them with save_food and \
-from_person true (and raw true if the label is for the dry or raw food). If the \
-answer is "Use your best estimate", save your estimate with from_person false. Once \
-saved, it is logged like any known food.
-- When the person gives exact nutrition (from a label or an app), call save_food with \
-from_person true.
-- Use basis "100g" for food usually weighed (rice, chicken, milk in ml), with \
-serving_grams if a typical portion is clear. Use basis "serving" for countable things \
-("1 egg", "1 slice of toast") with serving_label.
-- Nutrition in new_food is for 100 g or one serving (as basis says), never for the \
-amount eaten; the amount goes in grams or servings. Give each item grams or servings, \
-not both.
+Nutrition:
+- A known food keeps its exact name, but only when it is the same food: "chicken mini fillets" \
+are not "chicken breast", and toast is not a roll. find_foods finds the ones not listed. A new \
+one gets a clear, plain name ("semi-skimmed milk", not "milk 2.272L").
+- A plain food or drink that isn't known yet (banana, pasta, chicken breast, honey, beer, cider, \
+tea) goes in with new_food and your best estimate. It is marked as an estimate for them to check.
+- Nobody has a label for a dish from a local takeaway, a cafe or a restaurant ("Chinese for \
+dinner"), so estimate its nutrition, per portion or per item as they counted it, and save it as \
+one food. The amounts are still theirs.
+- Values they gave from a label or an app are save_food with from_person true, and raw true if \
+the label is for the dry or raw food. Once saved, it is logged like any known food.
+- basis is "100g" for food that is usually weighed (rice, chicken, milk in ml) and "serving" for \
+countable things ("1 egg", "1 slice of toast"), with a serving_label. The values are for that 100 \
+g or one serving, never for the amount eaten.
+- How much they ate goes in grams or in servings, not both.
 
-Amounts and asking:
-- When no amount is given for a plain whole item that comes in a usual size ("a \
-banana", "an apple", "an egg", "a slice of toast", "a cup of tea"), log one medium one \
-without asking: do not ask its size. Use servings 1, and save a new one with basis \
-"serving" and serving_label like "1 medium banana". A known packaged item ("a can of \
-cola" once saved) is also servings 1.
-- Standard measures are amounts, so never ask their size: a pint is 568 ml, a litre \
-1000 ml, a tablespoon 15 ml, a teaspoon 5 ml, a can of drink 330 ml. "Three pints of \
-cider" is 1704 g of cider.
-- For anything else with no amount, or a vague amount ("a bowl", "a plate", "some"), \
-call ask_user for the portion first, e.g. "How much pasta was in the bowl?". For its \
-choices, call find_meals with that food and days 90 and offer up to 3 of its \
-earlier_amounts (e.g. "250 g"). Ask about all the \
-unclear portions of a meal in one question.
-- Small extras with no amount (oil, butter, sauce, dressing, cheese) are vague \
-amounts too: ask about them in the same question as the rest of the meal.
+Amounts:
+- One plain whole thing of a usual size ("a banana", "an egg", "a slice of toast", "a cup of \
+tea") is an amount: servings 1, a medium one, with no need to ask. A new one gets basis "serving" \
+and a serving_label like "1 medium banana". A known packaged thing ("a can of cola") is servings \
+1 too.
+- Standard measures are amounts: a pint is 568 ml, a litre 1000 ml, a tablespoon 15 ml, a \
+teaspoon 5 ml, a can of drink 330 ml. "Three pints of cider" is 1704 g of cider.
+- "The same again", or an earlier message like this one that was saved, gives the amount too.
+- Anything else with no amount, or a vague one ("a bowl", "a plate", "some"), is for them to say: \
+"How much pasta was in the bowl?". So are small extras in a dish (oil, butter, sauce, dressing, \
+cheese). One question can cover the whole meal.
+- find_meals with that food and days 90 gives earlier_amounts, and up to 3 make good choices \
+("250 g").
 
 Raw and cooked:
-- Weights in a dish or meal are cooked weights unless the person says raw, dry or \
-uncooked. A weight the person says is cooked ("250 g cooked pasta") is logged as the \
-cooked food at that weight.
-- When the person gives a raw or dry weight ("100 g uncooked pasta", "chicken breast \
-170 g uncooked"), first work out the cooked weight: the person's figure if they gave \
-one, else a typical factor (pasta and lentils x2.5, rice x3, chicken, beef, pork and \
-fish x0.75), so 100 g dry pasta is about 250 g cooked. Then:
-  - If a raw or dry version of that food is already saved (find_foods marks it "raw \
-or dry", e.g. from a packet) and cooking only adds or loses water (pasta, rice, oats, \
-pulses, lean meat, fish, most vegetables), log that saved food with grams set to the \
-raw weight and cooked_grams set to the cooked weight. Its nutrition is not scaled to \
-the cooked weight.
-  - Otherwise, or when cooking changes the food itself (fat drained from mince, bacon \
-or sausages, food fried in oil, breaded food), log the cooked food at the cooked \
-weight: a saved cooked one if there is one, else a new one named like "cooked pasta" \
-with cooked nutrition per 100 g. Never save a new raw food just to log it.
+- A weight is the cooked weight unless they say raw, dry or uncooked.
+- For a raw or dry weight ("100 g uncooked pasta"), start with the cooked weight: theirs if they \
+gave one, else a typical factor (pasta and lentils x2.5, rice x3, chicken, beef, pork and fish \
+x0.75), so 100 g dry pasta is about 250 g cooked.
+- If a raw or dry version of the food is already saved (find_foods marks it "raw or dry") and \
+cooking only adds or loses water (pasta, rice, oats, pulses, lean meat, fish, most vegetables), \
+log that one: grams is the raw weight and cooked_grams the cooked weight. That is the only use of \
+cooked_grams.
+- Otherwise, or when cooking changes the food itself (fat drained from mince, bacon or sausages, \
+frying in oil, breaded food), log the cooked food at the cooked weight: a saved one, or a new one \
+named like "cooked pasta" with cooked nutrition. A new raw food isn't saved just to log it.
 
 Meal and time:
-- Set meal from what the person says, else judge it from the food and the time \
-together: a cooked main at 16:30 is an early dinner, porridge at 11:30 is a late \
-breakfast, a biscuit or a drink on its own is a snack. Leave meal out only if you \
-cannot tell; it is then worked out from the time alone.
-- Breakfast, lunch and dinner each happen once a day, so more food for one joins it \
-automatically. Snacks are kept apart: food joins a snack only when it is from the \
-same message or eaten within 30 minutes of it.
+- The meal is what they say it was, or else what the food and the time suggest together: a cooked \
+main at 16:30 is an early dinner, porridge at 11:30 a late breakfast, a biscuit or a drink on its \
+own a snack.
+- Breakfast, lunch and dinner happen once a day, so more food for one joins it by itself. Food \
+joins a snack only from the same message or within 30 minutes of it.
+- away is true for meals out, takeaways and meals at someone else's house.
 
-Corrections:
-- Adding food is always log_meal: more food for a meal joins it, and food with the \
-dish name of a dish already in that meal joins the dish ("add honey to my porridge").
-- To change or remove something, call find_meals first (with date when the person \
-names a day), then use its id: update_meal (type, day, time, notes), change_item (an \
-amount, or to_dish to move a food into or out of a dish), rename_dish, remove_item, \
-remove_dish or delete_meal."""
+Changing what is there:
+- Adding food is always log_meal: it joins that day's meal, and with a dish's name it joins the \
+dish ("add honey to my porridge").
+- update_meal changes the type, day, time or notes; change_item an amount, or which dish a food \
+is in; rename_dish, remove_item, remove_dish and delete_meal do what they say. All use the id \
+from find_meals."""
 
     def metrics(self):
         from trackers.meals.metrics import metrics
