@@ -674,9 +674,12 @@ def test_the_page_shows_how_full_the_context_is(enqueue, logged_in, settings):
     page = logged_in.get("/brigit/notes/").content.decode()
     assert "39,074" in page and "of 65,536 tokens" in page
     assert "Room for about 3 more days" in page
+    small = logged_in.get("/chat/").content.decode()
+    assert "context is 60% full" in small and "39,074 of 65,536 tokens" in small
     Conversation.objects.update(tokens=55000)
     assert "There isn't room for another one" in logged_in.get("/brigit/notes/").content.decode()
     Conversation.objects.update(tokens=0)
     assert conversation.usage()["counted"] is False
     settings.LLM_CONVERSATION = False
     assert conversation.usage() is None
+    assert "ch-context" not in logged_in.get("/chat/").content.decode()

@@ -586,6 +586,19 @@ def usage(now=None) -> dict | None:
     }
 
 
+def meter(segments: int) -> dict | None:
+    """The same as a bar: what it starts with, then what the messages added."""
+    use = usage()
+    if use is None:
+        return None
+    each = use["limit"] / segments
+    segs = [
+        "" if i * each >= use["used"] else "is-start" if i * each < use["opening"] else "on"
+        for i in range(segments)
+    ]
+    return use | {"segs": segs, "mark": round(100 * use["condense_at"] / use["limit"], 1)}
+
+
 def due(conv: Conversation, now) -> bool:
     """Whether to condense it now: it is quiet, and full or, on a new day, without room for
     an average day's messages."""

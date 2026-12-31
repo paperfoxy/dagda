@@ -1,4 +1,4 @@
-{% comment %}
+{% load humanize l10n %}{% comment %}
 The chat above the log bar (journal/chat.py), oldest first, as one terminal screen (Ben,
 27 Dec): USR and SYS down the left, the times down the right edge. An open question is
 answered right here, and so is a rule brigit suggests. The waiting key stays at the top while
@@ -33,4 +33,5 @@ dagda.js when the chat opens, when something in it changed, and further back as 
 {% empty %}
   <p class="ch-note">Nothing said yet. Type below to start.</p>
 {% endfor %}
+{% if context %}<a class="ch-context" href="{% url 'notes' %}#context" title="How full brigit's context is: {{ context.used|intcomma }} of {{ context.limit|intcomma }} tokens" aria-label="brigit's context is {{ context.percent }}% full"><span>context</span><span class="gl-bar" aria-hidden="true">{% for s in context.segs %}<i{% if s %} class="on {{ s }}"{% endif %}></i>{% endfor %}<b class="gl-tick" style="left: calc({{ context.mark|unlocalize }}% - 1px)"></b></span><b>{{ context.percent }}%</b></a>{% endif %}
 </div>
