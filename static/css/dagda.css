@@ -2957,6 +2957,16 @@ button.proc, button.proc:active { position: absolute; left: 0; top: 50%; width: 
 .nt-memory p { margin: 0 0 8px; overflow-wrap: anywhere; }
 .nt-memory p:last-child { margin-bottom: 0; }
 .nt-memory-keys { margin-top: 12px; }
+/* How full its context is (Ben, 31 Dec) */
+.nt-context { --gc2: var(--lcd-fg); padding: 14px 16px; margin-bottom: 12px; font-size: .9rem; }
+.nt-context p { margin: 10px 0 0; }
+.nt-context-pc { float: right; }
+.nt-context .gl-bar { grid-template-columns: repeat(40, 1fr); gap: 2px; margin-top: 10px; }
+:is(.nt-context, .ch-context) i.is-start { background: color-mix(in srgb, var(--gc2) 45%, transparent); box-shadow: none; }
+.nt-context-key { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--lcd-dim); font-size: .8rem; }
+.nt-context-key span { display: inline-flex; align-items: center; gap: 6px; }
+.nt-context-key i { width: 9px; height: 9px; background: var(--gc2); }
+.nt-context-key i.is-mark { width: 2px; height: 12px; }
 .nt-memory .is-point { padding-left: 1.1em; text-indent: -1.1em; }
 .nt-memory .is-point::before { content: "\2013"; display: inline-block; width: 1.1em; text-indent: 0; }
 .nt-memory .is-head { font-weight: 700; margin-top: 12px; }
@@ -3026,6 +3036,12 @@ body.chat-open .ch-drawer { height: var(--chat-h); visibility: visible; transiti
 .en-q .ch-answer textarea { color: var(--lcd-fg); }
 .ch-day { display: flex; align-items: center; gap: 12px; margin: 6px 0 0; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--lcd-dim); }
 .ch-day::before, .ch-day::after { content: ""; flex: 1; border-top: 1px dashed var(--lcd-dim); }
+/* How full its context is, as a status line on top of the prompt (Ben, 31 Dec) */
+.ch-context { --gc2: var(--lcd-fg); position: sticky; bottom: -14px; z-index: 22; display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: -4px -18px -14px; padding: 7px 18px; background: var(--lcd-bg); font-family: var(--mono); font-size: .74rem; line-height: 1; color: color-mix(in srgb, var(--lcd-fg) 65%, transparent); text-decoration: none; }
+.ch-context { pointer-events: none; } .ch-context > * { pointer-events: auto; } /* only the reading opens it, not the whole strip */
+.ch-context .gl-bar { grid-template-columns: repeat(12, 5px); gap: 2px; height: 8px; }
+.ch-context .gl-bar .gl-tick { top: -2px; bottom: -2px; }
+.ch-context:hover, .ch-context:focus-visible { color: var(--accent); }
 .ch-note { margin: 0; text-align: center; font-size: .82rem; color: var(--lcd-dim); }
 .ch-dots { display: inline-flex; gap: 6px; padding: 4px 2px; }
 .ch-dots i { width: 9px; height: 9px; background: var(--lcd-fg); box-shadow: 0 0 6px var(--lcd-fg); animation: ch-dot 1.2s steps(2) infinite; }
@@ -3034,6 +3050,7 @@ body.chat-open .ch-drawer { height: var(--chat-h); visibility: visible; transiti
 @media (min-width: 1200px) { body.chat-open .logdock-backdrop { display: block; } }
 @media (max-width: 640px) {
   .ch-scroll { padding: 6px 12px 12px; }
+  .ch-context { bottom: -12px; margin: -4px -12px -12px; padding: 7px 12px; }
   .ch-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
   .ch-said { grid-column: 1 / -1; grid-row: 2; } .ch-when { grid-column: 2; grid-row: 1; }
 }

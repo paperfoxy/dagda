@@ -15,7 +15,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.urls import reverse
 from django.utils import timezone
 
-from agent import whole
+from agent import conversation, whole
 from agent.registry import registry
 from dagda import days
 from journal import queue
@@ -233,5 +233,6 @@ def context(shown: int = SHOWN) -> dict:
         "shown": shown,
         "earlier": min(shown + SHOWN, MOST) if more and shown < MOST else None,
         "older": more and shown >= MOST,
+        "context": conversation.meter(12),
         **_waiting(),
     }

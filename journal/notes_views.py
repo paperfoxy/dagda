@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
+from agent import conversation
 from agent import notes as notebook
 from agent.registry import registry
 from dagda.security import safe_next
@@ -140,6 +141,7 @@ def note_list(request: HttpRequest) -> HttpResponse:
             "sort": sort,
             "count": Note.objects.count(),
             "memory": memory,
+            "context": conversation.meter(40),
             "memory_lines": _memory_lines(memory.text) if memory else [],
             "rules": Rule.objects.exclude(state=Rule.State.DECLINED).order_by("-state", "pk"),
             "declined": Rule.objects.filter(state=Rule.State.DECLINED),

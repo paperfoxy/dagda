@@ -18,6 +18,7 @@ from agent.llm import (
     LLMUnavailable,
     ScriptedLLM,
 )
+from dagda import days
 from journal import queue, replay
 from journal.models import Clarification, Conversation, Entry, Job, LLMCallLog, Memory, Upkeep
 from tests.test_runner import drain
@@ -657,3 +658,28 @@ def test_notes_in_paragraphs_read_as_paragraphs(page):
     Memory.objects.create(text="## Food\nLikes soup, not stew.\n- Two bikes")
     text = page("/brigit/notes/").content.decode()
     assert '<p class="is-head">Food' in text and '<p class="">Likes soup, not stew.' in text
+
+
+def test_the_page_shows_how_full_the_context_is(enqueue, logged_in, settings):
+    settings.LLM_CONTEXT_TOKENS = 65536
+    assert conversation.usage() is None  # nothing has started yet
+    assert 'id="context"' not in logged_in.get("/brigit/notes/").content.decode()
+    say(enqueue, "300g soup", meal(), "Logged soup.", "OK")
+    Conversation.objects.update(tokens=39074)
+    cache.set(f"conversation:average-day:{days.day_of(timezone.now())}", 5430)
+    use = conversation.usage()
+    assert (use["used"], use["percent"], use["condense_at"]) == (39074, 60, 57536)
+    assert use["opening"] + use["added"] == 39074 and use["added"] > 0
+    assert use["days"] == 3
+    page = logged_in.get("/brigit/notes/").content.decode()
+    assert "39,074" in page and "of 65,536 tokens" in page
+    assert "Room for about 3 more days" in page
+    small = logged_in.get("/chat/").content.decode()
+    assert "context is 60% full" in small and "39,074 of 65,536 tokens" in small
+    Conversation.objects.update(tokens=55000)
+    assert "There isn't room for another one" in logged_in.get("/brigit/notes/").content.decode()
+    Conversation.objects.update(tokens=0)
+    assert conversation.usage()["counted"] is False
+    settings.LLM_CONVERSATION = False
+    assert conversation.usage() is None
+    assert "ch-context" not in logged_in.get("/chat/").content.decode()

@@ -531,9 +531,14 @@ def _joined(conv: Conversation) -> tuple[int, int]:
     """How many messages of theirs joined it, and the tokens those added. Its size at the
     start isn't kept, so that is worked out from how much of the text came after."""
     logs = Job.objects.filter(conversation=conv).values("entry").distinct().count()
+    return logs, _added(conv)
+
+
+def _added(conv: Conversation) -> int:
+    """The part of its size that came after it was opened."""
     length = [len(json.dumps(m, ensure_ascii=False)) for m in conv.messages]
     total = sum(length) + len(json.dumps(conv.tools, ensure_ascii=False))
-    return logs, round(size(conv) * sum(length[OPENING:]) / total)
+    return round(size(conv) * sum(length[OPENING:]) / total)
 
 
 def average_day(now) -> int:
@@ -557,6 +562,41 @@ def average_day(now) -> int:
     average = round(each * len(dates) / max(1, len(set(dates))))
     cache.set(key, average, 86400)
     return average
+
+
+def usage(now=None) -> dict | None:
+    """How full brigit's context is, for the page (Ben, 31 Dec): the running conversation's
+    size against LLM_CONTEXT_TOKENS, and how many average days fit before it is condensed."""
+    conv = current() if on() else None
+    if conv is None:
+        return None
+    used, added, limit = size(conv), _added(conv), settings.LLM_CONTEXT_TOKENS
+    left, a_day = _room() - used, average_day(now or timezone.now())
+    return {
+        "used": used,
+        "limit": limit,
+        "percent": round(100 * used / limit),
+        "opening": used - added,
+        "added": added,
+        "condense_at": _room(),
+        "a_day": a_day,
+        "days": left // a_day if left > 0 and a_day else 0,
+        "counted": bool(conv.tokens),  # else it is worked out from the length
+        "started_at": conv.started_at,
+    }
+
+
+def meter(segments: int) -> dict | None:
+    """The same as a bar: what it starts with, then what the messages added."""
+    use = usage()
+    if use is None:
+        return None
+    each = use["limit"] / segments
+    segs = [
+        "" if i * each >= use["used"] else "is-start" if i * each < use["opening"] else "on"
+        for i in range(segments)
+    ]
+    return use | {"segs": segs, "mark": round(100 * use["condense_at"] / use["limit"], 1)}
 
 
 def due(conv: Conversation, now) -> bool:
