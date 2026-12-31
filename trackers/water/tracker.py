@@ -86,8 +86,30 @@ def _when(ctx: ToolContext, date_word: str, at_text: str | None):
     return days.at_on(day, time(12, 0))
 
 
+_TEA_IS_A_MUG = (
+    'No container was sent. Tea with no size said is their usual: container "mug", no amount.'
+)
+
+
+def _use_container(ctx: ToolContext, args: LogDrinkArgs) -> None:
+    """Take a container as one where brigit also worked out its size ("320 ml, mug") or gave
+    it as the unit ("1 cup"): refusing those lost a cafe tea in both replays of 28 Dec."""
+    if args.amount is None:
+        return
+    unit = (args.unit or "").lower().rstrip("s")
+    if unit not in services.UNITS and services.find_container(args.unit or ""):
+        if args.amount == int(args.amount) and 1 <= args.amount <= 20:
+            args.container, args.count = args.unit, int(args.amount)
+            args.amount = args.unit = None
+    elif args.container and unit in services.UNITS and services.find_container(args.container):
+        given = was_typed(ctx, args.amount) or typed_volume(ctx, args.amount * services.UNITS[unit])
+        if not given:
+            args.amount = args.unit = None
+
+
 def _amount_ml(ctx: ToolContext, args: LogDrinkArgs) -> tuple[int | None, str]:
     """The ml for this call, or None and the reason brigit must go back and ask."""
+    _use_container(ctx, args)
     if args.amount is not None:
         unit = (args.unit or "").lower().rstrip("s")
         if unit not in services.UNITS:
@@ -95,6 +117,8 @@ def _amount_ml(ctx: ToolContext, args: LogDrinkArgs) -> tuple[int | None, str]:
         each = args.amount * services.UNITS[unit]
         typed = was_typed(ctx, args.amount) or typed_volume(ctx, each)
         if not typed:
+            if args.kind == Drink.Kind.TEA and services.find_container("mug"):
+                return None, _TEA_IS_A_MUG
             return None, (
                 "The person gave no amount, so that one would be a guess. Use their "
                 "container if they named one, else call ask_user for how much."
@@ -115,7 +139,7 @@ def _amount_ml(ctx: ToolContext, args: LogDrinkArgs) -> tuple[int | None, str]:
             )
         return container.ml * args.count, ""
     if args.kind == Drink.Kind.TEA and services.find_container("mug"):
-        return None, 'No container was sent. Tea with no size said is their usual: container "mug".'
+        return None, _TEA_IS_A_MUG
     return None, "No container or amount was sent. If they named neither, call ask_user."
 
 
@@ -183,7 +207,7 @@ def _quick_drink(ctx: ToolContext, args: QuickDrinkArgs) -> ToolResult:
 class WaterTracker(Tracker):
     slug = "water"
     name = "Water"
-    version = "0.6.4"
+    version = "0.6.5"
     note_amounts = True
     icon = "drop"
     dashboard_order = 45
@@ -201,19 +225,18 @@ class WaterTracker(Tracker):
     fallback_rule = (
         'If the answer is "Leave it blank", log nothing. Never make up an amount yourself.'
     )
-    guidance = """Water rules:
-- Drinks are found by id: find_drinks shows each one as [id N]."""
-    change_guidance = """- Only water and tea count. Ignore coffee, squash, juice and other drinks.
-- Use a saved container when the person names one ("a glass", "my bottle", "2 big mugs": \
-container big mug, count 2). Its measured size is used.
-- Tea with no container named, or "a cup of tea": container mug. A cup is the mug.
-- An amount the person typed ("500ml", "1.5 litres", "a pint") goes in amount + unit \
-(ml, l or pint). Never make up an amount.
-- A container with no measured size, or a drink with neither container nor amount: call \
-ask_user for how much they drank, in ml.
-- To remove a drink, call find_drinks first, then delete_drink.
-- To correct a drink ("that was the bottle, not a glass"), call find_drinks, then \
-delete_drink, then log_drink with the right one. That is how drinks are corrected."""
+    guidance = """Water and tea they drank. Coffee, squash, juice and other drinks don't count \
+here."""
+    change_guidance = """What has to hold:
+- How much is theirs: an amount they typed, or a container of theirs with a measured size. If \
+there is neither, ask how much they drank, in ml.
+How it works:
+- An amount goes in with its unit, as they said it ("500ml", "1.5 litres", "a pint"): ml, l or \
+pint.
+- A saved container goes in by name: "2 big mugs" is container big mug, count 2. A cup is the \
+mug, and tea with no container named is a mug too.
+- There is no tool to change a drink. "That was the bottle, not a glass" is delete_drink with the \
+id from find_drinks, then log_drink with the right one."""
 
     def learn(self, phrase: str, meaning: str) -> str | None:
         """'My water bottle' = 750 ml fills in the bottle's size in Settings, rather than

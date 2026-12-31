@@ -94,7 +94,7 @@ def _delete_steps(ctx: ToolContext, args: StepDayIdArgs) -> ToolResult:
 class StepsTracker(Tracker):
     slug = "steps"
     name = "Steps"
-    version = "0.8.1"
+    version = "0.8.2"
     icon = "footprints"
     dashboard_order = 55
     description = (
@@ -104,13 +104,13 @@ class StepsTracker(Tracker):
     analyse_hint = "one task per day's step total."
     fallback_choice = LEAVE_BLANK
     fallback_rule = LOG_NOTHING_RULE
-    guidance = """Steps rules:
-- Step totals are found by id: find_steps shows each one as [id N]."""
-    change_guidance = """- log_steps sets the day's TOTAL; logging again for the same day replaces \
-it. "8.5k" is 8500. Never estimate steps from a walk.
-- No count given: call ask_user for it. If they answer "Leave it blank", log nothing.
-- To correct a total, log the new one for that day. To remove one, find_steps then \
-delete_steps."""
+    guidance = """A day's step total, when they type one. The phone sends the rest."""
+    change_guidance = """What has to hold:
+- The count is theirs, so ask if there is none. Steps are never worked out from a walk.
+How it works:
+- log_steps sets the day's total, so logging the day again replaces it. That is also how a wrong \
+total is put right. "8.5k" is 8500.
+- delete_steps removes a typed total, by the id from find_steps."""
 
     def metrics(self):
         from trackers.steps.metrics import metrics

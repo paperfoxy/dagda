@@ -107,7 +107,7 @@ def test_prompts_forbid_logging_as_a_stand_in():
     from agent.prompts import CHANGE_RULES
 
     assert "never record something new to stand for a correction or deletion" in CHANGE_RULES
-    assert "call find_workouts first" in ExerciseTracker.change_guidance
+    assert "look it up first to get its id" in " ".join(CHANGE_RULES.split())
 
 
 def test_analyse_prompt_offers_edit_and_delete(enqueue):

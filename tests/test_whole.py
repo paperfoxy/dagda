@@ -120,7 +120,7 @@ def test_it_can_open_a_tracker_it_was_not_given(enqueue):
     assert "log_drink" not in tool_names(client.calls[1])
     assert "log_drink" in tool_names(client.calls[2])
     opened = json.loads(client.calls[2]["messages"][-1]["content"])
-    assert "Water rules" in opened["data"]["rules"]
+    assert "Water and tea they drank" in opened["data"]["rules"]
 
 
 def test_opening_only_is_not_saving(enqueue):

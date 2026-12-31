@@ -275,7 +275,7 @@ def _update_weigh_in(ctx: ToolContext, args: UpdateWeighInArgs) -> ToolResult:
 class WeightTracker(Tracker):
     slug = "weight"
     name = "Weight"
-    version = "0.8.3"
+    version = "0.8.4"
     icon = "scales"
     dashboard_order = 40
     description = (
@@ -310,20 +310,16 @@ class WeightTracker(Tracker):
 
     fallback_choice = LEAVE_BLANK
     fallback_rule = LOG_NOTHING_RULE
-    guidance = """Weight rules:
-- Weigh-ins are found by id: find_weigh_ins shows each one as [id N]."""
-    change_guidance = """- Save only numbers the person typed; never estimate any of them. \
-Pass the weight in the unit they used (kg, lb, or st with extra pounds: "13st 2" is \
-weight 13, unit st, pounds 2). Dagda converts.
-- If the person mentions weighing themselves but gives no weight, call ask_user for it. \
-If they answer "Leave it blank", log nothing: a weigh-in needs its weight.
-- Body composition is optional: pass only the numbers they gave (fat as kg or %, \
-muscle kg, total water as kg or %, intra and extracellular water %, metabolic age, \
-metabolic rate kcal). \
-Never ask for the ones they left out. BMI is worked out by Dagda; don't save it.
-- No time given: leave time out (Dagda takes it as when they typed it).
-- To correct or delete a weigh-in, call find_weigh_ins first, then update_weigh_in or \
-delete_weigh_in."""
+    guidance = """Weighing themselves, and what the scales say about body composition."""
+    change_guidance = """What has to hold:
+- Every number is one they typed. A weigh-in needs its weight, so ask if it is missing.
+How it works:
+- The weight goes in with the unit they used and Dagda converts: kg, lb, or st with the extra \
+pounds ("13st 2" is weight 13, unit st, pounds 2).
+- Body composition is a bonus: pass what they gave (fat as kg or %, muscle kg, total water as kg \
+or %, intra and extracellular water %, metabolic age, metabolic rate kcal), and don't ask for the \
+rest. Dagda works out BMI by itself.
+- With no time given, leave time out: Dagda takes it as when they typed it."""
 
     def metrics(self):
         from trackers.weight.metrics import metrics

@@ -224,8 +224,8 @@ class Tracker(ABC):
     version: str = "0.1.0"  # this tracker's own version; see README "Version"
     always_on: bool = False  # enabled whatever DAGDA_TRACKERS says (goals: every page needs it)
     description: str = ""  # one line the analyse step uses to route
-    guidance: str = ""  # rules sent to every task of this tracker
-    change_guidance: str = ""  # extra rules only for "change" tasks (they have write tools)
+    guidance: str = ""  # what it is for and how it shows things: sent to every task
+    change_guidance: str = ""  # what has to hold and how it works, for "change" tasks
     ask_guidance: str = ""  # extra rules only for "ask" tasks (read tools only)
     analyse_hint: str = ""  # how the analyse step should split work for this tracker
     # Words (a regex, matched whole) that always bring this tracker in when one brigit
@@ -259,8 +259,11 @@ class Tracker(ABC):
     note_amounts: bool = False
 
     def guidance_for(self, mode: str) -> str:
-        extra = self.ask_guidance if mode == "ask" else self.change_guidance
-        return "\n".join(part.strip() for part in (self.guidance, extra) if part.strip())
+        return "\n".join(p for p in (self.guidance.strip(), self.notes_for(mode)) if p)
+
+    def notes_for(self, mode: str) -> str:
+        """The part of the guidance for this kind of task only."""
+        return (self.ask_guidance if mode == "ask" else self.change_guidance).strip()
 
     @abstractmethod
     def tools(self) -> list[Tool]: ...

@@ -150,17 +150,16 @@ LATE_NIGHT = (
 
 
 def tracker_rules(tracker, job) -> str:
-    """One tracker's part of the fixed prompt: its own rules, date words and last button."""
-    lines = [f"## {tracker.name} ({tracker.slug})"]
+    """One tracker's part of the fixed prompt: what it is for, its date words and last
+    button, and its notes for this kind of message."""
+    lines = [f"## {tracker.name} ({tracker.slug})", tracker.guidance.strip()]
     if tracker.date_words != prompts.DATE_WORDS:
         lines.append(f"- Dates for this tracker: {tracker.date_words}.")
     if job.mode == "change":
         choice, rule = tracker.fallback_for(job)
         lines.append(f'- Its questions end with a button "{choice}". {rule}')
-    guidance = tracker.guidance_for(job.mode)
-    if guidance:
-        lines.append(guidance)
-    return "\n".join(lines)
+    lines.append(tracker.notes_for(job.mode))
+    return "\n".join(line for line in lines if line)
 
 
 def system(job, *, talk: bool = False) -> str:
